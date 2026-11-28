@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentFloatingToolSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -865,12 +866,9 @@ private fun ChatFilesPickerSheet(
     )
     val activity = LocalActivity.current as ComponentActivity
     val drawerVm: ChatDrawerVM = koinViewModel(viewModelStoreOwner = activity)
-    ModalBottomSheet(
+    ZeroAgentFloatingToolSheet(
         sheetState = filesSheetState,
         onDismissRequest = { dismissAll() },
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        dragHandle = null,
     ) {
         FilesPicker(
             conversation = conversation,
