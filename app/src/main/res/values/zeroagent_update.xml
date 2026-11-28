@@ -8,4 +8,6 @@
     <string name="update_manual_no_compatible_apk">A new version is available, but there is no APK for this device.</string>
     <string name="update_manual_failed">Could not check for updates. Check your connection and try again.</string>
     <string name="update_bundled_changes">• The changes for this version are available offline after updating.\n\n• You can check for updates at the bottom of Settings, even when automatic reminders are paused.\n\n• Update checks can use a second GitHub source when the usual one is unavailable.</string>
+    <string name="update_apk_ready">The update is ready to install.</string>
+    <string name="update_install_ready_apk">Install now</string>
 </resources>

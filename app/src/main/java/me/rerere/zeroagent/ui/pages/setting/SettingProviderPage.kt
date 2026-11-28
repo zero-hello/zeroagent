@@ -89,7 +89,6 @@ import me.rerere.zeroagent.data.provider.supportsPixelAICore
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.AutoAIIcon
 import me.rerere.zeroagent.ui.components.ui.Tag
-import me.rerere.zeroagent.ui.components.ui.TagType
 import me.rerere.zeroagent.ui.components.ui.decodeProviderSetting
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalToaster
@@ -732,10 +731,10 @@ private fun ProviderItem(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Tag(type = if (provider.enabled) TagType.SUCCESS else TagType.WARNING) {
+                    Tag {
                         Text(stringResource(if (provider.enabled) R.string.setting_provider_page_enabled else R.string.setting_provider_page_disabled))
                     }
-                    Tag(type = TagType.INFO) {
+                    Tag {
                         Text(
                             stringResource(
                                 R.string.setting_provider_page_model_count,
@@ -744,7 +743,7 @@ private fun ProviderItem(
                         )
                     }
                     if (provider.name == "AiHubMix") {
-                        Tag(type = TagType.INFO) {
+                        Tag {
                             Text(stringResource(R.string.setting_provider_page_discount_badge))
                         }
                     }

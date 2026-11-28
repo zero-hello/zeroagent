@@ -1,15 +1,20 @@
 package me.rerere.zeroagent.ui.components.message
 
-import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
-
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,24 +23,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
-import me.rerere.hugeicons.stroke.Clock02
-import me.rerere.hugeicons.stroke.CoinsDollar
-import me.rerere.hugeicons.stroke.Cpu
-import me.rerere.hugeicons.stroke.Download04
-import me.rerere.hugeicons.stroke.Upload02
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.usage.TurnFooter
 import me.rerere.zeroagent.data.usage.UsageCallView
 import me.rerere.zeroagent.data.usage.UsagePurpose
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.motion.MotionVisibility
 import me.rerere.zeroagent.utils.formatNumber
 import me.rerere.zeroagent.utils.toFixed
 import kotlin.math.roundToInt
@@ -60,149 +66,85 @@ internal fun TurnUsageLine(
     modifier: Modifier = Modifier,
 ) {
     val usage = footer.usage
-    var expanded by remember { mutableStateOf(false) }
-
+    val colors = ZeroTheme.colors
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier.padding(horizontal = 4.dp)) {
         if (usage == null) {
-            Text(stringResource(R.string.chat_message_turn_pending))
-        } else {
-            val summary = buildString {
-                append((usage.inputTokens + usage.outputTokens).tokensText())
-                usage.tokensPerSecond?.let { append(" · ${it.roundToInt()} tok/s") }
-            }
-            me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = { expanded = !expanded }) {
-                Text(summary, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"))
-                Icon(
-                    if (expanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
-                    stringResource(if (expanded) R.string.chat_message_turn_collapse else R.string.chat_message_turn_expand),
-                    Modifier.size(14.dp),
-                )
+            Text(stringResource(R.string.chat_message_turn_pending), color = colors.textSecondary,
+                style = MaterialTheme.typography.labelSmall)
+            return@Column
+        }
+        val summary = buildString {
+            append((usage.inputTokens + usage.outputTokens).tokensText())
+            usage.tokensPerSecond?.let { append(" · ${it.roundToInt()} tok/s") }
+        }
+        val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "Usage disclosure")
+        val actionLabel = stringResource(if (expanded) R.string.chat_message_turn_collapse else R.string.chat_message_turn_expand)
+        Box(
+            Modifier.heightIn(min = 48.dp).clickable(
+                role = Role.Button,
+                onClickLabel = actionLabel,
+                onClick = { expanded = !expanded },
+            ),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                Modifier.border(1.dp, colors.borderSubtle, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(summary, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"))
+                Icon(HugeIcons.ArrowDown01, null, Modifier.size(12.dp).rotate(rotation), tint = colors.textSecondary)
             }
         }
-        AnimatedVisibility(visible = expanded && usage != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    if (usage == null) {
-                        Text(text = stringResource(R.string.chat_message_turn_pending))
-                    } else {
-                        Text(text = stringResource(R.string.chat_message_turn_calls, usage.callCount))
-                        StatsItem(
-                            icon = {
-                                Icon(
-                                    imageVector = HugeIcons.Upload02,
-                                    contentDescription = stringResource(R.string.accessibility_input_tokens),
-                                    modifier = Modifier.size(12.dp),
-                                )
-                            },
-                            content = { Text(text = stringResource(R.string.zeroagent_language_usage_tokens, usage.inputTokens.tokensText())) },
-                        )
-                        // The split is only meaningful when at least one call reported cache fields; a
-                        // provider that stays silent must not be rendered as a 0% hit rate.
-                        if (usage.cacheReported && usage.cachePromptTokens > 0) {
-                            val hit = usage.cacheHitTokens.coerceAtMost(usage.cachePromptTokens)
-                            val miss = usage.cachePromptTokens - hit
-                            val rate = hit * 100 / usage.cachePromptTokens
-                            Text(text = stringResource(R.string.zeroagent_language_usage_cache, hit.tokensText(), miss.tokensText(), rate))
-                        }
-                        StatsItem(
-                            icon = {
-                                Icon(
-                                    imageVector = HugeIcons.Download04,
-                                    contentDescription = stringResource(R.string.accessibility_output_tokens),
-                                    modifier = Modifier.size(12.dp),
-                                )
-                            },
-                            content = { Text(text = stringResource(R.string.zeroagent_language_usage_tokens, usage.outputTokens.tokensText())) },
-                        )
-                        usage.tokensPerSecond?.let { rate ->
-                            StatsItem(
-                                icon = {
-                                    Icon(
-                                        imageVector = HugeIcons.Cpu,
-                                        contentDescription = stringResource(R.string.chat_message_turn_speed),
-                                        modifier = Modifier.size(12.dp),
-                                    )
-                                },
-                                content = { Text(text = "${rate.roundToInt()} tok/s") },
-                            )
-                        }
-                        turnCostText(usage.providerCostUsd, usage.costMicros)?.let { cost ->
-                            StatsItem(
-                                icon = {
-                                    Icon(
-                                        imageVector = HugeIcons.CoinsDollar,
-                                        contentDescription = stringResource(R.string.accessibility_cost),
-                                        modifier = Modifier.size(12.dp),
-                                    )
-                                },
-                                content = { Text(text = cost) },
-                            )
-                        }
-                    }
-                    TurnElapsedItem(footer)
+        MotionVisibility(visible = expanded) {
+            Column(
+                Modifier.widthIn(max = 360.dp).fillMaxWidth()
+                    .background(colors.surface, RoundedCornerShape(12.dp)).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                UsageMetric(stringResource(R.string.stats_page_ledger_summary_calls), usage.callCount.toString())
+                UsageMetric(stringResource(R.string.accessibility_input_tokens), usage.inputTokens.tokensText())
+                UsageMetric(stringResource(R.string.accessibility_output_tokens), usage.outputTokens.tokensText())
+                if (usage.cacheReported && usage.cachePromptTokens > 0) {
+                    val hit = usage.cacheHitTokens.coerceAtMost(usage.cachePromptTokens)
+                    val miss = usage.cachePromptTokens - hit
+                    val rate = hit * 100 / usage.cachePromptTokens
+                    UsageMetric(stringResource(R.string.stats_page_cached_tokens), "${hit.tokensText()} / ${miss.tokensText()}")
+                    UsageMetric(stringResource(R.string.stats_page_cache_hit_rate), "$rate%")
                 }
-                usage?.calls?.forEach { call -> UsageCallRow(call) }
-                CollapseUsageRow(onCollapse = { expanded = false })
+                usage.tokensPerSecond?.let {
+                    UsageMetric(stringResource(R.string.chat_message_turn_speed), "${it.roundToInt()} tok/s")
+                }
+                turnCostText(usage.providerCostUsd, usage.costMicros)?.let {
+                    UsageMetric(stringResource(R.string.accessibility_cost), it)
+                }
+                TurnElapsedItem(footer)
+                usage.calls.forEach { UsageCallSection(it) }
             }
         }
     }
 }
 
-/**
- * The bottom mirror of the summary row's chevron: one tap anywhere on the line folds the
- * per-call list away again, without having to scroll back up to the summary. Tinted with the
- * primary colour (like the stats page's `Show less`) so it reads as a control rather than as
- * one more muted stat.
- */
 @Composable
-private fun CollapseUsageRow(onCollapse: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier
-            .clickable(onClick = onCollapse)
-            .padding(top = 2.dp),
-    ) {
-        Icon(
-            imageVector = HugeIcons.ArrowUp01,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(12.dp),
-        )
-        Text(
-            text = stringResource(R.string.chat_message_turn_collapse_action),
-            color = MaterialTheme.colorScheme.primary,
-        )
+private fun UsageMetric(label: String, value: String) {
+    val colors = ZeroTheme.colors
+    val style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = colors.textSecondary, style = style)
+        Text(value, color = colors.textPrimary, maxLines = 1, softWrap = false,
+            overflow = TextOverflow.Ellipsis, style = style.copy(fontFeatureSettings = "tnum"))
     }
 }
 
-/**
- * D6 — the turn's elapsed wall clock. While the turn is running the value ticks once a second;
- * once it has finished it is the frozen `finishedAt - startedAt`. A turn whose end we cannot
- * know (stopped / failed, no `finishedAt`) shows nothing rather than a made-up number.
- */
 @Composable
 private fun TurnElapsedItem(footer: TurnFooter) {
-    // Always called, so the slot stays stable across the running → finished transition; it only
-    // subscribes to a clock while the turn is actually running.
     val nowMs = rememberTickingNowMs(enabled = footer.running)
-    if (footer.finishedAtMs == null && !footer.running) return
-    val endMs = footer.finishedAtMs ?: nowMs
-    val elapsedMs = (endMs - footer.startedAtMs).coerceAtLeast(0L)
-    StatsItem(
-        icon = {
-            Icon(
-                imageVector = HugeIcons.Clock02,
-                contentDescription = stringResource(R.string.chat_message_turn_elapsed),
-                modifier = Modifier.size(12.dp),
-            )
-        },
-        content = { Text(text = formatElapsed(elapsedMs)) },
-    )
+    val endMs = footer.finishedAtMs ?: nowMs.takeIf { footer.running } ?: return
+    UsageMetric(stringResource(R.string.chat_message_turn_elapsed), formatElapsed((endMs - footer.startedAtMs).coerceAtLeast(0)))
 }
 
 @Composable
@@ -231,26 +173,18 @@ private fun formatElapsed(ms: Long): String {
 }
 
 @Composable
-private fun UsageCallRow(call: UsageCallView) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(usagePurposeLabel(call.purpose)),
-            modifier = Modifier.padding(end = 2.dp),
-        )
-        Text(text = "${call.inputTokens.formatNumber()}→${call.outputTokens.formatNumber()}")
-        if (call.cachedTokensReported && call.cachedTokens > 0) {
-            Text(text = stringResource(R.string.zeroagent_language_usage_cached, call.cachedTokens.formatNumber()))
-        }
-        // No per-call cost: the collapsed summary above already carries the turn total. With it,
-        // this row was the widest thing on a 384dp screen and its trailing `tok/s` wrapped onto a
-        // second line; dropping it (plus the arrow spacing and the `ms` suffix) keeps one line.
-        call.latencyMs?.let { ms ->
-            Text(text = formatElapsed(ms))
-            if (ms > 0) Text(text = "${(call.outputTokens * 1000.0 / ms).roundToInt()} tok/s")
-        }
+private fun UsageCallSection(call: UsageCallView) {
+    Text(stringResource(usagePurposeLabel(call.purpose)), Modifier.padding(top = 8.dp),
+        color = ZeroTheme.colors.textPrimary, style = MaterialTheme.typography.labelMedium)
+    UsageMetric(stringResource(R.string.accessibility_input_tokens), call.inputTokens.formatNumber())
+    UsageMetric(stringResource(R.string.accessibility_output_tokens), call.outputTokens.formatNumber())
+    if (call.cachedTokensReported && call.cachedTokens > 0) {
+        UsageMetric(stringResource(R.string.stats_page_cached_tokens), call.cachedTokens.formatNumber())
+    }
+    call.latencyMs?.let { ms ->
+        UsageMetric(stringResource(R.string.chat_message_turn_elapsed), formatElapsed(ms))
+        if (ms > 0) UsageMetric(stringResource(R.string.chat_message_turn_speed),
+            "${(call.outputTokens * 1000.0 / ms).roundToInt()} tok/s")
     }
 }
 

@@ -8,8 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
@@ -26,8 +24,6 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.zeroagent.data.lab.LabPreferences
 import me.rerere.zeroagent.ui.pages.lab.ConversationNotesWorkspace
 import androidx.compose.ui.res.stringResource
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.LeftToRightListBullet
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
 import me.rerere.zeroagent.ui.components.ui.rememberPrivacyLock
@@ -42,6 +38,7 @@ internal fun ConversationMenu(
     onClearDraft: () -> Unit,
     onOpenTerminal: () -> Unit,
     onRename: (() -> Unit)? = null,
+    trigger: @Composable (onClick: () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val locked = rememberPrivacyLock(conversation.id)
@@ -80,9 +77,7 @@ internal fun ConversationMenu(
         )
     }
     Box {
-        me.rerere.zeroagent.ui.designsystem.ZeroIconButton(onClick = { open = true }) {
-            Icon(HugeIcons.LeftToRightListBullet, stringResource(R.string.accessibility_chat_options))
-        }
+        trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (onRename != null) DropdownMenuItem(text = { Text(stringResource(R.string.zero_v6_rename_chat)) }, onClick = { open = false; onRename() })
             DropdownMenuItem(text = { Text(stringResource(R.string.workspace_terminal_title)) }, onClick = { open = false; onOpenTerminal() })

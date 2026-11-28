@@ -89,6 +89,10 @@ internal fun AppUpdatePrompt(disabledUntil: Long) {
     }
     val showUpdate = info != null && asset != null &&
         (manualInfo != null || (checksEnabled && dismissedVersion != info.version))
+    var ready by remember(asset, manualInfo) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(asset, manualInfo, showUpdate, downloading) {
+        if (showUpdate && asset != null && !downloading) ready = checker.isUpdateReady(context, asset)
+    }
     if (showChanges && manualInfo == null) {
         val close = {
             showChanges = false
@@ -113,21 +117,16 @@ internal fun AppUpdatePrompt(disabledUntil: Long) {
             dismissedVersion = info.version
             checker.dismissManualUpdate(info)
         }
-        ZeroAgentAlertDialog(
-            onDismissRequest = { if (!downloading) dismiss() },
-            title = { Text(stringResource(R.string.update_card_new_version_found, info.version)) },
-            text = {
-                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                    ReleaseNotes(
-                        info.changelog.ifBlank { stringResource(R.string.update_installed_changes_unavailable) },
-                        Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()),
-                    )
-                    transfer?.let { UpdateDownloadProgress(it) }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !downloading, onClick = {
-                    withNotifications { scope.launch {
+        UpdateInstallDialog(
+            version = info.version,
+            changelog = info.changelog,
+            ready = ready,
+            downloading = downloading,
+            transfer = transfer,
+            onDismiss = dismiss,
+            onInstall = {
+                val install: () -> Unit = {
+                    scope.launch {
                         try {
                             if (checker.downloadUpdate(context, asset)) dismiss()
                         } catch (e: CancellationException) {
@@ -135,12 +134,50 @@ internal fun AppUpdatePrompt(disabledUntil: Long) {
                         } catch (e: Exception) {
                             toaster.show(context.localizedErrorMessage(e), type = ToastType.Error)
                         }
-                    } }
-                }) { Text(stringResource(if (downloading) R.string.update_card_downloading else R.string.update_download_install)) }
+                    }
+                }
+                if (ready == true) install() else withNotifications { install() }
             },
-            dismissButton = { TextButton(enabled = !downloading, onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+@Composable
+internal fun UpdateInstallDialog(
+    version: String,
+    changelog: String,
+    ready: Boolean?,
+    downloading: Boolean,
+    transfer: me.rerere.zeroagent.utils.UpdateTransfer?,
+    onDismiss: () -> Unit,
+    onInstall: () -> Unit,
+) {
+    ZeroAgentAlertDialog(
+        onDismissRequest = { if (!downloading) onDismiss() },
+        title = { Text(stringResource(R.string.update_card_new_version_found, version)) },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                ReleaseNotes(
+                    changelog.ifBlank { stringResource(R.string.update_installed_changes_unavailable) },
+                    Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()),
+                )
+                transfer?.let { UpdateDownloadProgress(it) }
+                if (ready == true && !downloading) Text(stringResource(R.string.update_apk_ready))
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !downloading && ready != null, onClick = onInstall) {
+                Text(stringResource(when {
+                    downloading -> R.string.update_card_downloading
+                    ready == true -> R.string.update_install_ready_apk
+                    else -> R.string.update_download_install
+                }))
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !downloading, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable

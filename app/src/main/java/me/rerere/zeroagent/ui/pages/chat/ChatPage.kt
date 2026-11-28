@@ -1,6 +1,5 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButtonDefaults
 
 import me.rerere.zeroagent.ui.motion.*
@@ -88,6 +87,9 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.LeftToRightListBullet
+import me.rerere.hugeicons.stroke.Brain02
+import me.rerere.hugeicons.stroke.Edit01
+import me.rerere.hugeicons.stroke.Package
 import me.rerere.hugeicons.stroke.Menu03
 import me.rerere.hugeicons.stroke.MessageAdd01
 import me.rerere.hugeicons.stroke.ComputerTerminal01
@@ -112,6 +114,7 @@ import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.zeroagent.service.ChatError
 import me.rerere.zeroagent.ui.components.ai.ComposerToolActions
+import me.rerere.zeroagent.ui.components.ai.ComposerToolRow
 import me.rerere.zeroagent.ui.components.ai.ChatAttachmentPickerActions
 import me.rerere.zeroagent.ui.components.ai.completion.*
 import me.rerere.zeroagent.Screen
@@ -808,8 +811,6 @@ private fun ChatPageContent(
 
         composerTools?.let { actions ->
             ChatFilesPickerSheet(
-                inputState = inputState,
-                setting = setting,
                 conversation = conversation,
                 assistant = assistant,
                 vm = vm,
@@ -832,8 +833,6 @@ private fun ChatPageContent(
 @Composable
 private fun ChatFilesPickerSheet(
     composerActions: ComposerToolActions,
-    inputState: ChatInputState,
-    setting: Settings,
     conversation: Conversation,
     assistant: Assistant,
     vm: ChatVM,
@@ -873,12 +872,8 @@ private fun ChatFilesPickerSheet(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
         dragHandle = null,
     ) {
-        androidx.compose.foundation.layout.Column(
-            Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()),
-        ) {
         FilesPicker(
             conversation = conversation,
-            state = inputState,
             assistant = assistant,
             currentModel = currentChatModel,
             mcpManager = vm.mcpManager,
@@ -918,29 +913,45 @@ private fun ChatFilesPickerSheet(
             onPickAudio = attachmentPickerActions.onPickAudio,
             onPickFile = attachmentPickerActions.onPickFile,
             onStartVoiceMode = { dismissAll(); onStartVoiceMode() },
-        )
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { dismissAll(); composerActions.openEditor() }) {
-                Text(stringResource(R.string.text_area_fullscreen_edit))
-            }
+        ) {
+            ComposerToolRow(
+                icon = HugeIcons.Edit01,
+                title = stringResource(R.string.text_area_fullscreen_edit),
+                onClick = { dismissAll(); composerActions.openEditor() },
+            )
             composerActions.openReasoning?.let { openReasoning ->
-                TextButton(onClick = { dismissAll(); openReasoning() }) {
-                    Text(stringResource(R.string.reasoning_picker_title))
-                }
+                ComposerToolRow(
+                    icon = HugeIcons.Brain02,
+                    title = stringResource(R.string.reasoning_picker_title),
+                    onClick = { dismissAll(); openReasoning() },
+                )
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {
-                dismissAll()
-                navController.navigate(Screen.Productivity(conversation.id.toString()))
-            }, modifier = Modifier.weight(1f)) { Text("效率工具 · 專案、模型比較與文件") }
-            ConversationMenu(conversation, previewMode, onPreview, onTemporary, vm::clearSavedDraft,
+            ComposerToolRow(
+                icon = HugeIcons.Package,
+                title = stringResource(R.string.productivity_title),
+                subtitle = stringResource(R.string.productivity_desc),
+                onClick = {
+                    dismissAll()
+                    navController.navigate(Screen.Productivity(conversation.id.toString()))
+                },
+            )
+            ConversationMenu(
+                conversation = conversation,
+                preview = previewMode,
+                onPreview = onPreview,
+                onTemporary = onTemporary,
+                onClearDraft = vm::clearSavedDraft,
                 onOpenTerminal = { dismissAll(); navController.navigate(Screen.WorkspaceTerminal("android-shell")) },
                 onRename = if (conversation.messageNodes.isNotEmpty()) ({
                     dismissAll(); drawerVm.requestRenameConversation(conversation)
                 }) else null,
-            )
-        }
+            ) { openMenu ->
+                ComposerToolRow(
+                    icon = HugeIcons.LeftToRightListBullet,
+                    title = stringResource(R.string.accessibility_chat_options),
+                    onClick = openMenu,
+                )
+            }
         }
     }
 }

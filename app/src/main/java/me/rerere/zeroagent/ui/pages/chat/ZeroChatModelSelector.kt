@@ -45,7 +45,8 @@ internal fun ZeroChatModelSelector(model: Model?, providers: List<ProviderSettin
         ZeroCapsuleButton(onClick = {
             open = true
             showPopup = true
-        }, modifier = Modifier.widthIn(max = 330.dp), selected = model != null, pulse = warming) {
+        }, modifier = Modifier.widthIn(max = 330.dp)) {
+            if (model != null) ZeroStatusDot(animated = warming)
             Text(model?.let { chatModelLabel(it, providers) } ?: stringResource(R.string.model_list_select_model),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
         }
@@ -62,7 +63,7 @@ internal fun ZeroChatModelSelector(model: Model?, providers: List<ProviderSettin
                     exit = fadeOut() + shrinkVertically(ZeroMotion.fluid(), shrinkTowards = Alignment.Top)) {
                     val colors = ZeroTheme.colors
                     Surface(Modifier.widthIn(min = 200.dp, max = 320.dp), shape = MaterialTheme.shapes.large,
-                        color = colors.surface, border = BorderStroke(1.dp, colors.borderSubtle), shadowElevation = 4.dp) {
+                        color = colors.surfaceElevated, border = BorderStroke(1.dp, colors.borderSubtle), shadowElevation = 4.dp) {
                         LazyColumn(Modifier.heightIn(max = 360.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                             if (groups.isEmpty()) item {
                                 Text(stringResource(R.string.model_list_select_model), Modifier.padding(16.dp),

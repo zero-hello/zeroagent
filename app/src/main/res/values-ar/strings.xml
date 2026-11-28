@@ -1555,7 +1555,7 @@
   <string name="setting_page_preferences">التفضيلات</string>
   <string name="setting_page_preferences_desc">المظهر، الإشعارات، واجهة المستخدم والإعدادات العامة</string>
   <string name="setting_page_preferences_theme">المظهر والسمة</string>
-  <string name="setting_page_preferences_theme_desc">اللون الديناميكي، السمة، ووضع AMOLED الداكن</string>
+  <string name="setting_page_preferences_theme_desc">وضع الألوان وخطوط الواجهة وأصوات التفاعل</string>
   <string name="setting_page_preferences_notification">الإشعارات</string>
   <string name="setting_page_preferences_notification_desc">تنبيهات التحديثات وإشعارات توليد الرسائل</string>
   <string name="setting_page_preferences_general">عام</string>

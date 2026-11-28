@@ -123,6 +123,11 @@ class UpdateChecker(
     private val downloadStatus = MutableStateFlow<UpdateTransfer?>(null)
     internal val transfer = downloadStatus.asStateFlow()
 
+    private val installer = SignedUpdateInstaller(client)
+
+    internal suspend fun isUpdateReady(context: Context, download: UpdateDownload): Boolean =
+        downloadMutex.withLock { installer.isReady(context, download) }
+
     suspend fun downloadUpdate(context: Context, download: UpdateDownload): Boolean {
         if (!context.packageManager.canRequestPackageInstalls()) {
             withContext(Dispatchers.Main) {
@@ -161,8 +166,7 @@ class UpdateChecker(
         }
         try {
             manager?.createNotificationChannel(NotificationChannel(channel, context.getString(R.string.update_card_downloading), NotificationManager.IMPORTANCE_LOW))
-            publish(DownloadProgress(0, download.sizeBytes), false)
-            SignedUpdateInstaller(client).downloadAndRequestInstall(context, download, ::publish)
+            installer.downloadAndRequestInstall(context, download, ::publish)
             return true
         } finally {
             manager?.cancel(notificationId)
