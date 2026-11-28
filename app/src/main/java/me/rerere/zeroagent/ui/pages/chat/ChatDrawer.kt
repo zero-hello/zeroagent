@@ -4,7 +4,6 @@ import androidx.compose.material3.ButtonDefaults
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,10 +35,10 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.minimumInteractiveComponentSize
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Surface
 import me.rerere.zeroagent.ui.components.ui.Switch
@@ -58,11 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -73,27 +68,22 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Console
-import me.rerere.hugeicons.stroke.ChartColumn
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.FolderAdd
-import me.rerere.hugeicons.stroke.Image02
-import me.rerere.hugeicons.stroke.InLove
-import me.rerere.hugeicons.stroke.LanguageCircle
-import me.rerere.hugeicons.stroke.LookTop
 import me.rerere.hugeicons.stroke.PencilEdit01
 import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Video01
 import me.rerere.hugeicons.stroke.Message01
+import me.rerere.hugeicons.stroke.MoreVertical
 import me.rerere.hugeicons.stroke.Settings03
 import me.rerere.hugeicons.stroke.Sparkles
 import me.rerere.hugeicons.stroke.TransactionHistory
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentWorkspaceHeader
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
 import me.rerere.zeroagent.Screen
@@ -103,8 +93,6 @@ import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.model.Folder
 import me.rerere.zeroagent.ui.components.ui.BackupReminderCard
-import me.rerere.zeroagent.ui.components.ui.Greeting
-import me.rerere.zeroagent.ui.components.ui.Tooltip
 import me.rerere.zeroagent.ui.components.ui.AssistantAvatar
 import me.rerere.zeroagent.ui.components.ui.UIAvatar
 import me.rerere.zeroagent.ui.components.ui.UpdateCard
@@ -115,9 +103,7 @@ import com.dokar.sonner.ToastType
 import me.rerere.zeroagent.ui.hooks.EditStateContent
 import me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion
 import me.rerere.zeroagent.ui.hooks.useEditState
-import me.rerere.zeroagent.ui.modifier.onClick
 import me.rerere.zeroagent.utils.navigateToChatPage
-import me.rerere.zeroagent.utils.toDp
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import androidx.core.net.toUri
@@ -137,7 +123,6 @@ fun ChatDrawerContent(
         navController.navigate(screen) { launchSingleTop = true }
     }
     val scope = rememberCoroutineScope()
-    val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val context = LocalContext.current
     val localizedResources = androidx.compose.ui.platform.LocalResources.current
     val toaster = LocalToaster.current
@@ -149,7 +134,6 @@ fun ChatDrawerContent(
     val updateChecker: UpdateChecker = koinInject()
 
     val conversations = drawerVm.conversations.collectAsLazyPagingItems()
-    val historyQuery by drawerVm.historyQuery.collectAsStateWithLifecycle()
     val unsentNewChats by drawerVm.unsentNewChats.collectAsStateWithLifecycle()
     val folders by drawerVm.folders.collectAsStateWithLifecycle()
     val selectedFolderId by drawerVm.selectedFolderId.collectAsStateWithLifecycle()
@@ -256,115 +240,112 @@ fun ChatDrawerContent(
         }
     }
 
+    var showDrawerDetails by remember { mutableStateOf(false) }
+    val notices: @Composable () -> Unit = {
+        if (conversationJobs.isNotEmpty()) {
+            TextButton(onClick = {
+                showDrawerDetails = false
+                showRunningChats = true
+            }) {
+                Text("正在回覆的聊天室（${conversationJobs.size}）")
+            }
+        }
+        if (updateChecksEnabled && !settings.init && !isPlayStore) UpdateCard(updateChecker)
+        BackupReminderCard(settings, onClick = {
+            showDrawerDetails = false
+            navigateFromDrawer(Screen.Backup)
+        })
+    }
+    val footer: @Composable () -> Unit = {
+        DrawerFooter(
+            settings = settings,
+            nicknameEditState = nicknameEditState,
+            onNavigate = { screen ->
+                showDrawerDetails = false
+                navigateFromDrawer(screen)
+            },
+            onAvatarUpdate = { avatar ->
+                val oldAvatar = settings.displaySetting.userAvatar
+                if (oldAvatar is Avatar.Image && oldAvatar != avatar) {
+                    filesManager.deleteChatFiles(listOf(oldAvatar.url.toUri()))
+                }
+                drawerVm.updateSettings(settings.copy(displaySetting = settings.displaySetting.copy(userAvatar = avatar)))
+            },
+        )
+    }
     ModalDrawerSheet(
         drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp),
-        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        drawerContentColor = MaterialTheme.colorScheme.onSurface,
+        drawerContainerColor = ZeroTheme.colors.surface,
+        drawerContentColor = ZeroTheme.colors.textPrimary,
         drawerTonalElevation = 0.dp,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val headerLimit = maxHeight * 0.50f
-            val footerLimit = maxHeight * 0.35f
-            Column(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier.fillMaxWidth().heightIn(max = headerLimit)
-                        .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ZeroAgentWorkspaceHeader()
-                    OutlinedTextField(
-                        value = historyQuery,
-                        onValueChange = drawerVm::searchHistory,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = CircleShape,
-                        placeholder = { Text(stringResource(R.string.chat_page_search_chats), maxLines = 1) },
-                        leadingIcon = { Icon(HugeIcons.Search01, null, Modifier.size(18.dp)) },
-                        trailingIcon = {
-                            if (historyQuery.isNotEmpty()) IconButton(onClick = { focus.clearFocus(); drawerVm.searchHistory("") }) {
-                                Text("×", style = MaterialTheme.typography.titleLarge)
-                            }
-                        },
-                    )
-                    FilledTonalButton(
-                        onClick = {
-                            onNavigateFromDrawer()
-                            navigateToChatPage(navController)
-                        },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Icon(HugeIcons.Message01, null, Modifier.padding(end = 8.dp).size(20.dp))
-                        Text(stringResource(R.string.chat_page_new_chat))
-                    }
-                    if (conversationJobs.isNotEmpty()) {
-                        TextButton(onClick = { showRunningChats = true }) {
-                            Text("正在回覆的聊天室（${conversationJobs.size}）")
-                        }
-                    }
-                    DrawerActions(::navigateFromDrawer)
-                    FolderBar(
-                        protectedFolderId = protectedFolderId, folders = folders,
-                        selectedFolderId = selectedFolderId,
-                        onSelect = {
-                            focus.clearFocus()
-                            drawerVm.searchHistory("")
-                            drawerVm.selectFolder(it)
-                        },
-                        onCreate = { showCreateFolderDialog = true },
-                        onRename = { folderToRename = it },
-                        onDelete = { folderToDelete = it },
-                    )
-                    if (updateChecksEnabled && !settings.init && !isPlayStore) UpdateCard(updateChecker)
-                    BackupReminderCard(settings, onClick = { navigateFromDrawer(Screen.Backup) })
-                }
-                ConversationList(
-                    currentConversationId = currentConversationId,
-                    searching = historyQuery.isNotBlank(),
-                    conversations = conversations,
-                    conversationJobs = conversationJobs.keys,
-                    unsentNewChats = if (historyQuery.isBlank()) unsentNewChats else emptyList(),
-                    onOpenUnsentChat = {
-                        onNavigateFromDrawer()
-                        navigateToChatPage(navController, it)
-                    },
-                    listState = conversationListState,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    onClick = {
-                        drawerVm.searchHistory("")
-                        onNavigateFromDrawer()
-                        navigateToChatPage(navController, it.id)
-                    },
-                    onRename = { drawerVm.requestRenameConversation(it) },
-                    onDelete = {
-                        scope.launch {
-                            if (!drawerVm.recycleConversation(it)) return@launch
-                            conversations.refresh()
-                            if (it.id == currentConversationId) navigateToChatPage(navController)
-                        }
-                    },
-                    onPin = { drawerVm.updatePinnedStatus(it) },
-                    onMoveToAssistant = { conversationToMove = it; showMoveToAssistantSheet = true },
-                    onMoveToFolder = { conversationToMoveFolder = it; showMoveToFolderSheet = true },
+        ZeroChatDrawerLayout(
+            onNewChat = {
+                onNavigateFromDrawer()
+                navigateToChatPage(navController)
+            },
+            onSearch = { navigateFromDrawer(Screen.MessageSearch) },
+            onHistory = { navigateFromDrawer(Screen.History) },
+            onShowDetails = { showDrawerDetails = true },
+            folders = {
+                FolderBar(
+                    protectedFolderId = protectedFolderId,
+                    folders = folders,
+                    selectedFolderId = selectedFolderId,
+                    onSelect = drawerVm::selectFolder,
+                    onCreate = { showCreateFolderDialog = true },
+                    onRename = { folderToRename = it },
+                    onDelete = { folderToDelete = it },
                 )
-                DrawerFooter(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = footerLimit),
-                    settings = settings,
-                    nicknameEditState = nicknameEditState,
-                    onNavigate = ::navigateFromDrawer,
-                    onAvatarUpdate = { avatar ->
-                        val oldAvatar = settings.displaySetting.userAvatar
-                        if (oldAvatar is Avatar.Image && oldAvatar != avatar) {
-                            filesManager.deleteChatFiles(listOf(oldAvatar.url.toUri()))
-                        }
-                        drawerVm.updateSettings(settings.copy(displaySetting = settings.displaySetting.copy(userAvatar = avatar)))
-                    },
-                )
-            }
+            },
+            notices = notices,
+            footer = footer,
+        ) { historyModifier ->
+            ConversationList(
+                currentConversationId = currentConversationId,
+                conversations = conversations,
+                conversationJobs = conversationJobs.keys,
+                unsentNewChats = unsentNewChats,
+                onOpenUnsentChat = {
+                    onNavigateFromDrawer()
+                    navigateToChatPage(navController, it)
+                },
+                listState = conversationListState,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = historyModifier,
+                onClick = {
+                    onNavigateFromDrawer()
+                    navigateToChatPage(navController, it.id)
+                },
+                onRename = { drawerVm.requestRenameConversation(it) },
+                onDelete = {
+                    scope.launch {
+                        if (!drawerVm.recycleConversation(it)) return@launch
+                        conversations.refresh()
+                        if (it.id == currentConversationId) navigateToChatPage(navController)
+                    }
+                },
+                onPin = { drawerVm.updatePinnedStatus(it) },
+                onMoveToAssistant = { conversationToMove = it; showMoveToAssistantSheet = true },
+                onMoveToFolder = { conversationToMoveFolder = it; showMoveToFolderSheet = true },
+            )
         }
     }
 
+    if (showDrawerDetails) {
+        ModalBottomSheet(
+            onDismissRequest = { showDrawerDetails = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) { notices() }
+                footer()
+            }
+        }
+    }
     // 昵称编辑对话框
     nicknameEditState.EditStateContent { nickname, onUpdate ->
         AlertDialog(
@@ -716,34 +697,125 @@ fun ChatDrawerContent(
 }
 
 @Composable
-private fun DrawerActions(onNavigate: (Screen) -> Unit) {
-    FlowRow(
-        maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.15f) 1 else 2,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = { onNavigate(Screen.MessageSearch) }) {
-            Icon(HugeIcons.Search01, null, Modifier.padding(end = 8.dp).size(18.dp))
-            Text(stringResource(R.string.chat_page_search_chats), style = MaterialTheme.typography.labelMedium)
-        }
-        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = { onNavigate(Screen.History) }) {
-            Icon(HugeIcons.TransactionHistory, null, Modifier.padding(end = 8.dp).size(18.dp))
-            Text(stringResource(R.string.chat_page_history), style = MaterialTheme.typography.labelMedium)
-        }
-        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = { onNavigate(Screen.NativeVoice) }) {
-            Text(stringResource(R.string.chat_page_voice_title), style = MaterialTheme.typography.labelMedium)
-        }
-        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = { onNavigate(Screen.ZeroAgentLab) }) {
-            Text("ZeroAgent Lab", style = MaterialTheme.typography.labelMedium)
-        }
-        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = { onNavigate(Screen.SettingBrowser) }) {
-            Text(stringResource(R.string.zeroflow_agent_browser), style = MaterialTheme.typography.labelMedium)
+internal fun ZeroChatDrawerLayout(
+    onNewChat: () -> Unit,
+    onSearch: () -> Unit,
+    onHistory: () -> Unit,
+    onShowDetails: () -> Unit,
+    modifier: Modifier = Modifier,
+    folders: @Composable () -> Unit = {},
+    notices: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit = {},
+    history: @Composable (Modifier) -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize().background(ZeroTheme.colors.surface)) {
+        // Reserve room for the only vertical history scroller in split screen and at large font sizes.
+        val compact = maxHeight < 520.dp || (maxHeight < 640.dp && LocalDensity.current.fontScale > 1.3f)
+        Column(Modifier.fillMaxSize()) {
+            ZeroChatDrawerHeader(
+                onNewChat = onNewChat,
+                onSearch = onSearch,
+                onHistory = onHistory,
+                onShowDetails = onShowDetails.takeIf { compact },
+            )
+            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) { folders() }
+            if (!compact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 104.dp)
+                        .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) { notices() }
+            }
+            history(Modifier.fillMaxWidth().weight(1f))
+            if (!compact) footer()
         }
     }
 }
 
 @Composable
-private fun DrawerFooter(
+internal fun ZeroChatDrawerHeader(
+    onNewChat: () -> Unit,
+    onSearch: () -> Unit,
+    onHistory: () -> Unit,
+    onShowDetails: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        val stacked = maxWidth < 256.dp || LocalDensity.current.fontScale > 1.2f
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (onShowDetails == null) {
+                        ZeroAgentWorkspaceHeader()
+                    } else {
+                        Text(
+                            stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                IconButton(onClick = onNewChat) {
+                    Icon(HugeIcons.Message01, stringResource(R.string.chat_page_new_chat), Modifier.size(20.dp))
+                }
+                onShowDetails?.let { openDetails ->
+                    IconButton(onClick = openDetails) {
+                        Icon(HugeIcons.MoreVertical, stringResource(R.string.accessibility_more_options), Modifier.size(20.dp))
+                    }
+                }
+            }
+            val searchLabel = stringResource(R.string.chat_page_search_chats)
+            val historyLabel = stringResource(R.string.chat_page_history)
+            if (stacked) {
+                DrawerNavigationButton(HugeIcons.Search01, searchLabel, onSearch, Modifier.fillMaxWidth())
+                DrawerNavigationButton(HugeIcons.TransactionHistory, historyLabel, onHistory, Modifier.fillMaxWidth())
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DrawerNavigationButton(HugeIcons.Search01, searchLabel, onSearch, Modifier.weight(1f))
+                    DrawerNavigationButton(HugeIcons.TransactionHistory, historyLabel, onHistory, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerNavigationButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.minimumInteractiveComponentSize(),
+        shape = RoundedCornerShape(12.dp),
+        color = ZeroTheme.colors.surfaceElevated,
+        contentColor = ZeroTheme.colors.textPrimary,
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null, Modifier.size(20.dp), tint = ZeroTheme.colors.textSecondary)
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun DrawerFooter(
     modifier: Modifier = Modifier,
     settings: Settings,
     nicknameEditState: me.rerere.zeroagent.ui.hooks.EditState<String>,
@@ -751,8 +823,8 @@ private fun DrawerFooter(
     onAvatarUpdate: (Avatar) -> Unit,
 ) {
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -763,7 +835,7 @@ private fun DrawerFooter(
             DrawerFooterAction(HugeIcons.TransactionHistory, stringResource(R.string.zeroagent6_tasks)) { onNavigate(Screen.TaskCenter) }
         }
         DrawerSettingsAction { onNavigate(Screen.Setting) }
-        HorizontalDivider()
+        HorizontalDivider(color = ZeroTheme.colors.borderSubtle, horizontalInset = 4.dp)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -779,7 +851,7 @@ private fun DrawerFooter(
                 shapes = ButtonDefaults.shapes(),
                 onClick = { nicknameEditState.open(settings.displaySetting.userNickname) },
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
             ) {
                 Text(
                     settings.displaySetting.userNickname.ifBlank { stringResource(R.string.user_default_name) },
@@ -820,43 +892,14 @@ private fun DrawerSettingsAction(onClick: () -> Unit) {
     ) {
         Icon(HugeIcons.Settings03, null, Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.settings), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        Text(
+            stringResource(R.string.settings),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Icon(HugeIcons.ArrowRight01, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun DrawerAction(
-    modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit,
-    label: @Composable () -> Unit,
-    contentDescription: String? = null,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.semantics(mergeDescendants = true) {
-            if (contentDescription != null) {
-                this.contentDescription = contentDescription
-            }
-        },
-        color = MaterialTheme.colorScheme.primaryContainer,
-        shape = CircleShape,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Tooltip(
-            tooltip = {
-                label()
-            }
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(14.dp)
-                    .size(20.dp),
-            ) {
-                icon()
-            }
-        }
     }
 }
 

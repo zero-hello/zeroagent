@@ -1,103 +1,94 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import androidx.compose.material3.ButtonDefaults
-
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Deferred
+import me.rerere.ai.provider.BuiltInTools
+import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
-import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Voice
+import me.rerere.hugeicons.stroke.ArrowRight01
+import me.rerere.hugeicons.stroke.Brain02
 import me.rerere.hugeicons.stroke.Camera01
 import me.rerere.hugeicons.stroke.Codesandbox
 import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Files02
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.Image02
+import me.rerere.hugeicons.stroke.McpServer
 import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Package
 import me.rerere.hugeicons.stroke.Package01
+import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Settings02
 import me.rerere.hugeicons.stroke.Video01
-import me.rerere.zeroagent.R
-import me.rerere.zeroagent.Screen
+import me.rerere.hugeicons.stroke.Voice
+import me.rerere.workspace.WorkspaceShellStatus
 import me.rerere.zeroagent.data.ai.mcp.McpManager
-import me.rerere.zeroagent.data.datastore.Settings
+import me.rerere.zeroagent.data.ai.mcp.McpStatus
+import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.data.datastore.getCompactionContextLength
 import me.rerere.zeroagent.data.datastore.getContextCompactionTargetTokens
-import me.rerere.zeroagent.data.datastore.findProvider
+import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
+import me.rerere.zeroagent.R
+import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.components.ui.ExtensionSelector
-import me.rerere.zeroagent.ui.components.ui.permission.PermissionCamera
-import me.rerere.zeroagent.ui.components.ui.permission.PermissionManager
-import me.rerere.zeroagent.ui.components.ui.permission.rememberPermissionState
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
-import me.rerere.zeroagent.ui.hooks.ChatInputState
-import me.rerere.workspace.WorkspaceShellStatus
+import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import org.koin.compose.koinInject
-import kotlin.uuid.Uuid
 
 @Composable
 internal fun FilesPicker(
     conversation: Conversation,
     assistant: Assistant,
     currentModel: Model?,
-    state: ChatInputState,
     mcpManager: McpManager,
     enableSearch: Boolean,
     onUpdateSearchMode: (SearchMode) -> Unit,
@@ -117,6 +108,7 @@ internal fun FilesPicker(
     onPickAudio: () -> Unit,
     onPickFile: () -> Unit,
     onStartVoiceMode: (() -> Unit)? = null,
+    otherActions: @Composable ColumnScope.() -> Unit,
 ) {
     val settings = LocalSettings.current
     val provider = currentModel?.findProvider(providers = settings.providers)
@@ -127,35 +119,17 @@ internal fun FilesPicker(
         Modality.VIDEO in (currentModel?.inputModalities ?: emptyList())
     val supportsAudio = provider is ProviderSetting.Google ||
         Modality.AUDIO in (currentModel?.inputModalities ?: emptyList())
-    val navController = LocalNavController.current
     val workspaceRepository: WorkspaceRepository = koinInject()
     val workspaces by workspaceRepository.listFlow().collectAsState(initial = emptyList())
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BigIconTextButton(Modifier.weight(1f), { Icon(HugeIcons.Image02, null) },
-                { Text(stringResource(R.string.zeroflow_media_images)) }, onPickImage)
-            BigIconTextButton(Modifier.weight(1f), { Icon(HugeIcons.Camera01, null) },
-                { Text(stringResource(R.string.zeroflow_media_camera)) }, onTakePic)
-            BigIconTextButton(Modifier.weight(1f), { Icon(HugeIcons.Files02, null) },
-                { Text(stringResource(R.string.zeroflow_media_attachment)) }, onPickFile)
-        }
-        if (supportsVideo || supportsAudio || onStartVoiceMode != null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (supportsVideo) VideoPickButton(onClick = onPickVideo)
-                if (supportsAudio) AudioPickButton(onClick = onPickAudio)
-                onStartVoiceMode?.let { start ->
-                    BigIconTextButton(icon = { Icon(HugeIcons.Voice, null) },
-                        text = { Text(stringResource(R.string.chat_page_voice_title)) }, onClick = start)
-                }
-            }
+    ComposerPanelLayout(onPickImage = onPickImage, onTakePic = onTakePic, onPickFile = onPickFile) {
+        if (supportsVideo) ComposerToolRow(HugeIcons.Video01, stringResource(R.string.video), onClick = onPickVideo)
+        if (supportsAudio) ComposerToolRow(HugeIcons.MusicNote03, stringResource(R.string.audio), onClick = onPickAudio)
+        onStartVoiceMode?.let { start ->
+            ComposerToolRow(HugeIcons.Voice, stringResource(R.string.chat_page_voice_title), onClick = start)
         }
 
-        InputQuickConfigRow(
+        InputQuickConfigRows(
             model = currentModel,
             settings = settings,
             enableSearch = enableSearch,
@@ -164,84 +138,49 @@ internal fun FilesPicker(
             onUpdateSearchService = onUpdateSearchService,
         )
 
-
         if (settings.mcpServers.isNotEmpty()) {
-            McpPickerListItem(
-                assistant = assistant,
-                servers = settings.mcpServers,
-                mcpManager = mcpManager,
-                onUpdateAssistant = onUpdateAssistant,
+            var showMcpPicker by remember { mutableStateOf(false) }
+            val statuses by mcpManager.syncingStatus.collectAsStateWithLifecycle()
+            val connecting = statuses.values.any { it == McpStatus.Connecting }
+            val selected = settings.mcpServers.count { it.commonOptions.enable && it.id in assistant.mcpServers }
+            ComposerToolRow(
+                icon = HugeIcons.McpServer,
+                title = stringResource(R.string.mcp_picker_title),
+                subtitle = if (connecting) stringResource(R.string.mcp_picker_syncing) else null,
+                status = selected.takeIf { it > 0 }?.toString(),
+                onClick = { showMcpPicker = true },
             )
+            if (showMcpPicker) {
+                McpPickerSheet(
+                    assistant = assistant,
+                    servers = settings.mcpServers,
+                    loading = connecting,
+                    onUpdateAssistant = onUpdateAssistant,
+                    onDismiss = { showMcpPicker = false },
+                )
+            }
         }
 
-        // Extensions (Quick Messages + Prompt Injections + Skills)
-        val modeAndLorebookCount =
-            if (assistant.allowConversationPromptInjection) {
-                conversation.modeInjectionIds.size + conversation.lorebookIds.size
-            } else {
-                assistant.modeInjectionIds.size + assistant.lorebookIds.size
-            }
-        val activeCount =
-            assistant.quickMessageIds.size +
-                modeAndLorebookCount +
-                assistant.enabledSkills.size
-        ListItem(
-            leadingContent = {
-                Icon(
-                    imageVector = HugeIcons.Package,
-                    contentDescription = stringResource(R.string.assistant_page_tab_extensions),
-                )
-            },
-            headlineContent = {
-                Text(stringResource(R.string.assistant_page_tab_extensions))
-            },
-            trailingContent = {
-                if (activeCount > 0) {
-                    Text(
-                        text = activeCount.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ),
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.large)
-                .clickable {
-                    onShowInjectionSheetChange(true)
-                },
+        val modeAndLorebookCount = if (assistant.allowConversationPromptInjection) {
+            conversation.modeInjectionIds.size + conversation.lorebookIds.size
+        } else {
+            assistant.modeInjectionIds.size + assistant.lorebookIds.size
+        }
+        val activeCount = assistant.quickMessageIds.size + modeAndLorebookCount + assistant.enabledSkills.size
+        ComposerToolRow(
+            icon = HugeIcons.Package,
+            title = stringResource(R.string.assistant_page_tab_extensions),
+            status = activeCount.takeIf { it > 0 }?.toString(),
+            onClick = { onShowInjectionSheetChange(true) },
         )
-
-        // Compress History Button
-        ListItem(
-            leadingContent = {
-                Icon(
-                    imageVector = HugeIcons.Package01,
-                    contentDescription = stringResource(R.string.chat_page_compress_context),
-                )
+        ComposerToolRow(
+            icon = HugeIcons.Package01,
+            title = stringResource(R.string.chat_page_compress_context),
+            subtitle = stringResource(R.string.chat_page_compress_context_desc),
+            status = conversation.messageNodes.size.takeIf { it > 0 }?.let {
+                stringResource(R.string.chat_page_message_count, it)
             },
-            headlineContent = {
-                Text(stringResource(R.string.chat_page_compress_context))
-            },
-            trailingContent = {
-                if (conversation.messageNodes.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.chat_page_message_count, conversation.messageNodes.size),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ),
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.large)
-                .clickable {
-                    onShowCompressDialogChange(true)
-                },
+            onClick = { onShowCompressDialogChange(true) },
         )
 
         // Workspace CWD
@@ -250,23 +189,12 @@ internal fun FilesPicker(
         }
         if (boundWorkspace != null && boundWorkspace.shellStatus == WorkspaceShellStatus.READY.name) {
             var showCwdSheet by remember { mutableStateOf(false) }
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = { showCwdSheet = true },
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-            ) {
-                Icon(
-                    imageVector = HugeIcons.Folder01,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = conversation.workspaceCwd ?: "/workspace",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            ComposerToolRow(
+                icon = HugeIcons.Folder01,
+                title = stringResource(R.string.assistant_page_workspace),
+                subtitle = conversation.workspaceCwd ?: "/workspace",
+                onClick = { showCwdSheet = true },
+            )
             if (showCwdSheet) {
                 WorkspaceCwdPickerSheet(
                     workspaceId = boundWorkspace.id,
@@ -278,6 +206,7 @@ internal fun FilesPicker(
                 )
             }
         }
+        otherActions()
     }
 
     // Injection Bottom Sheet
@@ -443,133 +372,117 @@ private fun InjectionQuickConfigSheet(
 }
 
 @Composable
-private fun ImagePickButton(onClick: () -> Unit = {}) {
-    BigIconTextButton(icon = {
-        Icon(HugeIcons.Image02, null)
-    }, text = {
-        Text(stringResource(R.string.photo))
-    }) {
-        onClick()
-    }
-}
-
-@Composable
-fun TakePicButton(onLaunchCamera: () -> Unit = {}) {
-    BigIconTextButton(icon = {
-        Icon(HugeIcons.Camera01, null)
-    }, text = {
-        Text(stringResource(R.string.take_picture))
-    }) {
-        onLaunchCamera()
-    }
-}
-
-@Composable
-fun VideoPickButton(onClick: () -> Unit = {}) {
-    BigIconTextButton(icon = {
-        Icon(HugeIcons.Video01, null)
-    }, text = {
-        Text(stringResource(R.string.video))
-    }) {
-        onClick()
-    }
-}
-
-@Composable
-fun AudioPickButton(onClick: () -> Unit = {}) {
-    BigIconTextButton(icon = {
-        Icon(HugeIcons.MusicNote03, null)
-    }, text = {
-        Text(stringResource(R.string.audio))
-    }) {
-        onClick()
-    }
-}
-
-@Composable
-fun FilePickButton(onClick: () -> Unit = {}) {
-    BigIconTextButton(icon = {
-        Icon(HugeIcons.Files02, null)
-    }, text = {
-        Text(stringResource(R.string.upload_file))
-    }) {
-        onClick()
-    }
-}
-
-@Composable
-private fun BigIconTextButton(
+internal fun ComposerPanelLayout(
+    onPickImage: () -> Unit,
+    onTakePic: () -> Unit,
+    onPickFile: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit,
-    text: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ComposerMediaTile(HugeIcons.Image02, stringResource(R.string.zeroflow_media_images), Modifier.weight(1f), onPickImage)
+            ComposerMediaTile(HugeIcons.Camera01, stringResource(R.string.zeroflow_media_camera), Modifier.weight(1f), onTakePic)
+            ComposerMediaTile(HugeIcons.Files02, stringResource(R.string.zeroflow_media_attachment), Modifier.weight(1f), onPickFile)
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
+    }
+}
+
+@Composable
+private fun ComposerMediaTile(icon: ImageVector, title: String, modifier: Modifier, onClick: () -> Unit) {
+    val colors = ZeroTheme.colors
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(16.dp)).background(colors.surfaceElevated)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = colors.textPrimary)
+        Text(title, style = MaterialTheme.typography.labelMedium, color = colors.textPrimary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+internal fun ComposerToolRow(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    status: String? = null,
+    showChevron: Boolean = true,
     onClick: () -> Unit,
 ) {
-    me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard(
-        onClick = onClick,
-        modifier = modifier,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            icon()
-            ProvideTextStyle(MaterialTheme.typography.labelMedium, text)
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun BigIconTextButtonPreview() {
+    val colors = ZeroTheme.colors
     Row(
-        modifier = Modifier.padding(16.dp)
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BigIconTextButton(icon = {
-            Icon(HugeIcons.Image02, null)
-        }, text = {
-            Text(stringResource(R.string.photo))
-        }) {}
+        Icon(icon, null, Modifier.size(20.dp), tint = colors.textSecondary)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (!status.isNullOrBlank()) {
+            Text(status, modifier = Modifier.widthIn(max = 108.dp), style = MaterialTheme.typography.labelMedium,
+                color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (showChevron) Icon(HugeIcons.ArrowRight01, null, Modifier.size(16.dp), tint = colors.textSecondary)
     }
 }
 
-/**
- * The input bar's quick-config row: the chat model and the web-search provider, side by side as two
- * half-width cards. Both used to live in the input bar itself; clicking a card opens the very same
- * picker sheet it opened there.
- */
 @Composable
-private fun InputQuickConfigRow(
+private fun InputQuickConfigRows(
     model: Model?,
     settings: Settings,
     enableSearch: Boolean,
     onUpdateChatModel: (Model) -> Unit,
     onUpdateSearchMode: (SearchMode) -> Unit,
     onUpdateSearchService: (Int) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val modelListState = rememberModelListState(
-        modelId = model?.id,
-        providers = settings.providers,
-        type = ModelType.CHAT,
+    val modelListState = rememberModelListState(model?.id, settings.providers, ModelType.CHAT)
+    ComposerToolRow(
+        icon = HugeIcons.Brain02,
+        title = stringResource(R.string.chat_page_input_model_label),
+        status = modelListState.currentModel?.displayName ?: stringResource(R.string.model_list_select_model),
+        onClick = modelListState::open,
     )
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ModelPickerCard(
-            state = modelListState,
-            onSelect = onUpdateChatModel,
-            modifier = Modifier.weight(1f),
-        )
+    ModelListSheet(state = modelListState, onSelect = onUpdateChatModel)
 
-        SearchServiceCard(
-            enableSearch = enableSearch,
-            settings = settings,
-            model = model,
-            onUpdateSearchMode = onUpdateSearchMode,
-            onUpdateSearchService = onUpdateSearchService,
-            modifier = Modifier.weight(1f),
-        )
+    var showSearchPicker by remember { mutableStateOf(false) }
+    val currentService = settings.searchServices.getOrNull(settings.searchServiceSelected)
+    val builtIn = model?.tools?.contains(BuiltInTools.Search) == true
+    val status = when {
+        builtIn -> stringResource(R.string.built_in_search_title)
+        enableSearch && currentService != null -> currentService.displayName
+        else -> stringResource(R.string.chat_page_input_search_off)
     }
+    ComposerToolRow(
+        icon = HugeIcons.Search01,
+        title = stringResource(R.string.chat_page_input_search_label),
+        status = status,
+        onClick = { showSearchPicker = true },
+    )
+    SearchPickerSheet(
+        visible = showSearchPicker,
+        onDismiss = { showSearchPicker = false },
+        enableSearch = enableSearch,
+        settings = settings,
+        onUpdateSearchMode = onUpdateSearchMode,
+        onUpdateSearchService = onUpdateSearchService,
+        model = model,
+    )
 }

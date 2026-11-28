@@ -7,7 +7,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -20,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -38,8 +38,11 @@ fun FluidBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
             delay(MotionTokens.BackgroundFrameMillis)
         }
     }
-    val scheme = MaterialTheme.colorScheme
-    val palette = listOf(scheme.background, scheme.primary, scheme.tertiary, scheme.secondary)
+    // Surface tones keep the moving background quiet behind chat controls.
+    val colors = ZeroTheme.colors
+    val palette = remember(colors.background, colors.surface, colors.surfaceElevated) {
+        listOf(colors.background, colors.surfaceElevated, colors.surface, colors.surfaceElevated)
+    }
     Box(modifier.fillMaxSize()) {
         if (Build.VERSION.SDK_INT >= 33) ShaderFluid(time, palette)
         else CanvasFluid(time, palette)

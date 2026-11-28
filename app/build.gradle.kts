@@ -29,8 +29,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 49
-        versionName = "2.6.0"
+        versionCode = 50
+        versionName = "2.6.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -111,6 +111,16 @@ android {
         // agent-keyboard IPC (IKeyboardApi.aidl + EditorInfoBundle.aidl) and the Shizuku
         // user service (IShizukuUserService.aidl) both live in src/main/aidl.
         aidl = true
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            providers.gradleProperty("zeroAgentScreenshotDir").orNull?.let { output ->
+                it.systemProperty("zeroagent.screenshot.dir", output)
+                it.systemProperty("roborazzi.test.record", "true")
+            }
+        }
     }
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
@@ -391,6 +401,11 @@ dependencies {
 
     // tests
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.roborazzi.android)
+    testImplementation(libs.androidx.espresso.core)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     androidTestImplementation(libs.okhttp.mockwebserver)

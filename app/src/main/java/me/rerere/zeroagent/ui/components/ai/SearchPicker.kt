@@ -141,7 +141,7 @@ fun SearchPickerButton(
 }
 
 @Composable
-private fun SearchPickerSheet(
+internal fun SearchPickerSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
     enableSearch: Boolean,

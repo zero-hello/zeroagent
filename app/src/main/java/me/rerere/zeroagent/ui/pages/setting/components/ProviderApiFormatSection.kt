@@ -24,6 +24,7 @@ import me.rerere.zeroagent.data.provider.ProviderApiFormat
 import me.rerere.zeroagent.data.provider.withApiFormat
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider
 import me.rerere.zeroagent.ui.components.ui.SelectableOptionRow
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 
 @Composable
 internal fun ProviderFieldGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
@@ -34,7 +35,7 @@ internal fun ProviderFieldGroup(title: String, content: @Composable ColumnScope.
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            ExpressiveDivider(horizontalInset = 0.dp)
+            ExpressiveDivider(color = ZeroTheme.colors.borderSubtle, horizontalInset = 0.dp)
             content()
         }
     }

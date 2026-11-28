@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,17 +131,25 @@ fun UpdateCard(updateChecker: UpdateChecker) {
             val transfer by updateChecker.transfer.collectAsStateWithLifecycle()
             val downloading = transfer != null
             val withNotifications = rememberUpdateNotificationRequest()
+            val downloads = remember(info) { info.downloads.filter(SignedUpdateInstaller::isCompatible) }
+            var readyDownloads by remember(downloads) { mutableStateOf<Set<UpdateDownload>?>(null) }
+            LaunchedEffect(downloads, downloading) {
+                if (!downloading) readyDownloads = downloads.filter { updateChecker.isUpdateReady(context, it) }.toSet()
+            }
             val downloadHandler: (UpdateDownload) -> Unit = { item ->
-                if (!downloading) {
-                    withNotifications { scope.launch {
-                        try {
-                            if (updateChecker.downloadUpdate(context, item)) showDetail = false
-                        } catch (exception: CancellationException) {
-                            throw exception
-                        } catch (exception: Exception) {
-                            toaster.show(context.localizedErrorMessage(exception), type = ToastType.Error)
+                if (!downloading && readyDownloads != null) {
+                    val install: () -> Unit = {
+                        scope.launch {
+                            try {
+                                if (updateChecker.downloadUpdate(context, item)) showDetail = false
+                            } catch (exception: CancellationException) {
+                                throw exception
+                            } catch (exception: Exception) {
+                                toaster.show(context.localizedErrorMessage(exception), type = ToastType.Error)
+                            }
                         }
-                    } }
+                    }
+                    if (item in readyDownloads.orEmpty()) install() else withNotifications(install)
                 }
             }
             ModalBottomSheet(
@@ -149,6 +159,7 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -164,36 +175,42 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                     transfer?.let { UpdateDownloadProgress(it) }
                     ReleaseNotes(
                         content = info.changelog,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 240.dp)
-                            .verticalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    info.downloads.filter { SignedUpdateInstaller.isCompatible(it) }.fastForEach { downloadItem ->
+                    downloads.fastForEach { downloadItem ->
+                        val ready = downloadItem in readyDownloads.orEmpty()
                         OutlinedCard(
-                            onClick = {
-                                downloadHandler(downloadItem)
-                            },
+                            onClick = { downloadHandler(downloadItem) },
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            ListItem(
-                                headlineContent = {
-                                    Text(
-                                        text = downloadItem.name,
-                                    )
-                                },
-                                supportingContent = {
-                                    Text(
-                                        text = downloadItem.size
-                                    )
-                                },
-                                leadingContent = {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = if (ready) stringResource(R.string.update_install_ready_apk) else downloadItem.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     Icon(
                                         imageVector = HugeIcons.Download01,
-                                        contentDescription = null
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = if (ready) stringResource(R.string.update_apk_ready) else downloadItem.size,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                            )
+                            }
                         }
                     }
                 }

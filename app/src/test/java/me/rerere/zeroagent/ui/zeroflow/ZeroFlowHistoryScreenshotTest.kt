@@ -1,0 +1,142 @@
+package me.rerere.zeroagent.ui.zeroflow
+
+import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.room.Room
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import io.pebbletemplates.pebble.PebbleEngine
+import java.io.File
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import me.rerere.zeroagent.AppScope
+import me.rerere.zeroagent.R
+import me.rerere.zeroagent.Screen
+import me.rerere.zeroagent.data.datastore.SettingsStore
+import me.rerere.zeroagent.data.db.AppDatabase
+import me.rerere.zeroagent.data.db.entity.ConversationEntity
+import me.rerere.zeroagent.data.db.fts.MessageFtsManager
+import me.rerere.zeroagent.data.files.FilesManager
+import me.rerere.zeroagent.data.repository.ConversationRepository
+import me.rerere.zeroagent.data.repository.FilesRepository
+import me.rerere.zeroagent.ui.context.LocalNavController
+import me.rerere.zeroagent.ui.context.Navigator
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.pages.search.SearchPage
+import me.rerere.zeroagent.ui.pages.search.SearchVM
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [35], qualifiers = "zh-rTW-w393dp-h800dp-mdpi")
+class ZeroFlowHistoryScreenshotTest {
+    private val compose = createZeroFlowComposeRule()
+    @get:Rule val rules = withZeroFlowTestActivity(compose)
+
+    private lateinit var appScope: AppScope
+    private lateinit var database: AppDatabase
+    private lateinit var viewModels: ViewModelProvider
+
+    @Before
+    fun createFixtures() {
+        val app = RuntimeEnvironment.getApplication()
+        appScope = AppScope()
+        database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        val files = FilesManager(app, FilesRepository(database.managedFileDao()), appScope)
+        val conversations = ConversationRepository(
+            database.conversationDao(), database.conversationCompactionDao(), database.messageNodeDao(),
+            database.favoriteDao(), database, files, MessageFtsManager(database), app,
+        )
+        startKoin {
+            modules(module {
+                single { PebbleEngine.Builder().build() }
+            })
+        }
+        val store = SettingsStore(app, appScope)
+        viewModels = ViewModelProvider.create(compose.activity, viewModelFactory {
+            initializer { SearchVM(app, conversations, store) }
+        })
+    }
+
+    @After
+    fun releaseFixtures() {
+        if (::viewModels.isInitialized) compose.activity.viewModelStore.clear()
+        if (::appScope.isInitialized) appScope.cancel()
+        if (::database.isInitialized) database.close()
+        stopKoin()
+    }
+
+    @Test
+    fun messageSearchInitial() {
+        showSearch(dark = true)
+        compose.onNodeWithText(compose.activity.getString(R.string.search_page_title)).assertIsDisplayed()
+        capture("message-search-dark")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
+    fun messageSearchFilteredConversation() {
+        val title = "整理旅行行程"
+        val whenMs = 1_790_000_000_000L
+        runBlocking {
+            database.conversationDao().insert(ConversationEntity(
+                id = "614c01e5-5bea-4643-a7b1-14633fe7a311", assistantId = "0950e2dc-9bd5-4801-afa3-aa887aa36b4e",
+                title = title, nodes = "[]", createAt = whenMs, updateAt = whenMs, chatSuggestions = "[]", isPinned = false,
+            ))
+        }
+        showSearch(dark = false)
+        // The date filter exercises the real repository and search UI without requiring the device tokenizer.
+        compose.onNode(hasSetTextAction()).performTextInput("after:2026-01-01")
+        val results = compose.onAllNodesWithText(title)
+        compose.waitUntil(10_000) { results.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+        check(results.fetchSemanticsNodes().indices.any { results[it].isDisplayed() })
+        capture("message-search-filtered-light-compact")
+    }
+
+    private fun showSearch(dark: Boolean) {
+        val search = viewModels[SearchVM::class]
+        compose.setContent {
+            val navigator = remember { Navigator(mutableListOf(Screen.Setting, Screen.MessageSearch)) }
+            ZeroTheme.Provide(isDark = dark) {
+                CompositionLocalProvider(LocalNavController provides navigator) {
+                    Box(Modifier.fillMaxSize()) { SearchPage(search) }
+                }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun capture(name: String) {
+        val output = System.getProperty("zeroagent.screenshot.dir") ?: return
+        val target = File(output, "$name.png")
+        require(target.isAbsolute) { "Use an absolute screenshot output directory" }
+        target.parentFile.mkdirs()
+        compose.onRoot().captureRoboImage(target.absolutePath)
+        check(target.isFile && target.length() > 0) { "No PNG produced at $target" }
+    }
+}

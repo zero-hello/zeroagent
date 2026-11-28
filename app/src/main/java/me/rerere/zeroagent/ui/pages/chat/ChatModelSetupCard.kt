@@ -1,6 +1,7 @@
 package me.rerere.zeroagent.ui.pages.chat
 
 import android.text.format.Formatter
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.DownloadProgress
 import me.rerere.zeroagent.ui.components.ui.DownloadProgressIndicator
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.pages.setting.locallm.LocalDownloadControls
 import me.rerere.zeroagent.ui.pages.setting.locallm.SettingLocalLlmViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -79,7 +81,14 @@ internal fun ChatModelSetupCard(
                     Button(
                         onClick = { if (providers.isEmpty()) onAllProvidersClick() else choosingProvider = true },
                     ) { Text(stringResource(R.string.chat_setup_provider)) }
-                    DropdownMenu(expanded = choosingProvider, onDismissRequest = { choosingProvider = false }) {
+                    DropdownMenu(
+                        expanded = choosingProvider,
+                        onDismissRequest = { choosingProvider = false },
+                        containerColor = ZeroTheme.colors.surfaceElevated,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.dp, ZeroTheme.colors.borderSubtle),
+                    ) {
                         providers.forEach { provider ->
                             DropdownMenuItem(text = { Text(provider.name) }, onClick = {
                                 choosingProvider = false

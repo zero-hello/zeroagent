@@ -7,6 +7,9 @@
     name="external_files"
     path="." />
   <files-path
+    name="verified_updates"
+    path="verified_updates/" />
+  <files-path
     name="upload"
     path="." />
   <cache-path

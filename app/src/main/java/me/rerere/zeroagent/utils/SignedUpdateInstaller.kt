@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.utils
 
+import android.content.ClipData
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -8,7 +9,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.FileProvider
-import androidx.core.net.toUri
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -29,22 +29,25 @@ import okhttp3.Request
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 internal class SignedUpdateInstaller(private val client: OkHttpClient) {
+    suspend fun isReady(context: Context, asset: UpdateDownload): Boolean = withContext(Dispatchers.IO) {
+        releaseUrl(asset) != null && findCached(context, asset) != null
+    }
+
     suspend fun downloadAndRequestInstall(context: Context, asset: UpdateDownload, report: (DownloadProgress, Boolean) -> Unit) {
         val target = withContext(Dispatchers.IO) {
-            val url = asset.url.toHttpUrl()
-            val segments = url.pathSegments
-            val officialPath = GitHubReleaseChecker.DEFAULT_REPO.split('/') + listOf("releases", "download")
-            require(url.isHttps && url.host == "github.com" && segments.size == 6 &&
-                segments.take(4) == officialPath && segments.last() == asset.name && isCompatible(asset)) {
-                context.getString(R.string.update_invalid_apk)
-            }
-            val directory = File(context.cacheDir, "verified_updates").apply { mkdirs() }
+            val url = requireNotNull(releaseUrl(asset)) { context.getString(R.string.update_invalid_apk) }
+            val cache = cache(context)
+            findCached(context, asset, cache)?.let { return@withContext it }
+            cache.cleanStale()
+            val verified = cache.target(asset)
+            val directory = requireNotNull(verified.parentFile)
+            check(directory.isDirectory || directory.mkdirs()) { context.getString(R.string.update_download_failed) }
             val temporary = File.createTempFile("download-", ".apk", directory)
             try {
                 val digest = MessageDigest.getInstance("SHA-256")
                 client.newCall(Request.Builder().url(url).build()).readUpdateResponse { response ->
                     check(response.isSuccessful) { context.getString(R.string.update_download_failed) }
-                    val expected = response.body.contentLength().takeIf { it > 0 } ?: asset.sizeBytes
+                    val expected = asset.sizeBytes?.takeIf { it > 0 } ?: response.body.contentLength().takeIf { it > 0 }
                     var lastReport = 0L
                     report(DownloadProgress(0, expected), false)
                     response.body.byteStream().use { input ->
@@ -70,11 +73,12 @@ internal class SignedUpdateInstaller(private val client: OkHttpClient) {
                         }
                     }
                 }
-                if (asset.sha256 != null) {
-                    val checksum = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
-                    check(checksum.equals(asset.sha256, ignoreCase = true)) { context.getString(R.string.update_invalid_apk) }
+                val checksum = digest.digest().toHexString()
+                check(VerifiedUpdateCache.matchesSize(temporary, asset) &&
+                    (asset.sha256 == null || checksum.equals(asset.sha256, ignoreCase = true)) &&
+                    hasExpectedIdentity(context, temporary, asset)) {
+                    context.getString(R.string.update_invalid_apk)
                 }
-                verifyIdentity(context, temporary)
                 try {
                     retainInstalledApk(context)
                 } catch (error: IOException) {
@@ -82,11 +86,8 @@ internal class SignedUpdateInstaller(private val client: OkHttpClient) {
                 } catch (error: android.system.ErrnoException) {
                     Log.w("SignedUpdateInstaller", "Could not retain the previous APK", error)
                 }
-                val verified = File(directory, asset.name)
-                check(temporary.renameTo(verified) || run {
-                    temporary.copyTo(verified, overwrite = true)
-                    true
-                })
+                cache.writeChecksum(verified, checksum)
+                android.system.Os.rename(temporary.absolutePath, verified.absolutePath)
                 verified
             } finally {
                 temporary.delete()
@@ -95,24 +96,42 @@ internal class SignedUpdateInstaller(private val client: OkHttpClient) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
+            clipData = ClipData.newRawUri(context.getString(R.string.app_name), uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(intent)
     }
 
+    private fun cache(context: Context) = VerifiedUpdateCache(
+        directory = File(context.filesDir, "verified_updates"),
+        legacyDirectory = File(context.cacheDir, "verified_updates"),
+    )
+
+    private suspend fun findCached(context: Context, asset: UpdateDownload, cache: VerifiedUpdateCache = cache(context)): File? =
+        cache.find(asset) { hasExpectedIdentity(context, it, asset) }
+
+    private fun releaseUrl(asset: UpdateDownload) = runCatching { asset.url.toHttpUrl() }.getOrNull()?.takeIf { url ->
+        val segments = url.pathSegments
+        val officialPath = GitHubReleaseChecker.DEFAULT_REPO.split('/') + listOf("releases", "download")
+        url.isHttps && url.host == "github.com" && segments.size == 6 &&
+            segments.take(4) == officialPath && segments.last() == asset.name &&
+            segments[4] == "v${expectedVersionName(asset)}" && isCompatible(asset)
+    }
+
     @Suppress("DEPRECATION")
-    private fun verifyIdentity(context: Context, file: File) {
+    private fun hasExpectedIdentity(context: Context, file: File, asset: UpdateDownload): Boolean {
         val pm = context.packageManager
         val flags = PackageManager.GET_SIGNING_CERTIFICATES
         val installed = pm.getPackageInfo(context.packageName, flags)
         val downloaded = pm.getPackageArchiveInfo(file.absolutePath, flags)
         val expected = installed.signingInfo?.apkContentsSigners?.toSet().orEmpty()
-        check(downloaded != null && downloaded.packageName == installed.packageName &&
-            downloaded.longVersionCode > installed.longVersionCode && expected.isNotEmpty() &&
-            downloaded.signingInfo?.apkContentsSigners?.toSet() == expected) {
-            context.getString(R.string.update_invalid_apk)
-        }
+        return downloaded != null && downloaded.packageName == installed.packageName &&
+            downloaded.longVersionCode > installed.longVersionCode && downloaded.versionName == expectedVersionName(asset) &&
+            expected.isNotEmpty() && downloaded.signingInfo?.apkContentsSigners?.toSet() == expected
     }
+
+    private fun expectedVersionName(asset: UpdateDownload): String =
+        asset.name.removePrefix("ZeroAgent-v").substringBefore('-')
 
     private fun retainInstalledApk(context: Context) {
         val app = context.applicationInfo

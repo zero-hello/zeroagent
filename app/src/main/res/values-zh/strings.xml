@@ -1173,7 +1173,7 @@
   <string name="setting_page_preferences">偏好设置</string>
   <string name="setting_page_preferences_desc">主题、通知、界面和常规设置</string>
   <string name="setting_page_preferences_theme">主题</string>
-  <string name="setting_page_preferences_theme_desc">动态配色、主题、AMOLED深色模式</string>
+  <string name="setting_page_preferences_theme_desc">颜色模式、界面字体和交互音效</string>
   <string name="setting_page_preferences_notification">通知提醒</string>
   <string name="setting_page_preferences_notification_desc">更新提醒、消息生成通知</string>
   <string name="setting_page_preferences_general">交互行为</string>

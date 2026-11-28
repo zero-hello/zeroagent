@@ -48,9 +48,9 @@ private val light = ZeroColors(
     Color(0xFFD5DDCB), Color(0xFF9E5A54), Color(0xFFF6E7E5), Color(0xFF365C40),
 )
 private val dark = ZeroColors(
-    Color(0xFF0D0D0D), Color(0xFF141414), Color(0xFF1B1B1B),
-    Color(0xFFF2F2F2), Color(0xFFA0A0A0), Color(0xFF969696),
-    Color(0xFF262626), Color(0xFFF2F2F2), Color(0xFF94A682),
+    Color(0xFF0B0B0B), Color(0xFF141414), Color(0xFF1C1C1C),
+    Color(0xFFF2F2F2), Color(0xFF8E8E93), Color(0xFF85858A),
+    Color(0x1AFFFFFF), Color(0xFF707074), Color(0xFF94A682),
     Color(0xFF4C5744), Color(0xFFC47A74), Color(0xFF342321), Color(0xFFA6C8A9),
 )
 

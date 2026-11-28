@@ -1061,7 +1061,7 @@
   <string name="setting_page_preferences">設定</string>
   <string name="setting_page_preferences_desc">テーマ、通知、UI、全般設定</string>
   <string name="setting_page_preferences_theme">テーマ</string>
-  <string name="setting_page_preferences_theme_desc">ダイナミックカラー、テーマ、AMOLEDダークモード</string>
+  <string name="setting_page_preferences_theme_desc">カラーモード、画面のフォント、操作音</string>
   <string name="setting_page_preferences_notification">通知</string>
   <string name="setting_page_preferences_notification_desc">アップデート通知、メッセージ生成通知</string>
   <string name="setting_page_preferences_general">一般</string>
