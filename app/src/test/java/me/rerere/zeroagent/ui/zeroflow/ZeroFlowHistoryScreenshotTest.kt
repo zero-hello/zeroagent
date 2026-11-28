@@ -23,9 +23,11 @@ import io.pebbletemplates.pebble.PebbleEngine
 import java.io.File
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import me.rerere.ai.provider.ProviderManager
 import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
+import me.rerere.zeroagent.data.agentdef.AgentDefinitionDatabase
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.db.AppDatabase
 import me.rerere.zeroagent.data.db.entity.ConversationEntity
@@ -33,16 +35,26 @@ import me.rerere.zeroagent.data.db.fts.MessageFtsManager
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.FilesRepository
+import me.rerere.zeroagent.data.usage.UsageLedgerDatabase
+import me.rerere.zeroagent.di.appModule
+import me.rerere.zeroagent.di.dataSourceModule
+import me.rerere.zeroagent.di.repositoryModule
+import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.pages.history.HistoryPage
+import me.rerere.zeroagent.ui.pages.history.HistoryVM
 import me.rerere.zeroagent.ui.pages.search.SearchPage
 import me.rerere.zeroagent.ui.pages.search.SearchVM
+import me.rerere.workspace.WorkspaceManager
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -61,6 +73,8 @@ class ZeroFlowHistoryScreenshotTest {
     private lateinit var appScope: AppScope
     private lateinit var database: AppDatabase
     private lateinit var viewModels: ViewModelProvider
+    private var chatService: ChatService? = null
+    private val supportingDatabases = mutableListOf<androidx.room.RoomDatabase>()
 
     @Before
     fun createFixtures() {
@@ -72,21 +86,48 @@ class ZeroFlowHistoryScreenshotTest {
             database.conversationDao(), database.conversationCompactionDao(), database.messageNodeDao(),
             database.favoriteDao(), database, files, MessageFtsManager(database), app,
         )
-        startKoin {
-            modules(module {
-                single { PebbleEngine.Builder().build() }
-            })
-        }
         val store = SettingsStore(app, appScope)
+        val koin = startKoin {
+            androidContext(app)
+            modules(appModule, dataSourceModule, repositoryModule, module {
+                single { appScope }
+                single { database }
+                single { store }
+                single { files }
+                single { conversations }
+                single { PebbleEngine.Builder().build() }
+                single {
+                    OkHttpClient.Builder()
+                        .addInterceptor { throw java.io.IOException("History screenshots are offline") }
+                        .build()
+                }
+                single { ProviderManager(get(), app) }
+                single { WorkspaceManager(File(app.filesDir, "history-fixture-workspaces")) }
+                single {
+                    Room.inMemoryDatabaseBuilder(app, UsageLedgerDatabase::class.java).build()
+                        .also { supportingDatabases.add(it) }
+                }
+                single {
+                    Room.inMemoryDatabaseBuilder(app, AgentDefinitionDatabase::class.java).build()
+                        .also { supportingDatabases.add(it) }
+                }
+            })
+        }.koin
         viewModels = ViewModelProvider.create(compose.activity, viewModelFactory {
             initializer { SearchVM(app, conversations, store) }
+            initializer {
+                val service = koin.get<ChatService>().also { chatService = it }
+                HistoryVM(conversations, store, service)
+            }
         })
     }
 
     @After
     fun releaseFixtures() {
         if (::viewModels.isInitialized) compose.activity.viewModelStore.clear()
+        chatService?.cleanup()
         if (::appScope.isInitialized) appScope.cancel()
+        supportingDatabases.forEach { it.close() }
         if (::database.isInitialized) database.close()
         stopKoin()
     }
@@ -118,6 +159,40 @@ class ZeroFlowHistoryScreenshotTest {
         capture("message-search-filtered-light-compact")
     }
 
+    @Test
+    fun historyShowsPinnedAndRecentConversations() {
+        val pinnedTitle = "整理旅行行程"
+        val recentTitle = "整理工作筆記"
+        val whenMs = 1_790_000_000_000L
+        val assistantId = "0950e2dc-9bd5-4801-afa3-aa887aa36b4e"
+        runBlocking {
+            database.conversationDao().insert(ConversationEntity(
+                id = "614c01e5-5bea-4643-a7b1-14633fe7a311", assistantId = assistantId,
+                title = pinnedTitle, nodes = "[]", createAt = whenMs, updateAt = whenMs, chatSuggestions = "[]", isPinned = true,
+            ))
+            database.conversationDao().insert(ConversationEntity(
+                id = "31da0996-f645-4f4c-8c78-0bf43518b355", assistantId = assistantId,
+                title = recentTitle, nodes = "[]", createAt = whenMs + 86_400_000, updateAt = whenMs + 86_400_000,
+                chatSuggestions = "[]", isPinned = false,
+            ))
+        }
+        val history = viewModels[HistoryVM::class]
+        compose.setContent {
+            val navigator = remember { Navigator(mutableListOf(Screen.Setting, Screen.History)) }
+            ZeroTheme.Provide(isDark = true) {
+                CompositionLocalProvider(LocalNavController provides navigator) {
+                    Box(Modifier.fillMaxSize()) { HistoryPage(history) }
+                }
+            }
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.history_page_title)).assertIsDisplayed()
+        val rows = compose.onAllNodesWithText(recentTitle)
+        compose.waitUntil(10_000) { rows.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+        compose.onNodeWithText(pinnedTitle).assertIsDisplayed()
+        compose.onNodeWithText(recentTitle).assertIsDisplayed()
+        capture("chat-history-pinned-and-recent-dark")
+    }
+
     private fun showSearch(dark: Boolean) {
         val search = viewModels[SearchVM::class]
         compose.setContent {
@@ -135,7 +210,7 @@ class ZeroFlowHistoryScreenshotTest {
         val output = System.getProperty("zeroagent.screenshot.dir") ?: return
         val target = File(output, "$name.png")
         require(target.isAbsolute) { "Use an absolute screenshot output directory" }
-        target.parentFile.mkdirs()
+        check(target.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
         compose.onRoot().captureRoboImage(target.absolutePath)
         check(target.isFile && target.length() > 0) { "No PNG produced at $target" }
     }

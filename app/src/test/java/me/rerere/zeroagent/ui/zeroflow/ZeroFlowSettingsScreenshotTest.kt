@@ -36,6 +36,7 @@ import me.rerere.tts.model.PlaybackState
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.JsonObject
 import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
@@ -82,6 +83,8 @@ import me.rerere.zeroagent.ui.pages.extensions.PromptPage
 import me.rerere.zeroagent.ui.pages.extensions.PromptVM
 import me.rerere.zeroagent.ui.pages.extensions.QuickMessagesPage
 import me.rerere.zeroagent.ui.pages.extensions.QuickMessagesVM
+import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailPage
+import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailVM
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillsPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillsVM
 import me.rerere.zeroagent.ui.pages.gettingstarted.GettingStartedPage
@@ -130,10 +133,16 @@ import me.rerere.zeroagent.workflow.condition.ContextProvider
 import me.rerere.zeroagent.workflow.db.WorkflowDao
 import me.rerere.zeroagent.workflow.db.WorkflowEntity
 import me.rerere.zeroagent.workflow.db.WorkflowRunDao
+import me.rerere.zeroagent.workflow.db.WorkflowRunEntity
 import me.rerere.zeroagent.workflow.execution.WorkflowActionRunner
 import me.rerere.zeroagent.workflow.execution.WorkflowEngine
+import me.rerere.zeroagent.workflow.model.TriggerSpec
+import me.rerere.zeroagent.workflow.model.WorkflowAction
+import me.rerere.zeroagent.workflow.model.WorkflowDefinition
+import me.rerere.zeroagent.workflow.model.WorkflowJson
 import me.rerere.zeroagent.workflow.repository.WorkflowRepository
 import me.rerere.zeroagent.workflow.secrets.WorkflowSecretsStore
+import me.rerere.zeroagent.workflow.ui.WorkflowDetailScreen
 import me.rerere.zeroagent.workflow.ui.WorkflowsScreen
 import me.rerere.zeroagent.workflow.ui.WorkflowsViewModel
 import okhttp3.OkHttpClient
@@ -177,6 +186,18 @@ class ZeroFlowSettingsScreenshotTest {
         createdAtMs = 1_750_000_000_000L, cronExpression = "0 9 * * 1", timezone = "Asia/Taipei",
     )
 
+    private val sampleWorkflow = WorkflowDefinition(
+        id = "screenshot-workflow",
+        name = "整理讀書筆記",
+        description = "讀完一章後顯示整理筆記的提醒。",
+        enabled = false,
+        trigger = TriggerSpec.Manual,
+        actions = listOf(WorkflowAction(tool = "show_toast", args = JsonObject(emptyMap()), timeoutSeconds = 10)),
+        createdAtMs = 1_750_000_000_000L,
+        updatedAtMs = 1_750_000_000_000L,
+    )
+    private val sampleSkillName = "notes-review"
+
     @Before
     fun createFixtures() {
         val app = RuntimeEnvironment.getApplication()
@@ -195,10 +216,12 @@ class ZeroFlowSettingsScreenshotTest {
                 single { ProviderManager(http, app) }
                 single { AgentRunRepository(readOnlyDao<AgentRunDao>("observeRecent" to flowOf(emptyList<AgentRun>()))) }
                 single { UpdateChecker(get(), appScope, apiUrl = "") }
+                single { SkillManager(app, get()) }
                 viewModel<SkillsVM> {
-                    val manager = SkillManager(app, get())
+                    val manager: SkillManager = get()
                     SkillsVM(app, manager, SkillUrlImporter(manager))
                 }
+                viewModel<SkillDetailVM> { SkillDetailVM(app, get()) }
             })
         }.koin
         store = koin.get()
@@ -211,8 +234,19 @@ class ZeroFlowSettingsScreenshotTest {
             initializer { SettingSshViewModel(app, SshHostRepository(readOnlyDao<SshHostDao>("getAll" to emptyList<SshHostEntity>()))) }
             initializer {
                 val repository = WorkflowRepository(
-                    readOnlyDao<WorkflowDao>("observeAll" to flowOf(emptyList<WorkflowEntity>())),
-                    readOnlyDao<WorkflowRunDao>(),
+                    readOnlyDao<WorkflowDao>(
+                        "observeAll" to flowOf(emptyList<WorkflowEntity>()),
+                        "getById" to WorkflowEntity(
+                            id = sampleWorkflow.id,
+                            name = sampleWorkflow.name,
+                            description = sampleWorkflow.description,
+                            enabled = sampleWorkflow.enabled,
+                            definitionJson = WorkflowJson.encode(sampleWorkflow),
+                            createdAtMs = sampleWorkflow.createdAtMs,
+                            updatedAtMs = sampleWorkflow.updatedAtMs,
+                        ),
+                    ),
+                    readOnlyDao<WorkflowRunDao>("lastN" to emptyList<WorkflowRunEntity>()),
                 )
                 val engine = WorkflowEngine(repository, store, ContextProvider(app), WorkflowActionRunner())
                 WorkflowsViewModel(repository, engine, WorkflowSecretsStore(app))
@@ -309,6 +343,22 @@ class ZeroFlowSettingsScreenshotTest {
     }
     @Test fun workflows() = capture("settings-workflows", R.string.setting_page_workflows) { WorkflowsScreen(workflowsViewModel) }
     @Test fun skills() = capture("settings-skills", R.string.skills_page_title) { SkillsPage() }
+    @Test fun workflowDetail() = capture("settings-workflow-detail", expected = { sampleWorkflow.name }) {
+        WorkflowDetailScreen(sampleWorkflow.id, workflowsViewModel)
+    }
+
+    @Test
+    fun skillDetail() {
+        val manager = SkillManager(RuntimeEnvironment.getApplication(), store)
+        val folder = manager.getSkillsDir().resolve(sampleSkillName)
+        check(folder.mkdir() || folder.isDirectory)
+        folder.resolve("SKILL.md").writeText(
+            "---\nname: $sampleSkillName\ndescription: 整理讀書筆記\n---\n歸納重點和待查問題。\n",
+        )
+        folder.resolve("review-notes.md").writeText("先確認來源，再列出本章重點。\n")
+        capture("settings-skill-detail", expected = { "review-notes.md" }) { SkillDetailPage(sampleSkillName) }
+    }
+
     @Test fun documentWorkbench() = capture("settings-document-workbench", expected = { "文件與表格工作台" }) { DocumentWorkbenchPage() }
     @Test fun visualAssist() = capture("settings-visual-assist", expected = { "相機與螢幕協助" }) { VisualAssistPage() }
 
@@ -382,7 +432,9 @@ class ZeroFlowSettingsScreenshotTest {
         if (tab != null) compose.onNodeWithText(compose.activity.getString(tab)).performClick()
         val label = expected()
         val nodes = compose.onAllNodesWithText(label)
-        check(nodes.fetchSemanticsNodes().indices.any { nodes[it].isDisplayed() }) { "No visible text: $label" }
+        compose.waitUntil(10_000) {
+            nodes.fetchSemanticsNodes(atLeastOneRootRequired = false).indices.any { nodes[it].isDisplayed() }
+        }
         val output = System.getProperty("zeroagent.screenshot.dir") ?: return
         val target = File(output, "$name.png")
         require(target.isAbsolute) { "Use an absolute screenshot output directory" }

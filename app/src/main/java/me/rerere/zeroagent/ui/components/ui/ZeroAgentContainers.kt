@@ -5,11 +5,15 @@ import androidx.compose.foundation.border
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.Card as MaterialCard
 import androidx.compose.material3.ModalBottomSheet as MaterialBottomSheet
@@ -114,15 +118,43 @@ fun ZeroAgentModalBottomSheet(
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
+    borderOnContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val outline = Modifier.border(1.dp, ZeroTheme.colors.borderSubtle, shape)
     MaterialBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.border(1.dp, ZeroTheme.colors.borderSubtle, shape),
+        modifier = if (borderOnContent) modifier else modifier.then(outline),
         sheetState = sheetState, sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
         shape = shape, containerColor = containerColor,
         contentColor = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
         tonalElevation = tonalElevation, scrimColor = scrimColor,
-        dragHandle = dragHandle, contentWindowInsets = contentWindowInsets, properties = properties, content = content,
+        dragHandle = dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
+    ) {
+        if (borderOnContent) {
+            // Material moves the sheet after its caller modifier, so draw the outline with its content.
+            Column(Modifier.fillMaxWidth().then(outline), content = content)
+        } else {
+            content()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ZeroAgentFloatingToolSheet(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ZeroAgentModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        borderOnContent = true,
+        content = content,
     )
 }
