@@ -96,6 +96,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.rerere.ai.ui.UIMessage
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.browser.BrowserController
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.model.Conversation
@@ -109,7 +110,6 @@ import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.core.MessageRole
 import me.rerere.zeroagent.ui.components.ui.Tooltip
-import me.rerere.zeroagent.ui.theme.ChatFontProvider
 import me.rerere.zeroagent.utils.plus
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -307,6 +307,15 @@ private fun ChatListNormal(
     }
     val showWaiting = loading && !hasVisibleReply
     val showActivity = loading && !processingStatus.isNullOrBlank()
+    var browserViewerVisible by remember(conversation.id) { mutableStateOf(false) }
+    val browserOwner by BrowserController.previewOwner.collectAsStateWithLifecycle()
+    val browserGroup = remember(displayGroups, browserOwner, conversation.id) {
+        if (browserOwner != conversation.id.toString()) null else displayGroups.lastOrNull { group ->
+            group.displayMessage.role == MessageRole.ASSISTANT && group.displayMessage.parts.any { part ->
+                part is UIMessagePart.Tool && part.toolName.startsWith("browser_") && part.executionStartedAt != null
+            }
+        }?.id
+    }
 
     Box(
         modifier = Modifier
@@ -345,21 +354,20 @@ private fun ChatListNormal(
             }
         }
 
-        ChatFontProvider(displaySetting = settings.displaySetting) {
-            LazyColumn(
-                state = state,
-                // The top inset is content padding rather than a modifier padding, so the messages
-                // can scroll UNDER the title bar (where they fade out) instead of being clipped by it.
-                contentPadding = PaddingValues(16.dp) + PaddingValues(
-                    top = innerPadding.calculateTopPadding(),
-                    bottom = 32.dp + innerPadding.calculateBottomPadding(),
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    ,
-            ) {
+        LazyColumn(
+            state = state,
+            // The top inset is content padding rather than a modifier padding, so the messages
+            // can scroll UNDER the title bar (where they fade out) instead of being clipped by it.
+            contentPadding = PaddingValues(16.dp) + PaddingValues(
+                top = innerPadding.calculateTopPadding(),
+                bottom = 32.dp + innerPadding.calculateBottomPadding(),
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                ,
+        ) {
             items(
                 items = displayGroups,
                 key = { it.id },
@@ -430,6 +438,13 @@ private fun ChatListNormal(
                             lastMessage = node.id == lastMessageNodeId,
                         )
                     }
+                    if (group.id == browserGroup && !selecting) {
+                        Spacer(Modifier.height(8.dp))
+                        AgentBrowserPreview(
+                            conversation.id.toString(), viewerVisible = browserViewerVisible,
+                            onViewerVisibilityChange = { browserViewerVisible = it },
+                        )
+                    }
                 }
             }
 
@@ -473,8 +488,13 @@ private fun ChatListNormal(
                     ) { Text(stringResource(R.string.zeroflow_phone_stop)) }
                 }
             }
-            item(key = "agent-browser-preview") {
-                AgentBrowserPreview(conversation.id.toString(), Modifier.widthIn(max = AppLayout.chatWidth))
+            if (browserOwner == conversation.id.toString() && browserGroup == null && !selecting) {
+                item(key = "agent-browser-preview") {
+                    AgentBrowserPreview(
+                        conversation.id.toString(), Modifier.widthIn(max = AppLayout.chatWidth),
+                        viewerVisible = browserViewerVisible, onViewerVisibilityChange = { browserViewerVisible = it },
+                    )
+                }
             }
 
             // 为了能正确滚动到这
@@ -485,9 +505,19 @@ private fun ChatListNormal(
                         .height(5.dp)
                 )
             }
-            }
         }
 
+        if (!selecting && browserOwner == conversation.id.toString()) {
+            AgentBrowserMiniEntry(
+                conversationId = conversation.id.toString(), onExpand = { browserViewerVisible = true },
+                modifier = Modifier.align(Alignment.TopCenter)
+                    .padding(top = innerPadding.calculateTopPadding(), start = 16.dp, end = 16.dp),
+            )
+        }
+        AgentBrowserPreview(
+            conversation.id.toString(), viewerVisible = browserViewerVisible,
+            onViewerVisibilityChange = { browserViewerVisible = it }, renderCard = false,
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()

@@ -140,12 +140,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             groupRes = R.string.zeroagent_settings_workspace,
             route = Screen.SettingScheduledJobs,
         ),
-        SettingsSearchEntry(
-            titleRes = R.string.setting_page_tool_approvals,
-            descriptionRes = R.string.setting_page_tool_approvals_desc,
-            groupRes = R.string.setting_page_group_assistant,
-            route = Screen.SettingToolApprovals,
-        ),
 
         // Device & permissions
         SettingsSearchEntry(

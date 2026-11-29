@@ -641,10 +641,6 @@
   <string name="setting_display_page_auto_collapse_thinking_title">طي التفكير تلقائيًا</string>
   <string name="setting_display_page_auto_play_tts_desc">تشغيل تحويل النص إلى كلام تلقائيًا بعد اكتمال توليد رسالة المساعد</string>
   <string name="setting_display_page_auto_play_tts_title">تشغيل تحويل النص إلى كلام تلقائيًا بعد التوليد</string>
-  <string name="setting_display_page_chat_font_family_default">افتراضي</string>
-  <string name="setting_display_page_chat_font_family_monospace">أحادي المسافة</string>
-  <string name="setting_display_page_chat_font_family_serif">مذيّل</string>
-  <string name="setting_display_page_chat_font_family_title">خط الدردشة</string>
   <string name="setting_display_page_chat_list_model_icon_desc">ما إذا كانت أيقونات النماذج ستُعرض في رسائل قائمة الدردشة</string>
   <string name="setting_display_page_chat_list_model_icon_title">أيقونة النموذج في قائمة الدردشة</string>
   <string name="setting_display_page_code_block_auto_collapse_desc">طي كتل الشيفرة تلقائيًا افتراضيًا</string>
@@ -1532,13 +1528,6 @@
   <string name="setting_asr_configure_step_timestamp_desc">إعادة طوابع زمنية على مستوى الكلمات في أحداث الدلتا. معطّل افتراضيًا لتوفير الرموز</string>
   <string name="setting_asr_configure_step_hotwords">الكلمات المفتاحية (Hotwords)</string>
   <string name="setting_asr_configure_step_hotwords_desc">قائمة مفصولة بفواصل للكلمات المفتاحية لزيادة دقة التعرف على الأسماء والمصطلحات المخصصة</string>
-  <string name="setting_display_page_chat_font_family_custom">مخصص</string>
-  <string name="setting_display_page_custom_font_import">استيراد خط مخصص</string>
-  <string name="setting_display_page_custom_font_import_failed">فشل استيراد الخط: %1$s</string>
-  <string name="setting_display_page_custom_font_import_success">تم استيراد الخط المخصص بنجاح</string>
-  <string name="setting_display_page_custom_font_not_imported">لم يتم استيراد خط مخصص. يدعم ملفات .ttf و .otf و .ttc.</string>
-  <string name="setting_display_page_custom_font_remove">إزالة الخط المخصص</string>
-  <string name="setting_display_page_custom_font_title">الخط المخصص</string>
   <string name="setting_display_page_show_datetime_in_message_desc">إظهار طابع تاريخ ووقت مصغر لرسائل الدردشة</string>
   <string name="setting_display_page_show_datetime_in_message_title">عرض التاريخ والوقت في الرسائل</string>
   <string name="setting_display_page_tts_read_outside_brackets_desc">تخطي المحتوى المحاط بأقواس هلالية أو معقوفة أو مربعة أثناء القراءة الصوتية (TTS)</string>
@@ -1555,7 +1544,7 @@
   <string name="setting_page_preferences">التفضيلات</string>
   <string name="setting_page_preferences_desc">المظهر، الإشعارات، واجهة المستخدم والإعدادات العامة</string>
   <string name="setting_page_preferences_theme">المظهر والسمة</string>
-  <string name="setting_page_preferences_theme_desc">وضع الألوان وخطوط الواجهة وأصوات التفاعل</string>
+  <string name="setting_page_preferences_theme_desc">وضع الألوان وأصوات التفاعل</string>
   <string name="setting_page_preferences_notification">الإشعارات</string>
   <string name="setting_page_preferences_notification_desc">تنبيهات التحديثات وإشعارات توليد الرسائل</string>
   <string name="setting_page_preferences_general">عام</string>
@@ -2052,4 +2041,5 @@
   <string name="table">جدول</string>
   <string name="chat_page_continuing">انقطع الاتصال — يتم متابعة الرد (%1$d/%2$d)</string>
   <string name="chat_page_subagents_running">الوكلاء الفرعيون قيد التشغيل: %1$d · %2$s</string>
+  <string name="zeroflow_browser_open_live">فتح العرض المباشر</string>
 </resources>

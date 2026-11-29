@@ -2,7 +2,7 @@
 <resources>
     <string name="access_choose_title">How should actions be approved?</string>
     <string name="access_choose_subtitle">Choose how much control to keep in this conversation.</string>
-    <string name="access_ask_description">You review tool actions before they run. Explicit grants for this chat still apply.</string>
+    <string name="access_ask_description">Confirm each tool call before it runs.</string>
     <string name="access_assisted_description">An independent Review Agent checks each action and its arguments. Risky or uncertain actions come back to you.</string>
     <string name="access_full_description">Skip normal tool prompts for files, app controls and network requests. Root and Android permission checks still apply.</string>
     <string name="access_review_model">Review model: %1$s</string>

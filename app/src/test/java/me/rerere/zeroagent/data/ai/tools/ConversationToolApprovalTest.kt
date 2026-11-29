@@ -179,6 +179,26 @@ class ConversationToolApprovalTest {
     }
 
     @Test
+    fun `ask mode requires a new decision even for a previously authorized tool`() = runBlocking {
+        inMode(ConversationAccessMode.ASK) { id ->
+            val gate = ConversationToolApproval(
+                conversationId = id,
+                needsApproval = { false },
+                isToolAutoApproved = { true },
+                canReview = { true },
+                review = { error("ASK must not delegate") },
+                canAutoApproveSimpleTool = { true },
+                isScopedReadApproved = { true },
+            )
+            listOf("memory_read", "workspace_read_file", "browser_open").forEach { name ->
+                val proposed = tool(name = name, input = "{}")
+                assertEquals(ToolApprovalState.Pending, gate.resolve(proposed).approvalState)
+                assertEquals(ToolApprovalState.Pending, gate.recheck(proposed).approvalState)
+            }
+        }
+    }
+
+    @Test
     fun `full access retains automatic execution without independent review`() = runBlocking {
         inMode(ConversationAccessMode.FULL) { id ->
             var reviews = 0

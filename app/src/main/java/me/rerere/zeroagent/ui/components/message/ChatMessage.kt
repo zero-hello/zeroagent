@@ -109,8 +109,6 @@ import me.rerere.zeroagent.ui.components.ui.Favicon
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.modifier.shimmer
 import me.rerere.zeroagent.ui.context.LocalSettings
-import me.rerere.zeroagent.ui.theme.LocalChatFontFamily
-import me.rerere.zeroagent.ui.theme.rememberChatFontFamily
 import me.rerere.zeroagent.ui.theme.extendColors
 import me.rerere.zeroagent.utils.JsonInstant
 import me.rerere.zeroagent.utils.openUrl
@@ -161,11 +159,9 @@ fun ChatMessage(
     val message = displayMessage
     val actionMessage = node.messages.getOrNull(node.selectIndex) ?: node.messages.last()
     val settings = LocalSettings.current.displaySetting
-    val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings)
     val textStyle = LocalTextStyle.current.copy(
         fontSize = LocalTextStyle.current.fontSize * settings.fontSizeRatio,
         lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio * settings.chatLineSpacing.coerceIn(0.9f, 1.7f),
-        fontFamily = chatFontFamily
     )
     var showActionsSheet by remember { mutableStateOf(false) }
     var showSelectCopySheet by remember { mutableStateOf(false) }
@@ -217,7 +213,6 @@ fun ChatMessage(
         }
         ProvideTextStyle(textStyle) {
             MessagePartsBlock(
-                allowChatScope = allowChatScope,
                 assistant = assistant,
                 role = message.role,
                 parts = message.parts,
@@ -355,7 +350,6 @@ fun ChatMessage(
 @OptIn(FlowPreview::class)
 @Composable
 private fun MessagePartsBlock(
-    allowChatScope: Boolean = true,
     assistant: Assistant?,
     role: MessageRole,
     model: Model?,
@@ -495,7 +489,6 @@ private fun MessagePartsBlock(
                                 key(step.tool.toolCallId.ifBlank { step.hashCode().toString() }) {
                                     ChatMessageToolStep(
                                         tool = step.tool,
-                                        allowChatScope = allowChatScope,
                                         loading = loading && !step.tool.isExecuted,
                                         generationActive = generationActive,
                                         onToolApproval = onToolApproval,

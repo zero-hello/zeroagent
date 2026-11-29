@@ -578,7 +578,6 @@ data class SyncResult(
 object FileFolders {
     const val UPLOAD = "upload"
     const val SKILLS = "skills"
-    const val FONTS = "fonts"
     const val TOOL_OUTPUTS = "tool_outputs"
     const val IMAGES = "images"
     const val VIDEOS = "videos"

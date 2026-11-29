@@ -38,22 +38,21 @@ internal class GoogleAccountRepository(context: Context, scope: CoroutineScope) 
         }
     }
 
-    suspend fun beginAuthorization(accountName: String, services: Set<GoogleService>): PendingIntent? = locked {
-        require(services.isNotEmpty())
+    suspend fun beginAuthorization(accountName: String, service: GoogleService? = null): PendingIntent? = locked {
         val selectedAccount = Account(accountName, ACCOUNT_TYPE)
-        val result = authorizationClient.authorize(request(selectedAccount, services)).await()
+        if (service != null) requireLinkedAccount(selectedAccount)
+        val result = authorizationClient.authorize(request(selectedAccount, service?.scopes ?: IDENTITY_SCOPES)).await()
         if (result.hasResolution()) {
             result.pendingIntent ?: throw GoogleAuthorizationRequired()
         } else {
-            saveAuthorization(selectedAccount, services, result)
+            saveAuthorization(selectedAccount, service, result)
             null
         }
     }
 
-    suspend fun finishAuthorization(accountName: String, services: Set<GoogleService>, data: Intent?) = locked {
-        require(services.isNotEmpty())
+    suspend fun finishAuthorization(accountName: String, service: GoogleService?, data: Intent?) = locked {
         val result = authorizationClient.getAuthorizationResultFromIntent(data ?: throw GoogleAuthorizationRequired())
-        saveAuthorization(Account(accountName, ACCOUNT_TYPE), services, result)
+        saveAuthorization(Account(accountName, ACCOUNT_TYPE), service, result)
     }
 
     suspend fun setEnabled(service: GoogleService, enabled: Boolean) = locked {
@@ -72,7 +71,7 @@ internal class GoogleAccountRepository(context: Context, scope: CoroutineScope) 
     suspend fun tokenFor(service: GoogleService): String = locked {
         val selectedAccount = account ?: throw GoogleAuthorizationRequired()
         if (service !in state.value.availableServices) throw GoogleAuthorizationRequired()
-        val result = authorizationClient.authorize(request(selectedAccount, setOf(service))).await()
+        val result = authorizationClient.authorize(request(selectedAccount, service.scopes)).await()
         if (result.hasResolution() || !result.grantedScopes.containsAll(service.scopes)) {
             val previous = state.value
             val enabled = previous.enabledServices - service
@@ -91,28 +90,39 @@ internal class GoogleAccountRepository(context: Context, scope: CoroutineScope) 
         if (!preferences.edit().clear().commit()) throw IOException("Could not clear Google authorization")
         account = null
         mutableState.value = GoogleAccountState()
-        if (selectedAccount != null && previous.grantedServices.isNotEmpty()) {
+        if (selectedAccount != null && previous.connected) {
             authorizationClient.revokeAccess(RevokeAccessRequest.builder()
                 .setAccount(selectedAccount)
-                .setScopes(previous.grantedServices.flatMap { it.scopes }.distinct().map(::Scope))
+                .setScopes((IDENTITY_SCOPES + previous.grantedServices.flatMap { it.scopes }).map(::Scope))
                 .build()).await()
         }
     }
 
-    private fun request(account: Account, services: Set<GoogleService>) = AuthorizationRequest.builder()
+    private fun request(account: Account, scopes: Set<String>) = AuthorizationRequest.builder()
         .setAccount(account)
-        .setRequestedScopes(services.flatMap { it.scopes }.distinct().map(::Scope))
+        .setRequestedScopes(scopes.map(::Scope))
         .setOptOutIncludingGrantedScopes(true)
         .build()
 
-    private fun saveAuthorization(selectedAccount: Account, services: Set<GoogleService>, result: AuthorizationResult) {
+    private fun requireLinkedAccount(selectedAccount: Account) {
+        if (!state.value.connected || !account?.name.equals(selectedAccount.name, ignoreCase = true)) {
+            throw GoogleAuthorizationRequired()
+        }
+    }
+
+    private fun saveAuthorization(selectedAccount: Account, service: GoogleService?, result: AuthorizationResult) {
         val returnedName = result.toGoogleSignInAccount()?.email
         if (returnedName != null && !returnedName.equals(selectedAccount.name, ignoreCase = true)) {
             throw GoogleAuthorizationRequired()
         }
-        val granted = GoogleService.entries.filterTo(mutableSetOf()) { it in services && result.grantedScopes.containsAll(it.scopes) }
-        if (granted.isEmpty() || result.accessToken.isNullOrBlank()) throw GoogleAuthorizationRequired()
-        val next = state.value.withAuthorization(selectedAccount.name, granted)
+        if (result.hasResolution() || result.accessToken.isNullOrBlank()) throw GoogleAuthorizationRequired()
+        val next = if (service == null) {
+            state.value.withLinkedAccount(selectedAccount.name)
+        } else {
+            requireLinkedAccount(selectedAccount)
+            if (!result.grantedScopes.containsAll(service.scopes)) throw GoogleAuthorizationRequired()
+            state.value.withAuthorization(selectedAccount.name, setOf(service))
+        }
         val encryptedAccount = CredentialCipher.device.encrypt(selectedAccount.name, ACCOUNT_SCOPE)
         if (!preferences.edit().putString("account", encryptedAccount)
                 .putStringSet("enabled", next.enabledServices.mapTo(mutableSetOf()) { it.name })
@@ -158,6 +168,7 @@ internal class GoogleAccountRepository(context: Context, scope: CoroutineScope) 
 
     companion object {
         const val ACCOUNT_TYPE = "com.google"
+        private val IDENTITY_SCOPES = setOf("openid", "https://www.googleapis.com/auth/userinfo.email")
         private const val ACCOUNT_SCOPE = "google.workspace.account.v1"
     }
 }

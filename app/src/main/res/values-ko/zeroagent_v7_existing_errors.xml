@@ -57,7 +57,6 @@
     <string name="setting_browser_single_task_timeout">작업별 제한 시간</string>
     <string name="setting_browser_single_task_timeout_desc">반복 실행이 계속되지 않도록 AI 브라우저 작업 하나의 실행 시간을 제한합니다. 범위는 1분~60분입니다.</string>
     <string name="setting_browser_single_task_timeout_unit">분</string>
-    <string name="setting_display_page_custom_font_import_failed">글꼴을 가져오지 못했습니다: %1$s</string>
     <string name="setting_files_page_clean_failed_toast">일부 파일을 정리하지 못했습니다</string>
     <string name="setting_files_page_delete_failed_toast">삭제에 실패했습니다</string>
     <string name="setting_mcp_page_import_parse_error">JSON 분석 실패: %1$s</string>

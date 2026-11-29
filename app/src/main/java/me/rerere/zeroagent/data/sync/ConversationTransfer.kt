@@ -125,7 +125,7 @@ internal class ConversationTransfer(
         require(conversations.isNotEmpty() || includeDisplay || includePreferences || featureData != null) { "請先選擇要匯出的資料。" }
         featureData?.validate(conversations.mapTo(hashSetOf()) { it.id.toString() })
         val configuration = settings.settingsFlow.first()
-        val display = if (includeDisplay) configuration.displaySetting.copy(userAvatar = Avatar.Dummy, chatCustomFontPath = "", chatCustomFontName = "") else null
+        val display = if (includeDisplay) configuration.displaySetting.copy(userAvatar = Avatar.Dummy) else null
         val preferences = if (includePreferences) settingsKeys.associateWith { LabPreferences.get(context, it) }.filterValues { it.isNotBlank() } else emptyMap()
         val manifest = ConversationTransferArchive(
             format = "zeroagent-conversations-1", conversations = conversations, display = display,
@@ -314,8 +314,6 @@ internal class ConversationTransfer(
                     try {
                         settings.update { current -> current.copy(displaySetting = archive.display.copy(
                             userAvatar = current.displaySetting.userAvatar,
-                            chatCustomFontPath = current.displaySetting.chatCustomFontPath,
-                            chatCustomFontName = current.displaySetting.chatCustomFontName,
                         )) }
                     } catch (_: Exception) {
                         warnings += "外觀設定寫入失敗，請重新匯入設定。"

@@ -43,21 +43,18 @@ import kotlin.uuid.Uuid
 
 @RunWith(AndroidJUnit4::class)
 class ConversationAccessControlTest {
-    @Test fun assistedModeHidesReusableChatGrantsWhileKeeping48dpHumanApproval() {
-        val allowChatScope = mutableStateOf(true)
+    @Test fun oneTimeApprovalHasNoReusableGrantAndKeeps48dpTouchTarget() {
         val scopes = mutableListOf<me.rerere.zeroagent.service.ChatService.ApprovalScope>()
         var density = 1f
         val tool = UIMessagePart.Tool("pending-call", "test_tool", "{}", approvalState = ToolApprovalState.Pending)
         compose.setContent {
             density = LocalDensity.current.density
             Theme { ChainOfThought(steps = listOf(tool), forceExpanded = true) {
-                ChatMessageToolStep(tool = it, allowChatScope = allowChatScope.value,
+                ChatMessageToolStep(tool = it,
                     onToolApproval = { _, _, _, scope, _ -> scopes += scope })
             } }
         }
         compose.onNodeWithText(text(R.string.tool_approval_review)).performClick()
-        compose.onNodeWithText(text(R.string.access_chat_grant)).assertIsDisplayed()
-        compose.runOnIdle { allowChatScope.value = false }
         compose.onNodeWithText(text(R.string.access_chat_grant)).assertDoesNotExist()
         val approve = compose.onNodeWithText(text(R.string.chat_message_tool_approve)).performScrollTo()
         val bounds = approve.fetchSemanticsNode().boundsInRoot

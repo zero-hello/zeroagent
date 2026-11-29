@@ -2,7 +2,7 @@
 <resources>
     <string name="access_choose_title">操作をどのように承認しますか？</string>
     <string name="access_choose_subtitle">この会話での操作の承認方法を選びます。</string>
-    <string name="access_ask_description">ツールの実行前に確認します。この会話で明示的に許可した操作は引き続き有効です。</string>
+    <string name="access_ask_description">ツールを実行するたびに確認します。</string>
     <string name="access_assisted_description">独立した Review Agent が操作と引数を毎回審査します。危険や不明な点があれば、あなたに確認します。</string>
     <string name="access_full_description">ファイル、アプリ操作、通信の通常の確認を省略します。Root と Android の権限確認は必要です。</string>
     <string name="access_review_model">審査モデル：%1$s</string>

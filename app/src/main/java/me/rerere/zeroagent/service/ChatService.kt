@@ -908,6 +908,8 @@ class ChatService(
         // Reuse the caller's resolved model profile for the entire turn; do not resolve a
         // different profile while constructing the fast-path tool surface.
         if (!assistant.fastPathRouterEnabled) return false
+        val access = me.rerere.zeroagent.data.ai.tools.ConversationAccess.snapshot(conversationId)
+        if (access.mode == me.rerere.zeroagent.data.ai.tools.ConversationAccessMode.ASK) return false
 
         val userText = userParts.filterIsInstance<UIMessagePart.Text>().joinToString(" ") { it.text }.trim()
         if (userText.isBlank()) return false
@@ -940,6 +942,9 @@ class ChatService(
             return false
         }
 
+        if (match.toolName in toolApprovalPreferences.snapshot().blacklist ||
+            me.rerere.zeroagent.data.ai.tools.ConversationAccess.snapshot(conversationId) != access
+        ) return false
         val rendered: String = try {
             val out = tool.execute(match.args)
             val rawText = out.filterIsInstance<UIMessagePart.Text>().joinToString("\n") { it.text }

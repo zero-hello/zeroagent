@@ -19,6 +19,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
@@ -96,6 +98,7 @@ import me.rerere.zeroagent.ui.components.ui.Tag
 import me.rerere.zeroagent.ui.components.ui.decodeProviderSetting
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalToaster
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.hooks.useEditState
 import me.rerere.zeroagent.ui.pages.setting.components.ProviderConfigure
 import me.rerere.zeroagent.ui.theme.CustomColors
@@ -692,7 +695,7 @@ internal fun AddButton(onAdd: (ProviderSetting) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProviderItem(
+internal fun ProviderItem(
     provider: ProviderSetting,
     modifier: Modifier = Modifier,
     dragHandle: @Composable () -> Unit,
@@ -736,17 +739,7 @@ private fun ProviderItem(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Tag {
-                        Text(stringResource(if (provider.enabled) R.string.setting_provider_page_enabled else R.string.setting_provider_page_disabled))
-                    }
-                    Tag {
-                        Text(
-                            stringResource(
-                                R.string.setting_provider_page_model_count,
-                                provider.models.size
-                            )
-                        )
-                    }
+                    ProviderStatusSummary(provider.enabled, provider.models.size)
                     if (provider.name == "AiHubMix") {
                         Tag {
                             Text(stringResource(R.string.setting_provider_page_discount_badge))
@@ -761,5 +754,32 @@ private fun ProviderItem(
             }
             dragHandle()
         }
+    }
+}
+
+@Composable
+private fun ProviderStatusSummary(enabled: Boolean, modelCount: Int) {
+    val colors = ZeroTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(if (enabled) R.string.setting_provider_page_enabled else R.string.setting_provider_page_disabled),
+            modifier = Modifier.alignByBaseline()
+                .background(
+                    color = if (enabled) colors.positiveStatusFill else colors.negativeStatusFill,
+                    shape = RoundedCornerShape(6.dp),
+                )
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+            color = if (enabled) colors.positiveStatusInk else colors.negativeStatusInk,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+        )
+        Text(
+            text = stringResource(R.string.setting_provider_page_model_count, modelCount),
+            modifier = Modifier.alignByBaseline(),
+            color = colors.textSecondary,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

@@ -289,7 +289,14 @@ class ZeroFlowSettingsScreenshotTest {
     @Test fun settingsHome() = capture("settings-home", R.string.settings) { SettingPage(settings, showBackButton = true) }
     @Test fun settingsSearch() = capture("settings-search", R.string.settings_search_page_title) { SettingsSearchPage(settings) }
     @Test fun about() = capture("settings-about", R.string.about_page_title) { SettingAboutPage() }
-    @Test fun appearance() = capture("settings-appearance", R.string.setting_page_preferences_theme) { SettingPreferencesThemePage(settings) }
+    @Test fun appearance() = captureAppearance(dark = true)
+    @Test fun appearanceLight() = captureAppearance(dark = false)
+
+    private fun captureAppearance(dark: Boolean) = capture(
+        name = if (dark) "settings-appearance" else "settings-appearance-light",
+        expected = { compose.activity.getString(R.string.zero_v6_sound) },
+        dark = dark,
+    ) { SettingPreferencesThemePage() }
     @Test fun general() = capture("settings-general", R.string.setting_page_preferences_general) { SettingPreferencesGeneralPage(settings) }
     @Test fun notificationsPreference() = capture("settings-notifications-preference", R.string.setting_page_preferences_notification) { SettingPreferencesNotificationPage(settings) }
     @Test fun interfacePreference() = capture("settings-interface", R.string.setting_page_preferences_ui) { SettingPreferencesUIPage(settings) }

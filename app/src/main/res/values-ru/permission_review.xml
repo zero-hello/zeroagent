@@ -2,7 +2,7 @@
 <resources>
     <string name="access_choose_title">Как подтверждать действия?</string>
     <string name="access_choose_subtitle">Выберите уровень контроля в этом разговоре.</string>
-    <string name="access_ask_description">Вы проверяете действия инструментов перед запуском. Явные разрешения для этого чата остаются в силе.</string>
+    <string name="access_ask_description">Подтверждайте каждый вызов инструмента перед выполнением.</string>
     <string name="access_assisted_description">Независимый Review Agent проверяет каждое действие и его аргументы. Рискованные и неясные действия требуют вашего подтверждения.</string>
     <string name="access_full_description">Пропускать обычные запросы для файлов, управления приложениями и сети. Проверки Root и разрешений Android сохраняются.</string>
     <string name="access_review_model">Модель проверки: %1$s</string>

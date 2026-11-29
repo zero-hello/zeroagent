@@ -4,16 +4,12 @@ import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.work.Configuration
 import androidx.work.WorkManager
@@ -66,7 +62,6 @@ import me.rerere.zeroagent.ui.pages.assistant.detail.AssistantLocalToolPage
 import me.rerere.zeroagent.ui.pages.assistant.detail.AssistantMcpPage
 import me.rerere.zeroagent.ui.pages.assistant.detail.AssistantMemoryPage
 import me.rerere.zeroagent.ui.pages.assistant.detail.AssistantRequestPage
-import me.rerere.zeroagent.ui.pages.setting.SettingToolApprovalsPage
 import me.rerere.zeroagent.ui.theme.LocalDarkMode
 import org.junit.After
 import org.junit.Before
@@ -200,23 +195,6 @@ class ZeroFlowAssistantScreenshotTest {
         compose.onNodeWithText(lorebooks).assertIsDisplayed().performClick()
         assertString(R.string.assistant_extensions_page_empty_lorebooks)
         capture("assistant-extensions-lorebooks-dark")
-    }
-
-    @Test
-    @Config(
-        qualifiers = "zh-rTW-w393dp-h960dp-mdpi",
-        instrumentedPackages = ["me.rerere.zeroagent.data.ai.tools"],
-        shadows = [LocalToolInventoryScreenshotShadow::class],
-    )
-    fun globalApprovalsShowsRulesAndToolInventory() {
-        compose.setContent { AssistantSurface(Screen.SettingToolApprovals) { SettingToolApprovalsPage() } }
-        assertString(R.string.setting_page_tool_approvals)
-        val tool = compose.onNodeWithText(SCREENSHOT_CLOCK_TOOL)
-        if (!tool.isDisplayed()) {
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(SCREENSHOT_CLOCK_TOOL))
-        }
-        tool.assertIsDisplayed()
-        capture("settings-tool-approvals-dark")
     }
 
     @Test
