@@ -2,7 +2,7 @@
 <resources>
   <string name="getting_started_title">はじめに</string>
   <string name="getting_started_intro_title">最初のチャットの前に</string>
-  <string name="getting_started_intro_desc">アプリは何も設定されていない状態で届きます。モデルなし、ツールはすべてオフ、権限も未付与です。次の 4 つを済ませれば、インストールした目的どおりのエージェントになります。</string>
+  <string name="getting_started_intro_desc">モデルを設定し、使いたいツールと必要な権限を選んでください。</string>
   <string name="getting_started_progress">完了 %1$d/%2$d</string>
   <string name="getting_started_step_model_title">モデルを追加</string>
   <string name="getting_started_step_model_desc">「プロバイダー」を開き、API キーを貼り付けます（OpenRouter、または OpenAI 互換の任意のエンドポイント）。モデルがないとチャットは返信できません。</string>

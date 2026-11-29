@@ -224,9 +224,23 @@ val appModule = module {
     single { me.rerere.locallm.litert.LiteRtRuntime(get()) }
     single { me.rerere.llamacpp.LlamaCppRuntime() }
 
+    single {
+        val account: me.rerere.zeroagent.data.google.GoogleAccountRepository = get()
+        me.rerere.zeroagent.data.ai.tools.GoogleServiceTools(
+            enabled = { id -> account.state.value.availableServices.any { it.id == id } },
+            accessToken = { id ->
+                try { account.tokenFor(id) }
+                catch (_: me.rerere.zeroagent.data.google.GoogleAuthorizationRequired) { null }
+            },
+            accountIdentity = { account.state.value.accountName },
+        )
+    }
+
     single<me.rerere.zeroagent.data.ai.tools.ChatToolSources> {
+        val extensions = get<me.rerere.zeroagent.data.ai.tools.GoogleServiceTools>()
         me.rerere.zeroagent.data.ai.tools.DefaultChatToolSources(
             localTools = get(), mcpManager = get(), skillManager = get(), workspaceRepository = get(), context = get(),
+            extensionToolBinding = extensions::bind,
         )
     }
     single { ChatToolFactory(get()) }

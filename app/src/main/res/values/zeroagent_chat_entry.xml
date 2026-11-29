@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_drawer_running">Chats generating a reply</string>
+    <string name="chat_drawer_running_count">Chats generating a reply (%1$d)</string>
+    <string name="chat_drawer_running_empty">No chats are generating a reply.</string>
+    <string name="chat_drawer_running_locked">Locked chat</string>
+    <string name="chat_drawer_running_untitled">Untitled chat</string>
+    <string name="chat_drawer_open_chat">Open</string>
+    <string name="chat_drawer_stop_reply">Stop reply</string>
+    <string name="chat_drawer_close">Close</string>
+</resources>

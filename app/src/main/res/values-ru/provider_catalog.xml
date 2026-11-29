@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_catalog_loading">Загрузка доступных моделей…</string>
+    <string name="provider_catalog_failed">Не удалось загрузить модели</string>
+    <string name="provider_catalog_empty">Нет доступных моделей</string>
+    <string name="provider_catalog_no_match">По вашему запросу ничего не найдено</string>
+    <string name="provider_catalog_check_settings">Проверьте ключ API, адрес сервиса и права доступа к моделям, затем повторите попытку.</string>
+    <string name="provider_catalog_reload">Загрузить модели снова</string>
+</resources>

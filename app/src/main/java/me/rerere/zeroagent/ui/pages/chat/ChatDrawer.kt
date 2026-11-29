@@ -161,11 +161,11 @@ fun ChatDrawerContent(
     if (showRunningChats) {
         AlertDialog(
             onDismissRequest = { showRunningChats = false },
-            title = { Text("正在回覆的聊天室") },
+            title = { Text(stringResource(R.string.chat_drawer_running)) },
             text = {
                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     val runningIds = conversationJobs.keys.sortedBy { it.toString() }
-                    if (runningIds.isEmpty()) Text("目前沒有聊天室在回覆。")
+                    if (runningIds.isEmpty()) Text(stringResource(R.string.chat_drawer_running_empty))
                     runningIds.forEach { id ->
                         androidx.compose.runtime.key(id) {
                             val locked = ChatPrivacy.chatLocked(context, id)
@@ -173,7 +173,7 @@ fun ChatDrawerContent(
                                 if (!locked) value = drawerVm.runningConversationTitle(id)
                             }
                             Text(
-                                if (locked) "已上鎖的聊天室" else title?.takeIf(String::isNotBlank) ?: "未命名聊天室",
+                                if (locked) stringResource(R.string.chat_drawer_running_locked) else title?.takeIf(String::isNotBlank) ?: stringResource(R.string.chat_drawer_running_untitled),
                                 style = MaterialTheme.typography.titleSmall,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -183,16 +183,16 @@ fun ChatDrawerContent(
                                     showRunningChats = false
                                     onNavigateFromDrawer()
                                     navigateToChatPage(navController, id)
-                                }) { Text("開啟") }
+                                }) { Text(stringResource(R.string.chat_drawer_open_chat)) }
                                 TextButton(enabled = !locked, onClick = { drawerVm.stopBackgroundConversation(id) }) {
-                                    Text("停止回覆")
+                                    Text(stringResource(R.string.chat_drawer_stop_reply))
                                 }
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showRunningChats = false }) { Text("關閉") } },
+            confirmButton = { TextButton(onClick = { showRunningChats = false }) { Text(stringResource(R.string.chat_drawer_close)) } },
         )
     }
 
@@ -247,7 +247,7 @@ fun ChatDrawerContent(
                 showDrawerDetails = false
                 showRunningChats = true
             }) {
-                Text("正在回覆的聊天室（${conversationJobs.size}）")
+                Text(stringResource(R.string.chat_drawer_running_count, conversationJobs.size))
             }
         }
         if (updateChecksEnabled && !settings.init && !isPlayStore) UpdateCard(updateChecker)
@@ -741,7 +741,7 @@ internal fun ZeroChatDrawerHeader(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        val stacked = maxWidth < 256.dp || LocalDensity.current.fontScale > 1.2f
+        val stacked = maxWidth < 288.dp || LocalDensity.current.fontScale > 1.2f
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp),

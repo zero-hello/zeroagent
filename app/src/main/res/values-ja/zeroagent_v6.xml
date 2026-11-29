@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="zeroagent6_welcome_title">こんにちは！何をお手伝いしましょうか？</string>
-    <string name="zeroagent6_welcome_hint">タスクを選ぶか、下に質問を入力してください。</string>
+    <string name="zeroagent6_welcome_hint">タスクを選ぶか、質問を入力しましょう。</string>
     <string name="zeroagent6_write">文章作成</string>
     <string name="zeroagent6_code">コーディング</string>
     <string name="zeroagent6_analyze">分析</string>

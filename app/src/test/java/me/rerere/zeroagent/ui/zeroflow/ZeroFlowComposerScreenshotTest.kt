@@ -41,6 +41,7 @@ import me.rerere.zeroagent.data.db.dao.ManagedFileDAO
 import me.rerere.zeroagent.data.db.dao.WorkspaceDAO
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
 import me.rerere.zeroagent.data.files.FilesManager
+import me.rerere.zeroagent.data.google.GoogleAccountRepository
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.FilesRepository
@@ -85,6 +86,7 @@ class ZeroFlowComposerScreenshotTest {
                 single { PebbleEngine.Builder().build() }
                 single { files }
                 single { SettingsStore(app, scope) }
+                single { GoogleAccountRepository(app, scope) }
                 single {
                     val manager = WorkspaceManager(app.filesDir.resolve("screenshot-workspaces"))
                     WorkspaceRepository(
@@ -106,8 +108,21 @@ class ZeroFlowComposerScreenshotTest {
     }
 
     @Test
+    fun composerAttachmentOpensTheFloatingPanelAndDispatchesMediaAction() =
+        exerciseComposer(dark = true, outputName = "composer-floating-entry-dark")
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
+    fun composerAttachmentOpensInACompactWindow() =
+        exerciseComposer(dark = false, outputName = "composer-floating-entry-compact-light")
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w960dp-h480dp-land-mdpi")
+    fun composerAndToolsRemainVisibleInTabletLandscape() =
+        exerciseComposer(dark = true, outputName = "composer-floating-entry-tablet-landscape")
+
     @OptIn(ExperimentalMaterial3Api::class, ExperimentalRoborazziApi::class)
-    fun composerAttachmentOpensTheFloatingPanelAndDispatchesMediaAction() {
+    private fun exerciseComposer(dark: Boolean, outputName: String) {
         val settings = Settings()
         val assistant = Assistant(name = "截圖測試")
         val conversation = Conversation(assistantId = assistant.id, messageNodes = emptyList())
@@ -117,7 +132,7 @@ class ZeroFlowComposerScreenshotTest {
         compose.setContent {
             val nav = remember { Navigator(mutableListOf(Screen.Setting)) }
             var tools by remember { mutableStateOf<ComposerToolActions?>(null) }
-            ZeroTheme.Provide(isDark = true) {
+            ZeroTheme.Provide(isDark = dark) {
                 CompositionLocalProvider(
                     LocalNavController provides nav,
                     LocalSettings provides settings,
@@ -168,7 +183,7 @@ class ZeroFlowComposerScreenshotTest {
         compose.onNodeWithText(context.getString(R.string.video)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.audio)).assertIsDisplayed()
         System.getProperty("zeroagent.screenshot.dir")?.let { directory ->
-            val target = File(directory, "composer-floating-entry-dark.png")
+            val target = File(directory, "$outputName.png")
             require(target.isAbsolute)
             check(target.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
             captureScreenRoboImage(target.absolutePath)

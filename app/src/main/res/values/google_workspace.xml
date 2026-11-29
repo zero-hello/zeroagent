@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="google_workspace_title">Google ecosystem</string>
+    <string name="google_workspace_extension_desc">Connect Google services and control what ZeroAgent can access.</string>
+    <string name="google_workspace_connected">Google account connected</string>
+    <string name="google_workspace_not_connected">Connect a Google account</string>
+    <string name="google_workspace_select_services">Select the services to authorize, then choose a Google account.</string>
+    <string name="google_workspace_privacy">Enabled services can be used by ZeroAgent tools. Results enter the conversation and may be sent to its selected model.</string>
+    <string name="google_workspace_connect">Connect Google account</string>
+    <string name="google_workspace_disconnect">Disconnect account</string>
+    <string name="google_workspace_disconnect_note">This turns off all Google tools and asks Google to revoke their access.</string>
+    <string name="google_workspace_services">Google services</string>
+    <string name="google_workspace_requires_consent">Google consent required</string>
+    <string name="google_workspace_connecting">Connecting…</string>
+    <string name="google_workspace_connect_failed">Could not complete Google authorization. Try again.</string>
+    <string name="google_workspace_unavailable">Google Play services or an account picker is unavailable on this device.</string>
+    <string name="google_workspace_developer_error">Google rejected this Android OAuth configuration. Check the app package and signing certificate fingerprints in Google Cloud.</string>
+    <string name="google_workspace_revoke_failed">Disconnected on this device. Revoke any remaining access in your Google Account.</string>
+    <string name="google_workspace_gmail">Gmail</string>
+    <string name="google_workspace_gmail_desc">Read, search, draft, and send mail.</string>
+    <string name="google_workspace_calendar">Google Calendar</string>
+    <string name="google_workspace_calendar_desc">Read and manage calendar events.</string>
+    <string name="google_workspace_drive">Google Drive</string>
+    <string name="google_workspace_drive_desc">Find, read, create, edit, or move Drive files to trash.</string>
+    <string name="google_workspace_tasks">Google Tasks</string>
+    <string name="google_workspace_tasks_desc">Read and manage tasks.</string>
+    <string name="google_workspace_contacts">Google Contacts</string>
+    <string name="google_workspace_contacts_desc">Find names and email addresses in your contacts.</string>
+    <string name="google_workspace_docs_sheets">Google Docs and Sheets</string>
+    <string name="google_workspace_docs_sheets_desc">Read or edit documents and spreadsheet cells.</string>
+    <string name="google_workspace_youtube">YouTube</string>
+    <string name="google_workspace_youtube_desc">Search videos and read your subscriptions and playlists.</string>
+    <string name="google_workspace_active_count">%1$d services enabled</string>
+    <string name="google_workspace_disconnected_status">Google account not connected</string>
+    <string name="google_workspace_reauthorize">Reauthorize</string>
+</resources>

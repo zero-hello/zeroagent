@@ -24,6 +24,7 @@ import me.rerere.zeroagent.data.codex.CodexCredentialStore
 import me.rerere.zeroagent.data.codex.CodexOAuthManager
 import me.rerere.zeroagent.data.codex.CodexProvider
 import me.rerere.zeroagent.data.grok.GrokAccountRepository
+import me.rerere.zeroagent.data.google.GoogleAccountRepository
 import me.rerere.zeroagent.data.grok.GrokCredentialStore
 import me.rerere.zeroagent.data.grok.GrokOAuthManager
 import me.rerere.zeroagent.data.gemini.GeminiAccountRepository
@@ -63,6 +64,7 @@ import me.rerere.zeroagent.data.usage.UsageLedgerDatabaseFactory
 import me.rerere.zeroagent.data.usage.decorateForUsage
 
 val dataSourceModule = module {
+    single { GoogleAccountRepository(context = get(), scope = get<AppScope>()) }
     single {
         SettingsStore(context = get(), scope = get())
     }

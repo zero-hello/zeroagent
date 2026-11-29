@@ -2,6 +2,8 @@ package me.rerere.zeroagent.ui.designsystem
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.fonts.Font as PlatformFont
+import android.graphics.fonts.FontFamily as PlatformFontFamily
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -21,9 +23,17 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val InterSha256 = "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031"
 private const val MaxFontBytes = 16L * 1024L * 1024L
-private const val InterSource = "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf"
+
+internal enum class ZeroDownloadableFont(val id: String, val displayName: String, val source: String, val sha256: String) {
+    Inter(
+        "inter", "Inter",
+        "https://raw.githubusercontent.com/google/fonts/0b58fb370093f9a9f4ff785d94405710b79de67c/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+        "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+    ),
+}
+
+private val cachedFontIds = ZeroDownloadableFont.entries.map { it.id } + "local"
 
 @Stable
 internal class ZeroAppearance private constructor(private val context: Context) {
@@ -32,7 +42,7 @@ internal class ZeroAppearance private constructor(private val context: Context) 
     private val changes = Mutex()
     var soundEnabled by mutableStateOf(prefs.getBoolean("sound", true))
         private set
-    var selectedId by mutableStateOf(prefs.getString("font", "system") ?: "system")
+    var selectedId by mutableStateOf(prefs.getString("font", "manrope") ?: "manrope")
         private set
     var fontFamily by mutableStateOf(if (selectedId == "manrope") ZeroAgentFontFamily else FontFamily.SansSerif)
         private set
@@ -65,9 +75,9 @@ internal class ZeroAppearance private constructor(private val context: Context) 
         }
     }
 
-    suspend fun installInter(progress: (Float?) -> Unit) {
-        install("inter", progress) { target ->
-            val connection = URL(InterSource).openConnection() as HttpURLConnection
+    suspend fun installDownload(font: ZeroDownloadableFont, progress: (Float?) -> Unit) {
+        install(font.id, progress) { target ->
+            val connection = URL(font.source).openConnection() as HttpURLConnection
             try {
                 connection.connectTimeout = 10_000
                 connection.readTimeout = 15_000
@@ -85,7 +95,7 @@ internal class ZeroAppearance private constructor(private val context: Context) 
                         digest.update(buffer, 0, read)
                     }
                 }
-                val expected = InterSha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+                val expected = font.sha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
                 check(java.security.MessageDigest.isEqual(expected, digest.digest())) { "Font checksum mismatch" }
             } finally {
                 connection.disconnect()
@@ -95,13 +105,13 @@ internal class ZeroAppearance private constructor(private val context: Context) 
 
     suspend fun clearCache() = changes.withLock {
         withContext(Dispatchers.IO) {
-            listOf("inter", "local").forEach { id ->
+            cachedFontIds.forEach { id ->
                 val file = fileFor(id)
                 check(!file.exists() || file.delete()) { "Unable to clear fonts" }
             }
         }
         cachedFonts = emptySet()
-        if (selectedId == "inter" || selectedId == "local") applySelection("system", FontFamily.SansSerif)
+        if (selectedId in cachedFontIds) applySelection("system", FontFamily.SansSerif)
     }
 
     private suspend fun install(id: String, progress: (Float?) -> Unit, copy: (File) -> Unit) = changes.withLock {
@@ -128,13 +138,13 @@ internal class ZeroAppearance private constructor(private val context: Context) 
         fontFamily = family
     }
 
-    private fun cachedOnDisk() = setOf("inter", "local").filter { fileFor(it).isFile }.toSet()
+    private fun cachedOnDisk() = cachedFontIds.filter { fileFor(it).isFile }.toSet()
     private fun fileFor(id: String) = File(directory, "$id.ttf")
 
     private fun load(id: String): FontFamily = when (id) {
         "system" -> FontFamily.SansSerif
         "manrope" -> ZeroAgentFontFamily
-        "inter", "local" -> FontFamily(readTypeface(fileFor(id)))
+        in cachedFontIds -> FontFamily(readTypeface(fileFor(id)))
         else -> error("Unknown font")
     }
 
@@ -144,7 +154,12 @@ internal class ZeroAppearance private constructor(private val context: Context) 
         val bytes = file.inputStream().use { it.read(signature) }
         val supported = signature.contentEquals(byteArrayOf(0, 1, 0, 0)) || signature.contentEquals("OTTO".toByteArray())
         check(bytes == signature.size && supported) { "Expected a TTF or OTF font" }
-        return Typeface.Builder(file).build() ?: error("Font could not be read")
+        val font = PlatformFont.Builder(file).build()
+        val family = PlatformFontFamily.Builder(font).build()
+        return Typeface.CustomFallbackBuilder(family)
+            .setSystemFallback("sans-serif")
+            .setStyle(font.style)
+            .build()
     }
 
     private fun copyLimited(input: InputStream, target: File, size: Long?, progress: (Float?) -> Unit) {

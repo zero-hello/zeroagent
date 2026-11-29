@@ -16,18 +16,22 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import me.rerere.zeroagent.data.ai.tools.local.PermissionHelper
 import me.rerere.zeroagent.data.permissions.PermissionInventory
 import me.rerere.zeroagent.utils.getActivity
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
@@ -47,6 +51,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.hugeicons.HugeIcons
@@ -92,7 +97,7 @@ fun AssistantLocalToolPage(id: String) {
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         AssistantLocalToolContent(
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
             assistant = assistant,
             // Transform-based path for every control on this page. Each tap runs inside
             // SettingsStore.update's mutex against the genuinely-current Assistant, so rapid taps
@@ -217,12 +222,18 @@ private fun AssistantLocalToolContent(
         }
     }
 
-    fun toggleOpen(option: LocalToolOption) {
-        openedGroups = if (option in openedGroups) openedGroups - option else openedGroups + option
-    }
-
     val needle = query.trim()
     val searching = needle.isNotEmpty()
+    var collapsedSearchGroups by remember(searching) { mutableStateOf(emptySet<LocalToolOption>()) }
+
+    fun toggleOpen(option: LocalToolOption, opened: Boolean) {
+        if (searching) {
+            collapsedSearchGroups = if (opened) collapsedSearchGroups + option else collapsedSearchGroups - option
+        } else {
+            openedGroups = if (opened) openedGroups - option else openedGroups + option
+        }
+    }
+
     val visibleGroups: List<LocalToolOption> = remember(needle, groupTitles, groupTools) {
         if (!searching) {
             LocalToolGroups.all
@@ -234,58 +245,62 @@ private fun AssistantLocalToolContent(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
-            .imePadding(),
+    LazyColumn(
+        modifier = modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.assistant_page_local_tools_intro),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { setAllEnabled(true) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.zeroagent6_select_all_tools))
-            }
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { setAllEnabled(false) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.zeroagent6_clear_all_tools))
+        item(key = "controls") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(R.string.assistant_page_local_tools_intro),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { setAllEnabled(true) }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.zeroagent6_select_all_tools))
+                    }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { setAllEnabled(false) }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.zeroagent6_clear_all_tools))
+                    }
+                }
+                Text(
+                    stringResource(R.string.zeroagent6_tools_approval_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.assistant_page_local_tools_search_hint)) },
+                    shape = RoundedCornerShape(50),
+                    singleLine = true,
+                )
             }
         }
-        Text(stringResource(R.string.zeroagent6_tools_approval_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.assistant_page_local_tools_search_hint)) },
-            shape = RoundedCornerShape(50),
-            singleLine = true,
-        )
-
         if (visibleGroups.isEmpty()) {
-            Text(
-                text = stringResource(R.string.assistant_page_local_tools_no_match),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 8.dp),
-            )
-        } else CardGroup {
-            visibleGroups.forEach { option ->
+            item(key = "empty") {
+                Text(
+                    text = stringResource(R.string.assistant_page_local_tools_no_match),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                )
+            }
+        }
+        items(visibleGroups, key = { option -> LocalToolGroups.all.indexOf(option) }) { option ->
+            CardGroup {
                 val enabled = option in enabledGroups
                 val available = option != LocalToolOption.Nfc || hasNfc
                 val tools = groupTools[option].orEmpty()
                 val offCount = tools.count { it in disabledTools }
-                // A search opens what it found; otherwise the user's own taps decide.
-                val opened = enabled && (searching || option in openedGroups)
+                val opened = enabled && if (searching) option !in collapsedSearchGroups else option in openedGroups
+                val toggleExpansion = { toggleOpen(option, opened) }
 
                 item(
-                    onClick = { if (enabled) toggleOpen(option) },
+                    onClick = toggleExpansion.takeIf { enabled },
                     headlineContent = { Text(groupTitles[option].orEmpty()) },
                     supportingContent = {
                         Text(
@@ -305,9 +320,13 @@ private fun AssistantLocalToolContent(
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (enabled) {
-                                IconButton(onClick = { toggleOpen(option) }) {
+                                Box(
+                                    modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = toggleExpansion),
+                                    contentAlignment = Alignment.Center,
+                                ) {
                                     Icon(
                                         imageVector = if (opened) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
+                                        modifier = Modifier.size(18.dp),
                                         contentDescription = stringResource(
                                             if (opened) {
                                                 R.string.assistant_page_local_tools_collapse
@@ -338,9 +357,12 @@ private fun AssistantLocalToolContent(
                     }
                     if (requiredPermission != null && requiredPermission in missingToolPermissions) {
                         item(
-                            modifier = Modifier.padding(start = 24.dp),
-                            headlineContent = { Text(stringResource(R.string.permission_tool_access_title)) },
-                            supportingContent = { Text(stringResource(R.string.permission_tool_access_detail)) },
+                            headlineContent = {
+                                Text(stringResource(R.string.permission_tool_access_title), Modifier.padding(start = 12.dp))
+                            },
+                            supportingContent = {
+                                Text(stringResource(R.string.permission_tool_access_detail), Modifier.padding(start = 12.dp))
+                            },
                             trailingContent = {
                                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                                     val settings = when {
@@ -369,10 +391,10 @@ private fun AssistantLocalToolContent(
                     }
                     tools.forEach { toolName ->
                         item(
-                            modifier = Modifier.padding(start = 24.dp),
                             headlineContent = {
                                 Text(
                                     text = toolName,
+                                    modifier = Modifier.padding(start = 12.dp),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             },
@@ -385,6 +407,7 @@ private fun AssistantLocalToolContent(
                                             R.string.assistant_page_local_tools_tool_on
                                         }
                                     ),
+                                    modifier = Modifier.padding(start = 12.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                 )
                             },

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_drawer_running">応答中のチャット</string>
+    <string name="chat_drawer_running_count">応答中のチャット（%1$d 件）</string>
+    <string name="chat_drawer_running_empty">応答中のチャットはありません。</string>
+    <string name="chat_drawer_running_locked">ロック中のチャット</string>
+    <string name="chat_drawer_running_untitled">無題のチャット</string>
+    <string name="chat_drawer_open_chat">開く</string>
+    <string name="chat_drawer_stop_reply">応答を停止</string>
+    <string name="chat_drawer_close">閉じる</string>
+    <string name="chat_setup_title">最初のモデルを設定</string>
+    <string name="chat_setup_body">クラウドの API キーを追加するか、端末に GGUF モデルを入れて始めましょう。</string>
+    <string name="chat_setup_provider">クラウドプロバイダーを設定</string>
+    <string name="chat_setup_local">%1$s をダウンロード（%2$s）</string>
+    <string name="chat_setup_all_providers">すべてのプロバイダー</string>
+    <string name="chat_setup_local_unavailable">この端末では GGUF モデルを実行できません。</string>
+    <string name="embedded_terminal_title">内蔵ターミナル</string>
+</resources>

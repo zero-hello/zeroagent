@@ -80,7 +80,7 @@ import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
-import com.dokar.sonner.Toaster
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentToaster
 import com.dokar.sonner.rememberToasterState
 import kotlinx.serialization.Serializable
 import me.rerere.zeroagent.data.datastore.SettingsStore
@@ -112,6 +112,7 @@ import me.rerere.zeroagent.ui.pages.chat.AppDrawerHost
 import me.rerere.zeroagent.ui.pages.debug.DebugPage
 import me.rerere.zeroagent.ui.pages.developer.DeveloperPage
 import me.rerere.zeroagent.ui.pages.extensions.ExtensionsPage
+import me.rerere.zeroagent.ui.pages.extensions.GoogleWorkspacePage
 import me.rerere.zeroagent.ui.pages.extensions.PromptPage
 import me.rerere.zeroagent.ui.pages.extensions.QuickMessagesPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailPage
@@ -458,13 +459,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                 if (!settings.init && !me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion()) {
                     me.rerere.zeroagent.ui.components.ui.AppUpdatePrompt(settings.displaySetting.updateCheckDisabledUntilEpochMillis)
                 }
-                Toaster(
-                    state = toastState,
-                    darkTheme = LocalDarkMode.current,
-                    richColors = true,
-                    alignment = Alignment.TopCenter,
-                    showCloseButton = true,
-                )
+                ZeroAgentToaster(state = toastState, darkTheme = LocalDarkMode.current)
                 TTSController()
                 Box(
                     modifier = Modifier
@@ -821,6 +816,10 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 ExtensionsPage()
                             }
 
+                            entry<Screen.GoogleWorkspace>(metadata = settingsDetailMetadata) {
+                                GoogleWorkspacePage()
+                            }
+
                             entry<Screen.QuickMessages>(metadata = settingsDetailMetadata) {
                                 QuickMessagesPage()
                             }
@@ -1124,6 +1123,9 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object Extensions : Screen
+
+    @Serializable
+    data object GoogleWorkspace : Screen
 
     @Serializable
     data object QuickMessages : Screen

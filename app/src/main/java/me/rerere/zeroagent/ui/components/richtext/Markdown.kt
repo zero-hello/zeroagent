@@ -66,7 +66,6 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -562,7 +561,7 @@ private fun MarkdownNode(
             } else {
                 Text(
                     text = formula,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetbrainsMono,
                     modifier = modifier.padding(horizontal = 1.dp)
                 )
             }
@@ -581,7 +580,7 @@ private fun MarkdownNode(
             } else {
                 Text(
                     text = formula,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetbrainsMono,
                     modifier = modifier
                         .fillMaxWidth()
                         .padding(vertical = 8.dp)
@@ -1194,7 +1193,7 @@ private fun AnnotatedString.Builder.appendMarkdownNodeContent(
                 // 禁用 LaTeX 渲染时，以等宽字体显示原始公式
                 withStyle(
                     SpanStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetbrainsMono,
                         fontSize = 0.95.em,
                     )
                 ) {

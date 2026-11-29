@@ -345,26 +345,20 @@ private fun ModelList(
 ) {
     val providerManager = koinInject<ProviderManager>()
     val errorContext = androidx.compose.ui.platform.LocalContext.current
-    val toaster = LocalToaster.current
-    val modelList by produceState(emptyList(), providerSetting) {
-        runCatching {
-            value = providerManager.getProviderByType(providerSetting)
-                .listModels(providerSetting)
-                .sortedBy { it.modelId }
-                .toList()
-        }.onFailure { error ->
-            // runCatching catches Throwable, which includes CancellationException
-            // (e.g. when the user navigates away from the Models tab mid-fetch
-            // and Compose cancels this produceState's coroutine). Re-throw so
-            // we don't print a stack trace + show a toast for normal teardown.
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            error.printStackTrace()
-            // Surface real failures (missing/invalid API key, providers like
-            // Minimax that return an HTTP 200 error envelope instead of a 4xx).
-            toaster.show(
-                errorContext.localizedErrorMessage(error),
-                type = ToastType.Error
+    var refreshCount by remember(providerSetting.id) { mutableStateOf(0) }
+    val catalog by produceState(ProviderModelCatalog(), providerSetting, refreshCount) {
+        value = ProviderModelCatalog()
+        value = try {
+            ProviderModelCatalog(
+                models = providerManager.getProviderByType(providerSetting)
+                    .listModels(providerSetting)
+                    .sortedBy { it.modelId },
+                loading = false,
             )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            ProviderModelCatalog(loading = false, error = errorContext.localizedErrorMessage(error))
         }
     }
     var expanded by rememberSaveable { mutableStateOf(true) }
@@ -400,7 +394,15 @@ private fun ModelList(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = lazyListState
         ) {
-            // 模型列表
+            catalog.error?.let { error ->
+                item(key = "provider-model-catalog-error") {
+                    me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(
+                        message = error,
+                        modifier = Modifier.fillMaxWidth(),
+                        error = true,
+                    )
+                }
+            }
             if (providerSetting.models.isEmpty()) {
                 item {
                     Column(
@@ -465,7 +467,8 @@ private fun ModelList(
                 }
             }
             AddModelButton(
-                models = modelList,
+                catalog = catalog,
+                onReloadCatalog = { refreshCount++ },
                 selectedModels = providerSetting.models,
                 onAddModel = {
                     onUpdateProvider(providerSetting.addModel(it))
@@ -730,7 +733,8 @@ private fun ModelSettingsForm(
 
 @Composable
 private fun AddModelButton(
-    models: List<Model>,
+    catalog: ProviderModelCatalog,
+    onReloadCatalog: () -> Unit,
     selectedModels: List<Model>,
     expanded: Boolean,
     onAddModel: (Model) -> Unit,
@@ -748,7 +752,8 @@ private fun AddModelButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ModelPicker(
-            models = models,
+            catalog = catalog,
+            onReload = onReloadCatalog,
             selectedModels = selectedModels,
             onModelSelected = { model ->
                 onAddModel(model.enrichCapabilities())
@@ -876,15 +881,23 @@ private fun AddModelButton(
     }
 }
 
+internal data class ProviderModelCatalog(
+    val models: List<Model> = emptyList(),
+    val loading: Boolean = true,
+    val error: String? = null,
+)
+
 @Composable
-private fun ModelPicker(
-    models: List<Model>,
+internal fun ModelPicker(
+    catalog: ProviderModelCatalog,
+    onReload: () -> Unit,
     selectedModels: List<Model>,
     onModelSelected: (Model) -> Unit,
     onModelDeselected: (Model) -> Unit,
     onAllModelSelected: (List<Model>) -> Unit,
     onAllModelDeselected: (List<Model>) -> Unit
 ) {
+    val models = catalog.models
     var showModal by remember { mutableStateOf(false) }
     if (showModal) {
         ModalBottomSheet(
@@ -920,15 +933,16 @@ private fun ModelPicker(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.setting_provider_page_avaliable_models),
-                        style = MaterialTheme.typography.titleMedium
+                        text = stringResource(R.string.setting_provider_page_available_models),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
                     )
 
                     val unselectedCount = filteredModels.count { model ->
                         selectedModels.none { it.modelId == model.modelId }
                     }
 
-                    TextButton(
+                    if (filteredModels.isNotEmpty()) TextButton(
                         shapes = ButtonDefaults.shapes(), onClick = {
                             if (unselectedCount > 0) {
                                 onAllModelSelected(filteredModels)
@@ -953,6 +967,35 @@ private fun ModelPicker(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(8.dp),
                 ) {
+                    if (filteredModels.isEmpty()) {
+                        item(key = "provider-catalog-empty") {
+                            when {
+                                catalog.loading -> me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(
+                                    message = stringResource(R.string.provider_catalog_loading),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    busy = true,
+                                )
+                                else -> me.rerere.zeroagent.ui.designsystem.ZeroEmptyState(
+                                    title = stringResource(
+                                        when {
+                                            catalog.error != null -> R.string.provider_catalog_failed
+                                            models.isEmpty() -> R.string.provider_catalog_empty
+                                            else -> R.string.provider_catalog_no_match
+                                        }
+                                    ),
+                                    detail = catalog.error ?: if (models.isEmpty()) {
+                                        stringResource(R.string.provider_catalog_check_settings)
+                                    } else null,
+                                ) {
+                                    if (models.isEmpty()) {
+                                        TextButton(onClick = onReload) {
+                                            Text(stringResource(R.string.provider_catalog_reload))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     items(filteredModels, key = { it.id }) {
                         Card {
                             Row(
@@ -1013,17 +1056,19 @@ private fun ModelPicker(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = filterText,
-                    onValueChange = {
-                        filterText = it
-                    },
-                    label = { Text(stringResource(R.string.setting_provider_page_filter_placeholder)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(stringResource(R.string.setting_provider_page_filter_example))
-                    },
-                )
+                if (models.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = filterText,
+                        onValueChange = {
+                            filterText = it
+                        },
+                        label = { Text(stringResource(R.string.setting_provider_page_filter_placeholder)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(stringResource(R.string.setting_provider_page_filter_example))
+                        },
+                    )
+                }
             }
         }
     }
@@ -1041,7 +1086,7 @@ private fun ModelPicker(
                 showModal = true
             }
         ) {
-            Icon(HugeIcons.Package01, stringResource(R.string.setting_model_page_title))
+            Icon(HugeIcons.Package01, stringResource(R.string.setting_provider_page_available_models))
         }
     }
 }

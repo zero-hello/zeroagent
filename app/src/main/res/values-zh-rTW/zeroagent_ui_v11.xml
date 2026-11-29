@@ -2,7 +2,7 @@
 <resources>
   <string name="getting_started_title">快速上手</string>
   <string name="getting_started_intro_title">開始聊天之前</string>
-  <string name="getting_started_intro_desc">App 安裝後預設什麼都沒有：沒有模型、工具全部關閉、權限也未授予。完成下面四件事，它才會變成你安裝時期待的那個 Agent。</string>
+  <string name="getting_started_intro_desc">先設定模型，再依需求啟用工具與授予權限。</string>
   <string name="getting_started_progress">已完成 %1$d/%2$d</string>
   <string name="getting_started_step_model_title">新增模型</string>
   <string name="getting_started_step_model_desc">進入「提供商」頁面擇一填入 API 金鑰（OpenRouter，或任何 OpenAI 相容端點）。沒有模型，對話就無法回覆。</string>

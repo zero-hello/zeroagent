@@ -40,7 +40,7 @@ fun ZeroAgentLanguagePreferences() {
         onDispose { lifecycle.removeObserver(observer) }
     }
     // Language autonyms are intentional: a user must be able to recover from a wrong language.
-    val names = mapOf("en" to "English", "zh-TW" to "繁體中文", "zh-CN" to "简体中文", "ja" to "日本語", "ko" to "한국어", "ru" to "Русский", "ar" to "العربية")
+    val names = mapOf("en" to "English", "zh-TW" to "繁體中文（台灣）", "zh-CN" to "简体中文", "ja" to "日本語", "ko" to "한국어", "ru" to "Русский", "ar" to "العربية")
     val systemName = stringResource(R.string.zeroagent_language_system)
     CardGroup() {
         item(

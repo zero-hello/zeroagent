@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_catalog_loading">사용 가능한 모델을 불러오는 중…</string>
+    <string name="provider_catalog_failed">모델을 불러오지 못했습니다</string>
+    <string name="provider_catalog_empty">사용 가능한 모델이 없습니다</string>
+    <string name="provider_catalog_no_match">검색 조건에 맞는 모델이 없습니다</string>
+    <string name="provider_catalog_check_settings">제공자의 API 키, 엔드포인트 및 모델 권한을 확인한 후 다시 시도하세요.</string>
+    <string name="provider_catalog_reload">모델 다시 불러오기</string>
+</resources>

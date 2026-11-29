@@ -55,6 +55,7 @@ import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Files02
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.Image02
+import me.rerere.hugeicons.stroke.Link01
 import me.rerere.hugeicons.stroke.McpServer
 import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Package
@@ -71,6 +72,7 @@ import me.rerere.zeroagent.data.datastore.getCompactionContextLength
 import me.rerere.zeroagent.data.datastore.getContextCompactionTargetTokens
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
+import me.rerere.zeroagent.data.google.GoogleAccountRepository
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
@@ -82,6 +84,7 @@ import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.pages.extensions.serviceStatusLabel
 import org.koin.compose.koinInject
 
 @Composable
@@ -160,6 +163,8 @@ internal fun FilesPicker(
                 )
             }
         }
+
+        GoogleToolsStatusRow(onNavigate = onDismiss)
 
         val modeAndLorebookCount = if (assistant.allowConversationPromptInjection) {
             conversation.modeInjectionIds.size + conversation.lorebookIds.size
@@ -346,6 +351,7 @@ private fun InjectionQuickConfigSheet(
                 .fillMaxHeight(0.75f)
                 .padding(horizontal = 16.dp),
         ) {
+            GoogleToolsStatusRow(onNavigate = onDismissAll)
             ExtensionSelector(
                 assistant = assistant,
                 settings = settings,
@@ -369,6 +375,22 @@ private fun InjectionQuickConfigSheet(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
+}
+
+@Composable
+private fun GoogleToolsStatusRow(onNavigate: () -> Unit) {
+    val repository: GoogleAccountRepository = koinInject()
+    val state by repository.state.collectAsStateWithLifecycle()
+    val navigation = LocalNavController.current
+    ComposerToolRow(
+        icon = HugeIcons.Link01,
+        title = stringResource(R.string.google_workspace_title),
+        status = state.serviceStatusLabel(),
+        onClick = {
+            onNavigate()
+            navigation.navigate(Screen.GoogleWorkspace)
+        },
+    )
 }
 
 @Composable

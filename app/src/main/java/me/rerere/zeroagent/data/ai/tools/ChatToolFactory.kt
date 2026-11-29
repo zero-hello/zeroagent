@@ -82,7 +82,11 @@ class ChatToolFactory(private val sources: ChatToolSources) {
                 remote.forEach { (id, name, tool) -> add(buildMcpTool(id, name, tool)) }
             }
         }
-        return { SubAgentSurface.apply(context.conversationId, tools + activatedTools()) }
+        val extensionTools = sources.bindExtensionTools()
+        return {
+            val extensions = if (HeadlessConversations.isHeadless(context.conversationId)) emptyList() else extensionTools()
+            SubAgentSurface.apply(context.conversationId, tools + activatedTools() + extensions)
+        }
     }
 
     private fun validateNames(tools: List<Triple<Uuid, String, McpTool>>) {

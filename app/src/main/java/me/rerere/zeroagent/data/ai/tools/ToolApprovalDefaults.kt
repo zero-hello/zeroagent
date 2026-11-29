@@ -273,7 +273,7 @@ object ToolApprovalDefaults {
         "keyboard_clear",
         "keyboard_set_cursor",
         "keyboard_select_range",
-    )
+    ) + GoogleServiceTools.names
 
     /**
      * The hard floor: tools that require a fresh confirmation on **every single call**, no
