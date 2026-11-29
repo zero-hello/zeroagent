@@ -2,6 +2,8 @@ package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import me.rerere.ai.provider.Model
 import com.dokar.sonner.ToastType
 import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -30,6 +33,7 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentToaster
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.pages.setting.ModelPicker
 import me.rerere.zeroagent.ui.pages.setting.ProviderModelCatalog
+import me.rerere.zeroagent.ui.pages.setting.ProviderItem
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,6 +121,42 @@ class ZeroFlowProviderPolishScreenshotTest {
         capture("provider-error-toast-dark")
         close.performClick()
         error.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
+    fun providerStatusBadgesAlignWithModelCountsInDarkTheme() = captureStatusBadges(isDark = true)
+
+    @Test
+    @Config(qualifiers = "en-w320dp-h560dp-mdpi")
+    fun providerStatusBadgesAlignWithModelCountsInLightTheme() = captureStatusBadges(isDark = false)
+
+    private fun captureStatusBadges(isDark: Boolean) {
+        RuntimeEnvironment.setFontScale(1.3f)
+        val enabled = ProviderSetting.OpenAI(
+            name = "OpenAI", enabled = true,
+            models = List(52) { Model(modelId = "fixture-$it", displayName = "Model $it") },
+        )
+        val disabled = ProviderSetting.OpenAI(name = "Gemini", enabled = false)
+        compose.setContent {
+            ZeroTheme.Provide(isDark = isDark) {
+                Column(
+                    Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ProviderItem(enabled, dragHandle = {}, onClick = {})
+                    ProviderItem(disabled, dragHandle = {}, onClick = {})
+                }
+            }
+        }
+        listOf(enabled to R.string.setting_provider_page_enabled, disabled to R.string.setting_provider_page_disabled)
+            .forEach { (provider, status) ->
+                val statusBounds = compose.onNodeWithText(text(status), useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+                val count = compose.activity.getString(R.string.setting_provider_page_model_count, provider.models.size)
+                val countBounds = compose.onNodeWithText(count, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+                check(statusBounds.right < countBounds.left && statusBounds.overlapsVertically(countBounds)) { "Status $statusBounds and model count $countBounds must share a row" }
+            }
+        capture(if (isDark) "provider-status-dark" else "provider-status-light")
     }
 
     private fun Rect.overlapsVertically(other: Rect): Boolean = top < other.bottom && bottom > other.top

@@ -750,10 +750,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 GettingStartedPage()
                             }
 
-                            entry<Screen.SettingToolApprovals>(metadata = settingsDetailMetadata) {
-                                me.rerere.zeroagent.ui.pages.setting.SettingToolApprovalsPage()
-                            }
-
                             entry<Screen.SettingAccessibility>(metadata = settingsDetailMetadata) {
                                 SettingAccessibilityPage()
                             }
@@ -1090,9 +1086,6 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object GettingStarted : Screen
-
-    @Serializable
-    data object SettingToolApprovals : Screen
 
     @Serializable
     data object SettingAccessibility : Screen

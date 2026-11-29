@@ -2,7 +2,7 @@
 <resources>
     <string name="access_choose_title">كيف تريد الموافقة على الإجراءات؟</string>
     <string name="access_choose_subtitle">اختر مستوى التحكم في هذه المحادثة.</string>
-    <string name="access_ask_description">تراجع إجراءات الأدوات قبل تنفيذها. تظل الموافقات الصريحة لهذه المحادثة سارية.</string>
+    <string name="access_ask_description">أكِّد كل استدعاء للأداة قبل تنفيذه.</string>
     <string name="access_assisted_description">يراجع Review Agent مستقل كل إجراء ومعاملاته. ويطلب موافقتك عند وجود مخاطر أو غموض.</string>
     <string name="access_full_description">تجاوز مطالبات الأدوات المعتادة للملفات والتحكم بالتطبيقات والشبكة. تبقى موافقات Root وأذونات Android مطلوبة.</string>
     <string name="access_review_model">نموذج المراجعة: %1$s</string>

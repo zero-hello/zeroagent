@@ -619,10 +619,6 @@
   <string name="setting_display_page_auto_collapse_thinking_title">思考を自動折りたたむ</string>
   <string name="setting_display_page_auto_play_tts_desc">アシスタントのメッセージ生成完了後にTTSを自動再生</string>
   <string name="setting_display_page_auto_play_tts_title">生成後にTTSを自動再生</string>
-  <string name="setting_display_page_chat_font_family_default">デフォルト</string>
-  <string name="setting_display_page_chat_font_family_monospace">等幅</string>
-  <string name="setting_display_page_chat_font_family_serif">明朝体</string>
-  <string name="setting_display_page_chat_font_family_title">チャットフォント</string>
   <string name="setting_display_page_chat_list_model_icon_desc">チャットリストのメッセージにモデルアイコンを表示するかどうか</string>
   <string name="setting_display_page_chat_list_model_icon_title">チャットリストのモデルアイコン</string>
   <string name="setting_display_page_code_block_auto_collapse_desc">デフォルトでコードブロックを自動的に折りたたむ</string>
@@ -1051,17 +1047,10 @@
   <string name="setting_theme_page_import_success">テーマが正常にインポートされました</string>
   <string name="setting_theme_page_delete_theme_title">テーマを削除</string>
   <string name="setting_theme_page_delete_theme_message">このテーマを削除してもよろしいですか？</string>
-  <string name="setting_display_page_chat_font_family_custom">カスタム</string>
-  <string name="setting_display_page_custom_font_import">カスタムフォントをインポート</string>
-  <string name="setting_display_page_custom_font_import_failed">フォントのインポートに失敗しました: %1$s</string>
-  <string name="setting_display_page_custom_font_import_success">カスタムフォントをインポートしました</string>
-  <string name="setting_display_page_custom_font_not_imported">カスタムフォントがインポートされていません。.ttf、.otf、.ttcファイルに対応しています。</string>
-  <string name="setting_display_page_custom_font_remove">カスタムフォントを削除</string>
-  <string name="setting_display_page_custom_font_title">カスタムフォント</string>
   <string name="setting_page_preferences">設定</string>
   <string name="setting_page_preferences_desc">テーマ、通知、UI、全般設定</string>
   <string name="setting_page_preferences_theme">テーマ</string>
-  <string name="setting_page_preferences_theme_desc">カラーモード、画面のフォント、操作音</string>
+  <string name="setting_page_preferences_theme_desc">カラーモードと操作音</string>
   <string name="setting_page_preferences_notification">通知</string>
   <string name="setting_page_preferences_notification_desc">アップデート通知、メッセージ生成通知</string>
   <string name="setting_page_preferences_general">一般</string>
@@ -1885,4 +1874,14 @@
   <string name="workspace_detail_settings_save_failed">設定の保存に失敗しました</string>
   <string name="chat_page_continuing">接続が切れました — 返信の続きを生成中（%1$d/%2$d）</string>
   <string name="chat_page_subagents_running">サブエージェント %1$d 件実行中 · %2$s</string>
+    <string name="zeroflow_browser_ai_control">Agent が操作中</string>
+    <string name="zeroflow_browser_manual_control">手動操作中</string>
+    <string name="zeroflow_browser_idle">閲覧終了</string>
+    <string name="zeroflow_browser_copy_address">ページのアドレスをコピー</string>
+    <string name="zeroflow_browser_collapse_view">ブラウザを閉じる</string>
+    <string name="zeroflow_browser_show_timeline">操作履歴を表示</string>
+    <string name="zeroflow_browser_hide_timeline">操作履歴を閉じる</string>
+    <string name="zeroflow_browser_step_status">手順 %1$d · %2$s</string>
+    <string name="zeroflow_browser_waiting_frame">ページの表示を待っています</string>
+  <string name="zeroflow_browser_open_live">ライブ表示を開く</string>
 </resources>

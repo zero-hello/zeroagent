@@ -51,10 +51,10 @@ private class ZeroBundledFont(private val weightValue: Int) : AndroidFont(
     }
 }
 
-val base = Typography()
-val Typography = zeroTypography(ZeroAgentFontFamily)
+private val base = Typography()
+private val fontFamily = ZeroAgentFontFamily
 
-internal fun zeroTypography(fontFamily: FontFamily): Typography = Typography(
+val Typography = Typography(
     displayLarge = base.displayLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
     displayLargeEmphasized = base.displayLargeEmphasized.copy(fontFamily = fontFamily),
     displayMedium = base.displayMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),

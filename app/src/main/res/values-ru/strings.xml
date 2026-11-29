@@ -619,10 +619,6 @@
   <string name="setting_display_page_auto_collapse_thinking_title">Автоматически сворачивать мысли</string>
   <string name="setting_display_page_auto_play_tts_desc">Автоматически воспроизводить TTS после завершения генерации ответа ассистента</string>
   <string name="setting_display_page_auto_play_tts_title">Автовоспроизведение TTS после генерации</string>
-  <string name="setting_display_page_chat_font_family_default">По умолчанию</string>
-  <string name="setting_display_page_chat_font_family_monospace">Моноширинный</string>
-  <string name="setting_display_page_chat_font_family_serif">С засечками</string>
-  <string name="setting_display_page_chat_font_family_title">Шрифт чата</string>
   <string name="setting_display_page_chat_list_model_icon_desc">Отображать значки моделей в списке сообщений чата</string>
   <string name="setting_display_page_chat_list_model_icon_title">Значок модели в списке чатов</string>
   <string name="setting_display_page_code_block_auto_collapse_desc">Автоматически сворачивать блоки кода по умолчанию</string>
@@ -1051,17 +1047,10 @@
   <string name="setting_theme_page_import_success">Тема успешно импортирована</string>
   <string name="setting_theme_page_delete_theme_title">Удалить тему</string>
   <string name="setting_theme_page_delete_theme_message">Вы уверены, что хотите удалить эту тему?</string>
-  <string name="setting_display_page_chat_font_family_custom">Пользовательский</string>
-  <string name="setting_display_page_custom_font_import">Импортировать пользовательский шрифт</string>
-  <string name="setting_display_page_custom_font_import_failed">Не удалось импортировать шрифт: %1$s</string>
-  <string name="setting_display_page_custom_font_import_success">Пользовательский шрифт импортирован</string>
-  <string name="setting_display_page_custom_font_not_imported">Пользовательский шрифт не импортирован. Поддерживаются файлы .ttf, .otf и .ttc.</string>
-  <string name="setting_display_page_custom_font_remove">Удалить пользовательский шрифт</string>
-  <string name="setting_display_page_custom_font_title">Пользовательский шрифт</string>
   <string name="setting_page_preferences">Настройки</string>
   <string name="setting_page_preferences_desc">Тема, уведомления, интерфейс и общие настройки</string>
   <string name="setting_page_preferences_theme">Тема</string>
-  <string name="setting_page_preferences_theme_desc">Цветовой режим, шрифты интерфейса и звуки действий</string>
+  <string name="setting_page_preferences_theme_desc">Цветовой режим и звуки действий</string>
   <string name="setting_page_preferences_notification">Уведомления</string>
   <string name="setting_page_preferences_notification_desc">Уведомления об обновлениях и генерации сообщений</string>
   <string name="setting_page_preferences_general">Общие</string>
@@ -1885,4 +1874,5 @@
   <string name="workspace_detail_settings_save_failed">Не удалось сохранить настройки</string>
   <string name="chat_page_continuing">Соединение потеряно — продолжаю ответ (%1$d/%2$d)</string>
   <string name="chat_page_subagents_running">Субагентов выполняется: %1$d · %2$s</string>
+  <string name="zeroflow_browser_open_live">Открыть просмотр</string>
 </resources>

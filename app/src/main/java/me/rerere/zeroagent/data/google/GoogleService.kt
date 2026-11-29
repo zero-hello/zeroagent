@@ -23,6 +23,10 @@ internal data class GoogleAccountState(
     val grantedServices: Set<GoogleService> = emptySet(),
     val accountName: String? = null,
 ) {
+    fun withLinkedAccount(accountName: String): GoogleAccountState =
+        if (connected && this.accountName.equals(accountName, ignoreCase = true)) this
+        else GoogleAccountState(connected = true, accountName = accountName)
+
     fun withAuthorization(accountName: String, newlyAuthorized: Set<GoogleService>): GoogleAccountState {
         if (!connected || !this.accountName.equals(accountName, ignoreCase = true)) {
             return GoogleAccountState(true, newlyAuthorized, newlyAuthorized, accountName)

@@ -25,6 +25,13 @@ internal class ConversationToolApproval(
             return tool.copy(approvalState = ToolApprovalState.Denied("blocked by safety floor (hardline): $reason"))
         }
         val access = conversationId?.let(ConversationAccess::snapshot)
+        if (access?.mode == ConversationAccessMode.ASK && !HeadlessConversations.isHeadless(conversationId) &&
+            tool.toolName != ToolApprovalPolicy.ASK_USER_TOOL_NAME
+        ) {
+            return if (TOOL_REVIEW_METADATA in tool.metadata.orEmpty()) {
+                withReview(tool, ToolReviewResult(false, ""), "changed")
+            } else tool.copy(approvalState = ToolApprovalState.Pending)
+        }
         if (conversationId != null && !HeadlessConversations.isHeadless(conversationId) &&
             isSimpleConversationTool(tool) && canAutoApproveSimpleTool(tool.toolName) &&
             ConversationAccess.snapshot(conversationId) == access

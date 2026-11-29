@@ -622,10 +622,6 @@
   <string name="setting_display_page_auto_collapse_thinking_title">自動折疊思考</string>
   <string name="setting_display_page_auto_play_tts_desc">助理訊息產生完成後自動播放語音</string>
   <string name="setting_display_page_auto_play_tts_title">產生後自動播放 TTS</string>
-  <string name="setting_display_page_chat_font_family_default">預設</string>
-  <string name="setting_display_page_chat_font_family_monospace">等寬字體</string>
-  <string name="setting_display_page_chat_font_family_serif">Serif</string>
-  <string name="setting_display_page_chat_font_family_title">聊天字型</string>
   <string name="setting_display_page_chat_list_model_icon_desc">是否在聊天列表消息中顯示模型圖標</string>
   <string name="setting_display_page_chat_list_model_icon_title">聊天列表模型圖標</string>
   <string name="setting_display_page_code_block_auto_collapse_desc">預設自動摺疊程式碼區塊</string>
@@ -1084,17 +1080,10 @@
   <string name="setting_theme_page_import_success">主題匯入成功</string>
   <string name="setting_theme_page_delete_theme_title">刪除主題</string>
   <string name="setting_theme_page_delete_theme_message">確定要刪除此主題嗎？</string>
-  <string name="setting_display_page_chat_font_family_custom">自訂</string>
-  <string name="setting_display_page_custom_font_import">匯入自訂字型</string>
-  <string name="setting_display_page_custom_font_import_failed">匯入字型失敗：%1$s</string>
-  <string name="setting_display_page_custom_font_import_success">自訂字型已匯入</string>
-  <string name="setting_display_page_custom_font_not_imported">尚未匯入自訂字型。支援 .ttf、.otf 與 .ttc 檔案。</string>
-  <string name="setting_display_page_custom_font_remove">移除自訂字型</string>
-  <string name="setting_display_page_custom_font_title">自訂字型</string>
   <string name="setting_page_preferences">偏好設定</string>
   <string name="setting_page_preferences_desc">主題、通知、介面與一般設定</string>
   <string name="setting_page_preferences_theme">主題</string>
-  <string name="setting_page_preferences_theme_desc">顏色模式、介面字體與互動音效</string>
+  <string name="setting_page_preferences_theme_desc">顏色模式與互動音效</string>
   <string name="setting_page_preferences_notification">通知提醒</string>
   <string name="setting_page_preferences_notification_desc">更新提醒、訊息產生通知</string>
   <string name="setting_page_preferences_general">互動行為</string>
@@ -2322,4 +2311,14 @@
     <string name="zeroflow_browser_page_timeout">頁面逾時</string>
     <string name="zeroflow_browser_outline_title">頁面大綱</string>
     <string name="zeroflow_browser_outline_description">讀取畫面上的標題和頁面區塊。</string>
+    <string name="zeroflow_browser_ai_control">Agent 操作中</string>
+    <string name="zeroflow_browser_manual_control">手動接管中</string>
+    <string name="zeroflow_browser_idle">瀏覽已結束</string>
+    <string name="zeroflow_browser_copy_address">複製網頁網址</string>
+    <string name="zeroflow_browser_collapse_view">收合瀏覽器</string>
+    <string name="zeroflow_browser_show_timeline">查看操作步驟</string>
+    <string name="zeroflow_browser_hide_timeline">收合操作步驟</string>
+    <string name="zeroflow_browser_step_status">步驟 %1$d · %2$s</string>
+    <string name="zeroflow_browser_waiting_frame">等待網頁畫面</string>
+  <string name="zeroflow_browser_open_live">開啟即時檢視</string>
 </resources>

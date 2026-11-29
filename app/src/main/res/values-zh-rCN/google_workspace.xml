@@ -4,7 +4,7 @@
     <string name="google_workspace_extension_desc">连接 Google 服务并管理 ZeroAgent 的访问范围。</string>
     <string name="google_workspace_connected">已连接 Google 账号</string>
     <string name="google_workspace_not_connected">连接 Google 账号</string>
-    <string name="google_workspace_select_services">先选择要授权的服务，再选择 Google 账号。</string>
+    <string name="google_workspace_select_services">关联 Google 账号后，即可选择要开放给 Agent 使用的 Google 服务。</string>
     <string name="google_workspace_privacy">ZeroAgent 工具可以使用已启用的服务。结果将进入对话，并可能发送给所选模型。</string>
     <string name="google_workspace_connect">连接 Google 账号</string>
     <string name="google_workspace_disconnect">断开连接</string>
@@ -32,5 +32,9 @@
     <string name="google_workspace_youtube_desc">搜索视频，查看订阅和播放列表。</string>
     <string name="google_workspace_active_count">已启用 %1$d 项</string>
     <string name="google_workspace_disconnected_status">尚未连接账号</string>
-    <string name="google_workspace_reauthorize">重新授权</string>
+    <string name="google_workspace_switch_account">切换账号</string>
+    <string name="google_workspace_sign_in_required">请先登录 Google 账号。</string>
+    <string name="google_workspace_timeout">Google 未及时响应，请重新连接。</string>
+    <string name="google_workspace_cancelled">已取消 Google 授权。</string>
+    <string name="google_workspace_network_error">无法连接 Google，请检查网络并重试。</string>
 </resources>

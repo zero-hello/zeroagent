@@ -14,6 +14,24 @@ class GoogleAccountStateTest {
     }
 
     @Test
+    fun linkingAccountDoesNotActivateAnyServices() {
+        val linked = GoogleAccountState().withLinkedAccount("fixture@example.invalid")
+        assertTrue(linked.connected)
+        assertEquals("fixture@example.invalid", linked.accountName)
+        assertTrue(linked.grantedServices.isEmpty())
+        assertTrue(linked.availableServices.isEmpty())
+    }
+
+    @Test
+    fun switchingAccountDropsPriorServices() {
+        val existing = GoogleAccountState().withAuthorization("first@example.invalid", setOf(GoogleService.GMAIL))
+        val replaced = existing.withLinkedAccount("other@example.invalid")
+        assertTrue(replaced.connected)
+        assertTrue(replaced.enabledServices.isEmpty())
+        assertTrue(replaced.grantedServices.isEmpty())
+    }
+
+    @Test
     fun renewingAuthorizationKeepsPreviouslyDisabledServiceOff() {
         val previous = GoogleAccountState(
             connected = true,

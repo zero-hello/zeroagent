@@ -1,56 +1,37 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.ListItem
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.components.ui.Select
-import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.hooks.rememberAmoledDarkMode
 import me.rerere.zeroagent.ui.hooks.rememberColorMode
+import me.rerere.zeroagent.ui.designsystem.rememberZeroAppearance
 import me.rerere.zeroagent.ui.theme.ColorMode
 import me.rerere.zeroagent.ui.theme.CustomColors
 import me.rerere.zeroagent.utils.plus
-import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
+fun SettingPreferencesThemePage() {
+    val appearance = rememberZeroAppearance()
     var colorMode by rememberColorMode()
-    val selectedColorModeText = when (colorMode) {
-        ColorMode.SYSTEM -> stringResource(R.string.setting_page_color_mode_system)
-        ColorMode.LIGHT -> stringResource(R.string.setting_page_color_mode_light)
-        ColorMode.DARK -> stringResource(R.string.setting_page_color_mode_dark)
-    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -83,7 +64,6 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                     // the theme sat one page deeper was exactly the scatter this rebuild removes.
                     item(
                         headlineContent = { Text(stringResource(R.string.setting_page_color_mode)) },
-                        supportingContent = { Text(selectedColorModeText) },
                         trailingContent = {
                             Select(
                                 options = ColorMode.entries,
@@ -102,10 +82,16 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                             )
                         },
                     )
+                    item(
+                        headlineContent = { Text(stringResource(R.string.zero_v6_sound)) },
+                        trailingContent = {
+                            Switch(
+                                checked = appearance.soundEnabled,
+                                onCheckedChange = appearance::updateSoundPreference,
+                            )
+                        },
+                    )
                 }
-            }
-            item {
-                me.rerere.zeroagent.ui.designsystem.ZeroAppearanceSettings(Modifier.padding(horizontal = 8.dp))
             }
         }
     }

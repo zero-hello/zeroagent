@@ -619,10 +619,6 @@
   <string name="setting_display_page_auto_collapse_thinking_title">사고 자동 접기</string>
   <string name="setting_display_page_auto_play_tts_desc">어시스턴트 메시지 생성 완료 후 TTS 자동 재생</string>
   <string name="setting_display_page_auto_play_tts_title">생성 후 TTS 자동 재생</string>
-  <string name="setting_display_page_chat_font_family_default">기본</string>
-  <string name="setting_display_page_chat_font_family_monospace">고정폭</string>
-  <string name="setting_display_page_chat_font_family_serif">명조체</string>
-  <string name="setting_display_page_chat_font_family_title">채팅 글꼴</string>
   <string name="setting_display_page_chat_list_model_icon_desc">채팅 목록 메시지에 모델 아이콘을 표시할지 여부</string>
   <string name="setting_display_page_chat_list_model_icon_title">채팅 목록 모델 아이콘</string>
   <string name="setting_display_page_code_block_auto_collapse_desc">기본적으로 코드 블록을 자동으로 접기</string>
@@ -1051,17 +1047,10 @@
   <string name="setting_theme_page_import_success">테마를 가져왔습니다</string>
   <string name="setting_theme_page_delete_theme_title">테마 삭제</string>
   <string name="setting_theme_page_delete_theme_message">이 테마를 삭제하시겠습니까?</string>
-  <string name="setting_display_page_chat_font_family_custom">사용자 지정</string>
-  <string name="setting_display_page_custom_font_import">사용자 지정 글꼴 가져오기</string>
-  <string name="setting_display_page_custom_font_import_failed">폰트 가져오기 실패: %1$s</string>
-  <string name="setting_display_page_custom_font_import_success">사용자 지정 글꼴이 가져와졌습니다</string>
-  <string name="setting_display_page_custom_font_not_imported">사용자 지정 글꼴이 가져와지지 않았습니다. .ttf, .otf, .ttc 파일을 지원합니다.</string>
-  <string name="setting_display_page_custom_font_remove">사용자 지정 글꼴 제거</string>
-  <string name="setting_display_page_custom_font_title">사용자 지정 글꼴</string>
   <string name="setting_page_preferences">기본 설정</string>
   <string name="setting_page_preferences_desc">테마, 알림, UI 및 일반 설정</string>
   <string name="setting_page_preferences_theme">테마</string>
-  <string name="setting_page_preferences_theme_desc">색상 모드, 인터페이스 글꼴, 조작 효과음</string>
+  <string name="setting_page_preferences_theme_desc">색상 모드 및 조작 효과음</string>
   <string name="setting_page_preferences_notification">알림</string>
   <string name="setting_page_preferences_notification_desc">업데이트 알림, 메시지 생성 알림</string>
   <string name="setting_page_preferences_general">일반</string>
@@ -1885,4 +1874,5 @@
   <string name="workspace_detail_settings_save_failed">설정 저장에 실패했습니다.</string>
   <string name="chat_page_continuing">연결이 끊겼습니다 — 응답을 이어서 작성 중 (%1$d/%2$d)</string>
   <string name="chat_page_subagents_running">하위 에이전트 %1$d개 실행 중 · %2$s</string>
+  <string name="zeroflow_browser_open_live">실시간 보기 열기</string>
 </resources>

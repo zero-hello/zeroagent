@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.theme.zeroTypography
+import me.rerere.zeroagent.ui.theme.Typography as ZeroFlowTypography
 
 @Immutable
 data class ZeroColors(
@@ -39,6 +39,10 @@ data class ZeroColors(
     val destructive: Color,
     val destructiveSubtle: Color,
     val diffAdded: Color,
+    val positiveStatusInk: Color,
+    val positiveStatusFill: Color,
+    val negativeStatusInk: Color,
+    val negativeStatusFill: Color,
 )
 
 private val light = ZeroColors(
@@ -46,12 +50,16 @@ private val light = ZeroColors(
     Color(0xFF111111), Color(0xFF555555), Color(0xFF696969),
     Color(0xFFE2E2E2), Color(0xFF111111), Color(0xFF7A8B69),
     Color(0xFFD5DDCB), Color(0xFF9E5A54), Color(0xFFF6E7E5), Color(0xFF365C40),
+    positiveStatusInk = Color(0xFF166534), positiveStatusFill = Color(0x2E16A34A),
+    negativeStatusInk = Color(0xFF991B1B), negativeStatusFill = Color(0x2EDC2626),
 )
 private val dark = ZeroColors(
     Color(0xFF0B0B0B), Color(0xFF141414), Color(0xFF1C1C1C),
     Color(0xFFF2F2F2), Color(0xFF8E8E93), Color(0xFF85858A),
     Color(0x1AFFFFFF), Color(0xFF707074), Color(0xFF94A682),
     Color(0xFF4C5744), Color(0xFFC47A74), Color(0xFF342321), Color(0xFFA6C8A9),
+    positiveStatusInk = Color(0xFF4ADE80), positiveStatusFill = Color(0x2E16A34A),
+    negativeStatusInk = Color(0xFFF87171), negativeStatusFill = Color(0x2EDC2626),
 )
 
 object ZeroTheme {
@@ -75,10 +83,8 @@ object ZeroTheme {
         val colors = target.copy(background = background, surface = surface, surfaceElevated = elevated, borderSubtle = border)
         val scheme = remember(colors, isDark) { colors.asMaterialColors(isDark) }
         val appearance = rememberZeroAppearance()
-        val family = appearance.fontFamily
         PreloadZeroFeedback(appearance.soundEnabled)
-        val type = remember(family) { zeroTypography(family) }
-        MaterialTheme(colorScheme = scheme, typography = type, shapes = zeroShapes) {
+        MaterialTheme(colorScheme = scheme, typography = ZeroFlowTypography, shapes = zeroShapes) {
             CompositionLocalProvider(
                 palette provides colors,
                 LocalContentColor provides colors.textPrimary,

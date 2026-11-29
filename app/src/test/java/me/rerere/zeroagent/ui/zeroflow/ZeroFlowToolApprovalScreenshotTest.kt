@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -17,7 +18,9 @@ import java.io.File
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.data.ai.tools.ConversationAccessMode
 import me.rerere.zeroagent.service.ChatService
+import me.rerere.zeroagent.ui.components.ai.ConversationAccessPicker
 import me.rerere.zeroagent.ui.components.message.ChatMessageToolStep
 import me.rerere.zeroagent.ui.components.ui.ChainOfThought
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
@@ -51,7 +54,6 @@ class ZeroFlowToolApprovalScreenshotTest {
                     ChainOfThought(steps = listOf(tool), forceExpanded = true) { step ->
                         ChatMessageToolStep(
                             tool = step,
-                            allowChatScope = false,
                             onToolApproval = { callId, approved, reason, scope, toolName ->
                                 approval = Approval(callId, approved, reason, scope, toolName)
                             },
@@ -71,6 +73,24 @@ class ZeroFlowToolApprovalScreenshotTest {
         compose.runOnIdle {
             assertEquals(Approval(tool.toolCallId, true, "", ChatService.ApprovalScope.Once, tool.toolName), approval)
         }
+    }
+
+    @Test
+    fun accessPickerShowsThreeModes() {
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
+                    ConversationAccessPicker(
+                        mode = ConversationAccessMode.ASK,
+                        modelName = "Manrope",
+                        onModeSelected = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("access_options").assertIsDisplayed()
+        capture("conversation-access-modes-dark")
     }
 
     @OptIn(ExperimentalRoborazziApi::class)

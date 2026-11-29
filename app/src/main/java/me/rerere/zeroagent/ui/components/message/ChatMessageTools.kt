@@ -134,7 +134,6 @@ internal fun parseToolOutputContent(tool: UIMessagePart.Tool): JsonElement? {
 @Composable
 fun ChainOfThoughtScope.ChatMessageToolStep(
     tool: UIMessagePart.Tool,
-    allowChatScope: Boolean = true,
     loading: Boolean = false,
     // Whether a generation is running anywhere in this conversation, independent of
     // `loading` (which is already narrowed to false for an executed tool and can't
@@ -370,42 +369,9 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.chat_message_tool_approve))
                         }
-                        if (allowChatScope && me.rerere.zeroagent.data.ai.tools.WorkspaceReadGrants.canOffer(tool)) {
-                            val folder = me.rerere.zeroagent.data.ai.tools.WorkspaceReadGrants.path(tool)
-                            FilledTonalButton(
-                                shapes = ButtonDefaults.shapes(),
-                                enabled = !inFlight,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                onClick = {
-                                    inFlight = true
-                                    showApproval = false
-                                    onToolApproval(
-                                        tool.toolCallId, true, "",
-                                        me.rerere.zeroagent.service.ChatService.ApprovalScope.TaskFolderRead,
-                                        tool.toolName,
-                                    )
-                                },
-                            ) { Text("本次任務可讀取 /workspace/$folder，最長 10 分鐘") }
-                        }
-                        if (allowChatScope && review == null && !me.rerere.zeroagent.data.ai.tools.ToolApprovalDefaults.isHardFloor(tool.toolName)) FilledTonalButton(
+                        TextButton(
                             shapes = ButtonDefaults.shapes(), onClick = {
-                                if (inFlight) return@FilledTonalButton
-                                inFlight = true
-                                showApproval = false
-                                onToolApproval(
-                                    tool.toolCallId, true, "",
-                                    me.rerere.zeroagent.service.ChatService.ApprovalScope.ChatScope,
-                                    tool.toolName,
-                                )
-                            },
-                            enabled = !inFlight,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.access_chat_grant), style = MaterialTheme.typography.labelMedium)
-                        }
-                        FilledTonalButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
-                                if (inFlight) return@FilledTonalButton
+                                if (inFlight) return@TextButton
                                 showApproval = false
                                 showDenySheet = true
                             },

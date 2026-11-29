@@ -2,7 +2,7 @@
 <resources>
     <string name="access_choose_title">工具操作如何批准？</string>
     <string name="access_choose_subtitle">选择这段对话的控制程度。</string>
-    <string name="access_ask_description">执行工具前由你确认；已明确授予的本次对话工具授权仍有效。</string>
+    <string name="access_ask_description">每次执行工具前，都由你确认。</string>
     <string name="access_assisted_description">由独立 Review Agent 逐次检查操作与参数；有风险或不确定时交由你批准。</string>
     <string name="access_full_description">文件、应用控制和网络操作跳过常规提示；Root 与 Android 权限仍需确认。</string>
     <string name="access_review_model">审查模型：%1$s</string>

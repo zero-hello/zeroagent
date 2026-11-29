@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.widget.LinearLayout
+import androidx.annotation.MainThread
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
@@ -65,8 +66,10 @@ class HeadlessBrowserSession(private val context: Context) {
      * per-pool lock. The annotation guards the direct-call path (a future refactor or a
      * unit test) so two threads can never both pass the null-check and leak a WebView.
      */
+    @MainThread
     @Synchronized
     fun start(callerConvId: String): WebView {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "Agent WebView must be created on the main thread" }
         val existing = webView
         if (existing != null) {
             applyDisplay(existing)
@@ -326,6 +329,7 @@ object HeadlessBrowserSessionPool {
         if (AGENT_BROWSER_PROFILE !in profiles.allProfileNames) return true
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) return false
         clearingProfile = true
+        BrowserController.clearPreviewFrames()
         val done = CompletableDeferred<Boolean>()
         try {
             clearAll()

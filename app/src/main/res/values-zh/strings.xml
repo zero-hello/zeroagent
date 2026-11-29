@@ -667,11 +667,6 @@
   <string name="setting_display_page_auto_collapse_thinking_title">自动折叠思考</string>
   <string name="setting_display_page_auto_play_tts_desc">助手消息生成完成后自动播放TTS</string>
   <string name="setting_display_page_auto_play_tts_title">生成后自动播放TTS</string>
-  <string name="setting_display_page_chat_font_family_default">默认</string>
-  <string name="setting_display_page_chat_font_family_custom">自定义</string>
-  <string name="setting_display_page_chat_font_family_monospace">等宽字体</string>
-  <string name="setting_display_page_chat_font_family_serif">衬线体</string>
-  <string name="setting_display_page_chat_font_family_title">聊天字体</string>
   <string name="setting_display_page_chat_list_model_icon_desc">是否在聊天列表消息中显示模型图标</string>
   <string name="setting_display_page_chat_list_model_icon_title">聊天列表模型图标</string>
   <string name="setting_display_page_code_block_auto_collapse_desc">默认自动折叠代码块</string>
@@ -680,12 +675,6 @@
   <string name="setting_display_page_code_block_auto_wrap_title">代码块自动换行</string>
   <string name="setting_display_page_create_new_conversation_on_start_desc">当应用启动时，自动创建一个新的对话</string>
   <string name="setting_display_page_create_new_conversation_on_start_title">启动时新建对话</string>
-  <string name="setting_display_page_custom_font_import">导入自定义字体</string>
-  <string name="setting_display_page_custom_font_import_failed">导入字体失败：%1$s</string>
-  <string name="setting_display_page_custom_font_import_success">自定义字体已导入</string>
-  <string name="setting_display_page_custom_font_not_imported">未导入自定义字体。支持 .ttf、.otf 和 .ttc 文件。</string>
-  <string name="setting_display_page_custom_font_remove">移除自定义字体</string>
-  <string name="setting_display_page_custom_font_title">自定义字体</string>
   <string name="setting_display_page_enable_auto_scroll_desc">AI生成内容时自动滚动到底部</string>
   <string name="setting_display_page_enable_auto_scroll_title">自动滚动</string>
   <string name="setting_display_page_enable_blur_effect_desc">在聊天输入栏启用模糊效果</string>
@@ -1173,7 +1162,7 @@
   <string name="setting_page_preferences">偏好设置</string>
   <string name="setting_page_preferences_desc">主题、通知、界面和常规设置</string>
   <string name="setting_page_preferences_theme">主题</string>
-  <string name="setting_page_preferences_theme_desc">颜色模式、界面字体和交互音效</string>
+  <string name="setting_page_preferences_theme_desc">颜色模式和交互音效</string>
   <string name="setting_page_preferences_notification">通知提醒</string>
   <string name="setting_page_preferences_notification_desc">更新提醒、消息生成通知</string>
   <string name="setting_page_preferences_general">交互行为</string>
@@ -2569,4 +2558,14 @@
     <string name="zeroflow_browser_page_timeout">页面超时</string>
     <string name="zeroflow_browser_outline_title">页面大纲</string>
     <string name="zeroflow_browser_outline_description">读取画面上的标题和页面区块。</string>
+    <string name="zeroflow_browser_ai_control">Agent 操作中</string>
+    <string name="zeroflow_browser_manual_control">手动接管中</string>
+    <string name="zeroflow_browser_idle">浏览已结束</string>
+    <string name="zeroflow_browser_copy_address">复制网页地址</string>
+    <string name="zeroflow_browser_collapse_view">收起浏览器</string>
+    <string name="zeroflow_browser_show_timeline">查看操作步骤</string>
+    <string name="zeroflow_browser_hide_timeline">收起操作步骤</string>
+    <string name="zeroflow_browser_step_status">步骤 %1$d · %2$s</string>
+    <string name="zeroflow_browser_waiting_frame">等待网页画面</string>
+  <string name="zeroflow_browser_open_live">打开实时视图</string>
 </resources>

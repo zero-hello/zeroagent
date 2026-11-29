@@ -158,6 +158,24 @@ object BrowserController {
     private val _previewOwner = MutableStateFlow<String?>(null)
     internal val previewOwner = _previewOwner.asStateFlow()
 
+    internal data class PreviewFrame(val url: String?, val bitmap: Bitmap?, val progress: Int)
+
+    // The preview survives the chat row leaving composition without persisting page content.
+    private val previewFrames = linkedMapOf<String, PreviewFrame>()
+
+    internal fun previewFrame(caller: String): PreviewFrame? = synchronized(bindLock) { previewFrames[caller] }
+
+    internal fun savePreviewFrame(caller: String, view: WebView, frame: PreviewFrame) = synchronized(bindLock) {
+        val bound = mode as? Mode.Headless
+        if (bound?.callerConvId == caller && bound.webView === view && manualOwner == null) {
+            previewFrames.remove(caller)
+            previewFrames[caller] = frame
+            if (previewFrames.size > 4) previewFrames.remove(previewFrames.keys.first())
+        }
+    }
+
+    internal fun clearPreviewFrames() = synchronized(bindLock) { previewFrames.clear() }
+
     internal fun enterBrowserTool(caller: String?, opening: Boolean): Boolean = synchronized(bindLock) {
         val bound = mode
         if (manualOwner != null || runningBrowserTools != 0 ||

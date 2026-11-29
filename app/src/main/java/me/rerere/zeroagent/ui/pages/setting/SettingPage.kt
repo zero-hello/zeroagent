@@ -218,7 +218,6 @@ internal fun settingsEntryIcon(route: Screen) = when (route) {
     is Screen.ModelMemory, is Screen.AssistantMemory -> HugeIcons.Brain02
     Screen.Extensions -> HugeIcons.Package
     Screen.SettingMcp -> HugeIcons.McpServer
-    Screen.SettingToolApprovals -> HugeIcons.Tick01
     Screen.SettingWorkflows -> HugeIcons.Connect
     Screen.SettingScheduledJobs, Screen.TaskCenter -> HugeIcons.Clock02
     Screen.Workspaces -> HugeIcons.Folder01

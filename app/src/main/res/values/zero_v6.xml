@@ -1,15 +1,6 @@
 <resources>
-    <string name="zero_ui_version_name" translatable="false">ZeroFlow UI V2</string>
+    <string name="zero_ui_version_name" translatable="false">ZeroFlow UI</string>
     <string name="zero_v6_sound">Interaction sounds</string>
-    <string name="zero_v6_font">Interface font</string>
-    <string name="zero_v6_font_cache_info">Downloaded and imported fonts stay on this device.</string>
-    <string name="zero_v6_system_font">System font</string>
-    <string name="zero_v6_local_font">Imported font</string>
-    <string name="zero_v6_download_font">Download %1$s</string>
-    <string name="zero_v6_font_failed">Could not load the font. Your current font is still active.</string>
-    <string name="zero_v6_import_font">Import TTF or OTF</string>
-    <string name="zero_v6_clear_fonts">Clear downloaded and imported fonts</string>
-    <string name="zero_v6_clear_fonts_message">Deletes the local font copies. If you are using one, ZeroAgent switches to the system font.</string>
     <string name="zero_v6_quick_ask" translatable="false">問問ZeroAgent</string>
     <string name="zero_v6_explain">Explain</string>
     <string name="zero_v6_translate">Translate</string>
