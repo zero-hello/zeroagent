@@ -42,6 +42,7 @@ import me.rerere.zeroagent.data.usage.UsageCallView
 import me.rerere.zeroagent.data.usage.UsagePurpose
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.motion.MotionVisibility
+import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import me.rerere.zeroagent.utils.formatNumber
 import me.rerere.zeroagent.utils.toFixed
 import kotlin.math.roundToInt
@@ -95,7 +96,7 @@ internal fun TurnUsageLine(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Text(summary, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"))
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFamily = JetbrainsMono, fontFeatureSettings = "tnum"))
                 Icon(HugeIcons.ArrowDown01, null, Modifier.size(12.dp).rotate(rotation), tint = colors.textSecondary)
             }
         }
@@ -136,7 +137,7 @@ private fun UsageMetric(label: String, value: String) {
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = colors.textSecondary, style = style)
         Text(value, color = colors.textPrimary, maxLines = 1, softWrap = false,
-            overflow = TextOverflow.Ellipsis, style = style.copy(fontFeatureSettings = "tnum"))
+            overflow = TextOverflow.Ellipsis, style = style.copy(fontFamily = JetbrainsMono, fontFeatureSettings = "tnum"))
     }
 }
 

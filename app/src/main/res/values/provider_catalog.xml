@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_catalog_loading">Loading available models…</string>
+    <string name="provider_catalog_failed">Unable to load models</string>
+    <string name="provider_catalog_empty">No available models</string>
+    <string name="provider_catalog_no_match">No models match your search</string>
+    <string name="provider_catalog_check_settings">Check the API key, endpoint, and model permissions for this provider, then try again.</string>
+    <string name="provider_catalog_reload">Reload models</string>
+</resources>

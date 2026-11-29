@@ -59,14 +59,25 @@ internal fun ZeroAppearanceSettings(modifier: Modifier = Modifier) {
             Text(stringResource(R.string.zero_v6_font), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.zero_v6_font_cache_info), color = ZeroTheme.colors.textSecondary)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("system" to stringResource(R.string.zero_v6_system_font), "manrope" to "Manrope", "inter" to "Inter", "local" to stringResource(R.string.zero_v6_local_font)).forEach { (id, label) ->
-                    if (id != "local" || id in appearance.cachedFonts) {
-                        val download = id == "inter" && id !in appearance.cachedFonts
-                        ZeroCapsuleButton(onClick = {
-                            run { if (download) appearance.installInter { progress.value = it } else appearance.select(id) }
-                        }, enabled = !busy && (download || appearance.selectedId != id), selected = appearance.selectedId == id) {
-                            Text(if (download) stringResource(R.string.zero_v6_download_font, label) else label)
-                        }
+                val downloadableFonts = ZeroDownloadableFont.entries.associateBy { it.id }
+                val choices = listOf(
+                    "system" to stringResource(R.string.zero_v6_system_font),
+                    "manrope" to "Manrope",
+                ) + ZeroDownloadableFont.entries.map { it.id to it.displayName } +
+                    listOf("local" to stringResource(R.string.zero_v6_local_font)).filter { it.first in appearance.cachedFonts }
+                choices.forEach { (id, label) ->
+                    val download = downloadableFonts[id]?.takeIf { id !in appearance.cachedFonts }
+                    ZeroCapsuleButton(
+                        onClick = {
+                            run {
+                                if (download != null) appearance.installDownload(download) { progress.value = it }
+                                else appearance.select(id)
+                            }
+                        },
+                        enabled = !busy && (download != null || appearance.selectedId != id),
+                        selected = appearance.selectedId == id && download == null,
+                    ) {
+                        Text(if (download != null) stringResource(R.string.zero_v6_download_font, label) else label)
                     }
                 }
             }

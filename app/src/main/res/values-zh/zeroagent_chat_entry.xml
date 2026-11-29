@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_drawer_running">正在回复的聊天</string>
+    <string name="chat_drawer_running_count">正在回复的聊天（%1$d）</string>
+    <string name="chat_drawer_running_empty">目前没有聊天正在回复。</string>
+    <string name="chat_drawer_running_locked">已锁定的聊天</string>
+    <string name="chat_drawer_running_untitled">未命名聊天</string>
+    <string name="chat_drawer_open_chat">打开</string>
+    <string name="chat_drawer_stop_reply">停止回复</string>
+    <string name="chat_drawer_close">关闭</string>
+    <string name="chat_setup_title">设置第一个模型</string>
+    <string name="chat_setup_body">添加云服务提供商的 API 密钥，或在此设备上安装 GGUF 模型。</string>
+    <string name="chat_setup_provider">设置云服务提供商</string>
+    <string name="chat_setup_local">下载 %1$s（%2$s）</string>
+    <string name="chat_setup_all_providers">所有提供商</string>
+    <string name="chat_setup_local_unavailable">此设备无法运行 GGUF 模型。</string>
+    <string name="embedded_terminal_title">内置终端</string>
+</resources>

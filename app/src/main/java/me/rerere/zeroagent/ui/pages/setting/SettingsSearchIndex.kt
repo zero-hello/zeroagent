@@ -117,6 +117,12 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             route = Screen.Extensions,
         ),
         SettingsSearchEntry(
+            titleRes = R.string.google_workspace_title,
+            descriptionRes = R.string.google_workspace_extension_desc,
+            groupRes = R.string.setting_page_group_assistant,
+            route = Screen.GoogleWorkspace,
+        ),
+        SettingsSearchEntry(
             titleRes = R.string.setting_page_mcp,
             descriptionRes = R.string.setting_page_mcp_desc,
             groupRes = R.string.setting_page_group_assistant,

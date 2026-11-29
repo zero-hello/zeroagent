@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,6 +49,7 @@ import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentFloatingToolSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
@@ -69,8 +71,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -314,6 +318,7 @@ private fun RecommendProviderButton(
 ) {
     val toaster = LocalToaster.current
     var showSheet by remember { mutableStateOf(false) }
+    val listMaxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.72f
     val importSuccessMessage = stringResource(R.string.setting_provider_page_import_success)
 
     IconButton(
@@ -323,35 +328,35 @@ private fun RecommendProviderButton(
     }
 
     if (showSheet) {
-        ModalBottomSheet(
+        ZeroAgentFloatingToolSheet(
             onDismissRequest = { showSheet = false },
             sheetState = rememberBottomSheetState(
                 initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-            )
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+
         ) {
-            Column(
+            Text(
+                text = stringResource(R.string.setting_provider_page_recommend),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .weight(1f, fill = false)
+                    .heightIn(max = listMaxHeight)
+                    .testTag("recommended-providers"),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.setting_provider_page_recommend),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-                RECOMMENDED_PROVIDERS.forEach { provider ->
+                items(RECOMMENDED_PROVIDERS, key = { it.id.toString() }) { provider ->
                     RecommendProviderItem(
                         provider = provider,
                         onAdd = {
                             onAdd(provider)
-                            toaster.show(
-                                importSuccessMessage,
-                                type = ToastType.Success
-                            )
-                        }
+                            toaster.show(importSuccessMessage, type = ToastType.Success)
+                        },
                     )
                 }
             }

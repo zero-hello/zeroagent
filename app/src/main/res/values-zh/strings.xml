@@ -432,7 +432,7 @@
   <string name="language_korean">🇰🇷 한국어</string>
   <string name="language_simplified_chinese">🇨🇳 简体中文</string>
   <string name="language_spanish">🇪🇸 西班牙语</string>
-  <string name="language_traditional_chinese">🇨🇳 繁體中文</string>
+  <string name="language_traditional_chinese">繁體中文</string>
   <string name="mcp_picker_syncing">正在同步MCP服务器...</string>
   <string name="mcp_picker_title">MCP服务器</string>
   <string name="menu">菜单</string>
@@ -920,7 +920,7 @@
   <string name="setting_provider_page_api_base_url">API Base Url</string>
   <string name="setting_provider_page_api_key">API Key</string>
   <string name="setting_provider_page_api_path">API 路径</string>
-  <string name="setting_provider_page_avaliable_models">可用模型</string>
+  <string name="setting_provider_page_available_models">可用模型</string>
   <string name="setting_provider_page_balance_api_path">余额 API 路径</string>
   <string name="setting_provider_page_balance_info">获取账户余额</string>
   <string name="setting_provider_page_balance_json_key">结果 JSON 键</string>
@@ -2468,7 +2468,7 @@
   <!-- 快速上手（首次运行引导） -->
   <string name="getting_started_title">快速上手</string>
   <string name="getting_started_intro_title">开始聊天之前</string>
-  <string name="getting_started_intro_desc">App 装好后是「空」的：没有模型、工具全关、权限未给。做完下面四件事，它才会变成你想要的 Agent。</string>
+  <string name="getting_started_intro_desc">先设置模型，再按需启用工具并授予权限。</string>
   <string name="getting_started_progress">已完成 %1$d/%2$d</string>
   <string name="getting_started_step_model_title">添加模型</string>
   <string name="getting_started_step_model_desc">进入「模型提供商」，选一个并填入 API Key（OpenRouter，或任何 OpenAI 兼容接口）。没有模型，对话发不出去。</string>

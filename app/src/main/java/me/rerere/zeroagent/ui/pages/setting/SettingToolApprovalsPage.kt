@@ -53,6 +53,7 @@ import kotlinx.coroutines.CancellationException
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.agentdef.LocalToolGroups
 import me.rerere.zeroagent.data.ai.tools.LocalToolInventory
+import me.rerere.zeroagent.data.ai.tools.GoogleServiceTools
 import me.rerere.zeroagent.data.ai.tools.LocalToolPalette
 import me.rerere.zeroagent.data.ai.tools.LocalTools
 import me.rerere.zeroagent.data.ai.tools.ToolApprovalDefaults
@@ -116,7 +117,7 @@ fun SettingToolApprovalsPage() {
     val adjustableNames = toolPalette?.hits.orEmpty()
         .map { it.name }
         .filterNot { it == ToolApprovalPolicy.ASK_USER_TOOL_NAME || ToolApprovalDefaults.isHardFloor(it) || it.startsWith("workspace_") }
-        .toSet()
+        .toSet() + GoogleServiceTools.names
     val selectedCount = blacklist.intersect(adjustableNames).size
     val selectionState = toolApprovalSelectionState(blacklist, adjustableNames)
 
@@ -223,6 +224,7 @@ fun SettingToolApprovalsPage() {
                 )
             }
 
+            val googleTools = GoogleServiceTools.names.filter { it.contains(query.trim(), ignoreCase = true) }
             if (toolPalette == null) {
                 item {
                     Text(
@@ -237,7 +239,7 @@ fun SettingToolApprovalsPage() {
                 // blacklist, so showing it a switch would be a lie.
                 val hits = (if (query.isBlank()) toolPalette.hits else toolPalette.matchAll(query))
                     .filterNot { it.name == ToolApprovalPolicy.ASK_USER_TOOL_NAME }
-                if (hits.isEmpty()) {
+                if (hits.isEmpty() && googleTools.isEmpty()) {
                     item {
                         Text(
                             text = stringResource(R.string.setting_page_tool_approvals_no_match),
@@ -297,15 +299,36 @@ fun SettingToolApprovalsPage() {
                 item {
                     TextButton(
                         shapes = ButtonDefaults.shapes(), onClick = {
-                            val names = toolPalette.hits
-                                .map { it.name }
-                                .filter { it in ToolApprovalDefaults.DANGEROUS_TOOLS }
+                            val names = adjustableNames.intersect(ToolApprovalDefaults.DANGEROUS_TOOLS)
                             saveRule { prefs.addAllToBlacklist(names) }
                         },
                         enabled = !saving && rulesReady,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     ) {
                         Text(stringResource(R.string.setting_page_tool_approvals_add_recommended))
+                    }
+                }
+            }
+
+            if (googleTools.isNotEmpty()) item(key = "google_tool_approvals") {
+                CardGroup(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    title = { Text(stringResource(R.string.google_workspace_title)) },
+                ) {
+                    googleTools.forEach { name ->
+                        val checked = name in blacklist
+                        item(
+                            headlineContent = { Text(name) },
+                            supportingContent = { Text(stringResource(R.string.setting_page_tool_approvals_switch_desc)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = checked,
+                                    enabled = !saving && rulesReady,
+                                    modifier = Modifier.semantics { contentDescription = name },
+                                    onCheckedChange = { enabled -> saveRule { prefs.setBlacklisted(name, enabled) } },
+                                )
+                            },
+                        )
                     }
                 }
             }

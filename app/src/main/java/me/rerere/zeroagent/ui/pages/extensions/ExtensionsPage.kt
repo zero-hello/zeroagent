@@ -11,6 +11,8 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -22,17 +24,22 @@ import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.Puzzle
 import me.rerere.hugeicons.stroke.Zap
+import me.rerere.hugeicons.stroke.Link01
 import me.rerere.zeroagent.Screen
+import me.rerere.zeroagent.data.google.GoogleAccountRepository
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.theme.CustomColors
 import me.rerere.zeroagent.utils.plus
+import org.koin.compose.koinInject
 
 @Composable
 fun ExtensionsPage() {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val navController = LocalNavController.current
+    val googleRepository: GoogleAccountRepository = koinInject()
+    val googleState by googleRepository.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -56,6 +63,12 @@ fun ExtensionsPage() {
                     modifier = Modifier.padding(horizontal = 8.dp),
                     title = { Text(stringResource(R.string.extensions_page_section_extensions)) },
                 ) {
+                    item(
+                        onClick = { navController.navigate(Screen.GoogleWorkspace) },
+                        leadingContent = { Icon(HugeIcons.Link01, null) },
+                        headlineContent = { Text(stringResource(R.string.google_workspace_title)) },
+                        supportingContent = { Text(googleState.serviceStatusLabel()) },
+                    )
                     item(
                         onClick = { navController.navigate(Screen.QuickMessages) },
                         leadingContent = { Icon(HugeIcons.Zap, null) },

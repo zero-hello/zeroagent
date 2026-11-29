@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_catalog_loading">正在載入可用模型…</string>
+    <string name="provider_catalog_failed">無法載入模型</string>
+    <string name="provider_catalog_empty">沒有可用模型</string>
+    <string name="provider_catalog_no_match">沒有符合搜尋條件的模型</string>
+    <string name="provider_catalog_check_settings">請確認供應商的 API Key、端點與模型權限，再重新載入。</string>
+    <string name="provider_catalog_reload">重新載入模型</string>
+</resources>

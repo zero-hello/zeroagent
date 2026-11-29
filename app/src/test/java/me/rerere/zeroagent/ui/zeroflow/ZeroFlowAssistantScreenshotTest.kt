@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -223,7 +224,17 @@ class ZeroFlowAssistantScreenshotTest {
         instrumentedPackages = ["me.rerere.zeroagent.data.ai.tools"],
         shadows = [LocalToolInventoryScreenshotShadow::class, ScreenshotStorageEnvironment::class],
     )
-    fun assistantLocalToolsSearchShowsTheSelectedGroup() {
+    fun assistantLocalToolsSearchShowsTheSelectedGroup() = verifyLocalTools()
+
+    @Test
+    @Config(
+        qualifiers = "zh-rTW-w960dp-h480dp-land-mdpi",
+        instrumentedPackages = ["me.rerere.zeroagent.data.ai.tools"],
+        shadows = [LocalToolInventoryScreenshotShadow::class, ScreenshotStorageEnvironment::class],
+    )
+    fun localToolsControlsFitTabletLandscape() = verifyLocalTools("-tablet-landscape")
+
+    private fun verifyLocalTools(suffix: String = "") {
         // Seed this UI scenario directly rather than waiting for the DataStore collector.
         settingsScope.cancel()
         val settings = Settings()
@@ -235,13 +246,23 @@ class ZeroFlowAssistantScreenshotTest {
         )
         compose.setContent { AssistantSurface(Screen.AssistantLocalTool(assistantId)) { AssistantLocalToolPage(assistantId) } }
         assertString(R.string.assistant_page_tab_local_tools)
-        capture("assistant-local-tools-dark")
+        assertString(R.string.zeroagent6_select_all_tools)
+        assertString(R.string.zeroagent6_clear_all_tools)
+        capture("assistant-local-tools$suffix-dark")
         compose.onNode(hasSetTextAction()).performTextInput("fixture")
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithText(SCREENSHOT_CLOCK_TOOL).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText(SCREENSHOT_CLOCK_TOOL).performScrollTo().assertIsDisplayed()
-        capture("assistant-local-tools-filtered-dark")
+        val tool = compose.onNodeWithText(SCREENSHOT_CLOCK_TOOL)
+        tool.performScrollTo().assertIsDisplayed()
+        capture("assistant-local-tools-filtered$suffix-dark")
+        val context = compose.activity
+        compose.onNodeWithContentDescription(context.getString(R.string.assistant_page_local_tools_collapse)).performClick()
+        tool.assertDoesNotExist()
+        capture("assistant-local-tools-filtered-collapsed$suffix-dark")
+        compose.onNodeWithContentDescription(context.getString(R.string.assistant_page_local_tools_expand)).performClick()
+        tool.assertIsDisplayed()
+        capture("assistant-local-tools-filtered-reexpanded$suffix-dark")
     }
 
     @Composable

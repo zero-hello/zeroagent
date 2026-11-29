@@ -29,8 +29,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 51
-        versionName = "2.6.2"
+        versionCode = 52
+        versionName = "2.6.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -126,6 +126,8 @@ android {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }
     androidResources {
+        // Keep native entries stored even though the installer extracts them for PRoot and SQLite.
+        noCompress += "so"
         generateLocaleConfig = false // Explicit supported languages in res/xml/locales_config.xml.
     }
     bundle {
@@ -139,8 +141,8 @@ android {
             useLegacyPackaging = true
         }
         jniLibs {
+            // PRoot needs executable files in the package manager-owned nativeLibraryDir.
             useLegacyPackaging = true
-            pickFirsts += "lib/*/libtermux.so"
         }
     }
     lint {
@@ -214,6 +216,21 @@ kotlin {
     }
 }
 
+// Keep upstream TerminalEmulator Java/resources but replace both obsolete 4 KB JNI binaries.
+val upstreamTerminalEmulator by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+val patchTerminalEmulator by tasks.registering(Zip::class) {
+    archiveFileName.set("terminal-emulator-16kb.aar")
+    destinationDirectory.set(layout.buildDirectory.dir("patched-dependencies"))
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+    inputs.files(upstreamTerminalEmulator)
+    from({ zipTree(upstreamTerminalEmulator.singleFile) }) { exclude("jni/**/libtermux.so") }
+    from("src/main/cpp/termux/prebuilt") { into("jni") }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -221,7 +238,11 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.browser)
     implementation(libs.androidx.webkit)
-    implementation(libs.termux.terminal.view)
+    add(upstreamTerminalEmulator.name, libs.termux.terminal.emulator.get().toString() + "@aar")
+    implementation(files(patchTerminalEmulator))
+    implementation(libs.termux.terminal.view) {
+        exclude(group = "com.termux.termux-app", module = "terminal-emulator")
+    }
     implementation(libs.guava.listenablefuture)
 
     // Compose
@@ -360,6 +381,7 @@ dependencies {
     implementation(libs.play.services.location)
     // kotlinx.coroutines.tasks.await for Task<*> (was previously transitive via Firebase)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 
     // AndroidX Biometric (BiometricPrompt)

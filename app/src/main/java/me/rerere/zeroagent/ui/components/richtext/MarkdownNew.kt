@@ -606,7 +606,7 @@ private fun HtmlMathBlock(formula: String) {
     } else {
         Text(
             text = formula,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = JetbrainsMono,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
@@ -977,7 +977,7 @@ private fun AnnotatedString.Builder.appendHtmlInlineElement(
                         ),
                     )
                 } else {
-                    withStyle(SpanStyle(fontFamily = FontFamily.Monospace, fontSize = 0.95.em)) {
+                    withStyle(SpanStyle(fontFamily = JetbrainsMono, fontSize = 0.95.em)) {
                         append(formula)
                     }
                 }

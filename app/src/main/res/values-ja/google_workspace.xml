@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="google_workspace_title">Google エコシステム</string>
+    <string name="google_workspace_extension_desc">Google サービスを接続し、ZeroAgent のアクセス範囲を管理します。</string>
+    <string name="google_workspace_connected">Google アカウントに接続済み</string>
+    <string name="google_workspace_not_connected">Google アカウントを接続</string>
+    <string name="google_workspace_select_services">許可するサービスを選んでから、Google アカウントを選択します。</string>
+    <string name="google_workspace_privacy">ZeroAgent のツールは、有効にしたサービスにアクセスできます。結果は会話に追加され、選択したモデルに送信される場合があります。</string>
+    <string name="google_workspace_connect">Google アカウントを接続</string>
+    <string name="google_workspace_disconnect">接続を解除</string>
+    <string name="google_workspace_disconnect_note">すべての Google ツールを無効にして、Google にアクセス権の取り消しを要求します。</string>
+    <string name="google_workspace_services">Google サービス</string>
+    <string name="google_workspace_requires_consent">Google での許可が必要です</string>
+    <string name="google_workspace_connecting">接続中…</string>
+    <string name="google_workspace_connect_failed">Google の認証を完了できませんでした。もう一度お試しください。</string>
+    <string name="google_workspace_unavailable">この端末では Google Play 開発者サービスまたはアカウント選択画面を利用できません。</string>
+    <string name="google_workspace_developer_error">Google が Android の OAuth 設定を拒否しました。Google Cloud でパッケージ名と署名証明書のフィンガープリントを確認してください。</string>
+    <string name="google_workspace_revoke_failed">この端末では接続を解除しました。残っているアクセス権は Google アカウントで取り消せます。</string>
+    <string name="google_workspace_gmail">Gmail</string>
+    <string name="google_workspace_gmail_desc">メールの閲覧、検索、下書きの作成、送信ができます。</string>
+    <string name="google_workspace_calendar">Google カレンダー</string>
+    <string name="google_workspace_calendar_desc">カレンダーの予定を表示し、管理します。</string>
+    <string name="google_workspace_drive">Google ドライブ</string>
+    <string name="google_workspace_drive_desc">ファイルの検索、閲覧、作成、編集、ゴミ箱への移動ができます。</string>
+    <string name="google_workspace_tasks">Google Tasks</string>
+    <string name="google_workspace_tasks_desc">ToDo リストのタスクを表示し、管理します。</string>
+    <string name="google_workspace_contacts">Google コンタクト</string>
+    <string name="google_workspace_contacts_desc">連絡先から名前とメールアドレスを検索します。</string>
+    <string name="google_workspace_docs_sheets">Google ドキュメントとスプレッドシート</string>
+    <string name="google_workspace_docs_sheets_desc">文書やスプレッドシートのセルを表示し、編集します。</string>
+    <string name="google_workspace_youtube">YouTube</string>
+    <string name="google_workspace_youtube_desc">動画を検索し、チャンネル登録と再生リストを表示します。</string>
+    <string name="google_workspace_active_count">%1$d 件のサービスが有効</string>
+    <string name="google_workspace_disconnected_status">アカウント未接続</string>
+    <string name="google_workspace_reauthorize">再認証</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_catalog_loading">جارٍ تحميل النماذج المتاحة…</string>
+    <string name="provider_catalog_failed">تعذّر تحميل النماذج</string>
+    <string name="provider_catalog_empty">لا توجد نماذج متاحة</string>
+    <string name="provider_catalog_no_match">لا توجد نماذج تطابق البحث</string>
+    <string name="provider_catalog_check_settings">تحقّق من مفتاح API وعنوان نقطة الاتصال وأذونات النماذج لدى المزوّد ثم أعد المحاولة.</string>
+    <string name="provider_catalog_reload">إعادة تحميل النماذج</string>
+</resources>

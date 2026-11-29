@@ -57,7 +57,7 @@ internal fun WorkspaceWelcome(
         ) {
             if (!compact) {
                 me.rerere.zeroagent.ui.designsystem.ZeroFoldedLogo(Modifier.size(72.dp))
-                Text("ZeroAgent", style = MaterialTheme.typography.labelLarge,
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary)
             }
             Text(stringResource(R.string.zeroagent6_welcome_title),

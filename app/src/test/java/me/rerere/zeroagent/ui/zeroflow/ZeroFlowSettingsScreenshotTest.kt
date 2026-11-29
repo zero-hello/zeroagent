@@ -16,11 +16,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -28,6 +32,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.pebbletemplates.pebble.PebbleEngine
 import java.io.File
 import java.lang.reflect.Proxy
@@ -47,6 +52,7 @@ import me.rerere.zeroagent.data.agentrun.AgentRun
 import me.rerere.zeroagent.data.agentrun.AgentRunDao
 import me.rerere.zeroagent.data.agentrun.AgentRunRepository
 import me.rerere.zeroagent.data.datastore.Settings
+import me.rerere.zeroagent.data.datastore.RECOMMENDED_PROVIDERS
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.db.dao.ManagedFileDAO
 import me.rerere.zeroagent.data.db.dao.ScheduledJobDao
@@ -151,6 +157,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import me.rerere.zeroagent.data.google.GoogleAccountRepository
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
@@ -207,6 +214,7 @@ class ZeroFlowSettingsScreenshotTest {
         val koin = startKoin {
             modules(module {
                 single { appScope }
+                single { GoogleAccountRepository(app, appScope) }
                 single { PebbleEngine.Builder().build() }
                 single { SettingsStore(app, get()) }
                 single { files }
@@ -305,6 +313,24 @@ class ZeroFlowSettingsScreenshotTest {
     @Test fun funFeatures() = capture("settings-fun", R.string.fun_features) { SettingFunPage() }
 
     @Test fun providerList() = capture("settings-providers", R.string.setting_provider_page_title) { SettingProviderPage(settings) }
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
+    fun recommendedProvidersScrollInCompactWindow() = recommendedProviders("settings-recommended-providers-compact")
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w960dp-h480dp-land-mdpi")
+    fun recommendedProvidersScrollInTabletLandscape() = recommendedProviders("settings-recommended-providers-tablet-landscape")
+
+    private fun recommendedProviders(name: String) = capture(
+        name,
+        expected = { RECOMMENDED_PROVIDERS.last().name },
+        open = {
+            val title = compose.activity.getString(R.string.setting_provider_page_recommend)
+            compose.onNodeWithContentDescription(title).performClick()
+            compose.onNodeWithTag("recommended-providers").performScrollToNode(hasText(RECOMMENDED_PROVIDERS.last().name))
+        },
+    ) { SettingProviderPage(settings) }
+
     @Test fun providerDetail() = capture("settings-provider-detail", R.string.setting_provider_page_configuration) {
         SettingProviderDetailPage(LocalSettings.current.providers.first().id, settings)
     }
@@ -394,6 +420,7 @@ class ZeroFlowSettingsScreenshotTest {
         expected: () -> String,
         dark: Boolean = true,
         tab: Int? = null,
+        open: (() -> Unit)? = null,
         page: @Composable () -> Unit,
     ) {
         compose.setContent {
@@ -430,6 +457,7 @@ class ZeroFlowSettingsScreenshotTest {
         }
         compose.waitUntil(10_000) { !store.settingsFlow.value.init }
         if (tab != null) compose.onNodeWithText(compose.activity.getString(tab)).performClick()
+        open?.invoke()
         val label = expected()
         val nodes = compose.onAllNodesWithText(label)
         compose.waitUntil(10_000) {
@@ -439,7 +467,8 @@ class ZeroFlowSettingsScreenshotTest {
         val target = File(output, "$name.png")
         require(target.isAbsolute) { "Use an absolute screenshot output directory" }
         target.parentFile.mkdirs()
-        compose.onRoot().captureRoboImage(target.absolutePath)
+        if (open == null) compose.onRoot().captureRoboImage(target.absolutePath)
+        else captureScreenRoboImage(target.absolutePath)
         check(target.isFile && target.length() > 0) { "No PNG produced at $target" }
     }
 

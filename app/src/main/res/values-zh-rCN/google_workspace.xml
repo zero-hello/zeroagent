@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="google_workspace_title">Google 生态</string>
+    <string name="google_workspace_extension_desc">连接 Google 服务并管理 ZeroAgent 的访问范围。</string>
+    <string name="google_workspace_connected">已连接 Google 账号</string>
+    <string name="google_workspace_not_connected">连接 Google 账号</string>
+    <string name="google_workspace_select_services">先选择要授权的服务，再选择 Google 账号。</string>
+    <string name="google_workspace_privacy">ZeroAgent 工具可以使用已启用的服务。结果将进入对话，并可能发送给所选模型。</string>
+    <string name="google_workspace_connect">连接 Google 账号</string>
+    <string name="google_workspace_disconnect">断开连接</string>
+    <string name="google_workspace_disconnect_note">这会关闭所有 Google 工具，并请求 Google 撤销已授权的访问权限。</string>
+    <string name="google_workspace_services">Google 服务</string>
+    <string name="google_workspace_requires_consent">需要 Google 授权</string>
+    <string name="google_workspace_connecting">正在连接…</string>
+    <string name="google_workspace_connect_failed">无法完成 Google 授权，请重试。</string>
+    <string name="google_workspace_unavailable">这台设备无法使用 Google Play 服务或账号选择器。</string>
+    <string name="google_workspace_developer_error">Google 拒绝此 Android OAuth 配置。请在 Google Cloud 核对软件包名称和签名证书指纹。</string>
+    <string name="google_workspace_revoke_failed">已在本机断开连接。请在 Google 账号管理中撤销剩余授权。</string>
+    <string name="google_workspace_gmail">Gmail</string>
+    <string name="google_workspace_gmail_desc">读取和搜索邮件，或创建草稿及发送邮件。</string>
+    <string name="google_workspace_calendar">Google 日历</string>
+    <string name="google_workspace_calendar_desc">读取和管理日历活动。</string>
+    <string name="google_workspace_drive">Google 云端硬盘</string>
+    <string name="google_workspace_drive_desc">搜索、读取、新建、编辑或移至回收站。</string>
+    <string name="google_workspace_tasks">Google Tasks</string>
+    <string name="google_workspace_tasks_desc">读取和管理任务。</string>
+    <string name="google_workspace_contacts">Google 联系人</string>
+    <string name="google_workspace_contacts_desc">搜索联系人的姓名和电子邮件地址。</string>
+    <string name="google_workspace_docs_sheets">Google 文档与表格</string>
+    <string name="google_workspace_docs_sheets_desc">读取或编辑文档和电子表格单元格。</string>
+    <string name="google_workspace_youtube">YouTube</string>
+    <string name="google_workspace_youtube_desc">搜索视频，查看订阅和播放列表。</string>
+    <string name="google_workspace_active_count">已启用 %1$d 项</string>
+    <string name="google_workspace_disconnected_status">尚未连接账号</string>
+    <string name="google_workspace_reauthorize">重新授权</string>
+</resources>

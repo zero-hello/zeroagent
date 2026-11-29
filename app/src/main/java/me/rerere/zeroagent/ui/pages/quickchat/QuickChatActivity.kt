@@ -12,7 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Alignment
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
@@ -24,7 +23,7 @@ import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
-import com.dokar.sonner.Toaster
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentToaster
 import com.dokar.sonner.rememberToasterState
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.service.FloatingBallService
@@ -115,13 +114,7 @@ open class QuickChatActivity : FragmentActivity() {
                     LocalSettings provides settings,
                     LocalToaster provides toaster,
                 ) {
-                    Toaster(
-                        state = toaster,
-                        darkTheme = LocalDarkMode.current,
-                        richColors = true,
-                        alignment = Alignment.TopCenter,
-                        showCloseButton = true,
-                    )
+                    ZeroAgentToaster(state = toaster, darkTheme = LocalDarkMode.current)
                     val savedId = androidx.compose.runtime.saveable.rememberSaveable {
                         (if (isQuickAsk) kotlin.uuid.Uuid.random() else initialConversationId(this)).toString()
                     }

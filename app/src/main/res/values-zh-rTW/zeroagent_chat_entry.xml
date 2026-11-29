@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_drawer_running">正在回覆的聊天室</string>
+    <string name="chat_drawer_running_count">正在回覆的聊天室（%1$d）</string>
+    <string name="chat_drawer_running_empty">目前沒有聊天室在回覆。</string>
+    <string name="chat_drawer_running_locked">已上鎖的聊天室</string>
+    <string name="chat_drawer_running_untitled">未命名聊天室</string>
+    <string name="chat_drawer_open_chat">開啟</string>
+    <string name="chat_drawer_stop_reply">停止回覆</string>
+    <string name="chat_drawer_close">關閉</string>
+</resources>
