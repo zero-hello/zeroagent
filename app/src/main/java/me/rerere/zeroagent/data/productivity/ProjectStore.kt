@@ -10,6 +10,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import me.rerere.document.DocumentExcerptReader
 import me.rerere.zeroagent.data.model.Assistant
@@ -24,6 +26,8 @@ data class KnowledgeDocument(
     val name: String,
     val text: String,
     val included: Boolean = true,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault
     val importedAt: Long = System.currentTimeMillis(),
 )
 

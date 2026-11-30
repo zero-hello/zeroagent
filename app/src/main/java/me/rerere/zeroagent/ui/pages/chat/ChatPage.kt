@@ -704,6 +704,7 @@ private fun ChatPageContent(
                     processingStatus = processingStatus,
                     phoneOperationActive = currentPhoneTool != null,
                     onStopPhoneOperation = vm::stopGeneration,
+                    onBrowserInstruction = { vm.handleMessageSend(listOf(UIMessagePart.Text(it))) },
                     previewMode = previewMode,
                     settings = setting,
 

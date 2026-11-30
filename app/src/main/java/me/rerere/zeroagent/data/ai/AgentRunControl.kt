@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.data.ai
 
+import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -15,6 +17,20 @@ internal class AgentRunControl(private val onPause: () -> Unit = {}) :
 
     private val paused = AtomicBoolean(false)
     @Volatile private var job: Job? = null
+
+    private val manualWaitMs = AtomicLong(0)
+
+    fun elapsedMs(sinceMs: Long): Long =
+        (SystemClock.elapsedRealtime() - sinceMs - manualWaitMs.get()).coerceAtLeast(0L)
+
+    suspend fun waitForBrowserControl(wait: suspend () -> Unit) {
+        val startMs = SystemClock.elapsedRealtime()
+        try {
+            wait()
+        } finally {
+            manualWaitMs.addAndGet(SystemClock.elapsedRealtime() - startMs)
+        }
+    }
 
     fun bind(job: Job) {
         this.job = job

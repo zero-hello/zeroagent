@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -19,7 +22,11 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.data.ai.AgentTurnTracker
 import me.rerere.zeroagent.data.ai.AutomationRecorder
 import me.rerere.zeroagent.data.ai.tools.ToolInvocationContext
+import me.rerere.zeroagent.RouteActivity
+import me.rerere.zeroagent.browser.HeadlessBrowserSessionPool
 import me.rerere.zeroagent.service.ZeroAgentAccessibilityService
+import me.rerere.zeroagent.service.AgentAppDisplay
+import kotlin.coroutines.coroutineContext
 
 private suspend fun waitForForegroundPackage(
     expectedPkg: String,
@@ -53,6 +60,7 @@ fun launchAppTool(
     name = "launch_app",
     description = """
         Open an installed app on the device by its package name (e.g. com.termux, com.android.settings).
+        To go straight to a verified web link handled by this app, pass its HTTPS address as url.
         Returns {success: true} if the launch intent was dispatched. If you do not know the package name,
         first call list_installed_apps to discover available packages. The app is brought to the
         foreground; if the screen automation tools are enabled, they can then drive its UI
@@ -64,6 +72,10 @@ fun launchAppTool(
                 put("package_name", buildJsonObject {
                     put("type", "string")
                     put("description", "Application package id, e.g. com.termux")
+                })
+                put("url", buildJsonObject {
+                    put("type", "string")
+                    put("description", "Optional verified HTTPS URL that this exact app can open.")
                 })
             },
             required = listOf("package_name")
@@ -78,8 +90,8 @@ fun launchAppTool(
                 )
             )
         }
-        val intent = context.packageManager.getLaunchIntentForPackage(pkg)
-        if (intent == null) {
+        val launcher = context.packageManager.getLaunchIntentForPackage(pkg)
+        if (launcher == null) {
             return@Tool listOf(
                 UIMessagePart.Text(
                     buildJsonObject {
@@ -89,6 +101,35 @@ fun launchAppTool(
                     }.toString()
                 )
             )
+        }
+        val label = launcher.component?.let { component ->
+            runCatching {
+                context.packageManager.getActivityInfo(component, 0).loadLabel(context.packageManager).toString()
+            }.getOrNull()
+        }.orEmpty().ifBlank { pkg }
+        val mode = coroutineContext[AppLaunchTurn]?.modeFor(pkg, label) ?: AppLaunchMode.UNSPECIFIED
+        val url = input.jsonObject["url"]?.jsonPrimitive?.contentOrNull?.trim()
+        val intent = if (url == null) launcher else {
+            val uri = url.toUri()
+            val link = Intent(Intent.ACTION_VIEW, uri).setPackage(pkg)
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+            val resolvesInApp = uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank() &&
+                uri.userInfo == null && context.packageManager.resolveActivity(link, PackageManager.MATCH_DEFAULT_ONLY)
+                    ?.activityInfo?.packageName == pkg
+            if (!resolvesInApp) return@Tool listOf(UIMessagePart.Text(buildJsonObject {
+                put("error", "no_app_link_handler")
+                put("package", pkg)
+                put("recovery", "The requested app does not handle this HTTPS link. Open the app normally, or use browser_open when permitted by the user's route.")
+            }.toString()))
+            link
+        }
+        if (mode == AppLaunchMode.FOLLOW_UP && ZeroAgentAccessibilityService.instance == null) {
+            return@Tool listOf(UIMessagePart.Text(buildJsonObject {
+                put("error", "accessibility_not_enabled")
+                put("package", pkg)
+                put("app_link", url.orEmpty())
+                put("recovery", "ZeroAgent screen accessibility is not connected. Ask the user to enable it in Android's Accessibility settings, or offer the desktop browser when the service has a website.")
+            }.toString()))
         }
         // Wake the screen if it's off; without this the activity launches behind the lock
         // screen and any subsequent read_window_tree call will see no_active_window. We do
@@ -100,7 +141,40 @@ fun launchAppTool(
 
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val result = try {
-            context.startActivity(intent)
+            val previewStarted = withContext(Dispatchers.Main.immediate) {
+                val caller = invocationContext.callerConversationId?.takeUnless { invocationContext.isHeadless }
+                if (caller != null && mode == AppLaunchMode.OPEN_ONLY) {
+                    HeadlessBrowserSessionPool.releaseIdleBeforeAppLaunch(caller)
+                }
+                if (caller != null && !keyLocked && mode == AppLaunchMode.FOLLOW_UP &&
+                    RouteActivity.isAgentChatVisible(caller) &&
+                    AgentAppDisplay.launch(context, caller, pkg, label, intent)
+                ) return@withContext true
+                if (caller != null) AgentAppDisplay.close(caller)
+                context.startActivity(intent)
+                if (caller != null && !keyLocked && mode == AppLaunchMode.FOLLOW_UP) {
+                    RouteActivity.tryAgentPictureInPicture(caller)
+                }
+                false
+            }
+            if (previewStarted) {
+                AgentTurnTracker.touchPackage(pkg)
+                AutomationRecorder.recordEntry(pkg, "launch_app")
+                return@Tool listOf(UIMessagePart.Text(buildJsonObject {
+                    put("success", true)
+                    put("package", pkg)
+                    put("status", "live_app_preview")
+                    put("use", "Use read_window_tree and display-scoped accessibility controls for this app.")
+                }.toString()))
+            }
+            if (mode == AppLaunchMode.OPEN_ONLY) {
+                return@Tool listOf(UIMessagePart.Text(buildJsonObject {
+                    put("success", true)
+                    put("package", pkg)
+                    put("status", "launch_intent_dispatched")
+                    if (keyLocked) put("keyguard_locked", true)
+                }.toString()))
+            }
             // Confirm the launched app actually took focus. If the user is physically
             // in another app (e.g. ZeroAgent's own chat), the launch can be silently
             // ignored and subsequent screen-automation calls will loop on
@@ -165,6 +239,7 @@ fun launchAppTool(
                 )
             }
         } catch (t: Throwable) {
+            if (t is CancellationException) throw t
             listOf(
                 UIMessagePart.Text(
                     buildJsonObject {
@@ -181,13 +256,17 @@ fun launchAppTool(
 
 fun listInstalledAppsTool(context: Context): Tool = Tool(
     name = "list_installed_apps",
-    description = "List installed apps as {label, package, version, has_launcher}. Default: launcher-visible only. With `filter` or `include_no_launcher=true`, also returns service-only addons (Termux:API, Termux:Boot, etc.) that have no app-drawer entry. Optional `include_permissions` adds each app's requested permissions.",
+    description = "List installed apps as {label, package, version, has_launcher}. Use category=shopping to list supported shopping apps. Default: launcher-visible only. With `filter` or `include_no_launcher=true`, also returns service-only addons (Termux:API, Termux:Boot, etc.) that have no app-drawer entry. Optional `include_permissions` adds each app's requested permissions.",
     parameters = {
         InputSchema.Obj(
             properties = buildJsonObject {
                 put("filter", buildJsonObject {
                     put("type", "string")
                     put("description", "Optional case-insensitive substring to match against label or package. Setting this auto-includes addon packages (no launcher activity).")
+                })
+                put("category", buildJsonObject {
+                    put("type", "string")
+                    put("description", "Use shopping to list only supported shopping apps.")
                 })
                 put("user_only", buildJsonObject {
                     put("type", "boolean")
@@ -211,8 +290,9 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
     execute = { input ->
         val filter = input.jsonObject["filter"]?.jsonPrimitive?.contentOrNull
             ?.lowercase()?.takeIf { it.isNotBlank() }
+        val shoppingOnly = input.jsonObject["category"]?.jsonPrimitive?.contentOrNull.equals("shopping", ignoreCase = true)
         val userOnly = input.jsonObject["user_only"]?.jsonPrimitive?.contentOrNull
-            ?.toBooleanStrictOrNull() ?: true
+            ?.toBooleanStrictOrNull() ?: !shoppingOnly
         val limit = input.jsonObject["limit"]?.jsonPrimitive?.contentOrNull
             ?.toIntOrNull()?.coerceIn(1, 1000) ?: 200
         val includeNoLauncher = (input.jsonObject["include_no_launcher"]?.jsonPrimitive?.contentOrNull
@@ -252,6 +332,7 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
         // 1) Walk launcher apps first so we get clean labels via ResolveInfo.loadLabel.
         for (info in launcherResolved) {
             val pkg = info.activityInfo?.packageName ?: continue
+            if (shoppingOnly && !isShoppingAppPackage(pkg)) continue
             if (pkg in seen) continue
             seen.add(pkg)
             if (userOnly) {
@@ -275,7 +356,7 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
         // 2) If asked, also walk the full installed-package list and pick up addons without
         //    a launcher activity. Termux:API (com.termux.api), Termux:Boot, dialer addons,
         //    etc. only show up here.
-        if (rows.size < limit && includeNoLauncher) {
+        if (rows.size < limit && includeNoLauncher && !shoppingOnly) {
             @Suppress("DEPRECATION")
             val all = try { pm.getInstalledPackages(0) } catch (_: Throwable) { emptyList() }
             for (pkgInfo in all) {

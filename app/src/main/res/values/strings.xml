@@ -2878,4 +2878,9 @@
     <string name="zeroflow_browser_step_status">Step %1$d · %2$s</string>
     <string name="zeroflow_browser_waiting_frame">Waiting for the first page frame</string>
   <string name="zeroflow_browser_open_live">Open live view</string>
+    <string name="zeroflow_browser_paused">Paused after manual control</string>
+  <string name="setting_browser_tool_observe_title">Observe the page</string>
+  <string name="setting_browser_tool_observe_desc">Read the rendered summary and visible controls.</string>
+  <string name="setting_browser_tool_close_title">Close the browser</string>
+  <string name="setting_browser_tool_close_desc">Save cookies and close the browser session.</string>
 </resources>

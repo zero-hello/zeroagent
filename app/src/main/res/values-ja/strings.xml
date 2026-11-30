@@ -1884,4 +1884,9 @@
     <string name="zeroflow_browser_step_status">手順 %1$d · %2$s</string>
     <string name="zeroflow_browser_waiting_frame">ページの表示を待っています</string>
   <string name="zeroflow_browser_open_live">ライブ表示を開く</string>
+    <string name="zeroflow_browser_paused">手動操作後に一時停止中</string>
+  <string name="setting_browser_tool_observe_title">ページを確認</string>
+  <string name="setting_browser_tool_observe_desc">レンダリングされた概要と操作できる項目を読み取ります。</string>
+  <string name="setting_browser_tool_close_title">ブラウザを閉じる</string>
+  <string name="setting_browser_tool_close_desc">Cookie を保存してブラウザセッションを終了します。</string>
 </resources>

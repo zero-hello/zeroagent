@@ -17,6 +17,7 @@ object BrowserToolDefaults {
     const val CURRENT_URL = "browser_current_url"
     const val SCREENSHOT = "browser_screenshot"
     const val GET_TEXT = "browser_get_text"
+    const val OBSERVE = "browser_observe"
     const val GET_DOM = "browser_get_dom"
     const val GET_LINKS = "browser_get_links"
     const val PAGE_OUTLINE = "browser_page_outline"
@@ -41,8 +42,10 @@ object BrowserToolDefaults {
 
     // --- Loop control (default ON) -----------------------------------------------------------
     const val DONE = "browser_done"
+    const val CLOSE = "browser_close"
 
     val READ_TOOLS: Set<String> = setOf(
+        OBSERVE,
         OPEN, CURRENT_URL, SCREENSHOT, GET_TEXT, GET_DOM, GET_LINKS, PAGE_OUTLINE, BACK, FORWARD, WAIT_FOR,
     )
 
@@ -50,13 +53,14 @@ object BrowserToolDefaults {
         CLICK, TYPE, SCROLL, SUBMIT, SELECT, PRESS_KEY, EVAL_JS, CLICK_AND_READ,
     )
 
-    val LOOP_CONTROL_TOOLS: Set<String> = setOf(DONE)
+    val LOOP_CONTROL_TOOLS: Set<String> = setOf(DONE, CLOSE)
 
     /** Stable display order for the Settings page. Read first, then write, then loop-control. */
     val ALL_TOOLS: List<String> = listOf(
+        OBSERVE,
         OPEN, CURRENT_URL, SCREENSHOT, GET_TEXT, GET_DOM, GET_LINKS, PAGE_OUTLINE, BACK, FORWARD, WAIT_FOR,
         CLICK, TYPE, SCROLL, SUBMIT, SELECT, PRESS_KEY, EVAL_JS, CLICK_AND_READ,
-        DONE,
+        DONE, CLOSE,
     )
 
     /**

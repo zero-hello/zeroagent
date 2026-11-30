@@ -6,6 +6,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.zeroagent.data.ai.InterruptedAgentSurface
 import me.rerere.ai.ui.isEmptyInputMessage
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.chat.ChatDraftStore
@@ -71,7 +72,12 @@ internal class ChatOutgoingQueue(
         dispatchNextQueuedMessage(conversationId)
     }
 
-    fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) {
+    fun sendMessage(
+        conversationId: Uuid,
+        content: List<UIMessagePart>,
+        answer: Boolean = true,
+        interruptedSurface: InterruptedAgentSurface? = null,
+    ) {
         if (content.isEmptyInputMessage()) return
         val session = openSession(conversationId)
         synchronized(session) {
@@ -82,25 +88,44 @@ internal class ChatOutgoingQueue(
                 addError(IllegalStateException("尚未送出，且裝置無法保存這則訊息。請先保留文字，再重新開啟應用程式。"), conversationId)
                 return
             }
-            session.messageQueue.enqueue(message.parts, answer, messageId = message.id)
+            session.messageQueue.enqueue(
+                message.parts,
+                answer,
+                messageId = message.id,
+                prioritize = interruptedSurface != null,
+                interruptedSurface = interruptedSurface,
+            )
+            if (interruptedSurface != null) session.messageQueue.resume()
             dispatchNextQueuedMessage(conversationId)
         }
     }
 
     /** Enqueue immediately; the result belongs to this item even after edits or later turns. */
-    fun enqueueVoiceMessage(conversationId: Uuid, text: String): Deferred<String?> {
+    fun enqueueVoiceMessage(
+        conversationId: Uuid,
+        text: String,
+        interruptedSurface: InterruptedAgentSurface? = null,
+    ): Deferred<String?> {
         val session = openSession(conversationId)
         val reply = CompletableDeferred<String?>()
         synchronized(session) {
             check(text.isNotBlank()) { context.getString(R.string.chat_page_voice_empty) }
-            check(!session.messageQueue.state.value.paused || session.messageQueue.state.value.messages.isEmpty()) {
+            check(interruptedSurface != null || !session.messageQueue.state.value.paused ||
+                session.messageQueue.state.value.messages.isEmpty()) {
                 context.getString(R.string.chat_page_voice_resume_queue)
             }
             check(session.state.value.currentMessages.none { message ->
                 message.parts.any { it is UIMessagePart.Tool && it.isPending }
             }) { context.getString(R.string.chat_page_voice_tools_before_resume) }
-            if (session.messageQueue.state.value.messages.isEmpty()) session.messageQueue.resume()
-            session.messageQueue.enqueue(listOf(UIMessagePart.Text(text)), reply = reply)
+            if (interruptedSurface != null || session.messageQueue.state.value.messages.isEmpty()) {
+                session.messageQueue.resume()
+            }
+            session.messageQueue.enqueue(
+                listOf(UIMessagePart.Text(text)),
+                reply = reply,
+                prioritize = interruptedSurface != null,
+                interruptedSurface = interruptedSurface,
+            )
             dispatchNextQueuedMessage(conversationId)
         }
         return reply

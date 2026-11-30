@@ -109,6 +109,21 @@ class HeadlessBrowserSession(private val context: Context) {
             // fires before page JS runs, which is the only window where overriding the
             // descriptor changes future reads.
             webViewClient = object : BrowserNavigationClient() {
+                override fun onPageCommitVisible(view: WebView?, url: String?) {
+                    super.onPageCommitVisible(view, url)
+                    if (BrowserController.agentDisplay.desktop && view?.settings?.javaScriptEnabled == true) {
+                        view.evaluateJavascript(agentDesktopViewportScript, null)
+                    }
+                }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    if (BrowserController.agentDisplay.desktop && view?.settings?.javaScriptEnabled == true) {
+                        view.evaluateJavascript(agentDesktopViewportScript, null)
+                    }
+                    super.onPageFinished(view, url)
+                    if (view != null && view.url == url) runCatching { view.flushAgentCookies() }
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView?,
                     request: WebResourceRequest?,
@@ -123,7 +138,7 @@ class HeadlessBrowserSession(private val context: Context) {
             }
             val cookies = WebViewCompat.getProfile(this).cookieManager
             cookies.setAcceptCookie(true)
-            cookies.setAcceptThirdPartyCookies(this, false)
+            cookies.setAcceptThirdPartyCookies(this, true)
         }
 
         parent.addView(
@@ -158,6 +173,7 @@ class HeadlessBrowserSession(private val context: Context) {
         if (wv == null) return
         val teardown = Runnable {
             runCatching {
+                wv.flushAgentCookies()
                 wv.stopLoading()
                 wv.loadUrl("about:blank")
                 (wv.parent as? ViewGroup)?.removeView(wv)
@@ -189,9 +205,7 @@ class HeadlessBrowserSession(private val context: Context) {
             loadsImagesAutomatically = display.images
             blockNetworkImage = !display.images
             userAgentString = display.userAgent.ifBlank {
-                if (display.desktop) defaultAgent.replace(Regex("\\([^)]*Android[^)]*\\)"), "(X11; Linux x86_64)")
-                    .replace(" Mobile Safari/", " Safari/")
-                else defaultAgent
+                if (display.desktop) desktopBrowserUserAgent(defaultAgent) else defaultAgent
             }
         }
     }
@@ -200,10 +214,9 @@ class HeadlessBrowserSession(private val context: Context) {
     fun activeWebView(): WebView? = webView
 
     companion object {
-        // 1080x1920 is the canonical phone-portrait viewport per the spec. Most modern
-        // pages adapt to this size and the screenshots stream at a reasonable resolution.
-        private const val VIEWPORT_WIDTH = 1080
-        private const val VIEWPORT_HEIGHT = 1920
+        // Match the desktop preview aspect ratio and keep bitmap allocation bounded.
+        private const val VIEWPORT_WIDTH = AGENT_DESKTOP_VIEWPORT_WIDTH
+        private const val VIEWPORT_HEIGHT = AGENT_DESKTOP_VIEWPORT_HEIGHT
 
         /**
          * The visibility shim. Reads as `document.visibilityState === "visible"` no matter
@@ -293,7 +306,7 @@ object HeadlessBrowserSessionPool {
     private fun sweepIdleLocked(now: Long, keep: String?) {
         val ttl = idleTtlMs
         val stale = sessions.entries.filter { (id, entry) ->
-            id != keep && (now - entry.lastUsedAtMs) > ttl
+            id != keep && id != BrowserController.manualControlOwner.value && (now - entry.lastUsedAtMs) > ttl
         }
         for ((id, entry) in stale) {
             // stop() is best-effort/idempotent; remove the mapping regardless so a throwing
@@ -316,6 +329,16 @@ object HeadlessBrowserSessionPool {
     fun release(callerConvId: String) {
         val e = synchronized(lock) { sessions.remove(callerConvId) } ?: return
         e.session.stop()
+    }
+
+    internal fun releaseIdleBeforeAppLaunch(callerConversationId: String) {
+        val entry = synchronized(lock) {
+            val current = sessions[callerConversationId] ?: return
+            val view = current.session.activeWebView() ?: return
+            if (!BrowserController.detachIdleHeadlessForAppLaunch(callerConversationId, view)) return
+            sessions.remove(callerConversationId)
+        }
+        entry?.session?.stop()
     }
 
     @Volatile

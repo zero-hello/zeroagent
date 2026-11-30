@@ -1,0 +1,4 @@
+<resources>
+    <string name="shopping_platform_question">どのサービスで商品を探しますか？</string>
+    <string name="shopping_platform_browser">ZeroAgent デスクトップブラウザ</string>
+</resources>

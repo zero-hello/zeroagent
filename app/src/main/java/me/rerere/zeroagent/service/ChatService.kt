@@ -49,6 +49,9 @@ import me.rerere.ai.ui.canResumeToolExecution
 import me.rerere.ai.ui.finishPendingTools
 import me.rerere.ai.ui.finishReasoning
 import me.rerere.ai.ui.isEmptyInputMessage
+import me.rerere.zeroagent.browser.BrowserController
+import me.rerere.zeroagent.data.ai.InterruptedAgentSurface
+import me.rerere.zeroagent.data.ai.PhoneAgentGuidance
 import me.rerere.common.android.Logging
 import me.rerere.zeroagent.AppScope
 import androidx.lifecycle.Lifecycle
@@ -784,12 +787,54 @@ class ChatService(
 
     fun resumeMessageQueue(conversationId: Uuid) = outgoingQueue.resumeMessageQueue(conversationId)
 
-    fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) =
-        outgoingQueue.sendMessage(conversationId, content, answer)
+    private fun activeAgentSurface(session: ConversationSession): InterruptedAgentSurface? {
+        val id = session.id.toString()
+        val browser = BrowserController.currentMode() as? BrowserController.Mode.Headless
+        if (browser?.callerConvId == id && BrowserController.taskActiveFlow().value) {
+            return InterruptedAgentSurface.BROWSER
+        }
+        val phoneActive = session.state.value.currentMessages.lastOrNull()?.parts?.any { part ->
+            part is UIMessagePart.Tool && PhoneAgentGuidance.isPhoneTool(part.toolName) &&
+                part.executionStartedAt != null && !part.isExecuted
+        } == true
+        return InterruptedAgentSurface.PHONE.takeIf { phoneActive || AgentAppDisplay.virtualDisplayId(id) != null }
+    }
+
+    fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) {
+        if (content.isEmptyInputMessage()) return
+        val session = getOrCreateSession(conversationId)
+        val observedJob = session.getJob()
+        val surface = activeAgentSurface(session)
+        if (!answer || observedJob == null || surface == null) {
+            outgoingQueue.sendMessage(conversationId, content, answer)
+            return
+        }
+        appScope.launch {
+            session.interactiveSend.withLock {
+                // A second instruction can arrive while cancellation is draining journal writes.
+                // Do not cancel a new turn if the observed job has already been replaced.
+                val interrupted = stopGenerationIfCurrent(conversationId, observedJob)
+                outgoingQueue.sendMessage(conversationId, content, answer, interruptedSurface = surface.takeIf { interrupted })
+            }
+        }
+    }
 
     /** Enqueue immediately; the result belongs to this item even after edits or later turns. */
-    fun enqueueVoiceMessage(conversationId: Uuid, text: String): Deferred<String?> =
-        outgoingQueue.enqueueVoiceMessage(conversationId, text)
+    fun enqueueVoiceMessage(conversationId: Uuid, text: String): Deferred<String?> {
+        val session = getOrCreateSession(conversationId)
+        val observedJob = session.getJob()
+        val surface = activeAgentSurface(session)
+        if (text.isBlank() || observedJob == null || surface == null) {
+            return outgoingQueue.enqueueVoiceMessage(conversationId, text)
+        }
+        return appScope.async {
+            val reply = session.interactiveSend.withLock {
+                val interrupted = stopGenerationIfCurrent(conversationId, observedJob)
+                outgoingQueue.enqueueVoiceMessage(conversationId, text, surface.takeIf { interrupted })
+            }
+            reply.await()
+        }
+    }
 
     private fun dispatchNextQueuedMessage(conversationId: Uuid): Job? =
         outgoingQueue.dispatchNextQueuedMessage(conversationId)
@@ -843,13 +888,13 @@ class ChatService(
                 // result as a synthetic assistant message — skipping the LLM entirely.
                 // Conservative: any match failure (tool throws, no result) falls back to the
                 // normal LLM path. Headless conversations and non-text messages are skipped.
-                val routedHandled = if (answer)
+                val routedHandled = if (answer && queued.interruptedSurface == null)
                     tryFastPathRoute(conversationId, processedContent, withUser, assistant)
                 else false
 
                 // 开始补全 — only if router didn't handle the turn
                 if (answer && !routedHandled) {
-                    handleMessageComplete(conversationId)
+                    handleMessageComplete(conversationId, interruptedSurface = queued.interruptedSurface)
                 }
 
                 queued.reply?.completeWith(runCatching {
@@ -1414,6 +1459,7 @@ class ChatService(
         excludedContext: Set<String> = emptySet(),
         continuingMessageId: Uuid? = null,
         continuingModelId: Uuid? = null,
+        interruptedSurface: InterruptedAgentSurface? = null,
     ) {
         // A generation is one "turn" for read_window_tree's snapshot: within it a re-read can be
         // answered with "unchanged" or a delta, but a diff never spans two turns — so a model
@@ -1557,6 +1603,7 @@ class ChatService(
                 onUserPause = { session.messageQueue.pause() },
                 excludedContext = excludedContext,
                 continuePartial = continuePartial,
+                interruptedSurface = interruptedSurface,
                 canAutoApproveSimpleTool = { name ->
                     (name != "memory_write" ||
                         !me.rerere.zeroagent.data.ai.tools.ColdMemoryRules.normalizeDir(assistant.coldMemoryDir).isNullOrBlank()) &&
@@ -1825,6 +1872,7 @@ class ChatService(
                     excludedContext = excludedContext,
                     continuingMessageId = continuingMessageId,
                     continuingModelId = continuingModelId,
+                    interruptedSurface = interruptedSurface,
                 )
                 return
             }
@@ -2721,12 +2769,17 @@ class ChatService(
 
     // 停止当前会话生成任务（不清理会话缓存）
     suspend fun stopGeneration(conversationId: Uuid) {
-        me.rerere.zeroagent.data.ai.tools.WorkspaceReadGrants.clear(conversationId)
+        stopGenerationIfCurrent(conversationId, expected = null)
+    }
+
+    internal suspend fun stopGenerationIfCurrent(conversationId: Uuid, expected: Job?): Boolean {
         // Cancel BEFORE the mutex so the cancelled coroutines can drain their own writes
         // (which may try to acquire the same mutex via their save path). Also pause the
         // message queue so nothing auto-dispatches into the conversation we're stopping.
         val session = getOrCreateSession(conversationId)
         val jobs = synchronized(session) {
+            if (expected != null && session.getJob() !== expected) return false
+            me.rerere.zeroagent.data.ai.tools.WorkspaceReadGrants.clear(conversationId)
             session.messageQueue.pause()
             session.cancelJobs()
         }
@@ -2761,5 +2814,6 @@ class ChatService(
             val updatedConversation = currentConversation.copy(messageNodes = updatedNodes)
             saveConversation(conversationId, updatedConversation)
         }
+        return true
     }
 }

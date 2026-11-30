@@ -19,6 +19,11 @@ plugins {
 // master pushes and pull requests keep it as the release gate. `./gradlew lint`
 // runs the full report locally.
 val skipLintVital = providers.gradleProperty("skipLintVital").isPresent
+val supportedApkAbis = listOf("arm64-v8a", "x86_64")
+val requestedApkAbi = providers.gradleProperty("zeroAgentAbi").orNull
+require(requestedApkAbi == null || requestedApkAbi in supportedApkAbis) {
+    "zeroAgentAbi must be arm64-v8a or x86_64"
+}
 
 android {
     namespace = "me.rerere.zeroagent"
@@ -29,8 +34,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 53
-        versionName = "2.6.4"
+        versionCode = 54
+        versionName = "2.6.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -43,7 +48,7 @@ android {
             val isBuildingBundle = gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
             isEnable = !isBuildingBundle
             reset()
-            include("arm64-v8a", "x86_64")
+            include(*(requestedApkAbi?.let(::listOf) ?: supportedApkAbis).toTypedArray())
             isUniversalApk = false
         }
     }
@@ -74,7 +79,7 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
             optimization {
-                enable = true
+                enable = !providers.gradleProperty("zeroAgentSkipReleaseOptimization").map(String::toBoolean).getOrElse(false)
             }
             buildConfigField("String", "VERSION_NAME", "\"${android.defaultConfig.versionName}\"")
             buildConfigField("String", "VERSION_CODE", "\"${android.defaultConfig.versionCode}\"")

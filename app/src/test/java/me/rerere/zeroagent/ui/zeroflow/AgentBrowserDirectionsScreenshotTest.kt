@@ -18,6 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.dokar.sonner.rememberToasterState
+import me.rerere.zeroagent.ui.context.LocalToaster
+import me.rerere.zeroagent.ui.components.ai.HoldToDictate
+import me.rerere.zeroagent.ui.pages.chat.BrowserViewerInput
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.browser.BrowserAiAction
 import me.rerere.zeroagent.browser.BrowserAiActionKind
@@ -134,7 +138,7 @@ class AgentBrowserSurfacesScreenshotTest {
                 }
             }
         }
-        compose.onNodeWithText(compose.activity.getString(R.string.zeroflow_browser_open_live)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.zeroflow_browser_expand)).assertIsDisplayed()
         capture("agent-browser-active-dark")
         compose.runOnIdle { active = false }
         compose.onNodeWithText("museum.example").assertIsDisplayed()
@@ -144,16 +148,94 @@ class AgentBrowserSurfacesScreenshotTest {
     }
 
     @Test
+    fun externalAppPreviewKeepsChatAndExpandControlVisible() {
+        val appFrame = Bitmap.createBitmap(180, 300, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        Canvas(appFrame).apply {
+            drawColor(Color.rgb(235, 235, 235))
+            paint.color = Color.rgb(31, 31, 31)
+            drawRect(0f, 0f, 180f, 38f, paint)
+            paint.color = Color.rgb(211, 211, 211)
+            repeat(4) { i -> drawRect(12f, 51f + 56f * i, 168f, 92f + 56f * i, paint) }
+        }
+        var expanded = false
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                Column(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
+                    Text("ZeroAgent", Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
+                    me.rerere.zeroagent.ui.pages.chat.BrowserDockContent("商店", {})
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp)) {
+                        Text("幫我看看商品規格", Modifier.align(Alignment.TopStart))
+                        me.rerere.zeroagent.ui.pages.chat.AgentAppPreviewCard("商店", appFrame, false, false,
+                            { expanded = true }, Modifier.align(Alignment.CenterEnd))
+                    }
+                    BrowserViewerInput({}) {}
+                }
+            }
+        }
+        compose.onNodeWithText("幫我看看商品規格").assertIsDisplayed()
+        capture("agent-app-picture-in-picture-dark")
+        compose.onNodeWithTag("agent_app_preview_expand").assertIsDisplayed().performClick()
+        compose.runOnIdle { check(expanded) }
+    }
+
+    @Test
+    fun appAccessibilityGuideOffersSettingsAndDesktopBrowser() {
+        var selected = ""
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                me.rerere.zeroagent.ui.pages.chat.AgentAppAccessibilityGuide(
+                    onSettings = { selected = "settings" }, onBrowser = { selected = "browser" },
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
+        capture("agent-app-accessibility-guide-dark")
+        compose.onNodeWithText(compose.activity.getString(R.string.setting_page_accessibility_open_settings))
+            .assertIsDisplayed().performClick()
+        compose.runOnIdle { check(selected == "settings") }
+        compose.onNodeWithText(compose.activity.getString(R.string.shopping_platform_browser))
+            .assertIsDisplayed().performClick()
+        compose.runOnIdle { check(selected == "browser") }
+    }
+
+    @Test
+    fun browserStatusSitsBetweenToolbarAndMessages() {
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                Column(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
+                    Text("ZeroAgent", Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
+                    me.rerere.zeroagent.ui.pages.chat.BrowserDockContent("museum.example", {})
+                    Text("週日開放到幾點？", Modifier.padding(16.dp))
+                    AgentBrowserPreviewCard("museum.example", true, read, {}, Modifier.padding(horizontal = 16.dp),
+                        preview = { AgentBrowserFixturePage(it) })
+                }
+            }
+        }
+        val title = compose.onNodeWithText("ZeroAgent").fetchSemanticsNode().boundsInRoot
+        val dock = compose.onNode(hasClickAction() and hasText("museum.example") and hasText(compose.activity.getString(R.string.zeroflow_browser_ai_control))).fetchSemanticsNode().boundsInRoot
+        val message = compose.onNodeWithText("週日開放到幾點？").fetchSemanticsNode().boundsInRoot
+        check(title.bottom <= dock.top && dock.bottom <= message.top)
+        capture("agent-browser-dock-dark")
+    }
+
+    @Test
     @Config(qualifiers = "en-w320dp-h560dp-mdpi")
     fun viewerExposesTimelineAndManualControlInANarrowWindow() {
         var manual by mutableStateOf(false)
         var reloads = 0
+        val instructions = mutableListOf<String>()
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
                 AgentBrowserLiveContent(
                     url = "https://museum.example/visit", progress = if (manual) 100 else 45,
                     active = true, manual = manual, waiting = false, actions = listOf(read, open),
                     onDismiss = {}, onCopy = {}, onRefresh = { reloads++ }, onToggleManual = { manual = !manual },
+                    instruction = {
+                        CompositionLocalProvider(LocalToaster provides rememberToasterState()) {
+                            BrowserViewerInput({ instructions.add(it) }) { HoldToDictate { instructions.add(it) } }
+                        }
+                    },
                     viewport = { AgentBrowserFixturePage(it) },
                 )
             }
@@ -169,7 +251,12 @@ class AgentBrowserSurfacesScreenshotTest {
         compose.onNodeWithContentDescription("Refresh page").performClick()
         compose.onNodeWithText("Return to Agent").performClick()
         compose.onNodeWithText("Agent in control").assertIsDisplayed()
-        compose.runOnIdle { check(reloads == 1) }
+        compose.onNode(hasSetTextAction()).performTextInput("Read the next section")
+        compose.onNodeWithContentDescription("Send").performClick()
+        compose.runOnIdle {
+            check(reloads == 1)
+            check(instructions == listOf("Read the next section"))
+        }
     }
 
     private fun capture(name: String) {

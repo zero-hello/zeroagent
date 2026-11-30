@@ -3,12 +3,14 @@ package me.rerere.zeroagent.browser
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.webkit.WebView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
@@ -153,12 +155,18 @@ object BrowserController {
      * second silently overwrites the first — a later screenshot then routes to the wrong chat.
      */
     private val bindLock = Any()
-    private var runningBrowserTools = 0
-    private var manualOwner: String? = null
+    private var activeBrowserTool: Job? = null
+    private val _manualControlOwner = MutableStateFlow<String?>(null)
+    internal val manualControlOwner = _manualControlOwner.asStateFlow()
+    private var manualOwner: String?
+        get() = _manualControlOwner.value
+        set(value) { _manualControlOwner.value = value }
     private val _previewOwner = MutableStateFlow<String?>(null)
     internal val previewOwner = _previewOwner.asStateFlow()
 
     internal data class PreviewFrame(val url: String?, val bitmap: Bitmap?, val progress: Int)
+    private val _livePreviewFrame = MutableStateFlow<Pair<String, PreviewFrame>?>(null)
+    internal val livePreviewFrame = _livePreviewFrame.asStateFlow()
 
     // The preview survives the chat row leaving composition without persisting page content.
     private val previewFrames = linkedMapOf<String, PreviewFrame>()
@@ -170,36 +178,74 @@ object BrowserController {
         if (bound?.callerConvId == caller && bound.webView === view && manualOwner == null) {
             previewFrames.remove(caller)
             previewFrames[caller] = frame
+            _livePreviewFrame.value = caller to frame
             if (previewFrames.size > 4) previewFrames.remove(previewFrames.keys.first())
         }
     }
 
-    internal fun clearPreviewFrames() = synchronized(bindLock) { previewFrames.clear() }
+    internal fun clearPreviewFrames() = synchronized(bindLock) {
+        previewFrames.clear()
+        _livePreviewFrame.value = null
+    }
 
-    internal fun enterBrowserTool(caller: String?, opening: Boolean): Boolean = synchronized(bindLock) {
+    internal fun enterBrowserTool(caller: String?, opening: Boolean, task: Job): Boolean = synchronized(bindLock) {
         val bound = mode
-        if (manualOwner != null || runningBrowserTools != 0 ||
+        if (manualOwner != null || activeBrowserTool != null ||
             (bound is Mode.Headless && bound.callerConvId != caller && !opening)) {
             false
         } else {
-            runningBrowserTools++
+            activeBrowserTool = task
             true
         }
     }
 
-    internal fun leaveBrowserTool() = synchronized(bindLock) { runningBrowserTools-- }
+    /** Used while holding the pool lock, in the same lock order as idle eviction. */
+    internal fun detachIdleHeadlessForAppLaunch(caller: String, view: WebView): Boolean = synchronized(bindLock) {
+        val bound = mode as? Mode.Headless ?: return false
+        if (bound.callerConvId != caller || bound.webView !== view || manualOwner != null ||
+            activeBrowserTool != null || _taskActive.value
+        ) return false
+        clearModeIfHeadless(caller)
+        true
+    }
 
-    internal fun acquireManualControl(caller: String): WebView? = synchronized(bindLock) {
-        val bound = mode as? Mode.Headless ?: return@synchronized null
-        if (bound.callerConvId != caller || runningBrowserTools != 0 || manualOwner != null) return@synchronized null
-        manualOwner = caller
-        bound.webView
+    internal fun leaveBrowserTool(task: Job) = synchronized(bindLock) {
+        if (activeBrowserTool === task) activeBrowserTool = null
+    }
+
+    internal fun acquireManualControl(caller: String): WebView? {
+        val (view, task) = synchronized(bindLock) {
+            val bound = mode as? Mode.Headless ?: return null
+            if (bound.callerConvId != caller || manualOwner != null) return null
+            manualOwner = caller
+            bound.webView to activeBrowserTool
+        }
+        task?.cancel(ManualBrowserTakeover())
+        return view
+    }
+
+    internal suspend fun awaitManualRelease(caller: String?) {
+        if (caller == null || manualControlOwner.value != caller) return
+        val runControl = kotlinx.coroutines.currentCoroutineContext()[me.rerere.zeroagent.data.ai.AgentRunControl]
+        if (runControl == null) {
+            manualControlOwner.first { it != caller }
+        } else {
+            runControl.waitForBrowserControl { manualControlOwner.first { it != caller } }
+        }
     }
 
     internal fun isManualControlActive(): Boolean = synchronized(bindLock) { manualOwner != null }
 
     internal fun releaseManualControl(caller: String) = synchronized(bindLock) {
-        if (manualOwner == caller) manualOwner = null
+        if (manualOwner == caller) {
+            val view = (mode as? Mode.Headless)?.takeIf { it.callerConvId == caller }?.webView
+            try {
+                if (view != null) runCatching { view.flushAgentCookies() }
+            } finally {
+                if (currentTaskStartedAt != null) currentTaskStartedAt = System.currentTimeMillis()
+                manualOwner = null
+            }
+        }
     }
 
     /**
@@ -321,6 +367,8 @@ object BrowserController {
      */
     fun bindForeground(webView: WebView) {
         synchronized(bindLock) {
+            manualOwner = null
+            _livePreviewFrame.value = null
             mode = Mode.Foreground(WeakReference(webView))
         }
         if (!bindDeferred.isCompleted) {
@@ -356,6 +404,8 @@ object BrowserController {
             if (current === webView || current == null) {
                 mode = Mode.Idle
                 _previewOwner.value = null
+                _livePreviewFrame.value = null
+                manualOwner = null
                 // Reset task timer + action log when the visible Activity is torn down. Headless
                 // mode has its own teardown via [unbindHeadless]; this branch is foreground-only.
                 currentTaskStartedAt = null
@@ -416,6 +466,7 @@ object BrowserController {
                 Mode.Idle -> Unit
             }
             mode = Mode.Headless(callerConvId, webView)
+            _livePreviewFrame.value = previewFrames[callerConvId]?.let { callerConvId to it }
             _previewOwner.value = callerConvId
             // Fresh session for this conv — drop its de-dupe memory so the first stream of a
             // new task isn't suppressed by a URL match against a previous task on the same id.
@@ -465,6 +516,8 @@ object BrowserController {
             if (m is Mode.Headless && m.callerConvId == callerConvId) {
                 mode = Mode.Idle
                 _previewOwner.value = null
+                _livePreviewFrame.value = null
+                manualOwner = null
                 currentTaskStartedAt = null
                 _taskActive.value = false
                 resetActionTrail()
@@ -496,6 +549,8 @@ object BrowserController {
             if (m is Mode.Headless && m.callerConvId == callerConvId) {
                 mode = Mode.Idle
                 _previewOwner.value = null
+                _livePreviewFrame.value = null
+                manualOwner = null
                 currentTaskStartedAt = null
                 _taskActive.value = false
                 resetActionTrail()
@@ -725,6 +780,8 @@ object BrowserController {
  * round-trip JS via `webView.evaluateJavascript` on the main thread without each tool
  * re-implementing the bridge.
  */
+internal class ManualBrowserTakeover : CancellationException("Browser control transferred to the user")
+
 object BrowserControllerHandle {
 
     /**

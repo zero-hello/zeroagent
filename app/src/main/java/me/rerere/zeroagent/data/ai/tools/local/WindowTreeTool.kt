@@ -116,7 +116,7 @@ fun readWindowTreeTool(
         val diff = input.jsonObject["diff"]?.jsonPrimitive?.booleanOrNull ?: false
 
         val payload = AccessibilityServiceHandle.withService { svc ->
-            val root = svc.rootInActiveWindow
+            val root = PhoneToolDisplay.root(svc)
             if (root == null) {
                 svc.appendLog(
                     ActionLogEntry(

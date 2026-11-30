@@ -112,6 +112,10 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.zeroagent.ui.components.ui.Tooltip
 import me.rerere.zeroagent.utils.plus
 import kotlin.math.roundToInt
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlin.uuid.Uuid
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -128,6 +132,7 @@ fun ChatList(
     processingStatus: String? = null,
     phoneOperationActive: Boolean = false,
     onStopPhoneOperation: () -> Unit = {},
+    onBrowserInstruction: ((String) -> Unit)? = null,
     previewMode: Boolean,
     settings: Settings,
 
@@ -181,6 +186,7 @@ fun ChatList(
                 processingStatus = processingStatus,
                 phoneOperationActive = phoneOperationActive,
                 onStopPhoneOperation = onStopPhoneOperation,
+                onBrowserInstruction = onBrowserInstruction,
                 settings = settings,
 
                 errors = errors,
@@ -218,6 +224,7 @@ private fun ChatListNormal(
     processingStatus: String? = null,
     phoneOperationActive: Boolean = false,
     onStopPhoneOperation: () -> Unit = {},
+    onBrowserInstruction: ((String) -> Unit)? = null,
     settings: Settings,
 
     errors: List<ChatError>,
@@ -298,6 +305,18 @@ private fun ChatListNormal(
     }
     val latest = conversation.messageNodes.lastOrNull()?.currentMessage
     val lastMessageNodeId = conversation.messageNodes.lastOrNull()?.id
+    val accessibilityFallback = remember(displayGroups) {
+        displayGroups.lastOrNull()?.displayMessage?.takeIf { it.role == MessageRole.ASSISTANT }?.parts
+            ?.filterIsInstance<UIMessagePart.Tool>()?.asReversed()
+            ?.firstNotNullOfOrNull { tool ->
+                if (tool.toolName != "launch_app") return@firstNotNullOfOrNull null
+                tool.output.filterIsInstance<UIMessagePart.Text>().firstNotNullOfOrNull { part ->
+                    val result = runCatching { Json.parseToJsonElement(part.text) as? JsonObject }.getOrNull()
+                    if ((result?.get("error") as? JsonPrimitive)?.contentOrNull == "accessibility_not_enabled") result else null
+                }
+            }
+    }
+    val context = LocalContext.current
     val hasVisibleReply = latest?.role == MessageRole.ASSISTANT && latest.parts.any {
         when (it) {
             is UIMessagePart.Text -> it.text.isNotBlank()
@@ -307,8 +326,18 @@ private fun ChatListNormal(
     }
     val showWaiting = loading && !hasVisibleReply
     val showActivity = loading && !processingStatus.isNullOrBlank()
+    val currentAppPreview by me.rerere.zeroagent.service.AgentAppDisplay.preview.collectAsStateWithLifecycle()
+    val appPreview = currentAppPreview?.takeIf { it.owner == conversation.id.toString() && !selecting }
+    var appViewerVisible by remember(conversation.id) { mutableStateOf(false) }
+    DisposableEffect(conversation.id) {
+        onDispose { me.rerere.zeroagent.service.AgentAppDisplay.close(conversation.id.toString()) }
+    }
     var browserViewerVisible by remember(conversation.id) { mutableStateOf(false) }
     val browserOwner by BrowserController.previewOwner.collectAsStateWithLifecycle()
+    val browserActive by BrowserController.taskActiveFlow().collectAsStateWithLifecycle()
+    val browserManualOwner by BrowserController.manualControlOwner.collectAsStateWithLifecycle()
+    val browserDockVisible = !selecting && browserActive && browserOwner == conversation.id.toString() && browserManualOwner != browserOwner
+    AgentBrowserPreviewObserver(conversation.id.toString(), browserViewerVisible)
     val browserGroup = remember(displayGroups, browserOwner, conversation.id) {
         if (browserOwner != conversation.id.toString()) null else displayGroups.lastOrNull { group ->
             group.displayMessage.role == MessageRole.ASSISTANT && group.displayMessage.parts.any { part ->
@@ -321,6 +350,7 @@ private fun ChatListNormal(
         modifier = Modifier
             .fillMaxSize(),
     ) {
+        AgentBrowserRenderHost(conversation.id.toString())
         LaunchedEffect(state, conversation.id) {
             state.interactionSource.interactions.collect { interaction ->
                 if (interaction is DragInteraction.Start) followLatest = false
@@ -354,169 +384,196 @@ private fun ChatListNormal(
             }
         }
 
-        LazyColumn(
-            state = state,
-            // The top inset is content padding rather than a modifier padding, so the messages
-            // can scroll UNDER the title bar (where they fade out) instead of being clipped by it.
-            contentPadding = PaddingValues(16.dp) + PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = 32.dp + innerPadding.calculateBottomPadding(),
-            ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                ,
-        ) {
-            items(
-                items = displayGroups,
-                key = { it.id },
-            ) { group ->
-                val node = group.terminalNode
-                val highlighted = searchHighlight != null && group.nodes.any { it.id == searchHighlight }
-                val highlightModifier = if (highlighted) Modifier.background(
-                    MaterialTheme.colorScheme.secondaryContainer,
-                    MaterialTheme.shapes.medium,
-                ) else Modifier
-                Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth().then(highlightModifier)) {
-                    ListSelectableItem(
-                        key = group.id,
-                        onSelectChange = {
-                            if (group.nodes.any { it.id !in selectedItems }) {
-                                selectedItems.addAll(group.nodes.map { it.id }.filterNot(selectedItems::contains))
-                            } else {
-                                selectedItems.removeAll(group.nodes.map { it.id }.toSet())
-                            }
-                        },
-                        selectedKeys = selectedItems,
-                        enabled = selecting,
-                    ) {
-                        ChatMessage(
-                            allowChatScope = allowChatScope,
-                            node = node,
-                            displayMessage = group.displayMessage,
-                            turnFooter = turnFooters[group.displayMessage.id.toString()],
-                            model = node.currentMessage.modelId?.let(modelById::get),
-                            assistant = assistant,
-                            loading = loading && node.id == lastMessageNodeId,
-                            // Un-narrowed: whether ANY generation is running in this
-                            // conversation, not just one targeting this message - the
-                            // rerun button in an older message's tool-call sheet must stay
-                            // hidden while a newer message is still streaming.
-                            generationActive = loading,
-                            onRegenerate = {
-                                onRegenerate(node.currentMessage)
-                            },
-                            onEdit = {
-                                onEdit(node.currentMessage)
-                            },
-                            onQuote = { onQuote(node.currentMessage) },
-                            onFork = onForkMessage?.let { fork -> { fork(node.currentMessage) } },
-                            onRetryWithoutContext = onRetryWithoutContext?.takeIf { node.id == lastMessageNodeId }
-                                ?.let { retry -> { excluded -> retry(node.currentMessage, excluded) } },
-                            onDelete = {
-                                onDelete(node.currentMessage)
-                            },
-                            onShare = {
-                                selecting = true  // 使用 CoroutineScope 延迟状态更新
-                                selectedItems.clear()
-                                selectedItems.addAll(conversation.messageNodes.map { it.id }
-                                    .subList(0, conversation.messageNodes.indexOf(node) + 1))
-                            },
-                            onUpdate = {
-                                onUpdateMessage(node, it)
-                            },
-                            isFavorite = node.isFavorite,
-                            onToggleFavorite = {
-                                onToggleFavorite?.invoke(node)
-                            },
-                            onTranslate = onTranslate,
-                            onClearTranslation = onClearTranslation,
-                            onToolApproval = onToolApproval,
-                            onToolAnswer = onToolAnswer,
-                            onRerunTool = onRerunTool,
-                            lastMessage = node.id == lastMessageNodeId,
-                        )
-                    }
-                    if (group.id == browserGroup && !selecting) {
-                        Spacer(Modifier.height(8.dp))
-                        AgentBrowserPreview(
-                            conversation.id.toString(), viewerVisible = browserViewerVisible,
-                            onViewerVisibilityChange = { browserViewerVisible = it },
-                        )
-                    }
-                }
+        Column(Modifier.fillMaxSize().padding(top = if (browserDockVisible) innerPadding.calculateTopPadding() else 0.dp)) {
+            if (browserDockVisible) {
+                AgentBrowserDock(
+                    conversationId = conversation.id.toString(),
+                    onExpand = { browserViewerVisible = true },
+                )
             }
-
-            if (!loading && assistant?.allowConversationSystemPrompt == true && onConversationSystemPromptChange != null) {
-                item(key = "ConversationSystemPrompt") {
-                    ConversationSystemPromptButton(
-                        customSystemPrompt = conversation.customSystemPrompt,
-                        onSystemPromptChange = onConversationSystemPromptChange,
-                    )
-                }
-            }
-
-            if (showWaiting || showActivity) {
-                item(LoadingIndicatorKey) {
-                    Row(
-                        modifier = Modifier.padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (showWaiting) ReplyWaitingDots(
-                            label = stringResource(R.string.notification_live_update_thinking),
-                            motionEnabled = motionEnabled,
-                        )
-                        AnimatedVisibility(
-                            visible = processingStatus != null,
+            LazyColumn(
+                state = state,
+                contentPadding = PaddingValues(16.dp) + PaddingValues(
+                    top = if (browserDockVisible) 0.dp else innerPadding.calculateTopPadding(),
+                    bottom = 32.dp + innerPadding.calculateBottomPadding(),
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    ,
+            ) {
+                items(
+                    items = displayGroups,
+                    key = { it.id },
+                ) { group ->
+                    val node = group.terminalNode
+                    val highlighted = searchHighlight != null && group.nodes.any { it.id == searchHighlight }
+                    val highlightModifier = if (highlighted) Modifier.background(
+                        MaterialTheme.colorScheme.secondaryContainer,
+                        MaterialTheme.shapes.medium,
+                    ) else Modifier
+                    Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth().then(highlightModifier)) {
+                        ListSelectableItem(
+                            key = group.id,
+                            onSelectChange = {
+                                if (group.nodes.any { it.id !in selectedItems }) {
+                                    selectedItems.addAll(group.nodes.map { it.id }.filterNot(selectedItems::contains))
+                                } else {
+                                    selectedItems.removeAll(group.nodes.map { it.id }.toSet())
+                                }
+                            },
+                            selectedKeys = selectedItems,
+                            enabled = selecting,
                         ) {
-                            Text(
-                                text = processingStatus ?: "",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ChatMessage(
+                                allowChatScope = allowChatScope,
+                                node = node,
+                                displayMessage = group.displayMessage,
+                                turnFooter = turnFooters[group.displayMessage.id.toString()],
+                                model = node.currentMessage.modelId?.let(modelById::get),
+                                assistant = assistant,
+                                loading = loading && node.id == lastMessageNodeId,
+                                // Un-narrowed: whether ANY generation is running in this
+                                // conversation, not just one targeting this message - the
+                                // rerun button in an older message's tool-call sheet must stay
+                                // hidden while a newer message is still streaming.
+                                generationActive = loading,
+                                onRegenerate = {
+                                    onRegenerate(node.currentMessage)
+                                },
+                                onEdit = {
+                                    onEdit(node.currentMessage)
+                                },
+                                onQuote = { onQuote(node.currentMessage) },
+                                onFork = onForkMessage?.let { fork -> { fork(node.currentMessage) } },
+                                onRetryWithoutContext = onRetryWithoutContext?.takeIf { node.id == lastMessageNodeId }
+                                    ?.let { retry -> { excluded -> retry(node.currentMessage, excluded) } },
+                                onDelete = {
+                                    onDelete(node.currentMessage)
+                                },
+                                onShare = {
+                                    selecting = true  // 使用 CoroutineScope 延迟状态更新
+                                    selectedItems.clear()
+                                    selectedItems.addAll(conversation.messageNodes.map { it.id }
+                                        .subList(0, conversation.messageNodes.indexOf(node) + 1))
+                                },
+                                onUpdate = {
+                                    onUpdateMessage(node, it)
+                                },
+                                isFavorite = node.isFavorite,
+                                onToggleFavorite = {
+                                    onToggleFavorite?.invoke(node)
+                                },
+                                onTranslate = onTranslate,
+                                onClearTranslation = onClearTranslation,
+                                onToolApproval = onToolApproval,
+                                onToolAnswer = onToolAnswer,
+                                onRerunTool = onRerunTool,
+                                lastMessage = node.id == lastMessageNodeId,
+                            )
+                        }
+                        if (group.id == browserGroup && !selecting) {
+                            Spacer(Modifier.height(8.dp))
+                            AgentBrowserPreview(
+                                conversation.id.toString(), viewerVisible = browserViewerVisible,
+                                onViewerVisibilityChange = { browserViewerVisible = it },
                             )
                         }
                     }
                 }
-            }
 
-            if (phoneOperationActive) {
-                item(key = "agent-phone-operation") {
-                    me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
-                        onClick = onStopPhoneOperation, selected = true, pulse = true,
-                    ) { Text(stringResource(R.string.zeroflow_phone_stop)) }
+                if (!loading && assistant?.allowConversationSystemPrompt == true && onConversationSystemPromptChange != null) {
+                    item(key = "ConversationSystemPrompt") {
+                        ConversationSystemPromptButton(
+                            customSystemPrompt = conversation.customSystemPrompt,
+                            onSystemPromptChange = onConversationSystemPromptChange,
+                        )
+                    }
                 }
-            }
-            if (browserOwner == conversation.id.toString() && browserGroup == null && !selecting) {
-                item(key = "agent-browser-preview") {
-                    AgentBrowserPreview(
-                        conversation.id.toString(), Modifier.widthIn(max = AppLayout.chatWidth),
-                        viewerVisible = browserViewerVisible, onViewerVisibilityChange = { browserViewerVisible = it },
+
+                if (showWaiting || showActivity) {
+                    item(LoadingIndicatorKey) {
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (showWaiting) ReplyWaitingDots(
+                                label = stringResource(R.string.notification_live_update_thinking),
+                                motionEnabled = motionEnabled,
+                            )
+                            AnimatedVisibility(
+                                visible = processingStatus != null,
+                            ) {
+                                Text(
+                                    text = processingStatus ?: "",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (accessibilityFallback != null && !selecting) {
+                    item(key = "agent-app-accessibility-guide") {
+                        val packageName = (accessibilityFallback["package"] as? JsonPrimitive)?.contentOrNull
+                        val browserUrl = (accessibilityFallback["app_link"] as? JsonPrimitive)?.contentOrNull
+                            ?.takeIf { it.startsWith("https://", ignoreCase = true) } ?: when (packageName) {
+                            "com.google.android.youtube" -> "https://www.youtube.com/"
+                            "com.shopee.tw" -> "https://shopee.tw/"
+                            "com.momo.mobile.shopping" -> "https://www.momoshop.com.tw/"
+                            "com.pchome.androidonlineshopping" -> "https://24h.pchome.com.tw/"
+                            else -> null
+                        }
+                        AgentAppAccessibilityGuide(
+                            onSettings = { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                            onBrowser = if (onBrowserInstruction != null && browserUrl != null) {
+                                { onBrowserInstruction(context.getString(R.string.agent_app_accessibility_browser_instruction, browserUrl)) }
+                            } else null,
+                            modifier = Modifier.widthIn(max = AppLayout.chatWidth),
+                        )
+                    }
+                }
+                if (phoneOperationActive) {
+                    item(key = "agent-phone-operation") {
+                        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
+                            onClick = onStopPhoneOperation, selected = true, pulse = true,
+                        ) { Text(stringResource(R.string.zeroflow_phone_stop)) }
+                    }
+                }
+                if (browserOwner == conversation.id.toString() && browserGroup == null && !selecting) {
+                    item(key = "agent-browser-preview") {
+                        AgentBrowserPreview(
+                            conversation.id.toString(), Modifier.widthIn(max = AppLayout.chatWidth),
+                            viewerVisible = browserViewerVisible, onViewerVisibilityChange = { browserViewerVisible = it },
+                        )
+                    }
+                }
+
+                // 为了能正确滚动到这
+                item(ScrollBottomKey) {
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
                     )
                 }
             }
 
-            // 为了能正确滚动到这
-            item(ScrollBottomKey) {
-                Spacer(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                )
-            }
         }
-
-        if (!selecting && browserOwner == conversation.id.toString()) {
-            AgentBrowserMiniEntry(
-                conversationId = conversation.id.toString(), onExpand = { browserViewerVisible = true },
-                modifier = Modifier.align(Alignment.TopCenter)
-                    .padding(top = innerPadding.calculateTopPadding(), start = 16.dp, end = 16.dp),
-            )
+        if (appPreview != null) {
+            AgentAppPreviewCard(appPreview.label, appPreview.frame, appPreview.manual, loading,
+                onExpand = { appViewerVisible = true },
+                modifier = Modifier.align(Alignment.TopEnd).padding(
+                    top = innerPadding.calculateTopPadding() + 12.dp, end = 12.dp))
+            if (appViewerVisible) AgentAppViewer(appPreview, { appViewerVisible = false }, onBrowserInstruction)
         }
         AgentBrowserPreview(
             conversation.id.toString(), viewerVisible = browserViewerVisible,
             onViewerVisibilityChange = { browserViewerVisible = it }, renderCard = false,
+            onInstruction = onBrowserInstruction,
         )
         Box(
             modifier = Modifier

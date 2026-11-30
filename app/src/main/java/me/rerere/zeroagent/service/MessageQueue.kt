@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyInputMessage
+import me.rerere.zeroagent.data.ai.InterruptedAgentSurface
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.model.localFileUrls
 import kotlin.uuid.Uuid
@@ -17,6 +18,7 @@ data class QueuedMessage(
     val failedToSend: Boolean = false,
     // Optional in-memory observer; null result means the queued message was withdrawn.
     val reply: CompletableDeferred<String?>? = null,
+    val interruptedSurface: InterruptedAgentSurface? = null,
 )
 
 data class MessageQueueState(
@@ -43,19 +45,28 @@ class MessageQueue {
     val state = mutableState.asStateFlow()
 
     @Synchronized
-    fun enqueue(parts: List<UIMessagePart>, answer: Boolean = true, reply: CompletableDeferred<String?>? = null, messageId: Uuid = Uuid.random()) {
+    fun enqueue(
+        parts: List<UIMessagePart>,
+        answer: Boolean = true,
+        reply: CompletableDeferred<String?>? = null,
+        messageId: Uuid = Uuid.random(),
+        prioritize: Boolean = false,
+        interruptedSurface: InterruptedAgentSurface? = null,
+    ) {
         if (parts.isEmptyInputMessage()) {
             reply?.complete(null)
             return
         }
-        mutableState.value = state.value.copy(
-            messages = state.value.messages + QueuedMessage(
-                id = messageId,
-                parts = parts.toList(),
-                answer = answer,
-                reply = reply,
-            ),
+        val current = state.value
+        val message = QueuedMessage(
+            id = messageId,
+            parts = parts.toList(),
+            answer = answer,
+            reply = reply,
+            interruptedSurface = interruptedSurface,
         )
+        val messages = if (prioritize) listOf(message) + current.messages else current.messages + message
+        mutableState.value = current.copy(messages = messages)
     }
 
     @Synchronized

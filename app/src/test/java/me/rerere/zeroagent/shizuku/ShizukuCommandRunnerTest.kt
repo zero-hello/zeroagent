@@ -118,7 +118,8 @@ class ShizukuCommandRunnerTest {
             // Use only shell builtins: minimal host shells may not ship a sleep executable.
             // The loop stays alive until the runner destroys the shell at the deadline.
             command = "echo before; while :; do :; done; echo after",
-            timeoutMs = 300,
+            // Leave time for the Windows POSIX shell to start under Robolectric load.
+            timeoutMs = 1_500,
             maxStdoutBytes = 8_000,
             maxStderrBytes = 8_000,
         )

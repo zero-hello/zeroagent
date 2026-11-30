@@ -79,20 +79,20 @@ fun swipeTool(
         }
         val payload = AccessibilityServiceHandle.withService { svc ->
             withActionEnvelope(svc, expectedGesturePackage(input)) { _ ->
-                val dm = svc.resources.displayMetrics
-                if (coordsOutOfBounds(sx, sy, dm.widthPixels, dm.heightPixels) ||
-                    coordsOutOfBounds(ex, ey, dm.widthPixels, dm.heightPixels)
+                val (displayWidth, displayHeight) = PhoneToolDisplay.size(svc)
+                if (coordsOutOfBounds(sx, sy, displayWidth, displayHeight) ||
+                    coordsOutOfBounds(ex, ey, displayWidth, displayHeight)
                 ) {
                     return@withActionEnvelope buildJsonObject {
                         put("error", "out_of_bounds")
                         put("display", buildJsonObject {
-                            put("w", dm.widthPixels)
-                            put("h", dm.heightPixels)
+                            put("w", displayWidth)
+                            put("h", displayHeight)
                         })
                     }
                 }
                 val path = svc.buildSwipePath(sx.toFloat(), sy.toFloat(), ex.toFloat(), ey.toFloat())
-                val gesture = GestureDescription.Builder()
+                val gesture = PhoneToolDisplay.gesture()
                     .addStroke(GestureDescription.StrokeDescription(path, 0L, duration))
                     .build()
                 val ok = svc.dispatchGestureAsync(gesture)

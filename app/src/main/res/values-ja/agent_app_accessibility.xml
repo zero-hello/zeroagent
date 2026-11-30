@@ -1,0 +1,4 @@
+<resources>
+    <string name="agent_app_accessibility_guide">このアプリを操作するには、Android のユーザー補助設定で ZeroAgent を有効にしてください。</string>
+    <string name="agent_app_accessibility_browser_instruction">ZeroAgent のデスクトップブラウザーで %1$s を開いて、前の依頼を続けてください。</string>
+</resources>

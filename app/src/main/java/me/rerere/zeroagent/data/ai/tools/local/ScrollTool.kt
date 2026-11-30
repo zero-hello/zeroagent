@@ -101,7 +101,7 @@ fun scrollTool(
 
         val payload = AccessibilityServiceHandle.withService { svc ->
             withActionEnvelope(svc) { _ ->
-                val root = svc.rootInActiveWindow
+                val root = PhoneToolDisplay.root(svc)
                     ?: return@withActionEnvelope buildJsonObject { put("error", "no_active_window") }
 
                 val target = if (anchorX != null && anchorY != null) {
@@ -186,7 +186,7 @@ private suspend fun dispatchFallbackSwipe(
     }.let { arr -> Quadruple(arr[0], arr[1], arr[2], arr[3]) }
     val path = Path().apply { moveTo(sx, sy); lineTo(ex, ey) }
     return svc.dispatchGestureAsync(
-        GestureDescription.Builder()
+        PhoneToolDisplay.gesture()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, SCROLL_GESTURE_MS))
             .build()
     )

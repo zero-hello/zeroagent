@@ -13,7 +13,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            val requestedAbi = providers.gradleProperty("zeroAgentAbi").orNull
+            abiFilters += requestedAbi?.let(::listOf) ?: listOf("arm64-v8a", "x86_64")
         }
 
         // externalNativeBuild {

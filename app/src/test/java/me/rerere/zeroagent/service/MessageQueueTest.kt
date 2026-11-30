@@ -13,6 +13,20 @@ class MessageQueueTest {
     private fun text(value: String) = listOf(UIMessagePart.Text(value))
 
     @Test
+    fun interruptRunsBeforeExistingQueuedMessages() {
+        val queue = MessageQueue()
+        val routine = listOf(UIMessagePart.Text("Routine follow-up"))
+        val correction = listOf(UIMessagePart.Text("Open the second result instead"))
+        queue.enqueue(routine)
+        queue.pause()
+        queue.enqueue(correction, prioritize = true)
+        check(queue.takeNext() == null)
+        queue.resume()
+        check(queue.takeNext()?.parts == correction)
+        check(queue.takeNext()?.parts == routine)
+    }
+
+    @Test
     fun `a failed unsent message keeps its content and waits for manual retry`() {
         val queue = MessageQueue()
         queue.enqueue(text("first"))

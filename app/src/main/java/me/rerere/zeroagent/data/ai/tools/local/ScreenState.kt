@@ -117,7 +117,7 @@ private const val HASH_NODE_CAP = 500
 
 internal fun surfaceFactsOf(svc: ZeroAgentAccessibilityService): List<SurfaceFacts> =
     try {
-        svc.windows.orEmpty().map { w ->
+        PhoneToolDisplay.windows(svc).map { w ->
             val r = Rect()
             w.getBoundsInScreen(r)
             // Reading `w.root` materialises that window's whole node tree (one IPC per window).
@@ -145,7 +145,7 @@ internal fun surfaceFactsOf(svc: ZeroAgentAccessibilityService): List<SurfaceFac
  * that already holds the active root reuse it instead of triggering another fetch.
  */
 internal fun treeHash(svc: ZeroAgentAccessibilityService, root: AccessibilityNodeInfo? = null): Long? {
-    val r = root ?: svc.rootInActiveWindow ?: return null
+    val r = root ?: PhoneToolDisplay.root(svc) ?: return null
     val parts = mutableListOf<String>()
     val rect = Rect()
     svc.traverseTree(
@@ -204,9 +204,9 @@ internal fun screenStateJson(
     settleTimedOut: Boolean = false,
     root: AccessibilityNodeInfo? = null,
 ): JsonObject {
-    val activeRoot = root ?: (try { svc.rootInActiveWindow } catch (t: Throwable) { null })
+    val activeRoot = root ?: (try { PhoneToolDisplay.root(svc) } catch (t: Throwable) { null })
     val windows = surfaceFactsOf(svc)
-    val dm = svc.resources.displayMetrics
+    val (displayWidth, displayHeight) = PhoneToolDisplay.size(svc)
     val pm = svc.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val km = svc.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
     return buildJsonObject {
@@ -214,13 +214,13 @@ internal fun screenStateJson(
         activeRoot?.window?.title?.toString()?.takeIf { it.isNotEmpty() }?.let {
             put("window", JsonPrimitive(it))
         }
-        if (shadeOpen(windows, dm.heightPixels)) put("shade_open", JsonPrimitive(true))
+        if (shadeOpen(windows, displayHeight)) put("shade_open", JsonPrimitive(true))
         if (imeVisible(windows)) put("ime_visible", JsonPrimitive(true))
         if (pm?.isInteractive == false) put("screen_on", JsonPrimitive(false))
         if (km?.isKeyguardLocked == true) put("keyguard_locked", JsonPrimitive(true))
         put("display", buildJsonObject {
-            put("w", JsonPrimitive(dm.widthPixels))
-            put("h", JsonPrimitive(dm.heightPixels))
+            put("w", JsonPrimitive(displayWidth))
+            put("h", JsonPrimitive(displayHeight))
         })
         if (screenChanged != null) put("screen_changed", JsonPrimitive(screenChanged))
         if (settleTimedOut) put("settle", JsonPrimitive("timeout"))
@@ -260,7 +260,7 @@ internal suspend fun withActionEnvelope(
     val actionStart = SystemClock.uptimeMillis()
     val result = try {
         if (expectedPackage != null) {
-            val currentPackage = svc.rootInActiveWindow?.packageName?.toString()
+            val currentPackage = PhoneToolDisplay.root(svc)?.packageName?.toString()
             gestureForegroundError(expectedPackage, currentPackage)?.let { return it }
         }
         act(svc)
@@ -284,7 +284,7 @@ internal suspend fun withActionEnvelope(
     )
     // Fetch the settled root once: it feeds both the post-action hash (forced, so a silent change
     // is still caught) and the screen-state envelope, halving the expensive root fetches.
-    val settleRoot = try { svc.rootInActiveWindow } catch (t: Throwable) { null }
+    val settleRoot = try { PhoneToolDisplay.root(svc) } catch (t: Throwable) { null }
     val after = try { treeHashCached(svc, force = true, root = settleRoot) } catch (t: Throwable) {
         Log.w("ScreenState", "after-hash failed: ${t.message}")
         null

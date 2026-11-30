@@ -11,6 +11,16 @@ import me.rerere.zeroagent.data.datastore.findModelById
 
 import me.rerere.zeroagent.utils.zeroAgentLocalizedContext
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.graphics.drawable.Icon
+import android.os.Looper
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.util.Rational
+import android.view.WindowManager
+import java.lang.ref.WeakReference
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
@@ -65,6 +75,18 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import me.rerere.ai.core.MessageRole
+import me.rerere.ai.ui.ToolApprovalState
+import me.rerere.ai.ui.UIMessagePart
+import me.rerere.zeroagent.service.ChatGenerationForegroundService
+import me.rerere.zeroagent.service.ChatService
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -188,6 +210,125 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
     companion object {
         const val EXTRA_OPEN_CODEX_SETTINGS = "open_codex_settings"
         const val EXTRA_OPEN_GEMINI_SETTINGS = "open_gemini_settings"
+
+        // Accessed on the main thread and cleared when the Activity loses its resumed state.
+        private var resumedActivity: WeakReference<RouteActivity>? = null
+
+        internal fun isAgentChatVisible(conversationId: String): Boolean =
+            Looper.myLooper() == Looper.getMainLooper() &&
+                resumedActivity?.get()?.isAgentConversationVisible(conversationId) == true
+
+        internal suspend fun tryAgentPictureInPicture(conversationId: String) {
+            resumedActivity?.get()?.enterAgentPictureInPicture(conversationId)
+        }
+    }
+
+    private var agentInPictureInPicture by mutableStateOf(false)
+    private var agentPictureInPictureStatus by mutableStateOf(R.string.notification_live_update_title)
+    private var pictureInPictureGeneration: Job? = null
+    private var pictureInPictureObserver: Job? = null
+    private val chatService by inject<ChatService>()
+
+    override fun onPostResume() {
+        super.onPostResume()
+        resumedActivity = WeakReference(this)
+    }
+
+    override fun onPause() {
+        if (resumedActivity?.get() === this) resumedActivity = null
+        super.onPause()
+    }
+
+    override fun onPictureInPictureModeChanged(inPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(inPictureInPictureMode, newConfig)
+        agentInPictureInPicture = inPictureInPictureMode
+        if (!inPictureInPictureMode) releaseAgentPictureInPicture()
+    }
+
+    override fun onDestroy() {
+        releaseAgentPictureInPicture()
+        super.onDestroy()
+    }
+
+    private fun isAgentConversationVisible(conversationId: String): Boolean {
+        val id = kotlin.uuid.Uuid.parseOrNull(conversationId) ?: return false
+        val privacy = me.rerere.zeroagent.ui.components.ui.ChatPrivacy
+        return !isFinishing && !isDestroyed &&
+            (navStack?.lastOrNull() as? Screen.Chat)?.id == conversationId && hasWindowFocus() &&
+            getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false &&
+            !privacy.appLocked(this) && !privacy.chatLocked(this, id) &&
+            window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
+    }
+
+    private suspend fun enterAgentPictureInPicture(conversationId: String) {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) ||
+            !isAgentConversationVisible(conversationId)
+        ) return
+        val id = kotlin.uuid.Uuid.parseOrNull(conversationId) ?: return
+        val generation = chatService.getGenerationJobStateFlow(id).first()?.takeIf { it.isActive } ?: return
+        if (!isAgentConversationVisible(conversationId)) return
+
+        releaseAgentPictureInPicture()
+        pictureInPictureGeneration = generation
+        val returnLabel = getString(R.string.notification_generation_return)
+        val returnAction = RemoteAction(
+            Icon.createWithResource(this, android.R.drawable.ic_menu_revert),
+            returnLabel, returnLabel, ChatGenerationForegroundService.returnToChat(this, id),
+        )
+        val stopLabel = getString(R.string.notification_generation_stop)
+        val stopAction = RemoteAction(
+            Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
+            stopLabel, stopLabel, ChatGenerationForegroundService.registerPictureInPictureStop(this, id, generation),
+        )
+        fun params(includeStop: Boolean): PictureInPictureParams = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+            .setActions(if (includeStop) listOf(returnAction, stopAction) else listOf(returnAction))
+            .build()
+
+        val conversation = chatService.getConversationFlow(id)
+        val currentMessage = conversation.value.currentMessages.lastOrNull()
+            ?.takeIf { it.role == MessageRole.ASSISTANT }
+        agentPictureInPictureStatus = pictureInPictureProgress(currentMessage?.parts.orEmpty())
+        // Keep the conversation in its existing composition while the compact surface is visible.
+        agentInPictureInPicture = runCatching { enterPictureInPictureMode(params(includeStop = true)) }.getOrDefault(false)
+        if (!agentInPictureInPicture) {
+            releaseAgentPictureInPicture()
+            return
+        }
+        pictureInPictureObserver = lifecycleScope.launch {
+            combine(chatService.getGenerationJobStateFlow(id), conversation) { job, snapshot ->
+                if (job !== generation || !generation.isActive) R.string.notification_generation_ended else {
+                    val message = snapshot.currentMessages.lastOrNull()?.takeIf { it.role == MessageRole.ASSISTANT }
+                    pictureInPictureProgress(message?.parts.orEmpty())
+                }
+            }.distinctUntilChanged().collect { status ->
+                agentPictureInPictureStatus = status
+                if (status == R.string.notification_generation_ended) {
+                    ChatGenerationForegroundService.revokePictureInPictureStop(generation)
+                    runCatching { setPictureInPictureParams(params(includeStop = false)) }
+                }
+            }
+        }
+    }
+
+    private fun releaseAgentPictureInPicture() {
+        pictureInPictureObserver?.cancel()
+        pictureInPictureObserver = null
+        pictureInPictureGeneration?.let { ChatGenerationForegroundService.revokePictureInPictureStop(it) }
+        pictureInPictureGeneration = null
+    }
+
+    private fun pictureInPictureProgress(parts: List<UIMessagePart>): Int {
+        val latest = parts.lastOrNull()
+        return when {
+            latest is UIMessagePart.Tool && latest.approvalState == ToolApprovalState.Pending ->
+                R.string.notification_generation_approval
+            latest is UIMessagePart.Tool && !latest.isExecuted && latest.executionStartedAt != null ->
+                R.string.notification_generation_tool_in_progress
+            latest is UIMessagePart.Reasoning && latest.finishedAt == null -> R.string.notification_live_update_thinking
+            latest is UIMessagePart.Text && latest.text.isNotBlank() -> R.string.notification_live_update_writing
+            else -> R.string.notification_live_update_title
+        }
     }
 
     private val okHttpClient by inject<OkHttpClient>()
@@ -252,6 +393,19 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                     me.rerere.zeroagent.ui.components.ui.ChatPrivacyGate(requireUnlock, "application") {
                         routeState.SaveableStateProvider("routes") { AppRoutes() }
                         me.rerere.zeroagent.ui.components.ui.ZeroAgentLaunchAnimation(enabled = savedInstanceState == null)
+                    }
+                    if (agentInPictureInPicture) {
+                        Box(
+                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(agentPictureInPictureStatus),
+                                modifier = Modifier.padding(12.dp),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                        }
                     }
                 }
             }

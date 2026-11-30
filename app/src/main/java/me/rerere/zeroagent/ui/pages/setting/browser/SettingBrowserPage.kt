@@ -358,6 +358,8 @@ private fun toolDisplayTitle(toolName: String): String = when (toolName) {
     BrowserToolDefaults.PRESS_KEY -> stringResource(R.string.setting_browser_tool_press_key_title)
     BrowserToolDefaults.EVAL_JS -> stringResource(R.string.setting_browser_tool_eval_js_title)
     BrowserToolDefaults.DONE -> stringResource(R.string.setting_browser_tool_done_title)
+    BrowserToolDefaults.OBSERVE -> stringResource(R.string.setting_browser_tool_observe_title)
+    BrowserToolDefaults.CLOSE -> stringResource(R.string.setting_browser_tool_close_title)
     else -> toolName
 }
 
@@ -381,5 +383,7 @@ private fun toolDisplayDesc(toolName: String): String = when (toolName) {
     BrowserToolDefaults.PRESS_KEY -> stringResource(R.string.setting_browser_tool_press_key_desc)
     BrowserToolDefaults.EVAL_JS -> stringResource(R.string.setting_browser_tool_eval_js_desc)
     BrowserToolDefaults.DONE -> stringResource(R.string.setting_browser_tool_done_desc)
+    BrowserToolDefaults.OBSERVE -> stringResource(R.string.setting_browser_tool_observe_desc)
+    BrowserToolDefaults.CLOSE -> stringResource(R.string.setting_browser_tool_close_desc)
     else -> ""
 }
