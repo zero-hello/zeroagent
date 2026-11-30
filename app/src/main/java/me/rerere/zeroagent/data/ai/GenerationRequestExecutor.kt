@@ -30,6 +30,8 @@ import me.rerere.zeroagent.data.lab.ReplyContextStore
 import me.rerere.zeroagent.data.lab.collectReplyContext
 import me.rerere.zeroagent.data.lab.replyAttachmentKey
 import me.rerere.zeroagent.data.productivity.ProjectStore
+import me.rerere.zeroagent.data.ai.tools.local.PUBLIC_WEB_SEARCH_TOOL
+import me.rerere.zeroagent.data.ai.tools.local.browserReadingGuidance
 import me.rerere.zeroagent.data.ai.transformers.MessageTransformer
 import me.rerere.zeroagent.data.ai.transformers.transforms
 import me.rerere.zeroagent.data.ai.transformers.DocumentReadStatus
@@ -160,6 +162,10 @@ internal class GenerationRequestExecutor(
             val recentChatsPrompt = if (assistant.enableRecentChatsReference) {
                 buildRecentChatsPrompt(assistant, conversationRepo)
             } else ""
+            val publicWebGuidance = browserReadingGuidance(
+                latestRequest?.parts?.filterIsInstance<UIMessagePart.Text>()?.joinToString(" ") { it.text }.orEmpty(),
+                searchAvailable = tools.any { it.name == PUBLIC_WEB_SEARCH_TOOL },
+            )
             val toolPrompts = tools.map { tool -> tool.systemPrompt(model, messages) }
             // Split into stable (assistant + tools) and volatile (memory + recent chats +
             // addendum) so prompt caching survives memory injection: the stable part is the
@@ -171,7 +177,7 @@ internal class GenerationRequestExecutor(
                 memoryPrompt = memoryPrompt,
                 recentChatsPrompt = recentChatsPrompt,
                 toolPrompts = toolPrompts,
-                systemAddendum = systemAddendum,
+                systemAddendum = listOfNotNull(systemAddendum, publicWebGuidance.takeIf(String::isNotBlank)).joinToString("\n"),
             )
             val systemParts = buildList {
                 if (stableSystem.isNotBlank()) add(UIMessagePart.Text(stableSystem))

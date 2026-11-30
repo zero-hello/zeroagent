@@ -79,9 +79,21 @@ class BrowserTypeScriptTest {
     }
 
     @Test
-    fun `wraps execution so a thrown JS error surfaces as js_failed`() {
+    fun `wraps execution so a thrown JS error reports a generic failure without echoing input`() {
         val js = buildTypeScript("#q", "x", clear = true)
         assertTrue("execution is guarded by a try/catch shell", js.contains("catch(e)"))
-        assertTrue(js.contains("error:'js_failed'"))
+        assertTrue(js.contains("error:'type_action_failed'"))
+    }
+
+    @Test
+    fun `writes and submits only when explicitly requested`() {
+        val typing = buildTypeScript("#password", "fixture", clear = true)
+        val submission = buildTypeScript("#password", "fixture", clear = true, submit = true)
+        assertTrue(typing.contains("const form = false ?"))
+        assertTrue(submission.contains("const form = true ?"))
+        assertTrue(submission.indexOf("no_enclosing_form") < submission.indexOf("el.focus()"))
+        assertTrue(submission.contains("requestSubmit.call(form)"))
+        assertTrue(submission.contains("submission_requested:Boolean(form)"))
+        assertTrue(!submission.contains("String(e)"))
     }
 }

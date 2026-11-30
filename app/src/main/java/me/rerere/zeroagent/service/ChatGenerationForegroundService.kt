@@ -1,10 +1,12 @@
 package me.rerere.zeroagent.service
 
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -13,8 +15,21 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import me.rerere.zeroagent.CHAT_LIVE_UPDATE_NOTIFICATION_CHANNEL_ID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.RouteActivity
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import kotlin.uuid.Uuid
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 private const val TAG = "ChatGenerationFgs"
 
@@ -22,7 +37,13 @@ private const val TAG = "ChatGenerationFgs"
  * Keeps an interactive generation alive after the UI is backgrounded. It owns no generation
  * state; [ChatService] starts it before a request begins and stops it after the final task ends.
  */
-class ChatGenerationForegroundService : Service() {
+class ChatGenerationForegroundService : Service(), KoinComponent {
+    private val chatService by inject<ChatService>()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var observingGenerations = false
+    private var stopTarget: NotificationStopTarget? = null
+
+    private data class NotificationStopTarget(val conversationId: Uuid, val generation: Job, val actionId: String)
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -49,27 +70,39 @@ class ChatGenerationForegroundService : Service() {
         // partial wake lock are active. Merely calling startForegroundService() does not provide
         // that ordering guarantee when the user presses Home immediately after Send.
         readiness.markReady()
+        observeGenerations()
+        when (intent?.action) {
+            ACTION_STOP_GENERATION -> intent.data?.lastPathSegment?.let(::stopFromNotification)
+            ACTION_STOP_PIP_GENERATION -> intent.data?.lastPathSegment?.let(::stopFromPictureInPicture)
+        }
         // An OEM may reclaim the service while the process remains alive. Sticky restart lets it
         // reacquire the foreground notification and wake lock while work is still requested.
         return START_STICKY
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         if (shouldRun.get()) readiness.markUnavailable()
         releaseWakeLock()
         super.onDestroy()
     }
 
     private fun startForegroundCompat(): Boolean = try {
+        val returnIntent = returnToChat(this, stopTarget?.conversationId)
         val notificationBuilder = NotificationCompat.Builder(this, CHAT_LIVE_UPDATE_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.small_icon)
             .setContentTitle(getString(R.string.notification_live_update_title))
             .setContentText(getString(R.string.app_name))
-            .setContentIntent(buildLaunchPendingIntent())
+            .setContentIntent(returnIntent)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .addAction(0, getString(R.string.notification_generation_return), returnIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        stopTarget?.let { target ->
+            notificationBuilder.addAction(0, getString(R.string.notification_generation_stop), buildStopPendingIntent(this, ACTION_STOP_GENERATION, target.actionId))
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             notificationBuilder.setRequestPromotedOngoing(true)
         }
@@ -97,12 +130,48 @@ class ChatGenerationForegroundService : Service() {
         false
     }
 
-    private fun buildLaunchPendingIntent(): PendingIntent = PendingIntent.getActivity(
-        this,
-        0,
-        packageManager.getLaunchIntentForPackage(packageName),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
+    private fun observeGenerations() {
+        if (observingGenerations) return
+        observingGenerations = true
+        serviceScope.launch {
+            chatService.getConversationJobs().collect { jobs ->
+                val active = singleActiveNotificationGeneration(jobs)
+                if (active?.first == stopTarget?.conversationId && active?.second === stopTarget?.generation) return@collect
+                stopTarget = active?.let { (id, generation) ->
+                    NotificationStopTarget(id, generation, Uuid.random().toString())
+                }
+                if (shouldRun.get()) startForegroundCompat()
+            }
+        }
+    }
+
+    private fun stopFromNotification(actionId: String) {
+        val target = stopTarget?.takeIf { it.actionId == actionId } ?: return
+        if (getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false) return
+        serviceScope.launch {
+            val active = singleActiveNotificationGeneration(chatService.getConversationJobs().first())
+            if (active == null || active.first != target.conversationId ||
+                active.second !== target.generation || stopTarget !== target
+            ) return@launch
+            stopTarget = null
+            startForegroundCompat()
+            chatService.stopGenerationIfCurrent(target.conversationId, target.generation)
+        }
+    }
+
+    private fun stopFromPictureInPicture(actionId: String) {
+        if (getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false) return
+        val target = pipStopTarget.get()?.takeIf { it.actionId == actionId } ?: return
+        if (!pipStopTarget.compareAndSet(target, null)) return
+        serviceScope.launch {
+            val privacy = me.rerere.zeroagent.ui.components.ui.ChatPrivacy
+            if (getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false ||
+                privacy.appLocked(this@ChatGenerationForegroundService) ||
+                privacy.chatLocked(this@ChatGenerationForegroundService, target.conversationId)
+            ) return@launch
+            chatService.stopGenerationIfCurrent(target.conversationId, target.generation)
+        }
+    }
 
     private fun acquireWakeLock() {
         val lock = wakeLock ?: getSystemService(PowerManager::class.java)
@@ -124,6 +193,38 @@ class ChatGenerationForegroundService : Service() {
 
     companion object {
         private const val ACTION_RECONCILE = "me.rerere.zeroagent.action.RECONCILE_CHAT_GENERATION_FGS"
+        private const val ACTION_STOP_GENERATION = "me.rerere.zeroagent.action.STOP_CHAT_GENERATION"
+        private const val ACTION_STOP_PIP_GENERATION = "me.rerere.zeroagent.action.STOP_PIP_CHAT_GENERATION"
+        private val pipStopTarget = AtomicReference<NotificationStopTarget?>()
+
+        internal fun returnToChat(context: Context, conversationId: Uuid?): PendingIntent {
+            val intent = Intent(context, RouteActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                conversationId?.let { putExtra("conversationId", it.toString()) }
+                setIdentifier("return-from-generation:${conversationId ?: "app"}")
+            }
+            return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        }
+
+        internal fun registerPictureInPictureStop(context: Context, conversationId: Uuid, generation: Job): PendingIntent {
+            val target = NotificationStopTarget(conversationId, generation, Uuid.random().toString())
+            val intent = buildStopPendingIntent(context, ACTION_STOP_PIP_GENERATION, target.actionId)
+            pipStopTarget.set(target)
+            return intent
+        }
+
+        internal fun revokePictureInPictureStop(generation: Job) {
+            val target = pipStopTarget.get()?.takeIf { it.generation === generation } ?: return
+            pipStopTarget.compareAndSet(target, null)
+        }
+
+        private fun buildStopPendingIntent(context: Context, actionName: String, actionId: String): PendingIntent {
+            val intent = Intent(context, ChatGenerationForegroundService::class.java).apply {
+                action = actionName
+                data = Uri.Builder().scheme("zeroagent-private").authority("generation-notification").appendPath(actionId).build()
+            }
+            return PendingIntent.getService(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        }
         private const val NOTIFICATION_ID = 2002
         private const val STARTUP_TIMEOUT_MS = 5_000L
         private val shouldRun = AtomicBoolean(false)
@@ -165,3 +266,7 @@ class ChatGenerationForegroundService : Service() {
         }
     }
 }
+
+/** The system notification may only stop a generation when its destination is unambiguous. */
+internal fun singleActiveNotificationGeneration(jobs: Map<Uuid, Job?>): Pair<Uuid, Job>? =
+    jobs.mapNotNull { (id, job) -> job?.takeUnless { it.isCompleted || it.isCancelled }?.let { id to it } }.singleOrNull()

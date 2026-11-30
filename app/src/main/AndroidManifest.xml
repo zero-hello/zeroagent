@@ -170,6 +170,7 @@
       android:configChanges="keyboardHidden|orientation|screenSize|uiMode|screenLayout|smallestScreenSize|density"
       android:exported="true"
       android:importantForAutofill="noExcludeDescendants"
+      android:supportsPictureInPicture="true"
       android:theme="@style/Theme.ZeroAgent"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>

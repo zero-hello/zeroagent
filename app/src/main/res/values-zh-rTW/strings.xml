@@ -2321,4 +2321,9 @@
     <string name="zeroflow_browser_step_status">步驟 %1$d · %2$s</string>
     <string name="zeroflow_browser_waiting_frame">等待網頁畫面</string>
   <string name="zeroflow_browser_open_live">開啟即時檢視</string>
+    <string name="zeroflow_browser_paused">手動操作後已暫停</string>
+  <string name="setting_browser_tool_observe_title">觀察網頁</string>
+  <string name="setting_browser_tool_observe_desc">讀取渲染後的摘要與可操作元件。</string>
+  <string name="setting_browser_tool_close_title">關閉瀏覽器</string>
+  <string name="setting_browser_tool_close_desc">保存 Cookie 並關閉瀏覽器工作階段。</string>
 </resources>

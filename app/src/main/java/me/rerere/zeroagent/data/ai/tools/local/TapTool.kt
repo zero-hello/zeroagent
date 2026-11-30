@@ -71,18 +71,18 @@ fun tapTool(
         }
         val payload = AccessibilityServiceHandle.withService { svc ->
             withActionEnvelope(svc, expectedGesturePackage(input)) { _ ->
-                val dm = svc.resources.displayMetrics
-                if (coordsOutOfBounds(x, y, dm.widthPixels, dm.heightPixels)) {
+                val (displayWidth, displayHeight) = PhoneToolDisplay.size(svc)
+                if (coordsOutOfBounds(x, y, displayWidth, displayHeight)) {
                     return@withActionEnvelope buildJsonObject {
                         put("error", "out_of_bounds")
                         put("display", buildJsonObject {
-                            put("w", dm.widthPixels)
-                            put("h", dm.heightPixels)
+                            put("w", displayWidth)
+                            put("h", displayHeight)
                         })
                     }
                 }
                 val path = svc.buildTapPath(x.toFloat(), y.toFloat())
-                val gesture = GestureDescription.Builder()
+                val gesture = PhoneToolDisplay.gesture()
                     .addStroke(GestureDescription.StrokeDescription(path, 0L, 50L))
                     .build()
                 val ok = svc.dispatchGestureAsync(gesture)
@@ -167,18 +167,18 @@ fun longPressTool(
         }
         val payload = AccessibilityServiceHandle.withService { svc ->
             withActionEnvelope(svc, expectedGesturePackage(input)) { _ ->
-                val dm = svc.resources.displayMetrics
-                if (coordsOutOfBounds(x, y, dm.widthPixels, dm.heightPixels)) {
+                val (displayWidth, displayHeight) = PhoneToolDisplay.size(svc)
+                if (coordsOutOfBounds(x, y, displayWidth, displayHeight)) {
                     return@withActionEnvelope buildJsonObject {
                         put("error", "out_of_bounds")
                         put("display", buildJsonObject {
-                            put("w", dm.widthPixels)
-                            put("h", dm.heightPixels)
+                            put("w", displayWidth)
+                            put("h", displayHeight)
                         })
                     }
                 }
                 val path = svc.buildTapPath(x.toFloat(), y.toFloat())
-                val gesture = GestureDescription.Builder()
+                val gesture = PhoneToolDisplay.gesture()
                     .addStroke(GestureDescription.StrokeDescription(path, 0L, durationRaw))
                     .build()
                 val ok = svc.dispatchGestureAsync(gesture)

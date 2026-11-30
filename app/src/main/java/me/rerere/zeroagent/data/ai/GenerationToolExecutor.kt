@@ -3,6 +3,7 @@ package me.rerere.zeroagent.data.ai
 import android.util.Log
 import me.rerere.zeroagent.BuildConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -16,8 +17,19 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.zeroagent.data.ai.limits.ToolRuntimeLimits
 import me.rerere.zeroagent.data.ai.tools.ConversationToolApproval
+import me.rerere.zeroagent.data.ai.tools.HeadlessConversations
 import me.rerere.zeroagent.data.ai.tools.ToolExecutionRetryPolicy
 import me.rerere.zeroagent.data.ai.tools.truncateToolResult
+import me.rerere.zeroagent.data.ai.tools.local.AppLaunchTurn
+import me.rerere.zeroagent.data.ai.tools.local.PhoneToolDisplay
+import me.rerere.zeroagent.service.AgentAppDisplay
+import me.rerere.zeroagent.data.ai.tools.local.PUBLIC_WEB_SEARCH_TOOL
+import me.rerere.zeroagent.data.ai.tools.local.SHOPPING_DISCOVERY_TOOL
+import me.rerere.zeroagent.data.ai.tools.local.classifyPublicWebIntent
+import me.rerere.zeroagent.data.ai.tools.local.routePublicWebTool
+import me.rerere.zeroagent.data.ai.tools.local.PublicWebIntent
+import me.rerere.zeroagent.data.ai.tools.local.isShoppingPlatformChoice
+import me.rerere.zeroagent.data.ai.tools.local.shoppingPlatformIssue
 import me.rerere.zeroagent.data.model.Assistant
 import java.io.File
 import kotlin.uuid.Uuid
@@ -295,11 +307,42 @@ internal class GenerationToolExecutor(
                         )
                         return@forEach
                     }
+                    val latestUser = messages.getOrNull(turnStartIndex)?.takeUnless { it.isSynthetic }
+                    val publicWebIntent = classifyPublicWebIntent(
+                        latestUser?.parts?.filterIsInstance<UIMessagePart.Text>()?.joinToString(" ") { it.text }.orEmpty(),
+                    )
+                    val turnCalls = turnSlice.flatMap { it.parts.filterIsInstance<UIMessagePart.Tool>() } + executedTools
+                    fun dispatched(name: String) = turnCalls.any { call ->
+                        call.toolName == name && call.executionStartedAt != null && call.isExecuted
+                    }
+                    val routeIssue = routePublicWebTool(
+                        publicWebIntent, tool.toolName, toolsInternal.map { it.name }.toSet(),
+                        searchAttempted = dispatched(PUBLIC_WEB_SEARCH_TOOL),
+                        shoppingDiscoveryAttempted = dispatched(SHOPPING_DISCOVERY_TOOL) || turnCalls.any { call ->
+                            call.toolName == SHOPPING_DISCOVERY_TOOL && call.isExecuted &&
+                                call.approvalState is ToolApprovalState.Denied
+                        },
+                    )
+                    val platformIssue = if (publicWebIntent == PublicWebIntent.SHOPPING_UNSPECIFIED &&
+                        conversationId != null && !HeadlessConversations.isHeadless(conversationId) &&
+                        toolsInternal.any { it.name == "ask_user" }
+                    ) {
+                        shoppingPlatformIssue(turnCalls, tool)
+                    } else null
+                    val routingIssue = routeIssue ?: platformIssue
+                    if (routingIssue != null) {
+                        executedTools += tool.copy(output = listOf(UIMessagePart.Text(buildJsonObject {
+                            put("error", JsonPrimitive("tool_route_required"))
+                            put("recovery", JsonPrimitive(routingIssue))
+                        }.toString())))
+                        return@forEach
+                    }
                     val startMs = android.os.SystemClock.elapsedRealtime()
                     fun elapsedMetadata() = buildJsonObject {
                         tool.metadata?.forEach { (key, value) -> put(key, value) }
                         put("zeroagent.execution_ms", JsonPrimitive(android.os.SystemClock.elapsedRealtime() - startMs))
                     }
+                    var startedTool = tool
                     runCatching {
                         val args = parsedArgs.getOrThrow()
                         if (BuildConfig.DEBUG) {
@@ -313,6 +356,7 @@ internal class GenerationToolExecutor(
                         // existing emit-and-persist plumbing — see ChatService chunk
                         // handler's needsImmediatePersist branch.
                         val markedTool = tool.copy(executionStartedAt = System.currentTimeMillis())
+                        startedTool = markedTool
                         run {
                             val lastMsg = messages.lastOrNull()
                             if (lastMsg != null) {
@@ -331,14 +375,25 @@ internal class GenerationToolExecutor(
                         // wall-clock envelope instead of even attempting.
                         ensureAgentExecutionActive()
                         platformEffects.onToolExecution(toolDef.name, runControl, runControl::pause)
-                        val remainingMs = ToolRuntimeLimits.turnBudgetMs -
-                            (android.os.SystemClock.elapsedRealtime() - turnStartMs)
+                        val owner = conversationId?.toString()
+                        val scopedToDisplay = toolDef.name in PhoneToolDisplay.tools
+                        val remainingMs = ToolRuntimeLimits.turnBudgetMs - runControl.elapsedMs(turnStartMs)
                         val result = if (remainingMs <= 0L) {
                             Log.w(TAG, "generateText: ${toolDef.name} skipped — wall-clock budget already exceeded")
                             listOf(UIMessagePart.Text(json.encodeToString(buildJsonObject {
                                 put("error", JsonPrimitive("tool_cancelled_wall_clock"))
                                 put("detail", JsonPrimitive("turn budget exceeded before tool started"))
                             })))
+                        } else if (toolDef.name in me.rerere.zeroagent.browser.BrowserToolDefaults.ALL_TOOLS) {
+                            // Browser dispatch bounds the operation separately from the user's time in manual control.
+                            ensureAgentExecutionActive()
+                            toolDef.execute(args)
+                        } else if (scopedToDisplay) {
+                            PhoneToolDisplay.runOperation(owner, runControl, remainingMs) { toolDef.execute(args) }
+                        } else if (AgentAppDisplay.virtualDisplayId(owner) != null &&
+                            toolDef.name in setOf("take_screenshot", "global_action")
+                        ) {
+                            listOf(UIMessagePart.Text("This operation would affect the main display. Use read_window_tree and the display-scoped phone tools for the app preview."))
                         } else if (assistant.enableToolExecutionRetry &&
                             ToolExecutionRetryPolicy.isIdempotentReadOnly(toolDef.name, args)
                         ) {
@@ -346,10 +401,25 @@ internal class GenerationToolExecutor(
                                 toolDef = toolDef,
                                 args = args,
                                 turnStartMs = turnStartMs,
+                                runControl = runControl,
                                 firstAttemptRemainingMs = remainingMs,
                             )
                         } else {
-                            withTimeoutOrNull(remainingMs) { ensureAgentExecutionActive(); toolDef.execute(args) }
+                            withTimeoutOrNull(remainingMs) {
+                                ensureAgentExecutionActive()
+                                if (toolDef.name == "launch_app" && latestUser != null &&
+                                    conversationId != null && !HeadlessConversations.isHeadless(conversationId) &&
+                                    latestUser.parts.all { it is UIMessagePart.Text }
+                                ) {
+                                    val request = latestUser.parts.filterIsInstance<UIMessagePart.Text>()
+                                        .joinToString(" ") { it.text }
+                                    val chosenShoppingApp = publicWebIntent == PublicWebIntent.SHOPPING_UNSPECIFIED &&
+                                        turnCalls.any { call -> call.isShoppingPlatformChoice() && call.approvalState is ToolApprovalState.Answered }
+                                    withContext(AppLaunchTurn(request, chosenShoppingApp)) { toolDef.execute(args) }
+                                } else {
+                                    toolDef.execute(args)
+                                }
+                            }
                                 ?: run {
                                     Log.w(TAG, "generateText: ${toolDef.name} cancelled — wall-clock budget exhausted mid-execution")
                                     listOf(UIMessagePart.Text(json.encodeToString(buildJsonObject {
@@ -393,7 +463,7 @@ internal class GenerationToolExecutor(
                         // user-visible "java.lang.IllegalStateException at ..." walls
                         // for what was usually a one-line "name is required" problem.
                         Log.w(TAG, "Tool execution failed: ${it.javaClass.simpleName}")
-                        executedTools += tool.copy(
+                        executedTools += startedTool.copy(
                             metadata = elapsedMetadata(),
                             output = listOf(
                                 UIMessagePart.Text(
@@ -448,13 +518,13 @@ internal class GenerationToolExecutor(
         toolDef: Tool,
         args: kotlinx.serialization.json.JsonElement,
         turnStartMs: Long,
+        runControl: AgentRunControl,
         firstAttemptRemainingMs: Long,
     ): List<UIMessagePart> {
         val outcome = ToolExecutionRetryPolicy.runWithRetries(
             firstAttemptRemainingMs = firstAttemptRemainingMs,
             remainingMsProvider = {
-                ToolRuntimeLimits.turnBudgetMs -
-                    (android.os.SystemClock.elapsedRealtime() - turnStartMs)
+                ToolRuntimeLimits.turnBudgetMs - runControl.elapsedMs(turnStartMs)
             },
             execute = { budgetMs -> withTimeoutOrNull(budgetMs) { ensureAgentExecutionActive(); toolDef.execute(args) } },
             onRetry = { attemptNumber, failure ->

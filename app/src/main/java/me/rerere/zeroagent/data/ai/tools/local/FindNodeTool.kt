@@ -4,6 +4,7 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -190,7 +191,7 @@ fun findNodeTool(
             )
         }
         val payload = AccessibilityServiceHandle.withService { svc ->
-            val root = svc.rootInActiveWindow
+            val root = PhoneToolDisplay.root(svc)
             if (root == null) {
                 return@withService buildJsonObject {
                     put("error", "no_active_window")
@@ -259,6 +260,8 @@ fun clickNodeTool(
         matched node is not clickable, the nearest clickable ancestor is clicked. On stale_node_id
         the screen changed since your last read: re-run read_window_tree. The result carries an
         "after" object; check screen_changed to confirm the click did something.
+        For switches, likes, subscriptions and bookmarks, pass desired_selected=true or false.
+        An already matching state does not click; an unknown state asks for new observation.
     """.trimIndent().replace("\n", " "),
     parameters = {
         InputSchema.Obj(
@@ -273,6 +276,10 @@ fun clickNodeTool(
                 })
                 put("value", buildJsonObject { put("type", "string") })
                 put("package_name", buildJsonObject { put("type", "string") })
+                put("desired_selected", buildJsonObject {
+                    put("type", "boolean")
+                    put("description", "Desired checked or selected state of a toggle; skip or reject the click when appropriate.")
+                })
                 put("nth", buildJsonObject {
                     put("type", "integer")
                     put("description", "Zero-based index when multiple nodes match (default 0)")
@@ -316,7 +323,7 @@ fun clickNodeTool(
         }
         val payload = AccessibilityServiceHandle.withService { svc ->
             withActionEnvelope(svc) { _ ->
-                val root = svc.rootInActiveWindow
+                val root = PhoneToolDisplay.root(svc)
                     ?: return@withActionEnvelope buildJsonObject { put("error", "no_active_window") }
                 val pkg = root.packageName?.toString().orEmpty()
                 if (pkgFilter != null && pkgFilter != pkg) {
@@ -365,6 +372,20 @@ fun clickNodeTool(
                 }
                 val clickable = svc.resolveClickable(target)
                     ?: return@withActionEnvelope buildJsonObject { put("error", "no_clickable_ancestor") }
+                val desired = input.jsonObject["desired_selected"]?.jsonPrimitive?.booleanOrNull
+                if (desired != null) {
+                    val state = (if (target.isCheckable) target.isChecked else null)
+                        ?: (if (clickable.isCheckable) clickable.isChecked else null)
+                        ?: selectedToggleState(target.isSelected, target.contentDescription?.toString())
+                        ?: selectedToggleState(clickable.isSelected, clickable.contentDescription?.toString())
+                    if (state == null || state == desired) return@withActionEnvelope buildJsonObject {
+                        if (state == null) put("error", "toggle_state_unknown") else {
+                            put("success", true)
+                            put("clicked", false)
+                            put("selected", state)
+                        }
+                    }
+                }
                 val ok = clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 AutomationRecorder.recordAction(
                     packageName = pkg,
@@ -499,7 +520,7 @@ fun setTextTool(
         }
         val payload = AccessibilityServiceHandle.withService { svc ->
             withActionEnvelope(svc) { _ ->
-                val root = svc.rootInActiveWindow
+                val root = PhoneToolDisplay.root(svc)
                     ?: return@withActionEnvelope buildJsonObject { put("error", "no_active_window") }
                 val pkg = root.packageName?.toString().orEmpty()
                 if (pkgFilter != null && pkgFilter != pkg) {
@@ -597,3 +618,12 @@ fun setTextTool(
         listOf(UIMessagePart.Text(payload.toString()))
     }
 )
+
+internal fun selectedToggleState(selected: Boolean, description: String?): Boolean? {
+    if (selected) return true
+    return when (description?.trim()?.lowercase()) {
+        "unlike", "liked", "unsubscribe", "subscribed", "remove from saved", "已表示喜歡", "已点赞", "已訂閱", "已订阅", "高く評価済み" -> true
+        "like", "subscribe", "save", "表示喜歡", "点赞", "訂閱", "订阅", "高く評価" -> false
+        else -> null
+    }
+}

@@ -1,0 +1,5 @@
+<resources>
+    <string name="notification_generation_return">Return to ZeroAgent</string>
+    <string name="notification_generation_stop">Stop response</string>
+    <string name="notification_generation_approval">Waiting for approval</string>     <string name="notification_generation_tool_in_progress">Running a tool…</string>     <string name="notification_generation_ended">Response ended</string>
+</resources>

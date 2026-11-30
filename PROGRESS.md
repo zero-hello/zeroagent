@@ -6,7 +6,7 @@
 - 對話中的 Agent 瀏覽器有執行中與完成態預覽、即時檢視、操作時間軸及手動接管。明確的公開網頁閱讀意圖會提示 Agent 優先使用內建瀏覽器。真實網站載入和接管操作仍待實機驗證。
 - Release JVM 共 3,071 項，3,063 項通過、8 項略過、0 項失敗。Roborazzi 產出 163 張 PNG，獨立 Visual Critic 四輪複審通過本輪核心畫面。成品和各輪證據位於 `E:/AndroidTools/qa/zeroflow-integrated`。
 
-- `assembleRelease` 與 `lintVitalRelease` 已通過。兩份正式簽署 APK 已完成版本、ABI、品牌資源、Manifest、SHA-256 與原生庫 16 KB 對齊驗證，保存在 `deliverables/v2.6.4`。完整 `lintRelease` 已通過。正式發行目標為 `zero-hello/zeroagent`。發行與遠端附件校驗證據保存於本機交付資料夾。
+- `assembleRelease` 與 `lintVitalRelease` 已通過。兩份正式簽署 APK 已完成版本、ABI、品牌資源、Manifest、SHA-256 與原生庫 16 KB 對齊驗證，保存在 `deliverables/v2.6.4`。完整 `lintRelease` 已通過。已在 `zero-hello/zeroagent` 正式發布 `v2.6.4`（Release ID 462433740），來源提交 `91a96a764fc8c8f968d9a9e5a705910e88c16ec5`。已從公開端點回讀 Latest 與 `update.json`，兩份 APK 的大小、SHA-256 與下載網址一致。證據存於 `deliverables/v2.6.4/REMOTE_RELEASE_PUBLIC.json`。
 
 # ZeroAgent v2.6.3 驗收進度
 
@@ -295,3 +295,19 @@
 
 - 完整技能與 ZIP 備份保存在 `E:\AndroidTools\private-skills\app-designer-pro\`。備份與下載原件的 SHA-256 一致。已閱讀 `SKILL.md` 及隨附的 21 份參考文件。
 - 已在根目錄 `AGENTS.md` 設定 UI／UX 自動觸發，採用 Jetpack Compose、Roborazzi 純 JVM 截圖與 ZeroFlow Typography V2，保留 ZeroFlow UI V2 品牌規範，並要求三方向比較及獨立 Visual Critic 逐張審查。
+
+## 2026-11-30 ZeroAgent v2.6.5 候選
+
+- 對話頂部執行狀態列已停靠於標題下方。瀏覽器加入桌面視口、DOM 觀察、共享 WebView、行動預覽與手動接管，外部 App 加入系統允許下的虛擬畫面與 PiP 降級。右側捲動箭頭沿用現狀。
+- 資訊搜尋、網址、購物 App 選擇及純啟動已接到現有工具流程。文字與語音打斷會取消原本的回覆，保留現場，新回覆透過既有工具重新讀取 DOM 或無障礙樹。
+- 第十九輪 Release JVM 測試 3,091 項通過，輸出 166 張 PNG。獨立評論員已檢視無障礙引導與核准畫面，並核對瀏覽器及子母畫面的既有截圖雜湊相符。後續打斷及表單送出修改正在重驗。
+- 完整最佳化建置的 R8 長時間未完成，候選組建改用可選的 `zeroAgentSkipReleaseOptimization` 設定。正式簽章、APK 對齊與安裝能力仍須核對。唯一發布目標為 `zero-hello/zeroagent`。
+- 模糊收件人與結帳的執行端強制確認、完整八個場景的整合驗收、真實網站與帳號、外部 App PiP 及背景語音仍有缺口。純 JVM 核對不能取代 Android 裝置驗收。
+
+### 低資源建置交接
+
+- 第 22 輪 Release 組建及 JVM 測試完成：3,086 通過、8 項 Shizuku 略過、0 失敗，另有 166 張 Roborazzi PNG。Release Lint 未完成。兩個 ABI 各有一份正式簽署、不可偵錯且已檢查 16 KB ELF 與 ZIP 對齊的候選 APK；建置使用 `zeroAgentSkipReleaseOptimization=true`。尚未發布。
+- 核對當時沒有 Gradle 建置或測試程序。依 Zero 指定將 heap 上限改為 1536 MB、metaspace 上限改為 384 MB、最多 2 個 worker，關閉常駐 daemon，另外使用低優先權與單處理器 JVM 設定。本機腳本沿用專案上限，明確傳入 `--no-daemon --max-workers=2`，並依 ABI 分兩次執行。
+- 依新上限依次建置 arm64-v8a、x86_64 Debug APK，兩次均成功。兩份均核對 APK 內只包含指定架構的原生庫。ARM64 過程出現 metaspace 警告，最終正常退出。APK 保存在 E:\AndroidTools\qa\zeroflow-desktop\bounded-debug。
+- Release Lint 在相同上限下進入 App 分析，連續 Full GC 約占一半以上時間，已停止該次程序。後續單獨用單執行緒 G1 重試，heap 和 metaspace 上限不變。
+- Release Lint 的 G1 與獨立 worker 嘗試仍未產出報告。最後一次確認只用一個 Lint worker，仍在 App 分析期間反覆 Full GC，系統可用記憶體降至約 0.8 GiB，已停止本輪程序。建置上限保留，正式發布未執行。

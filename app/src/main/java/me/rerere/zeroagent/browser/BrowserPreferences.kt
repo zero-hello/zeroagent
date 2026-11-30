@@ -34,7 +34,7 @@ private val Context.browserDataStore by preferencesDataStore(name = "browser_pre
  */
 data class AgentBrowserDisplay(
     val previewExpanded: Boolean = false,
-    val desktop: Boolean = false,
+    val desktop: Boolean = true,
     val javaScript: Boolean = true,
     val images: Boolean = true,
     val userAgent: String = "",
@@ -60,7 +60,7 @@ class BrowserPreferences(private val context: Context) {
 
     private fun readDisplay(prefs: Preferences) = AgentBrowserDisplay(
         previewExpanded = prefs[previewKey] ?: false,
-        desktop = prefs[desktopKey] ?: false,
+        desktop = prefs[desktopKey] ?: true,
         javaScript = prefs[javaScriptKey] ?: true,
         images = prefs[imagesKey] ?: true,
         userAgent = prefs[userAgentKey].orEmpty(),

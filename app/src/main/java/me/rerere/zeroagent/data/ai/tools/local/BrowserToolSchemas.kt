@@ -68,15 +68,26 @@ internal object BrowserToolSchemas {
             })
         }, required = listOf("selector"))
 
-    fun click(): InputSchema = selectorWithFullSchema("CSS selector to click")
+    fun click(): InputSchema = InputSchema.Obj(properties = buildJsonObject {
+        put("selector", buildJsonObject { put("type", "string"); put("description", "CSS selector of the element to click") })
+        put("element_id", elementIdProperty())
+        put("full", buildJsonObject { put("type", "boolean"); put("description", "Return no page text diff when true") })
+    })
+
+    private fun elementIdProperty() = buildJsonObject {
+        put("type", "string")
+        put("description", "Fresh element_id from browser_observe, as an alternative to selector")
+    }
 
     fun type(): InputSchema =
         InputSchema.Obj(properties = buildJsonObject {
             put("selector", buildJsonObject { put("type","string"); put("description","CSS selector of the input") })
+            put("element_id", elementIdProperty())
             put("text", buildJsonObject { put("type","string"); put("description","Text to type") })
             put("clear", buildJsonObject { put("type","boolean"); put("description","Clear the field first (default true)") })
+            put("submit", buildJsonObject { put("type", "boolean"); put("description", "Submit the enclosing form after typing (default false)") })
             put("full", buildJsonObject { put("type","boolean"); put("description","If true, return the action envelope without the page-text diff (default false)") })
-        }, required = listOf("selector","text"))
+        }, required = listOf("text"))
 
     fun scroll(): InputSchema =
         InputSchema.Obj(properties = buildJsonObject {

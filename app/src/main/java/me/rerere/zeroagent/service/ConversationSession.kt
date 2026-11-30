@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import me.rerere.zeroagent.data.model.Conversation
 import java.util.concurrent.atomic.AtomicInteger
@@ -29,6 +30,7 @@ class ConversationSession(
     // 会话状态
     val state = MutableStateFlow(initial)
     val messageQueue = MessageQueue()
+    internal val interactiveSend = Mutex()
 
     // 从队列取出到写入会话历史之间，附件仍需作为有效引用保留。
     @Volatile

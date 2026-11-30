@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import me.rerere.zeroagent.data.ai.tools.local.isShoppingPlatformChoice
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -594,6 +595,7 @@ private fun ChainOfThoughtScope.AskUserToolStep(
     }
     val isPending = tool.isPending
     val isAnswered = tool.approvalState is ToolApprovalState.Answered
+    val requiresListedOption = tool.isShoppingPlatformChoice()
     val arguments = tool.inputAsJson()
 
     // Parse questions from arguments
@@ -697,15 +699,17 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                                 }
                             }
 
-                            OutlinedTextField(
-                                value = answers[q.id] ?: "",
-                                onValueChange = { answers[q.id] = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                textStyle = MaterialTheme.typography.bodySmall,
-                                singleLine = false,
-                                minLines = 1,
-                                maxLines = 3,
-                            )
+                            if (!requiresListedOption) {
+                                OutlinedTextField(
+                                    value = answers[q.id] ?: "",
+                                    onValueChange = { answers[q.id] = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textStyle = MaterialTheme.typography.bodySmall,
+                                    singleLine = false,
+                                    minLines = 1,
+                                    maxLines = 3,
+                                )
+                            }
                         } else if (isAnswered) {
                             // Show the user's answer
                             val answeredState = tool.approvalState as ToolApprovalState.Answered
@@ -747,7 +751,8 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                         enabled = questions.all { q ->
                             when (q.selectionType) {
                                 "multi" -> !multiAnswers[q.id].isNullOrEmpty() || !answers[q.id].isNullOrBlank()
-                                else -> !answers[q.id].isNullOrBlank()
+                                else -> if (requiresListedOption) answers[q.id]?.let(q.options::contains) == true
+                                    else !answers[q.id].isNullOrBlank()
                             }
                         },
                         modifier = Modifier.align(Alignment.End),

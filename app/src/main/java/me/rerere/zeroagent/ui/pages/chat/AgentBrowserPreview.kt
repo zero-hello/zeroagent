@@ -12,7 +12,9 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +29,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -40,18 +44,20 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowLeft01
+import me.rerere.hugeicons.stroke.ArrowUp02
+import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.Refresh01
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.browser.BrowserAiAction
 import me.rerere.zeroagent.browser.BrowserAiActionKind
 import me.rerere.zeroagent.browser.BrowserController
+import me.rerere.zeroagent.browser.AGENT_DESKTOP_VIEWPORT_HEIGHT
+import me.rerere.zeroagent.browser.AGENT_DESKTOP_VIEWPORT_WIDTH
 import me.rerere.zeroagent.browser.actionSentence
+import me.rerere.zeroagent.ui.components.ai.HoldToDictate
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard
 import me.rerere.zeroagent.ui.designsystem.ZeroStatusDot
@@ -65,9 +71,9 @@ internal fun AgentBrowserPreview(
     viewerVisible: Boolean = false,
     onViewerVisibilityChange: (Boolean) -> Unit = {},
     renderCard: Boolean = true,
+    onInstruction: ((String) -> Unit)? = null,
 ) {
     val owner by BrowserController.previewOwner.collectAsStateWithLifecycle()
-    if (!renderCard && !viewerVisible) return
     if (owner != conversationId) {
         LaunchedEffect(conversationId, viewerVisible) {
             if (!renderCard && viewerVisible) onViewerVisibilityChange(false)
@@ -76,36 +82,13 @@ internal fun AgentBrowserPreview(
     }
     val actions by BrowserController.recentActionsFlow().collectAsStateWithLifecycle()
     val active by BrowserController.taskActiveFlow().collectAsStateWithLifecycle()
-    var frame by remember(owner) { mutableStateOf(BrowserController.previewFrame(conversationId)) }
-    var liveView by remember(owner) { mutableStateOf<WebView?>(null) }
-    var manual by remember(owner) { mutableStateOf(false) }
-    var waiting by remember(owner) { mutableStateOf(false) }
-    LaunchedEffect(owner, actions.firstOrNull(), active, viewerVisible, manual) {
-        if (renderCard && viewerVisible) return@LaunchedEffect
-        val view = (BrowserController.currentMode() as? BrowserController.Mode.Headless)
-            ?.takeIf { it.callerConvId == conversationId }?.webView ?: return@LaunchedEffect
-        liveView = view
-        do {
-            // Page-finished can precede first paint, especially on an offscreen WebView.
-            if (!viewerVisible && active) delay(240)
-            withContext(Dispatchers.Main.immediate) {
-                val session = BrowserController.currentMode() as? BrowserController.Mode.Headless
-                if (session?.webView === view) {
-                    val previous = BrowserController.previewFrame(conversationId)
-                    val url = if (manual) previous?.url else previewUrl(view.url)
-                    val previousBitmap = previous?.takeIf { it.url == url }?.bitmap
-                    val bitmap = if (renderCard && !viewerVisible && url != null && view.progress == 100) {
-                        captureAgentBrowserThumbnail(view) ?: previousBitmap
-                    } else previousBitmap
-                    val updated = BrowserController.PreviewFrame(url, bitmap, view.progress)
-                    frame = updated
-                    BrowserController.savePreviewFrame(conversationId, view, updated)
-                }
-            }
-            if (!active && !viewerVisible) break
-            delay(if (viewerVisible) 200 else 1_000)
-        } while (true)
-    }
+    val previewFrame by BrowserController.livePreviewFrame.collectAsStateWithLifecycle()
+    val manualOwner by BrowserController.manualControlOwner.collectAsStateWithLifecycle()
+    val manual = manualOwner == conversationId
+    val frame = previewFrame?.takeIf { it.first == conversationId }?.second
+    val liveView = (BrowserController.currentMode() as? BrowserController.Mode.Headless)
+        ?.takeIf { it.callerConvId == conversationId }?.webView
+    var waiting by remember(owner, viewerVisible) { mutableStateOf(false) }
     val page = frame?.url
     val domain = remember(page) { page?.let { Uri.parse(it).host } }
     val previewBitmap = frame?.bitmap
@@ -115,15 +98,12 @@ internal fun AgentBrowserPreview(
         }
     }
     if (renderCard) {
-        AgentBrowserPreviewCard(domain, active, actions.firstOrNull(), { onViewerVisibilityChange(true) },
-            modifier = modifier, preview = preview)
+        AgentBrowserPreviewCard(domain, active && !manual, actions.firstOrNull(), { onViewerVisibilityChange(true) },
+            modifier = modifier, preview = preview, paused = manual, onResume = { BrowserController.releaseManualControl(conversationId) })
     } else if (viewerVisible) {
         val view = liveView
-        DisposableEffect(conversationId, view) {
-            onDispose { BrowserController.releaseManualControl(conversationId) }
-        }
         Dialog(
-            onDismissRequest = { manual = false; waiting = false; onViewerVisibilityChange(false) },
+            onDismissRequest = { onViewerVisibilityChange(false) },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             val context = LocalContext.current
@@ -135,7 +115,7 @@ internal fun AgentBrowserPreview(
                 manual = manual,
                 waiting = waiting,
                 actions = actions,
-                onDismiss = { manual = false; waiting = false; onViewerVisibilityChange(false) },
+                onDismiss = { onViewerVisibilityChange(false) },
                 onCopy = {
                     page?.let {
                         context.getSystemService(ClipboardManager::class.java)
@@ -145,19 +125,87 @@ internal fun AgentBrowserPreview(
                 onRefresh = { if (manual) view?.reload() },
                 onToggleManual = {
                     if (manual) {
-                        manual = false
                         BrowserController.releaseManualControl(conversationId)
                     } else {
-                        manual = view != null && BrowserController.acquireManualControl(conversationId) === view
-                        waiting = !manual
+                        waiting = view == null || BrowserController.acquireManualControl(conversationId) !== view
                     }
                 },
+                instruction = {
+                    if (onInstruction != null) BrowserViewerInput(onInstruction) { HoldToDictate(onInstruction) }
+                },
+                desktopWidth = AGENT_DESKTOP_VIEWPORT_WIDTH.takeIf { BrowserController.agentDisplay.desktop },
                 viewport = { viewportModifier ->
                     if (view != null) AgentBrowserWebView(view, manual, viewportModifier)
                     else BrowserFramePlaceholder(viewportModifier)
                 },
             )
         }
+    }
+}
+
+/** Keeps the desktop renderer attached independently of message item composition. */
+@Composable
+internal fun AgentBrowserRenderHost(conversationId: String) {
+    val owner by BrowserController.previewOwner.collectAsStateWithLifecycle()
+    val view = (BrowserController.currentMode() as? BrowserController.Mode.Headless)
+        ?.takeIf { owner == conversationId && it.callerConvId == conversationId }?.webView ?: return
+    val desktopParent = remember(view) { view.parent as? android.widget.LinearLayout } ?: return
+    key(view) {
+        AndroidView(
+            factory = { context ->
+                object : FrameLayout(context) {
+                    // The preview samples the WebView directly. Never paint the native child over chat.
+                    override fun dispatchDraw(canvas: Canvas) = Unit
+
+                    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                        desktopParent.measure(
+                            View.MeasureSpec.makeMeasureSpec(AGENT_DESKTOP_VIEWPORT_WIDTH, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(AGENT_DESKTOP_VIEWPORT_HEIGHT, View.MeasureSpec.EXACTLY),
+                        )
+                        setMeasuredDimension(View.MeasureSpec.getSize(widthMeasureSpec), View.MeasureSpec.getSize(heightMeasureSpec))
+                    }
+
+                    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+                        desktopParent.layout(0, 0, desktopParent.measuredWidth, desktopParent.measuredHeight)
+                    }
+                }.apply {
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    (desktopParent.parent as? ViewGroup)?.removeView(desktopParent)
+                    addView(desktopParent)
+                }
+            },
+            modifier = Modifier.size(1.dp),
+            onReset = null,
+            onRelease = { it.removeView(desktopParent) },
+        )
+    }
+}
+
+/** Samples the live session from the screen, outside the lazily composed message rows. */
+@Composable
+internal fun AgentBrowserPreviewObserver(conversationId: String, viewerVisible: Boolean) {
+    val owner by BrowserController.previewOwner.collectAsStateWithLifecycle()
+    val active by BrowserController.taskActiveFlow().collectAsStateWithLifecycle()
+    val actions by BrowserController.recentActionsFlow().collectAsStateWithLifecycle()
+    val manualOwner by BrowserController.manualControlOwner.collectAsStateWithLifecycle()
+    LaunchedEffect(owner, active, actions.firstOrNull(), viewerVisible, manualOwner) {
+        if (owner != conversationId) return@LaunchedEffect
+        val view = (BrowserController.currentMode() as? BrowserController.Mode.Headless)
+            ?.takeIf { it.callerConvId == conversationId }?.webView ?: return@LaunchedEffect
+        do {
+            if (!viewerVisible && active) delay(200)
+            val session = BrowserController.currentMode() as? BrowserController.Mode.Headless
+            if (session?.webView !== view) break
+            val previous = BrowserController.previewFrame(conversationId)
+            val url = if (manualOwner == conversationId) previous?.url else previewUrl(view.url)
+            val previousBitmap = previous?.takeIf { it.url == url }?.bitmap
+            val bitmap = if (!viewerVisible && manualOwner != conversationId && url != null && view.progress == 100) {
+                captureAgentBrowserThumbnail(view) ?: previousBitmap
+            } else previousBitmap
+            BrowserController.savePreviewFrame(conversationId, view, BrowserController.PreviewFrame(url, bitmap, view.progress))
+            if (!active && !viewerVisible) break
+            delay(if (viewerVisible) 250 else 1_000)
+        } while (true)
     }
 }
 
@@ -181,7 +229,7 @@ internal fun AgentBrowserThumbnail(bitmap: Bitmap, active: Boolean, modifier: Mo
 }
 
 @Composable
-internal fun AgentBrowserMiniEntry(
+internal fun AgentBrowserDock(
     conversationId: String,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
@@ -192,14 +240,24 @@ internal fun AgentBrowserMiniEntry(
     val opened = actions.firstOrNull { it.kind == BrowserAiActionKind.OPEN }?.detail
     val domain = (BrowserController.previewFrame(conversationId)?.url ?: previewUrl(opened))
         ?.let { Uri.parse(it).host }
-    ZeroCapsuleButton(onClick = onExpand, modifier = modifier.widthIn(max = 300.dp)) {
+    BrowserDockContent(domain = domain, onExpand = onExpand, modifier = modifier)
+}
+
+@Composable
+internal fun BrowserDockContent(domain: String?, onExpand: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = ZeroTheme.colors
+    Row(
+        modifier.fillMaxWidth().background(colors.surface).heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onExpand).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         ZeroStatusDot(animated = true)
-        Text(
-            text = listOfNotNull(stringResource(R.string.zeroflow_browser_ai_control), domain).joinToString(" · "),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(stringResource(R.string.zeroflow_browser_ai_control), style = MaterialTheme.typography.labelLarge)
+        if (domain != null) Text(domain, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetbrainsMono),
+            color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Spacer(Modifier.weight(1f))
+        Text(stringResource(R.string.zeroflow_browser_expand), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -211,6 +269,8 @@ internal fun AgentBrowserPreviewCard(
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
     preview: (@Composable (Modifier) -> Unit)? = null,
+    paused: Boolean = false,
+    onResume: () -> Unit = {},
 ) {
     val colors = ZeroTheme.colors
     ZeroHairlineCard(modifier.fillMaxWidth()) {
@@ -226,6 +286,7 @@ internal fun AgentBrowserPreviewCard(
                     Text(
                         if (active) latest?.let { actionSentence(it.safeForPreview()) }
                             ?: stringResource(R.string.zeroflow_browser_ai_control)
+                        else if (paused) stringResource(R.string.zeroflow_browser_paused)
                         else stringResource(R.string.zeroflow_agent_browser),
                         style = MaterialTheme.typography.labelLarge, color = colors.textPrimary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -234,13 +295,33 @@ internal fun AgentBrowserPreviewCard(
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetbrainsMono),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(stringResource(R.string.zeroflow_browser_open_live), style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary)
+                if (!active) Text(stringResource(R.string.zeroflow_browser_expand), style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary, maxLines = 1)
+            }
+            if (paused) {
+                GhostBrowserButton(stringResource(R.string.zeroflow_browser_return_control), onResume, enabled = true)
             }
             if (active) {
-                val viewportModifier = Modifier.fillMaxWidth().heightIn(max = 245.dp).aspectRatio(1.6f)
-                    .clip(RoundedCornerShape(10.dp))
-                if (preview == null) BrowserFramePlaceholder(viewportModifier) else preview(viewportModifier)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.surface)) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().height(minOf(maxWidth / 1.6f, 245.dp))) {
+                            if (preview == null) BrowserFramePlaceholder(Modifier.matchParentSize())
+                            else preview(Modifier.matchParentSize())
+                        }
+                    }
+                    Row(
+                        Modifier.align(Alignment.End).padding(horizontal = 8.dp, vertical = 4.dp).heightIn(min = 44.dp)
+                            .clip(CircleShape).background(Color.Black.copy(alpha = 0.86f))
+                            .border(1.dp, colors.borderStrong.copy(alpha = 0.45f), CircleShape)
+                            .clickable(role = Role.Button, onClick = onExpand).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(HugeIcons.ArrowUp02, null, Modifier.size(14.dp), tint = colors.textPrimary)
+                        Text(stringResource(R.string.zeroflow_browser_expand), color = colors.textPrimary,
+                            style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -271,6 +352,8 @@ internal fun AgentBrowserLiveContent(
     onCopy: () -> Unit,
     onRefresh: () -> Unit,
     onToggleManual: () -> Unit,
+    desktopWidth: Int? = AGENT_DESKTOP_VIEWPORT_WIDTH,
+    instruction: (@Composable () -> Unit)? = null,
     viewport: @Composable (Modifier) -> Unit,
 ) {
     val colors = ZeroTheme.colors
@@ -278,16 +361,26 @@ internal fun AgentBrowserLiveContent(
     Column(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BrowserIconAction(stringResource(R.string.zeroflow_browser_collapse_view), onDismiss) {
-                Icon(HugeIcons.ArrowLeft01, null, Modifier.size(20.dp))
+                Icon(HugeIcons.Cancel01, null, Modifier.size(20.dp))
             }
             Column(Modifier.weight(1f).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(url ?: stringResource(R.string.zeroflow_agent_browser), style = MaterialTheme.typography.titleSmall,
+                val domain = url?.let { Uri.parse(it).host }
+                Text(domain ?: stringResource(R.string.zeroflow_agent_browser),
+                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetbrainsMono),
                     color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(when {
-                    manual -> R.string.zeroflow_browser_manual_control
-                    active -> R.string.zeroflow_browser_ai_control
-                    else -> R.string.zeroflow_browser_idle
-                }), style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (active && !manual) ZeroStatusDot(animated = true)
+                    Text(stringResource(when {
+                        manual -> R.string.zeroflow_browser_manual_control
+                        active -> R.string.zeroflow_browser_ai_control
+                        else -> R.string.zeroflow_browser_idle
+                    }), style = MaterialTheme.typography.labelMedium, color = colors.textSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                }
+                if (desktopWidth != null) {
+                    Text("${desktopWidth}px", style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetbrainsMono),
+                        color = colors.textSecondary, maxLines = 1)
+                }
             }
             BrowserIconAction(stringResource(R.string.zeroflow_browser_copy_address), onCopy, enabled = url != null) {
                 Icon(HugeIcons.Copy01, null, Modifier.size(18.dp))
@@ -311,7 +404,7 @@ internal fun AgentBrowserLiveContent(
                 }
             }
         }
-        if (waiting) Text(stringResource(R.string.zeroflow_browser_wait_for_tool),
+        if (waiting && !manual) Text(stringResource(R.string.zeroflow_browser_wait_for_tool),
             style = MaterialTheme.typography.bodySmall, color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -326,6 +419,48 @@ internal fun AgentBrowserLiveContent(
                 Text(stringResource(if (manual) R.string.zeroflow_browser_return_control else R.string.zeroflow_browser_take_control),
                     style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+        instruction?.invoke()
+    }
+}
+
+@Composable
+internal fun BrowserViewerInput(onSend: (String) -> Unit, microphone: @Composable () -> Unit) {
+    val colors = ZeroTheme.colors
+    var text by remember { mutableStateOf("") }
+    val style = MaterialTheme.typography.bodyMedium
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.weight(1f),
+            textStyle = style.copy(color = colors.textPrimary),
+            cursorBrush = SolidColor(colors.textPrimary),
+            maxLines = 3,
+            decorationBox = { field ->
+                Box(Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(colors.surface)
+                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                    if (text.isEmpty()) Text(stringResource(R.string.chat_input_placeholder), style = style,
+                        color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    field()
+                }
+            },
+        )
+        microphone()
+        BrowserIconAction(stringResource(R.string.send), onClick = {
+            val instruction = text.trim()
+            if (instruction.isNotEmpty()) {
+                text = ""
+                onSend(instruction)
+            }
+        }, enabled = text.isNotBlank()) {
+            Icon(HugeIcons.ArrowUp02, null, Modifier.size(20.dp))
         }
     }
 }
@@ -413,5 +548,19 @@ internal fun captureAgentBrowserThumbnail(view: WebView): Bitmap? = runCatching 
     val height = minOf((width / 1.6f).toInt(), (view.height * scale).toInt()).coerceAtLeast(1)
     Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { image ->
         Canvas(image).apply { scale(scale, scale); view.draw(this) }
+    }.let { image ->
+        if (isEmptyBrowserPreview(image)) {
+            image.recycle()
+            null
+        } else image
     }
 }.getOrNull()
+
+internal fun isEmptyBrowserPreview(image: Bitmap): Boolean {
+    val first = image.getPixel(0, 0)
+    for (row in 0..12) for (column in 0..16) {
+        val pixel = image.getPixel(column * (image.width - 1) / 16, row * (image.height - 1) / 12)
+        if (pixel ushr 24 != 0 && pixel != first) return false
+    }
+    return true
+}

@@ -1,0 +1,4 @@
+<resources>
+    <string name="agent_app_accessibility_guide">请先在 Android 无障碍设置中启用 ZeroAgent，才能操作此应用。</string>
+    <string name="agent_app_accessibility_browser_instruction">改用 ZeroAgent 桌面浏览器打开 %1$s，继续上一项任务。</string>
+</resources>

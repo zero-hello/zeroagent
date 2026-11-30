@@ -1,0 +1,5 @@
+<resources>
+    <string name="notification_generation_return">返回 ZeroAgent</string>
+    <string name="notification_generation_stop">停止回覆</string>
+    <string name="notification_generation_approval">等待核准</string>     <string name="notification_generation_tool_in_progress">正在執行工具…</string>     <string name="notification_generation_ended">回覆已結束</string>
+</resources>

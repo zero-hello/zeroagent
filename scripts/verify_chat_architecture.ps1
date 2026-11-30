@@ -10,8 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $logRoot = Join-Path $repoRoot 'build/architecture-verification'
-$gradleArgs = @('--no-daemon', '--max-workers=1', '--console=plain')
-$heap = '-Dorg.gradle.jvmargs=-Xmx3072m -XX:+UseSerialGC -XX:ReservedCodeCacheSize=256m -XX:NonNMethodCodeHeapSize=32m -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true'
+$gradleArgs = @('--no-daemon', '--max-workers=2', '--console=plain')
 $deviceClasses = @(
     'me.rerere.zeroagent.ui.pages.chat.ChatDrawerLayoutTest',
     'me.rerere.zeroagent.ui.components.ai.ComposerControlsTest',
@@ -51,17 +50,20 @@ try {
                 '*ConversationToolApprovalTest', '*ToolReviewAgentTest', '*AssistedApprovalPolicyTest',
                 '*ConversationAccessTest', '*ToolExecutionRetry*Test'
             )) { $testArgs += @('--tests', $pattern) }
-            Invoke-Logged '.\gradlew.bat' ($testArgs + @(':app:compileDebugKotlin', $heap) + $gradleArgs) 'focused.log'
+            Invoke-Logged '.\gradlew.bat' ($testArgs + @(':app:compileDebugKotlin', '-PzeroAgentAbi=x86_64') + $gradleArgs) 'focused.log'
         }
         'Full' {
             Invoke-Logged '.\gradlew.bat' (@(
-                'testDebugUnitTest', ':app:assembleDebug', ':app:assembleDebugAndroidTest', ':app:lintDebug', $heap
+                'testDebugUnitTest', ':app:assembleDebugAndroidTest', ':app:lintDebug', '-PzeroAgentAbi=x86_64'
             ) + $gradleArgs) 'full.log'
-            if (!$DryRun) {
-                foreach ($abi in @('arm64-v8a', 'x86_64')) {
-                    if (!(Test-Path "app/build/outputs/apk/debug/app-$abi-debug.apk")) {
-                        throw "Missing Debug APK for $abi."
-                    }
+            $apkRoot = Join-Path $logRoot 'apk'
+            if (!$DryRun) { New-Item -ItemType Directory -Force -Path $apkRoot | Out-Null }
+            foreach ($abi in @('arm64-v8a', 'x86_64')) {
+                Invoke-Logged '.\gradlew.bat' (@(':app:assembleDebug', "-PzeroAgentAbi=$abi") + $gradleArgs) "full-build-$abi.log"
+                if (!$DryRun) {
+                    $apk = "app/build/outputs/apk/debug/app-$abi-debug.apk"
+                    if (!(Test-Path -LiteralPath $apk -PathType Leaf)) { throw "Missing Debug APK for $abi." }
+                    Copy-Item -LiteralPath $apk -Destination $apkRoot
                 }
             }
         }
@@ -82,8 +84,8 @@ try {
                 $abi = $abi.Trim()
                 if ($abi -notin @('arm64-v8a', 'x86_64')) { throw "Unsupported emulator ABI: $abi" }
             }
-            Invoke-Logged '.\gradlew.bat' (@(':app:assembleDebug', ':app:assembleDebugAndroidTest') + $gradleArgs) 'device-build.log'
-            if ($DryRun) { $adb = 'adb'; $abi = '<emulator-abi>' }
+            if ($DryRun) { $adb = 'adb'; $abi = 'x86_64' }
+            Invoke-Logged '.\gradlew.bat' (@(':app:assembleDebug', ':app:assembleDebugAndroidTest', "-PzeroAgentAbi=$abi") + $gradleArgs) 'device-build.log'
             # Fixed Debug artifacts and package: no release install, data reset or live model request.
             Invoke-Logged $adb @('-s', $Serial, 'install', '-r', "app/build/outputs/apk/debug/app-$abi-debug.apk") 'device-install.log'
             Invoke-Logged $adb @('-s', $Serial, 'install', '-r', 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk') 'device-install-test.log'
