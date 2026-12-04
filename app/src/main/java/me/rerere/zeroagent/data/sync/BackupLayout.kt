@@ -44,7 +44,6 @@ internal object BackupLayout {
      * usual migration pipeline) and other stores (e.g. SAF volume grants) are device-specific.
      */
     val configStores: List<String> = listOf(
-        "browser_prefs",
         "termux_prefs",
     )
 

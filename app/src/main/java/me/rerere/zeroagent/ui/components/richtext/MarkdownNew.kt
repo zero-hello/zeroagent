@@ -70,8 +70,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Tick01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.context.LocalSettings
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import me.rerere.zeroagent.utils.toDp
@@ -492,7 +491,7 @@ private fun HtmlListItem(
                         ) {
                             if (isChecked) {
                                 Icon(
-                                    imageVector = HugeIcons.Tick01,
+                                    imageVector = ZeroIcons.Check,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                 )

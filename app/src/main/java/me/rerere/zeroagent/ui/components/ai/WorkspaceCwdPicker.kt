@@ -42,10 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.ArrowTurnBackward
-import me.rerere.hugeicons.stroke.Folder01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.workspace.WorkspaceFileEntry
@@ -114,7 +111,7 @@ fun WorkspaceCwdPickerSheet(
                         browsePath = browsePath.substringBeforeLast('/', missingDelimiterValue = "")
                     },
                 ) {
-                    Icon(HugeIcons.ArrowTurnBackward, contentDescription = stringResource(R.string.accessibility_navigate_up_directory))
+                    Icon(ZeroIcons.Undo, contentDescription = stringResource(R.string.accessibility_navigate_up_directory))
                 }
                 Text(
                     text = toAbsolutePath(browsePath),
@@ -135,7 +132,7 @@ fun WorkspaceCwdPickerSheet(
                     },
                 ) {
                     Icon(
-                        HugeIcons.Add01,
+                        ZeroIcons.Add,
                         contentDescription = stringResource(R.string.workspace_cwd_new_folder),
                     )
                 }
@@ -160,7 +157,7 @@ fun WorkspaceCwdPickerSheet(
                         },
                         leadingContent = {
                             Icon(
-                                imageVector = HugeIcons.Folder01,
+                                imageVector = ZeroIcons.Folder,
                                 contentDescription = null,
                                 modifier = Modifier.size(22.dp),
                                 tint = MaterialTheme.colorScheme.primary,

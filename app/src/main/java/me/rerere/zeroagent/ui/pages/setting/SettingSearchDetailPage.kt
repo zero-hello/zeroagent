@@ -5,9 +5,7 @@ import me.rerere.zeroagent.ui.motion.contentReveal
 import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Play
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -113,7 +111,7 @@ fun SettingSearchDetailPage(
                             }
                         ) {
                             Icon(
-                                imageVector = HugeIcons.Delete01,
+                                imageVector = ZeroIcons.Trash,
                                 contentDescription = stringResource(R.string.delete)
                             )
                         }
@@ -319,7 +317,7 @@ private fun SearchTestSection(
                         )
                     } else {
                         Icon(
-                            imageVector = HugeIcons.Play,
+                            imageVector = ZeroIcons.Play,
                             contentDescription = stringResource(R.string.setting_page_search_test_run)
                         )
                     }

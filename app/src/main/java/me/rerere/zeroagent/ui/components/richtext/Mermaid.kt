@@ -28,9 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dokar.sonner.ToastType
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Download01
-import me.rerere.hugeicons.stroke.View
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.components.webview.WEB_VIEW_ASSET_URL
@@ -136,7 +134,7 @@ fun Mermaid(
                     },
                 ) {
                     Icon(
-                        HugeIcons.View,
+                        ZeroIcons.Eye,
                         contentDescription = stringResource(R.string.code_block_preview)
                     )
                 }
@@ -151,7 +149,7 @@ fun Mermaid(
                     },
                 ) {
                     Icon(
-                        HugeIcons.Download01,
+                        ZeroIcons.Download,
                         contentDescription = stringResource(R.string.mermaid_export)
                     )
                 }

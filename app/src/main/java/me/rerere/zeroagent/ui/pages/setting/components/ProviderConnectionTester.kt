@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import me.rerere.ai.core.Tool
+import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
@@ -45,8 +46,7 @@ import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.StreamChunk
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Connect
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ai.ModelSelector
 import me.rerere.zeroagent.ui.theme.extendColors
@@ -64,7 +64,7 @@ fun ProviderConnectionTester(
     val localizedResources = androidx.compose.ui.platform.LocalResources.current
 
     IconButton(onClick = { showTestDialog = true }) {
-        Icon(HugeIcons.Connect, null)
+        Icon(ZeroIcons.Link, null)
     }
 
     if (showTestDialog) {
@@ -133,21 +133,7 @@ fun ProviderConnectionTester(
                             launch {
                                 runCatching {
                                     nonStreamingState = UiState.Loading
-                                    val result = provider.generateText(
-                                        providerSetting = internalProvider,
-                                        messages = listOf(
-                                            UIMessage.system("You are a helpful assistant"),
-                                            UIMessage.user("hello"),
-                                        ),
-                                        params = TextGenerationParams(
-                                            model = model!!,
-                                            customHeaders = model!!.customHeaders,
-                                            customBody = model!!.customBodies
-                                        )
-                                    )
-                                    val text = result.message.parts
-                                        .filterIsInstance<UIMessagePart.Text>()
-                                        .joinToString("") { it.text }
+                                    val text = probeProviderConnection(providerManager, internalProvider, checkNotNull(model))
                                     nonStreamingState = UiState.Success(text)
                                 }.onFailure { nonStreamingState = UiState.Error(it) }
                             }
@@ -229,6 +215,19 @@ fun ProviderConnectionTester(
             }
         )
     }
+}
+
+internal suspend fun probeProviderConnection(
+    manager: ProviderManager,
+    provider: ProviderSetting,
+    model: Model,
+): String {
+    val result = manager.getProviderByType(provider).generateText(
+        providerSetting = provider,
+        messages = listOf(UIMessage.system("You are a helpful assistant"), UIMessage.user("hello")),
+        params = TextGenerationParams(model = model, customHeaders = model.customHeaders, customBody = model.customBodies),
+    )
+    return result.message.parts.filterIsInstance<UIMessagePart.Text>().joinToString("") { it.text }
 }
 
 @Composable

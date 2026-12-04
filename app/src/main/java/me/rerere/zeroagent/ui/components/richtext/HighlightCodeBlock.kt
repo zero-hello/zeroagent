@@ -63,14 +63,7 @@ import me.rerere.highlight.HighlightTextColorPalette
 import me.rerere.highlight.buildHighlightText
 import me.rerere.highlight.CodeHighlightText
 import me.rerere.highlight.CodeHighlighter
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
-import me.rerere.hugeicons.stroke.Code
-import me.rerere.hugeicons.stroke.Copy01
-import me.rerere.hugeicons.stroke.Download04
-import me.rerere.hugeicons.stroke.Eye
-import me.rerere.hugeicons.stroke.View
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.components.webview.WebView
@@ -234,7 +227,7 @@ fun HighlightCodeBlock(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = if (isExpanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
+                                    imageVector = if (isExpanded) ZeroIcons.Up else ZeroIcons.Down,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                     modifier = Modifier.size(textStyle.fontSize.toDp())
@@ -392,7 +385,7 @@ private fun HighlightCodeActions(
             val iconTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 
             Icon(
-                imageVector = HugeIcons.Download04,
+                imageVector = ZeroIcons.Download,
                 contentDescription = stringResource(id = R.string.chat_page_save),
                 tint = iconTint,
                 modifier = Modifier
@@ -428,7 +421,7 @@ private fun HighlightCodeActions(
             )
 
             Icon(
-                imageVector = HugeIcons.Copy01,
+                imageVector = ZeroIcons.Copy,
                 contentDescription = stringResource(id = R.string.code_block_copy),
                 tint = iconTint,
                 modifier = Modifier
@@ -445,7 +438,7 @@ private fun HighlightCodeActions(
             val normalizedLanguage = language.lowercase()
             if (canInlinePreview) {
                 Icon(
-                    imageVector = if (previewMode) HugeIcons.Code else HugeIcons.View,
+                    imageVector = if (previewMode) ZeroIcons.Code else ZeroIcons.Eye,
                     contentDescription = if (previewMode) stringResource(id = R.string.accessibility_code_view) else stringResource(id = R.string.code_block_preview),
                     tint = iconTint,
                     modifier = Modifier
@@ -460,7 +453,7 @@ private fun HighlightCodeActions(
 
             if (completeCodeBlock && normalizedLanguage in PREVIEWABLE_LANGUAGES) {
                 Icon(
-                    imageVector = HugeIcons.Eye,
+                    imageVector = ZeroIcons.Eye,
                     contentDescription = stringResource(id = R.string.code_block_preview),
                     tint = iconTint,
                     modifier = Modifier

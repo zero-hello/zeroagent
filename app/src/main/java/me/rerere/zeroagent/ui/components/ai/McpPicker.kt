@@ -43,10 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFilter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Alert01
-import me.rerere.hugeicons.stroke.Icon1stBracket
-import me.rerere.hugeicons.stroke.McpServer
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.mcp.McpManager
 import me.rerere.zeroagent.data.ai.mcp.McpServerConfig
@@ -105,7 +102,7 @@ fun McpPickerButton(
                         }
                     ) {
                         Icon(
-                            imageVector = HugeIcons.McpServer,
+                            imageVector = ZeroIcons.Puzzle,
                             contentDescription = stringResource(R.string.mcp_picker_title),
                         )
                     }
@@ -182,7 +179,7 @@ fun McpPickerListItem(
                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
             } else {
                 Icon(
-                    imageVector = HugeIcons.McpServer,
+                    imageVector = ZeroIcons.Puzzle,
                     contentDescription = stringResource(R.string.mcp_picker_title),
                 )
             }
@@ -298,19 +295,19 @@ fun McpPicker(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when (status) {
-                        McpStatus.Idle -> Icon(HugeIcons.Icon1stBracket, null)
+                        McpStatus.Idle -> Icon(ZeroIcons.Code, null)
                         McpStatus.Connecting -> CircularProgressIndicator(
                             modifier = Modifier.size(
                                 24.dp
                             )
                         )
 
-                        McpStatus.Connected -> Icon(HugeIcons.McpServer, null)
+                        McpStatus.Connected -> Icon(ZeroIcons.Puzzle, null)
                         is McpStatus.Reconnecting -> CircularProgressIndicator(
                             modifier = Modifier.size(24.dp)
                         )
-                        is McpStatus.Error -> Icon(HugeIcons.Alert01, null)
-                        McpStatus.NeedsAuthorization -> Icon(HugeIcons.Alert01, null)
+                        is McpStatus.Error -> Icon(ZeroIcons.Alert, null)
+                        McpStatus.NeedsAuthorization -> Icon(ZeroIcons.Alert, null)
                         McpStatus.Authorizing -> CircularProgressIndicator(
                             modifier = Modifier.size(24.dp)
                         )

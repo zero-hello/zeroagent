@@ -86,9 +86,6 @@
     <string name="doctor_check_gallery_orphans">图库遗失文件的图片</string>
     <string name="doctor_check_workspace">代理工作区</string>
     <string name="doctor_check_compaction">上下文压缩</string>
-    <string name="doctor_check_browser_profile">浏览器配置目录</string>
-    <string name="doctor_check_browser_write_tools">浏览器写入工具启用状态</string>
-    <string name="doctor_check_browser">浏览器</string>
     <string name="doctor_check_cache_size">应用缓存大小</string>
     <string name="doctor_check_app_build">应用构建版本</string>
     <string name="doctor_check_android">Android</string>
@@ -166,10 +163,6 @@
     <string name="doctor_detail_shizuku_no_permission">Shizuku 运行中，但尚未授权。</string>
     <string name="doctor_detail_files_ok">文件工具可访问任意路径。</string>
     <string name="doctor_detail_files_restricted">尚未授予所有文件访问权，文件工具只能访问分区存储。</string>
-    <string name="doctor_detail_browser_ok">配置目录已存在且可写入。</string>
-    <string name="doctor_detail_browser_fail">配置目录不存在或无法写入，Cookie 将无法持续保存。</string>
-    <string name="doctor_fix_browser_created">已创建 %1$s。</string>
-    <string name="doctor_fix_browser_created_not_writable">已创建文件夹，但仍无法写入，请检查存储空间权限。</string>
     <string name="doctor_detail_db_version_ok">v%1$d；数据迁移已完成，数据库结构一致。</string>
     <string name="doctor_detail_db_version_fail">无法读取数据库版本，Room 可能未能打开数据库。</string>
     <string name="doctor_detail_db_integrity_ok">PRAGMA integrity_check 返回正常。</string>
@@ -206,7 +199,6 @@
     <string name="doctor_relies_on_termux">须安装 Termux 应用并授予 RUN_COMMAND 权限</string>
     <string name="doctor_relies_on_shizuku">须安装并执行 Shizuku（或 Sui），且已授予权限</string>
     <string name="doctor_relies_on_all_files">Android 11 以上须授予所有文件访问权，才能访问任意路径</string>
-    <string name="doctor_relies_on_browser_profile">可写入的配置目录，以持续保存 Cookie 与 localStorage</string>
     <string name="doctor_detail_tg_assistant_missing_2">已为 Telegram 指定助手（ID：%1$s…），但找不到对应助手。消息将改用全局默认助手。</string>
     <string name="doctor_detail_accel_cpu_2">打开后，下次加载时将重新尝试设备的 GPU。</string>
     <string name="doctor_detail_accel_cpu_full">CPU（「设置 → 本地 LiteRT」中的「尝试 GPU」已关闭）。打开后，下次加载时将重新尝试设备的 GPU。</string>
@@ -235,11 +227,6 @@
     <string name="doctor_detail_compaction_disabled">已禁用，过去共有 %1$d 个对话曾进行压缩。</string>
     <string name="doctor_detail_compaction_enabled_zero">已启用，阈值为 %1$s。当前尚无对话进行压缩，不需要采取动作。</string>
     <string name="doctor_detail_compaction_enabled_count">已启用，阈值为 %1$s。当前已有 %2$d 个对话进行压缩。</string>
-    <string name="doctor_detail_browser_not_exist">文件夹不存在，Cookie 与 localStorage 将无法持续保存。需要的项目：浏览器。</string>
-    <string name="doctor_detail_browser_not_writable">文件夹已存在但无法写入。需要的项目：浏览器。</string>
-    <string name="doctor_detail_browser_not_writable_generic">文件夹已存在但无法写入。</string>
-    <string name="doctor_fix_browser_created_2">已创建 %1$s。</string>
-    <string name="doctor_fix_browser_not_writable_2">已创建文件夹，但仍无法写入，请检查存储空间权限。</string>
     <string name="doctor_detail_cache_using">缓存当前使用 %1$s。</string>
     <string name="doctor_detail_cache_clear_hint">已超过 200 MB，建议清除缓存。</string>
     <string name="doctor_detail_cache_normal">使用量在正常范围内。</string>

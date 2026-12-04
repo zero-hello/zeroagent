@@ -26,8 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Link01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.files.SkillMetadata
 import me.rerere.zeroagent.data.model.Lorebook
@@ -230,7 +229,7 @@ fun ExtensionEmptyState(
         )
         if (buttonText != null && onAction != null) {
             TextButton(shapes = ButtonDefaults.shapes(), onClick = onAction) {
-                Icon(HugeIcons.Link01, contentDescription = null)
+                Icon(ZeroIcons.Link, contentDescription = null)
                 Text(buttonText)
             }
         }

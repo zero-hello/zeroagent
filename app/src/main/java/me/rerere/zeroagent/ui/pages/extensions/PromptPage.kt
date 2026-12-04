@@ -6,18 +6,7 @@ import androidx.compose.material3.IconButtonDefaults
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Book01
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.Download01
-import me.rerere.hugeicons.stroke.FileDownload
-import me.rerere.hugeicons.stroke.FileImport
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Tools
-import me.rerere.hugeicons.stroke.Share03
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.MagicWand01
-import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,7 +119,7 @@ fun PromptPage(vm: PromptVM = koinViewModel()) {
                 NavigationBarItem(
                     selected = pagerState.currentPage == 0,
                     label = { Text(stringResource(R.string.prompt_page_mode_injection_tab)) },
-                    icon = { Icon(HugeIcons.MagicWand01, null) },
+                    icon = { Icon(ZeroIcons.Sparkle, null) },
                     onClick = {
                         scope.launch { pagerState.animateScrollToPage(0) }
                     }
@@ -138,7 +127,7 @@ fun PromptPage(vm: PromptVM = koinViewModel()) {
                 NavigationBarItem(
                     selected = pagerState.currentPage == 1,
                     label = { Text(stringResource(R.string.prompt_page_lorebook_tab)) },
-                    icon = { Icon(HugeIcons.Book01, null) },
+                    icon = { Icon(ZeroIcons.Book, null) },
                     onClick = {
                         scope.launch { pagerState.animateScrollToPage(1) }
                     }
@@ -268,7 +257,7 @@ private fun ModeInjectionTab(
                 .offset(y = -ScreenOffset),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
-                    Icon(HugeIcons.FileImport, null)
+                    Icon(ZeroIcons.Download, null)
                 }
             },
         ) {
@@ -277,7 +266,7 @@ private fun ModeInjectionTab(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(HugeIcons.Add01, null)
+                    Icon(ZeroIcons.Add, null)
                     AnimatedVisibility(expanded) {
                         Row {
                             Spacer(modifier = Modifier.size(8.dp))
@@ -324,7 +313,7 @@ private fun ModeInjectionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { scope.launch { swipeState.reset() } }) {
-                    Icon(HugeIcons.Cancel01, null)
+                    Icon(ZeroIcons.Close, null)
                 }
                 FilledIconButton(shapes = IconButtonDefaults.shapes(), onClick = {
                     scope.launch {
@@ -332,7 +321,7 @@ private fun ModeInjectionCard(
                         swipeState.reset()
                     }
                 }) {
-                    Icon(HugeIcons.Delete01, stringResource(R.string.prompt_page_delete))
+                    Icon(ZeroIcons.Trash, stringResource(R.string.prompt_page_delete))
                 }
             }
         },
@@ -378,10 +367,10 @@ private fun ModeInjectionCard(
                     }
                 }
                 IconButton(onClick = { showExportDialog = true }) {
-                    Icon(HugeIcons.Share03, stringResource(R.string.export_title))
+                    Icon(ZeroIcons.Share, stringResource(R.string.export_title))
                 }
                 IconButton(onClick = onEdit) {
-                    Icon(HugeIcons.Tools, stringResource(R.string.prompt_page_edit))
+                    Icon(ZeroIcons.Tools, stringResource(R.string.prompt_page_edit))
                 }
             }
         }
@@ -416,7 +405,7 @@ private fun ModeInjectionEditSheet(
                     onDismiss()
                 }
             }) {
-                Icon(HugeIcons.ArrowDown01, null)
+                Icon(ZeroIcons.Down, null)
             }
         }
     ) {
@@ -680,7 +669,7 @@ private fun LorebookTab(
                 .offset(y = -ScreenOffset),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
-                    Icon(HugeIcons.FileImport, null)
+                    Icon(ZeroIcons.Download, null)
                 }
             },
         ) {
@@ -689,7 +678,7 @@ private fun LorebookTab(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(HugeIcons.Add01, null)
+                    Icon(ZeroIcons.Add, null)
                     AnimatedVisibility(expanded) {
                         Row {
                             Spacer(modifier = Modifier.size(8.dp))
@@ -736,7 +725,7 @@ private fun LorebookCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { scope.launch { swipeState.reset() } }) {
-                    Icon(HugeIcons.Cancel01, null)
+                    Icon(ZeroIcons.Close, null)
                 }
                 FilledIconButton(shapes = IconButtonDefaults.shapes(), onClick = {
                     scope.launch {
@@ -744,7 +733,7 @@ private fun LorebookCard(
                         swipeState.reset()
                     }
                 }) {
-                    Icon(HugeIcons.Delete01, stringResource(R.string.prompt_page_delete))
+                    Icon(ZeroIcons.Trash, stringResource(R.string.prompt_page_delete))
                 }
             }
         },
@@ -801,10 +790,10 @@ private fun LorebookCard(
                     }
                 }
                 IconButton(onClick = { showExportDialog = true }) {
-                    Icon(HugeIcons.Share03, stringResource(R.string.export_title))
+                    Icon(ZeroIcons.Share, stringResource(R.string.export_title))
                 }
                 IconButton(onClick = onEdit) {
-                    Icon(HugeIcons.Tools, stringResource(R.string.prompt_page_edit))
+                    Icon(ZeroIcons.Tools, stringResource(R.string.prompt_page_edit))
                 }
             }
         }
@@ -847,7 +836,7 @@ private fun LorebookEditSheet(
                     onDismiss()
                 }
             }) {
-                Icon(HugeIcons.ArrowDown01, null)
+                Icon(ZeroIcons.Down, null)
             }
         }
     ) {
@@ -907,7 +896,7 @@ private fun LorebookEditSheet(
                     IconButton(onClick = {
                         entryEditState.open(PromptInjection.RegexInjection())
                     }) {
-                        Icon(HugeIcons.Add01, stringResource(R.string.prompt_page_add_entry))
+                        Icon(ZeroIcons.Add, stringResource(R.string.prompt_page_add_entry))
                     }
                 }
 
@@ -990,10 +979,10 @@ private fun RegexInjectionEntryCard(
                 }
             }
             IconButton(onClick = onEdit) {
-                Icon(HugeIcons.Tools, stringResource(R.string.prompt_page_edit))
+                Icon(ZeroIcons.Tools, stringResource(R.string.prompt_page_edit))
             }
             IconButton(onClick = onDelete) {
-                Icon(HugeIcons.Delete01, stringResource(R.string.prompt_page_delete))
+                Icon(ZeroIcons.Trash, stringResource(R.string.prompt_page_delete))
             }
         }
     }
@@ -1086,7 +1075,7 @@ private fun RegexInjectionEditDialog(
                                     },
                                     modifier = Modifier.size(16.dp)
                                 ) {
-                                    Icon(HugeIcons.Cancel01, null, modifier = Modifier.size(12.dp))
+                                    Icon(ZeroIcons.Close, null, modifier = Modifier.size(12.dp))
                                 }
                             }
                         )
@@ -1112,7 +1101,7 @@ private fun RegexInjectionEditDialog(
                             }
                         }
                     ) {
-                        Icon(HugeIcons.Add01, stringResource(R.string.prompt_page_add))
+                        Icon(ZeroIcons.Add, stringResource(R.string.prompt_page_add))
                     }
                 }
 

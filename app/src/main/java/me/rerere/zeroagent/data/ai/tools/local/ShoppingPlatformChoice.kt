@@ -17,14 +17,6 @@ import me.rerere.ai.ui.UIMessagePart
 
 internal const val SHOPPING_CHOICE_KEY = "zeroagent.shopping_platform_choice"
 private const val QUESTION_ID = "shopping_platform"
-private val shoppingPackages = setOf(
-    "com.shopee.tw", "com.momo.mobile.shopping", "com.pchome.androidonlineshopping",
-    "com.coupang.mobile", "com.coupang.mobile.tw", "com.ruten.android", "com.ruten.app",
-    "com.taobao.taobao", "com.amazon.mshop.android.shopping",
-)
-
-internal fun isShoppingAppPackage(packageName: String): Boolean = packageName.lowercase() in shoppingPackages
-
 internal data class ShoppingApp(val label: String, val packageName: String)
 
 private fun JsonElement?.asObject() = this as? JsonObject
@@ -39,8 +31,10 @@ internal fun shoppingApps(calls: List<UIMessagePart.Tool>): List<ShoppingApp> = 
         val app = entry.asObject() ?: return@mapNotNull null
         if ((app["has_launcher"] as? JsonPrimitive)?.booleanOrNull != true) return@mapNotNull null
         val packageName = app["package"].asString() ?: return@mapNotNull null
-        if (!isShoppingAppPackage(packageName)) return@mapNotNull null
+
         val label = app["label"].asString()?.trim()?.take(64)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val relevance = app["shopping_relevance"].asString() ?: classifyShoppingApp(packageName, label).wireValue
+        if (relevance != ShoppingRelevance.RELEVANT.wireValue) return@mapNotNull null
         ShoppingApp(label, packageName)
     }
     .distinctBy { it.packageName }
@@ -87,22 +81,28 @@ internal fun shoppingChoiceTool(
     )
 }
 
+internal fun selectedShoppingAppPackage(calls: List<UIMessagePart.Tool>): String? {
+    val choice = calls.lastOrNull { it.isShoppingPlatformChoice() } ?: return null
+    val answer = (choice.approvalState as? ToolApprovalState.Answered)?.answer ?: return null
+    val option = answer.parseObject()?.get("answers").asObject()?.get(QUESTION_ID).asString() ?: return null
+    return choice.metadata?.get(SHOPPING_CHOICE_KEY).asObject()?.get(option).asString()
+}
+
 internal fun shoppingPlatformIssue(
     calls: List<UIMessagePart.Tool>,
     tool: UIMessagePart.Tool,
 ): String? {
-    if (tool.toolName !in setOf("browser_open", "open_url", "launch_app", "launch_activity")) return null
+    if (tool.toolName !in setOf("open_url", "launch_app", "launch_activity")) return null
     val choice = calls.lastOrNull { it.isShoppingPlatformChoice() }
     if (choice == null && shoppingApps(calls).isEmpty()) return null
-    val answer = (choice?.approvalState as? ToolApprovalState.Answered)?.answer
-    val option = answer?.parseObject()?.get("answers").asObject()?.get(QUESTION_ID).asString()
-    val selected = option?.let { choice?.metadata?.get(SHOPPING_CHOICE_KEY).asObject()?.get(it).asString() }
+    val selected = selectedShoppingAppPackage(calls)
         ?: return "Pause for the user's installed shopping platform choice before opening a platform."
-    if (selected.isEmpty() && tool.toolName == "browser_open") return null
+    if (selected.isEmpty() && tool.toolName == "open_url" &&
+        tool.inputAsJson().asObject()?.get("package_name").asString().isNullOrEmpty()) return null
     val proposedPackage = tool.inputAsJson().asObject()?.get("package_name").asString()
-    if (selected.isNotEmpty() && tool.toolName != "browser_open" && proposedPackage == selected) return null
+    if (selected.isNotEmpty() && proposedPackage == selected) return null
     return if (selected.isEmpty()) {
-        "The user selected the ZeroAgent desktop browser. Open the product page with browser_open."
+        "The user selected the browser. Use open_url without specifying an app package."
     } else {
         "The user selected package $selected. Use only that installed shopping app for this request."
     }

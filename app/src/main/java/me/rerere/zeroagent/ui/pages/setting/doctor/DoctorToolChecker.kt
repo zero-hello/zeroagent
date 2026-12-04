@@ -18,15 +18,12 @@ import me.rerere.zeroagent.shizuku.ShizukuStatus
 import me.rerere.zeroagent.subagent.SubAgentModelResolver
 import me.rerere.zeroagent.data.agentdef.AgentDefinition
 import me.rerere.zeroagent.data.agentdef.AgentDefinitionRepository
-import me.rerere.zeroagent.browser.BrowserPreferences
-import me.rerere.zeroagent.browser.BrowserToolDefaults
 import java.io.File
 import me.rerere.zeroagent.R
 
 internal class DoctorToolChecker(
     context: Context,
     private val settingsStore: SettingsStore,
-    private val browserPreferences: BrowserPreferences?,
     private val skillManager: SkillManager?,
     private val mcpManager: McpManager?,
     private val agentDefinitionRepository: AgentDefinitionRepository?,
@@ -273,42 +270,6 @@ internal class DoctorToolChecker(
                 else null,
             )
         )
-        val browserReady = isBrowserProfileDirReady()
-        add(
-            groupRow(
-                id = "tools.browser",
-                option = LocalToolOption.Browser,
-                label = text(R.string.doctor_check_browser),
-                reliesOn = text(R.string.doctor_relies_on_browser_profile),
-                backendReady = browserReady,
-                backendDetail = if (browserReady) text(R.string.doctor_detail_browser_ok)
-                else text(R.string.doctor_detail_browser_fail),
-                fix = FixAction.AutoFix(
-                    label = text(R.string.doctor_fix_create_dir),
-                    run = {
-                        val dir = browserProfileDir()
-                        val created = runCatching { dir.mkdirs() }.getOrDefault(false)
-                        val nowOk = dir.exists() && dir.canWrite()
-                        AutoFixResult(
-                            ok = nowOk,
-                            message = if (nowOk) text(R.string.doctor_fix_browser_created, dir.absolutePath)
-                            else if (created) text(R.string.doctor_fix_browser_created_not_writable)
-                            else text(R.string.doctor_fix_browser_mkdirs_failed),
-                        )
-                    },
-                ),
-            )
-        )
-    }
-
-    /** Shared with [browserChecks] so the profile-directory path is defined once. */
-    private fun browserProfileDir(): File = File(context.filesDir, "browser-profile")
-
-    /** Shared with [browserChecks] so the readiness probe is computed once. */
-    private fun isBrowserProfileDirReady(): Boolean {
-        val dir = browserProfileDir()
-        val exists = runCatching { dir.exists() && dir.isDirectory }.getOrDefault(false)
-        return exists && runCatching { dir.canWrite() }.getOrDefault(false)
     }
 
     // ----- MCP servers ----------------------------------------------------------------------
@@ -449,88 +410,6 @@ internal class DoctorToolChecker(
                     label = text(R.string.doctor_check_skills_seed),
                     detail = text(R.string.doctor_detail_probe_failed, it::class.simpleName ?: "?", it.message ?: "?"),
                     severity = Severity.WARN,
-                )
-            )
-        }
-    }
-
-    // ----- Browser (Pass 3) ------------------------------------------------------------
-
-    /**
-     * Pass 3: Doctor rows for the in-app browser feature.
-     *  - `browser.profile_dir_writable` — the WebView profile lives at
-     *    `${filesDir}/browser-profile/`. The directory MUST exist + be writable for cookies
-     *    to persist across app restarts. AutoFix re-creates it on demand.
-     *  - `browser.write_tools_status` — informational live count of which write-tools the
-     *    user has switched on. Lets a user spot-check at a glance whether `browser_type`
-     *    is unintentionally enabled. INFO severity, no fix action.
-     *
-     * The category is [DoctorCategory.Permissions] per the spec ("Permissions / Services").
-     * Both rows are emitted regardless of master Browser-toggle state, but their severity
-     * downgrades to INFO when no assistant has [LocalToolOption.Browser] enabled (matches
-     * the existing capability-aware pattern used throughout the file).
-     */
-    fun browserChecks(enabled: Set<LocalToolOption>): List<DoctorCheck> = buildList {
-        val needers = requirersOf(DoctorCapability.Browser, enabled)
-        val browserNeeded = needers.isNotEmpty()
-
-        // Row 1: profile dir writable (with AutoFix to mkdirs).
-        val profileDir = browserProfileDir()
-        val exists = runCatching { profileDir.exists() && profileDir.isDirectory }.getOrDefault(false)
-        val writable = exists && runCatching { profileDir.canWrite() }.getOrDefault(false)
-        val ok = exists && writable
-        add(
-            DoctorCheck(
-                id = "browser.profile_dir_writable",
-                category = DoctorCategory.Permissions,
-                label = text(R.string.doctor_check_browser_profile),
-                detail = when {
-                    ok && browserNeeded -> "${profileDir.absolutePath} exists and is writable — cookies persist."
-                    ok -> "${profileDir.absolutePath} exists. Not required by any enabled tool."
-                    !exists && browserNeeded -> text(R.string.doctor_detail_browser_not_exist)
-                    !exists -> "Directory does not exist. Not required by any enabled tool."
-                    !writable && browserNeeded -> text(R.string.doctor_detail_browser_not_writable)
-                    else -> text(R.string.doctor_detail_browser_not_writable_generic)
-                },
-                severity = when {
-                    ok -> Severity.OK
-                    browserNeeded -> Severity.WARN
-                    else -> Severity.INFO
-                },
-                fix = if (!ok && browserNeeded) FixAction.AutoFix(
-                    label = text(R.string.doctor_fix_create_dir),
-                    run = {
-                        val created = runCatching { profileDir.mkdirs() }.getOrDefault(false)
-                        val nowOk = profileDir.exists() && profileDir.canWrite()
-                        AutoFixResult(
-                            ok = nowOk,
-                            message = if (nowOk) text(R.string.doctor_fix_browser_created_2, profileDir.absolutePath)
-                            else if (created) text(R.string.doctor_fix_browser_not_writable_2)
-                            else text(R.string.doctor_fix_browser_mkdirs_failed),
-                        )
-                    },
-                ) else null,
-            )
-        )
-
-        // Row 2: write-tools live count (INFO only). Skipped silently if BrowserPreferences
-        // wasn't injected — the row is purely informational and the test harness paths
-        // that don't construct prefs shouldn't fail.
-        val prefs = browserPreferences
-        if (prefs != null) {
-            val snapshot = runCatching { prefs.snapshotBlocking() }.getOrDefault(BrowserToolDefaults.DEFAULT_ENABLED)
-            val onWriteTools = BrowserToolDefaults.WRITE_TOOLS.filter { snapshot[it] == true }
-            val detail = if (onWriteTools.isEmpty())
-                "Live count of side-effecting browser tools enabled: 0. None of the write tools are switched on."
-            else
-                "Live count of side-effecting browser tools enabled: ${onWriteTools.size} (${onWriteTools.joinToString(", ") { it.removePrefix("browser_") }})."
-            add(
-                DoctorCheck(
-                    id = "browser.write_tools_status",
-                    category = DoctorCategory.Permissions,
-                    label = text(R.string.doctor_check_browser_write_tools),
-                    detail = detail,
-                    severity = Severity.INFO,
                 )
             )
         }

@@ -32,7 +32,6 @@ import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.res.stringResource
-import me.rerere.hugeicons.stroke.Cancel01
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +53,6 @@ import com.jvziyaoyao.scale.zoomable.pager.PagerGestureScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import me.rerere.hugeicons.stroke.Share04
 import java.io.File
 import kotlin.math.abs
 import androidx.compose.ui.platform.LocalContext
@@ -69,8 +67,7 @@ import com.dokar.sonner.ToastType
 import com.jvziyaoyao.scale.image.pager.ImagePager
 import com.jvziyaoyao.scale.zoomable.pager.rememberZoomablePagerState
 import kotlinx.coroutines.launch
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Download01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.ui.context.LocalToaster
@@ -197,7 +194,7 @@ fun ImagePreviewDialog(
                         }
                     }
                 ) {
-                    Icon(HugeIcons.Download01, stringResource(R.string.image_preview_saving))
+                    Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
                 }
                 IconButton(enabled = !sharing, onClick = {
                     val source = images.getOrNull(state.currentPage) ?: return@IconButton
@@ -213,9 +210,9 @@ fun ImagePreviewDialog(
                             sharing = false
                         }
                     }
-                }) { Icon(HugeIcons.Share04, stringResource(R.string.share)) }
+                }) { Icon(ZeroIcons.Share, stringResource(R.string.share)) }
                 IconButton(onClick = close) {
-                    Icon(HugeIcons.Cancel01, stringResource(R.string.quick_chat_close))
+                    Icon(ZeroIcons.Close, stringResource(R.string.quick_chat_close))
                 }
             }
             }

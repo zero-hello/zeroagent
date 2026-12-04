@@ -11,7 +11,10 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /** One flow's cancellation latch; inherited by tool timeouts and child coroutines. */
-internal class AgentRunControl(private val onPause: () -> Unit = {}) :
+internal class AgentRunControl(
+    private val onPause: () -> Unit = {},
+    private val onManualControlChanged: suspend (Boolean) -> Unit = {},
+) :
     AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<AgentRunControl>
 
@@ -26,7 +29,9 @@ internal class AgentRunControl(private val onPause: () -> Unit = {}) :
     suspend fun waitForBrowserControl(wait: suspend () -> Unit) {
         val startMs = SystemClock.elapsedRealtime()
         try {
+            onManualControlChanged(true)
             wait()
+            onManualControlChanged(false)
         } finally {
             manualWaitMs.addAndGet(SystemClock.elapsedRealtime() - startMs)
         }

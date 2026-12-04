@@ -2,13 +2,7 @@ package me.rerere.zeroagent.ui.pages.chat
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Folder01
-import me.rerere.hugeicons.stroke.Forward02
-import me.rerere.hugeicons.stroke.Pin
-import me.rerere.hugeicons.stroke.PinOff
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.PencilEdit01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -221,7 +215,7 @@ private fun PinnedHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = HugeIcons.Pin,
+            imageVector = ZeroIcons.Pin,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -295,7 +289,7 @@ private fun ConversationItem(
             // 置顶图标
             AnimatedVisibility(conversation.isPinned) {
                 Icon(
-                    imageVector = HugeIcons.Pin,
+                    imageVector = ZeroIcons.Pin,
                     contentDescription = stringResource(R.string.accessibility_pinned),
                     modifier = Modifier.size(12.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -329,7 +323,7 @@ private fun ConversationItem(
                     },
                     leadingIcon = {
                         Icon(
-                            if (conversation.isPinned) HugeIcons.PinOff else HugeIcons.Pin,
+                            if (conversation.isPinned) ZeroIcons.PinOff else ZeroIcons.Pin,
                             null
                         )
                     }
@@ -344,7 +338,7 @@ private fun ConversationItem(
                         showDropdownMenu = false
                     },
                     leadingIcon = {
-                        Icon(HugeIcons.PencilEdit01, null)
+                        Icon(ZeroIcons.Edit, null)
                     }
                 )
 
@@ -357,7 +351,7 @@ private fun ConversationItem(
                         showDropdownMenu = false
                     },
                     leadingIcon = {
-                        Icon(HugeIcons.Forward02, null)
+                        Icon(ZeroIcons.Next, null)
                     }
                 )
 
@@ -370,7 +364,7 @@ private fun ConversationItem(
                         showDropdownMenu = false
                     },
                     leadingIcon = {
-                        Icon(HugeIcons.Folder01, null)
+                        Icon(ZeroIcons.Folder, null)
                     }
                 )
 
@@ -383,7 +377,7 @@ private fun ConversationItem(
                         showDropdownMenu = false
                     },
                     leadingIcon = {
-                        Icon(HugeIcons.Delete01, null)
+                        Icon(ZeroIcons.Trash, null)
                     }
                 )
             }

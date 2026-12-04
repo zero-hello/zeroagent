@@ -2,10 +2,7 @@ package me.rerere.zeroagent.ui.pages.setting.components
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
-import me.rerere.hugeicons.stroke.Refresh03
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,12 +62,12 @@ fun SettingProviderBalanceOption(
             ) {
                 if (expand) {
                     Icon(
-                        imageVector = HugeIcons.ArrowUp01,
+                        imageVector = ZeroIcons.Up,
                         contentDescription = null,
                     )
                 } else {
                     Icon(
-                        imageVector = HugeIcons.ArrowDown01,
+                        imageVector = ZeroIcons.Down,
                         contentDescription = null,
                     )
                 }
@@ -109,7 +106,7 @@ fun SettingProviderBalanceOption(
                         }
                     }
                 ) {
-                    Icon(HugeIcons.Refresh03, null)
+                    Icon(ZeroIcons.Refresh, null)
                 }
             }
         }

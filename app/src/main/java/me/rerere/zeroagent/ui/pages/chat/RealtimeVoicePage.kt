@@ -42,8 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.*
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.realtime.*
 import me.rerere.zeroagent.data.model.Assistant
@@ -122,11 +121,11 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                         Text(model.displayName.ifBlank { model.modelId }, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     IconToggleButton(checked = subtitles, onCheckedChange = { subtitles = it }) {
-                        Icon(HugeIcons.Text, stringResource(R.string.zeroagent_voice_subtitles), tint = if (subtitles) MaterialTheme.colorScheme.primary else ZeroTheme.colors.textMuted)
+                        Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_subtitles), tint = if (subtitles) MaterialTheme.colorScheme.primary else ZeroTheme.colors.textMuted)
                     }
                     Box {
                         IconButton(onClick = { outputMenu = true }) {
-                            Icon(HugeIcons.VolumeHigh, stringResource(R.string.zeroagent_voice_output), tint = if (state.outputMuted) ZeroTheme.colors.textMuted else MaterialTheme.colorScheme.primary)
+                            Icon(ZeroIcons.Volume, stringResource(R.string.zeroagent_voice_output), tint = if (state.outputMuted) ZeroTheme.colors.textMuted else MaterialTheme.colorScheme.primary)
                         }
                         DropdownMenu(expanded = outputMenu, onDismissRequest = { outputMenu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(if (state.outputMuted) R.string.zeroagent8_voice_unmute else R.string.zeroagent8_voice_mute)) },
@@ -173,13 +172,13 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                         if (state.responding) { session.interrupt(); feedback(ZeroFeedbackEvent.VoiceInterrupt) }
                         else { session.muteInput(); feedback(ZeroFeedbackEvent.Toggle) }
                     }) {
-                        Icon(HugeIcons.Mic01, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
+                        Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
                     }
                     ZeroIconButton(onClick = { showText = !showText }) {
-                        Icon(HugeIcons.Text, stringResource(R.string.zeroagent_voice_text))
+                        Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_text))
                     }
                     ZeroIconButton(onClick = ::leaveVoice) {
-                        Icon(HugeIcons.Cancel01, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
+                        Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
                     }
                 }
             }

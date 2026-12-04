@@ -84,12 +84,16 @@ data class OpenRouterReasoningMetadata(
     val reasoningDetails: JsonArray? = null,
 ) : PartMetadata
 
+/** Marks an operation created by the app rather than returned by a model. */
+const val HOST_GENERATED_TOOL = "zeroagent.host_generated_tool"
+
 /**
  * Google Gemini 部件的 thoughtSignature，回传时需要携带
  */
 @Serializable
 data class GoogleThoughtMetadata(
     val thoughtSignature: String? = null,
+    val googleResponseId: String? = null,
 ) : PartMetadata
 
 /**

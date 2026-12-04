@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_settings_home">Home screen</string>
+    <string name="zero_settings_home_last">Last agent</string>
+    <string name="zero_settings_home_all">All agents</string>
+    <string name="zero_settings_appearance">Appearance</string>
+    <string name="zero_settings_theme_system">Follow system</string>
+    <string name="zero_settings_theme_light">Light mode</string>
+    <string name="zero_settings_theme_dark">Dark mode</string>
+    <string name="zero_settings_cache_desc">Remove temporary files to free up storage.</string>
+    <string name="zero_settings_cache_confirm">Clear</string>
+    <string name="zero_settings_cache_error">Some temporary files could not be removed. Try again.</string>
+</resources>

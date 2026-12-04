@@ -47,11 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokar.sonner.ToastType
 import kotlinx.coroutines.launch
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Edit01
-import me.rerere.hugeicons.stroke.Play
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.db.entity.SshHostEntity
 import me.rerere.zeroagent.data.ssh.KnownHostEntry
@@ -105,7 +101,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { editorDraft = SshHostDraft() },
-                icon = { Icon(HugeIcons.Add01, null) },
+                icon = { Icon(ZeroIcons.Add, null) },
                 text = { Text(stringResource(R.string.setting_ssh_page_add)) },
             )
         },
@@ -173,20 +169,20 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
                                     } else {
                                         IconButton(onClick = { vm.test(host) }) {
                                             Icon(
-                                                imageVector = HugeIcons.Play,
+                                                imageVector = ZeroIcons.Play,
                                                 contentDescription = stringResource(R.string.setting_ssh_page_test),
                                             )
                                         }
                                     }
                                     IconButton(onClick = { editorDraft = host.toDraft() }) {
                                         Icon(
-                                            imageVector = HugeIcons.Edit01,
+                                            imageVector = ZeroIcons.Edit,
                                             contentDescription = stringResource(R.string.setting_ssh_page_edit),
                                         )
                                     }
                                     IconButton(onClick = { pendingDelete = host }) {
                                         Icon(
-                                            imageVector = HugeIcons.Delete01,
+                                            imageVector = ZeroIcons.Trash,
                                             contentDescription = stringResource(R.string.setting_ssh_page_delete),
                                             tint = MaterialTheme.colorScheme.error,
                                         )
@@ -219,7 +215,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
                                 if (!entry.isHashed) {
                                     IconButton(onClick = { pendingForget = entry }) {
                                         Icon(
-                                            imageVector = HugeIcons.Delete01,
+                                            imageVector = ZeroIcons.Trash,
                                             contentDescription = stringResource(R.string.setting_ssh_page_forget_key),
                                             tint = MaterialTheme.colorScheme.error,
                                         )

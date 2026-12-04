@@ -4,6 +4,11 @@ import android.accessibilityservice.GestureDescription
 import android.graphics.Bitmap
 import android.graphics.Path
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,13 +32,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowUp02
-import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.service.AgentAppDisplay
 import me.rerere.zeroagent.service.ZeroAgentAccessibilityService
@@ -51,6 +55,7 @@ internal fun AgentAppPreviewCard(
     active: Boolean,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
+    maxFrameHeight: Dp = 225.dp,
 ) {
     val colors = ZeroTheme.colors
     val aspect = frame.width.toFloat() / frame.height
@@ -65,7 +70,7 @@ internal fun AgentAppPreviewCard(
                 style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Image(frame.asImageBitmap(), contentDescription = null,
-                    modifier = Modifier.width(minOf(maxWidth, 225.dp * aspect)).aspectRatio(aspect)
+                    modifier = Modifier.width(minOf(maxWidth, maxFrameHeight * aspect)).aspectRatio(aspect)
                         .clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Fit)
             }
@@ -76,7 +81,7 @@ internal fun AgentAppPreviewCard(
                         .clickable(onClick = onExpand).testTag("agent_app_preview_expand").padding(horizontal = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(HugeIcons.ArrowUp02, null, Modifier.size(13.dp), tint = colors.textPrimary)
+                    Icon(ZeroIcons.Expand, null, Modifier.size(13.dp), tint = colors.textPrimary)
                     Text(stringResource(R.string.zeroflow_browser_expand), color = colors.textPrimary,
                         style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 }
@@ -126,7 +131,7 @@ internal fun AgentAppViewer(
         Column(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) {
-                    Icon(HugeIcons.Cancel01, stringResource(R.string.zeroflow_browser_collapse_view))
+                    Icon(ZeroIcons.Close, stringResource(R.string.zeroflow_browser_collapse_view))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(preview.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -170,7 +175,58 @@ internal fun AgentAppViewer(
                     Text(stringResource(if (preview.manual) R.string.zeroflow_browser_return_control else R.string.zeroflow_browser_take_control))
                 }
             }
-            if (onInstruction != null) BrowserViewerInput(onInstruction) { HoldToDictate(onInstruction) }
+            if (onInstruction != null) AgentAppViewerInput(onInstruction) { HoldToDictate(onInstruction) }
         }
     }
 }
+
+@Composable
+internal fun AgentAppViewerInput(onSend: (String) -> Unit, microphone: @Composable () -> Unit) {
+    val colors = ZeroTheme.colors
+    var text by remember { mutableStateOf("") }
+    val style = MaterialTheme.typography.bodyMedium
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.weight(1f),
+            textStyle = style.copy(color = colors.textPrimary),
+            cursorBrush = SolidColor(colors.textPrimary),
+            maxLines = 3,
+            decorationBox = { field ->
+                Box(Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(colors.surface)
+                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                    if (text.isEmpty()) Text(stringResource(R.string.chat_input_placeholder), style = style,
+                        color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    field()
+                }
+            },
+        )
+        microphone()
+        AgentAppViewerIconAction(stringResource(R.string.send), onClick = {
+            val instruction = text.trim()
+            if (instruction.isNotEmpty()) {
+                text = ""
+                onSend(instruction)
+            }
+        }, enabled = text.isNotBlank()) {
+            Icon(ZeroIcons.Send, null, Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun AgentAppViewerIconAction(label: String, onClick: () -> Unit, enabled: Boolean = true, icon: @Composable () -> Unit) {
+    Box(Modifier.size(48.dp).clip(CircleShape).semantics { contentDescription = label }
+        .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides
+            if (enabled) ZeroTheme.colors.textPrimary else ZeroTheme.colors.textMuted, content = icon)
+    }
+}
+

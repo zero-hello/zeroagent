@@ -1,15 +1,6 @@
 package me.rerere.zeroagent.ui.pages.stats
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
-import me.rerere.hugeicons.stroke.ChartColumn
-import me.rerere.hugeicons.stroke.Database02
-import me.rerere.hugeicons.stroke.Message01
-import me.rerere.hugeicons.stroke.Refresh03
-import me.rerere.hugeicons.stroke.Robot01
-import me.rerere.hugeicons.stroke.Rocket01
-import me.rerere.hugeicons.stroke.Zap
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -144,7 +135,7 @@ fun StatsPage(vm: StatsVM = koinViewModel()) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         StatsSectionHeader(
-                            icon = HugeIcons.ChartColumn,
+                            icon = ZeroIcons.Chart,
                             title = stringResource(R.string.stats_page_overview_title),
                         )
                         StatsOverview(stats = stats, ledger = ledgerStats)
@@ -456,41 +447,41 @@ private fun StatsOverview(stats: AppStats, ledger: LedgerStatsView?, modifier: M
     // scope at this call site rather than inside a non-composable builder lambda.
     val metrics = listOfNotNull(
         OverviewMetric(
-            icon = HugeIcons.ChartColumn,
+            icon = ZeroIcons.Chart,
             label = stringResource(R.string.stats_page_total_conversations),
             value = formatCount(stats.totalConversations.toLong()),
         ),
         OverviewMetric(
-            icon = HugeIcons.Message01,
+            icon = ZeroIcons.Chat,
             label = stringResource(R.string.stats_page_total_messages),
             value = formatCount(stats.totalMessages.toLong()),
         ),
         OverviewMetric(
-            icon = HugeIcons.ArrowDown01,
+            icon = ZeroIcons.Down,
             label = stringResource(R.string.stats_page_input_tokens),
             value = formatTokens(promptTokens),
         ),
         OverviewMetric(
-            icon = HugeIcons.ArrowUp01,
+            icon = ZeroIcons.Up,
             label = stringResource(R.string.stats_page_output_tokens),
             value = formatTokens(completionTokens),
         ),
         if (cachedTokens > 0) {
             OverviewMetric(
-                icon = HugeIcons.Zap,
+                icon = ZeroIcons.Bolt,
                 label = stringResource(R.string.stats_page_cached_tokens),
                 value = formatTokens(cachedTokens),
             )
         } else null,
         if (cacheHitRate != null) {
             OverviewMetric(
-                icon = HugeIcons.Refresh03,
+                icon = ZeroIcons.Refresh,
                 label = stringResource(R.string.stats_page_cache_hit_rate),
                 value = cacheHitRate,
             )
         } else null,
         OverviewMetric(
-            icon = HugeIcons.Rocket01,
+            icon = ZeroIcons.Bolt,
             label = stringResource(R.string.stats_page_launch_count),
             value = formatCount(stats.launchCount.toLong()),
         ),
@@ -627,7 +618,7 @@ private fun OrchestrationSection(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatsSectionHeader(
-            icon = HugeIcons.Robot01,
+            icon = ZeroIcons.Robot,
             title = stringResource(R.string.stats_page_orchestration_title),
             trailing = stringResource(R.string.stats_page_orchestration_window),
         )
@@ -802,7 +793,7 @@ private fun LedgerStatsSection(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatsSectionHeader(
-            icon = HugeIcons.Database02,
+            icon = ZeroIcons.Database,
             title = stringResource(R.string.stats_page_ledger_title),
             trailing = stringResource(R.string.stats_page_ledger_window),
         )

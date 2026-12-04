@@ -331,10 +331,10 @@ class AgentDefinitionDraftTest {
     }
 
     @Test
-    fun `the catalogue names every tool group this build declares`() {
+    fun `the catalogue names every active tool group this build declares`() {
         // `LocalToolOption` is a sealed class of `data object`s, so every group this build defines
-        // is a declared nested class of it. Keeping the hand-written catalogue equal to that set is
-        // what stops a newly added tool group from silently missing a row in the expert editor.
+        // is a declared nested class of it. Retired browser settings remain serializable for
+        // backups. Every active group must appear in the expert editor.
         val sealed = LocalToolOption::class.java
         val declared = sealed.declaredClasses
             .filter { it != sealed && sealed.isAssignableFrom(it) }
@@ -343,7 +343,17 @@ class AgentDefinitionDraftTest {
         val catalogued = LocalToolGroups.all.map { it::class.java.simpleName }.toSet()
 
         assertTrue("no tool groups were found by reflection", declared.isNotEmpty())
-        assertEquals(declared, catalogued)
+        val legacyBrowser = LocalToolOption.Browser::class.java.simpleName
+        assertEquals(declared - legacyBrowser, catalogued)
+    }
+
+    @Test
+    fun `retired browser group decodes from old backups and stays out of the catalogue`() {
+        val stored = """[{"type":"browser"},{"type":"battery"}]"""
+        val decoded = Json.decodeFromString(LenientLocalToolListSerializer, stored)
+
+        assertEquals(listOf(LocalToolOption.Browser, LocalToolOption.Battery), decoded)
+        assertFalse(LocalToolOption.Browser in LocalToolGroups.all)
     }
 
     @Test

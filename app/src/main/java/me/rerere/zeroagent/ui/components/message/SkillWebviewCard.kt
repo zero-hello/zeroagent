@@ -26,7 +26,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.browser.BrowserActivity
+import android.content.Intent
 import java.io.File
 import java.security.MessageDigest
 
@@ -50,7 +50,7 @@ import java.security.MessageDigest
  *
  * v1 of the renderer (this Pass) does NOT inline an iframe — that's the deferred
  * Phase 18B-inline. Instead we draw a small "Open in browser" card. Tapping fires
- * [BrowserActivity.intent] so the same persistent profile + AI tooling the LLM uses for
+ * [SkillDocumentActivity.intent] so the same persistent profile + AI tooling the LLM uses for
  * agentic browsing also serves as the skill output viewer. "Browser as the viewer" — exact
  * route the spec asks for: tap to view, scroll to dismiss.
  *
@@ -74,7 +74,7 @@ internal fun SkillWebviewCardOrNull(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             // Overline: tells the user whether the skill expected an iframe (embedded) or
-            // a direct full-screen open. v1 always opens direct in BrowserActivity; the
+            // a direct full-screen open. v1 always opens direct in SkillDocumentActivity; the
             // label is informational.
             Text(
                 text = stringResource(
@@ -125,7 +125,11 @@ internal fun SkillWebviewCardOrNull(
                         } else {
                             webview.url
                         }
-                        context.startActivity(BrowserActivity.intent(context, launchUrl))
+                        val target = Uri.parse(launchUrl)
+                        when (target.scheme?.lowercase()) {
+                            "file" -> context.startActivity(SkillDocumentActivity.intent(context, launchUrl))
+                            "http", "https" -> context.startActivity(Intent(Intent.ACTION_VIEW, target))
+                        }
                     }
                 }) {
                     Text(stringResource(R.string.skill_webview_card_open))

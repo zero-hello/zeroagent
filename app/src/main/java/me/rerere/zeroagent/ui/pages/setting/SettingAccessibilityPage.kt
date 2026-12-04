@@ -66,11 +66,7 @@ import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.components.ui.SettingsAction
 import me.rerere.zeroagent.ui.components.ui.SettingsActionCard
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.SmartPhone01
-import me.rerere.hugeicons.stroke.Settings03
-import me.rerere.hugeicons.stroke.Tools
-import me.rerere.hugeicons.stroke.Image02
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.theme.CustomColors
 import java.io.File
@@ -207,7 +203,7 @@ fun SettingAccessibilityPage(vm: SettingVM = koinViewModel()) {
                     }),
                     stringResource(R.string.zeroagent_phone_manage_hint, assistant.disabledLocalTools.size),
                 ).joinToString("\n\n"),
-                icon = HugeIcons.SmartPhone01,
+                icon = ZeroIcons.Phone,
                 active = assistant.hasPhoneControlTools(),
                 actions = buildList {
                     if (!assistant.hasPhoneControlTools() || "agent-core" !in assistant.enabledSkills) {
@@ -248,7 +244,7 @@ fun SettingAccessibilityPage(vm: SettingVM = koinViewModel()) {
                         add(stringResource(R.string.setting_page_accessibility_restricted_help))
                     }
                 }.joinToString("\n\n"),
-                icon = HugeIcons.Settings03,
+                icon = ZeroIcons.Settings,
                 announceChanges = true,
                 active = running,
                 actions = buildList {
@@ -327,7 +323,7 @@ fun SettingAccessibilityPage(vm: SettingVM = koinViewModel()) {
                         R.string.setting_page_accessibility_keepalive_battery_ok
                     else R.string.setting_page_accessibility_keepalive_battery_needed),
                 ).joinToString("\n\n"),
-                icon = HugeIcons.Tools,
+                icon = ZeroIcons.Tools,
                 actions = listOf(
                     SettingsAction(
                         label = stringResource(R.string.accessibility_battery_manage),
@@ -356,7 +352,7 @@ fun SettingAccessibilityPage(vm: SettingVM = koinViewModel()) {
                     else R.string.setting_page_accessibility_overlay_not_granted),
                     stringResource(R.string.setting_page_accessibility_overlay_help),
                 ).joinToString("\n\n"),
-                icon = HugeIcons.SmartPhone01,
+                icon = ZeroIcons.Phone,
                 active = assistant.hasPhoneControlTools(),
                 actions = listOf(SettingsAction(
                     label = stringResource(R.string.accessibility_overlay_manage),
@@ -371,7 +367,7 @@ fun SettingAccessibilityPage(vm: SettingVM = koinViewModel()) {
             SettingsActionCard(
                 title = stringResource(R.string.setting_page_accessibility_diagnostics_section),
                 description = stringResource(R.string.accessibility_diagnostics_description),
-                icon = HugeIcons.Image02,
+                icon = ZeroIcons.Image,
                 actions = listOf(SettingsAction(
                     label = stringResource(if (capturing)
                         R.string.accessibility_capture_running else R.string.setting_page_accessibility_capture_diag),

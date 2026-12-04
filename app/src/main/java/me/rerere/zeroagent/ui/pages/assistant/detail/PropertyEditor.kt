@@ -2,9 +2,7 @@ package me.rerere.zeroagent.ui.pages.assistant.detail
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -123,7 +121,7 @@ fun CustomHeaders(headers: List<CustomHeader>, onUpdate: (List<CustomHeader>) ->
                             onUpdate(updatedHeaders)
                         }) {
                             Icon(
-                                HugeIcons.Delete01,
+                                ZeroIcons.Trash,
                                 contentDescription = stringResource(R.string.assistant_page_delete_header)
                             )
                         }
@@ -141,7 +139,7 @@ fun CustomHeaders(headers: List<CustomHeader>, onUpdate: (List<CustomHeader>) ->
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.assistant_page_add_header))
+            Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.assistant_page_add_header))
             Spacer(Modifier.width(4.dp))
             Text(stringResource(R.string.assistant_page_add_header))
         }
@@ -229,7 +227,7 @@ fun CustomBodies(customBodies: List<CustomBody>, onUpdate: (List<CustomBody>) ->
                             onUpdate(updatedBodies)
                         }) {
                             Icon(
-                                HugeIcons.Delete01,
+                                ZeroIcons.Trash,
                                 contentDescription = stringResource(R.string.assistant_page_delete_body)
                             )
                         }
@@ -247,7 +245,7 @@ fun CustomBodies(customBodies: List<CustomBody>, onUpdate: (List<CustomBody>) ->
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.assistant_page_add_body))
+            Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.assistant_page_add_body))
             Spacer(Modifier.width(4.dp))
             Text(stringResource(R.string.assistant_page_add_body))
         }

@@ -20,7 +20,7 @@ import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.ui.components.ui.AssistantAvatar
 import me.rerere.zeroagent.ui.components.ui.AutoAIIcon
-import me.rerere.zeroagent.ui.components.ui.UIAvatar
+import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.context.LocalSettings
 
 @Composable
@@ -42,12 +42,7 @@ fun ChatMessageUserAvatar(
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 maxLines = 1,
             )
-            UIAvatar(
-                name = nickname,
-                modifier = Modifier.size(28.dp),
-                value = avatar,
-                loading = false,
-            )
+            ZeroFlowAvatar(nickname, avatar, Modifier.size(28.dp))
         }
     }
 }

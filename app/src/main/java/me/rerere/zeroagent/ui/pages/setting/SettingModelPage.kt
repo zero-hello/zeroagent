@@ -4,7 +4,6 @@ import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.zeroagent.data.datastore.findProvider
 
 import me.rerere.zeroagent.data.datastore.findModelById
@@ -57,10 +56,7 @@ import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.AiBrain01
-import me.rerere.hugeicons.stroke.AiEditing
-import me.rerere.hugeicons.stroke.ArrowRight01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.AutoCompactionThresholdMode
 import me.rerere.zeroagent.data.datastore.Settings
@@ -99,19 +95,19 @@ fun SettingModelPage(vm: SettingVM = koinViewModel()) {
                 NavigationBarItem(
                     selected = pagerState.currentPage == 0,
                     onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    icon = { Icon(HugeIcons.AiBrain01, null) },
+                    icon = { Icon(ZeroIcons.Brain, null) },
                     label = { Text(stringResource(R.string.setting_model_page_tab_model)) }
                 )
                 NavigationBarItem(
                     selected = pagerState.currentPage == 1,
                     onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                    icon = { Icon(HugeIcons.AiEditing, null) },
+                    icon = { Icon(ZeroIcons.Edit, null) },
                     label = { Text(stringResource(R.string.setting_model_page_tab_prompt)) }
                 )
                 NavigationBarItem(
                     selected = pagerState.currentPage == 2,
                     onClick = { scope.launch { pagerState.animateScrollToPage(2) } },
-                    icon = { Icon(HugeIcons.AiBrain01, null) },
+                    icon = { Icon(ZeroIcons.Brain, null) },
                     label = { Text(stringResource(R.string.model_persona_title)) },
                 )
             }
@@ -625,13 +621,13 @@ internal fun ModelSettingItem(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Icon(
-                            HugeIcons.ArrowRight01,
+                            ZeroIcons.Next,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
                         if (state.currentModel != null) {
                             IconButton(onClick = { onSelect(Model()) }) {
-                                Icon(HugeIcons.Cancel01, stringResource(R.string.accessibility_clear_model_selection))
+                                Icon(ZeroIcons.Close, stringResource(R.string.accessibility_clear_model_selection))
                             }
                         }
                     }

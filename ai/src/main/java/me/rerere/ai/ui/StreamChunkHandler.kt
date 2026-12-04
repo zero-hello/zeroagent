@@ -345,11 +345,11 @@ private fun UIMessage.appendMessage(delta: UIMessage): UIMessage {
     var newParts = delta.parts.fold(parts) { acc, deltaPart ->
         when (deltaPart) {
             is UIMessagePart.Text -> {
-                if (deltaPart.text.isEmpty()) {
+                if (deltaPart.text.isEmpty() && deltaPart.metadata == null) {
                     acc
                 } else {
                     val lastPart = acc.lastOrNull()
-                    if (lastPart is UIMessagePart.Text) {
+                    if (lastPart is UIMessagePart.Text && lastPart.metadata == null && deltaPart.metadata == null) {
                         acc.dropLast(1) + lastPart.copy(text = lastPart.text + deltaPart.text)
                     } else {
                         acc + deltaPart
@@ -367,7 +367,9 @@ private fun UIMessage.appendMessage(delta: UIMessage): UIMessage {
                 } else {
                     val lastPart = acc.lastOrNull()
                     if (lastPart is UIMessagePart.Reasoning &&
-                        lastPart.reasoningType == deltaPart.reasoningType
+                        lastPart.reasoningType == deltaPart.reasoningType &&
+                        lastPart.metadata?.get("googleResponseId") == null &&
+                        deltaPart.metadata?.get("googleResponseId") == null
                     ) {
                         acc.dropLast(1) + UIMessagePart.Reasoning(
                             reasoning = lastPart.reasoning + deltaPart.reasoning,

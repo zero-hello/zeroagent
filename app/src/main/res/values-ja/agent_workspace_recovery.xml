@@ -1,0 +1,5 @@
+<resources>
+    <string name="zeroflow_workspace_pending">実行待ち</string>
+    <string name="zeroflow_workspace_waiting_approval">承認を待っています</string>
+    <string name="zeroflow_workspace_reobserve">ページを再確認</string>
+</resources>

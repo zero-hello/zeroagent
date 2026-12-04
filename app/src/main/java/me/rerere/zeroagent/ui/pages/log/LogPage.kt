@@ -2,9 +2,7 @@ package me.rerere.zeroagent.ui.pages.log
 
 import android.content.ClipData
 import androidx.compose.ui.platform.ClipEntry
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Copy01
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +70,7 @@ fun LogPage() {
                             logs = Logging.getRecentLogs()
                         }
                     ) {
-                        Icon(HugeIcons.Delete01, null)
+                        Icon(ZeroIcons.Trash, null)
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -342,7 +340,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
                             }
                         ) {
                             Icon(
-                                imageVector = HugeIcons.Copy01,
+                                imageVector = ZeroIcons.Copy,
                                 contentDescription = stringResource(R.string.copy)
                             )
                         }

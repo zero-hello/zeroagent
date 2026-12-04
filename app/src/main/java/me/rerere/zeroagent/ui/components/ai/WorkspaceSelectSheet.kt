@@ -25,10 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.Codesandbox
-import me.rerere.hugeicons.stroke.Tick02
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
 import me.rerere.zeroagent.data.model.Assistant
@@ -89,14 +86,14 @@ internal fun WorkspaceSelectSheet(
             // 管理工作区
             ListItem(
                 leadingContent = {
-                    Icon(HugeIcons.Codesandbox, contentDescription = null)
+                    Icon(ZeroIcons.Code, contentDescription = null)
                 },
                 headlineContent = {
                     Text(stringResource(R.string.workspace_manage))
                 },
                 trailingContent = {
                     Icon(
-                        imageVector = HugeIcons.ArrowRight01,
+                        imageVector = ZeroIcons.Next,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -119,7 +116,7 @@ private fun WorkspaceSelectRow(
 ) {
     ListItem(
         leadingContent = {
-            Icon(HugeIcons.Codesandbox, contentDescription = null)
+            Icon(ZeroIcons.Code, contentDescription = null)
         },
         headlineContent = {
             Text(
@@ -142,7 +139,7 @@ private fun WorkspaceSelectRow(
         trailingContent = if (selected) {
             {
                 Icon(
-                    imageVector = HugeIcons.Tick02,
+                    imageVector = ZeroIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )

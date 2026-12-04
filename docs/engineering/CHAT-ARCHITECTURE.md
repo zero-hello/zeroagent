@@ -22,6 +22,7 @@
 | 聊天通知、穩定 ID 與內容呈現 | `service/ChatNotifications.kt` | Kotlin 編譯／Lint；Android 通知另做裝置驗證 |
 | 單回合模型／工具交替與訊息發送 | `data/ai/GenerationLoop.kt` | `Generation*Test`、核准／恢復測試 |
 | 模型 request、transformer、串流及用量歸屬 | `data/ai/GenerationRequestExecutor.kt` | generation／stream JVM，`Full` |
+| 聊天模型與 Agent 人設 | `service/ChatService.kt` 依序讀取對話覆寫、專屬模型及全域模型，`data/datastore/ModelProfiles.kt` 將專屬人設加入對話設定 | `ChatServiceModelSelectionTest` |
 | 斷線重試、續傳、重啟與 watchdog | `data/ai/GenerationStreamRecovery.kt` | `GenerationHandlerTransportRetryTest`、`GenerationHandlerContinuationTest`、stream JVM |
 | 工具批次、執行前核准重查、開始標記與輸出截斷 | `data/ai/GenerationToolExecutor.kt` | `GenerationToolExecutorTest`、核准／retry JVM，`Full` |
 | 觀察工具 TTL、重複呼叫保護 | `data/ai/GenerationLoopGuard.kt` | loop guard JVM |

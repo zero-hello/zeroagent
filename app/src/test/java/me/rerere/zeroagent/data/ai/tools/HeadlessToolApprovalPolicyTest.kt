@@ -67,7 +67,6 @@ class HeadlessToolApprovalPolicyTest {
         // drop one without this test going red.
         listOf(
             "eval_javascript",
-            "browser_eval_js",
             "keystore_generate_key",
             "keystore_decrypt",
             "nfc_write_tag",

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_settings_home">ホーム画面</string>
+    <string name="zero_settings_home_last">前回のエージェント</string>
+    <string name="zero_settings_home_all">すべてのエージェント</string>
+    <string name="zero_settings_appearance">外観</string>
+    <string name="zero_settings_theme_system">システムに従う</string>
+    <string name="zero_settings_theme_light">ライトモード</string>
+    <string name="zero_settings_theme_dark">ダークモード</string>
+    <string name="zero_settings_cache_desc">一時ファイルを削除して空き容量を増やします。</string>
+    <string name="zero_settings_cache_confirm">消去</string>
+    <string name="zero_settings_cache_error">一部の一時ファイルを削除できませんでした。もう一度お試しください。</string>
+</resources>

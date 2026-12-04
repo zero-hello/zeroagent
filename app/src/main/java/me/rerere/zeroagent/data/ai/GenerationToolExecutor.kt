@@ -8,6 +8,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import me.rerere.ai.core.MessageRole
@@ -26,10 +27,12 @@ import me.rerere.zeroagent.service.AgentAppDisplay
 import me.rerere.zeroagent.data.ai.tools.local.PUBLIC_WEB_SEARCH_TOOL
 import me.rerere.zeroagent.data.ai.tools.local.SHOPPING_DISCOVERY_TOOL
 import me.rerere.zeroagent.data.ai.tools.local.classifyPublicWebIntent
+import me.rerere.zeroagent.data.ai.tools.local.publicSearchReturnedNoResults
+import me.rerere.zeroagent.data.ai.tools.local.publicPageReadTools
 import me.rerere.zeroagent.data.ai.tools.local.routePublicWebTool
 import me.rerere.zeroagent.data.ai.tools.local.PublicWebIntent
-import me.rerere.zeroagent.data.ai.tools.local.isShoppingPlatformChoice
 import me.rerere.zeroagent.data.ai.tools.local.shoppingPlatformIssue
+import me.rerere.zeroagent.data.ai.tools.local.selectedShoppingAppPackage
 import me.rerere.zeroagent.data.model.Assistant
 import java.io.File
 import kotlin.uuid.Uuid
@@ -61,7 +64,7 @@ internal class GenerationToolExecutor(
         turnStartMs: Long,
         initialLoopGuardTripCount: Int,
         runControl: AgentRunControl,
-        onUpdateMessages: suspend (List<UIMessage>) -> Unit,
+        onToolStarted: suspend (List<UIMessage>) -> Unit,
     ): GenerationToolBatchResult {
         var messages = initialMessages
         var loopGuardTripCount = initialLoopGuardTripCount
@@ -184,6 +187,7 @@ internal class GenerationToolExecutor(
                         (turnStartIndex + 1).coerceAtLeast(0),
                         messages.size
                     )
+                    val turnCalls = turnSlice.flatMap { it.parts.filterIsInstance<UIMessagePart.Tool>() } + executedTools
                     // Flatten this turn's executed tool calls in chronological order. The
                     // epoch ms (for the freshness-TTL bypass) comes from the parent
                     // message's finish/create time, matching the prior inline behaviour.
@@ -311,13 +315,26 @@ internal class GenerationToolExecutor(
                     val publicWebIntent = classifyPublicWebIntent(
                         latestUser?.parts?.filterIsInstance<UIMessagePart.Text>()?.joinToString(" ") { it.text }.orEmpty(),
                     )
-                    val turnCalls = turnSlice.flatMap { it.parts.filterIsInstance<UIMessagePart.Tool>() } + executedTools
                     fun dispatched(name: String) = turnCalls.any { call ->
                         call.toolName == name && call.executionStartedAt != null && call.isExecuted
                     }
+                    val emptySearch = if (publicWebIntent == PublicWebIntent.CURRENT_INFORMATION &&
+                        tool.toolName in publicPageReadTools
+                    ) {
+                        val completedSearches = turnCalls.filter { call ->
+                            call.toolName == PUBLIC_WEB_SEARCH_TOOL && call.executionStartedAt != null && call.isExecuted
+                        }
+                        completedSearches.isNotEmpty() && completedSearches.all { call ->
+                            call.output.filterIsInstance<UIMessagePart.Text>().singleOrNull()?.text
+                                ?.let(::publicSearchReturnedNoResults) == true
+                        }
+                    } else false
                     val routeIssue = routePublicWebTool(
                         publicWebIntent, tool.toolName, toolsInternal.map { it.name }.toSet(),
                         searchAttempted = dispatched(PUBLIC_WEB_SEARCH_TOOL),
+                        searchReturnedNoResults = emptySearch,
+                        fetchMethod = (parsedArgs.getOrNull() as? JsonObject)?.get("method")
+                            ?.let { (it as? JsonPrimitive)?.content } ?: "GET",
                         shoppingDiscoveryAttempted = dispatched(SHOPPING_DISCOVERY_TOOL) || turnCalls.any { call ->
                             call.toolName == SHOPPING_DISCOVERY_TOOL && call.isExecuted &&
                                 call.approvalState is ToolApprovalState.Denied
@@ -348,23 +365,21 @@ internal class GenerationToolExecutor(
                         if (BuildConfig.DEBUG) {
                             Log.i(TAG, "Executing tool ${toolDef.name}")
                         }
-                        // Mark the tool as "execution started" BEFORE actually running.
-                        // ChatService persists this when it sees the chunk so a process
-                        // kill between mark-and-output leaves a clear breadcrumb on disk:
-                        // on replay we'll see Approved + executionStartedAt + empty output
-                        // and refuse to silently re-run. The mark survives via the
-                        // existing emit-and-persist plumbing — see ChatService chunk
-                        // handler's needsImmediatePersist branch.
+                        // Give the conversation store a chance to commit before executing.
                         val markedTool = tool.copy(executionStartedAt = System.currentTimeMillis())
                         startedTool = markedTool
                         run {
                             val lastMsg = messages.lastOrNull()
                             if (lastMsg != null) {
                                 val markedParts = lastMsg.parts.map { p ->
-                                    if (p is UIMessagePart.Tool && p.toolCallId == tool.toolCallId) markedTool else p
+                                    when {
+                                        p !is UIMessagePart.Tool -> p
+                                        p.toolCallId == tool.toolCallId -> markedTool
+                                        else -> executedTools.lastOrNull { it.toolCallId == p.toolCallId } ?: p
+                                    }
                                 }
                                 messages = messages.dropLast(1) + lastMsg.copy(parts = markedParts)
-                                onUpdateMessages(messages)
+                                onToolStarted(messages)
                             }
                         }
                         // Hard-cap individual tool execution at the remaining wall-clock
@@ -384,10 +399,6 @@ internal class GenerationToolExecutor(
                                 put("error", JsonPrimitive("tool_cancelled_wall_clock"))
                                 put("detail", JsonPrimitive("turn budget exceeded before tool started"))
                             })))
-                        } else if (toolDef.name in me.rerere.zeroagent.browser.BrowserToolDefaults.ALL_TOOLS) {
-                            // Browser dispatch bounds the operation separately from the user's time in manual control.
-                            ensureAgentExecutionActive()
-                            toolDef.execute(args)
                         } else if (scopedToDisplay) {
                             PhoneToolDisplay.runOperation(owner, runControl, remainingMs) { toolDef.execute(args) }
                         } else if (AgentAppDisplay.virtualDisplayId(owner) != null &&
@@ -413,9 +424,10 @@ internal class GenerationToolExecutor(
                                 ) {
                                     val request = latestUser.parts.filterIsInstance<UIMessagePart.Text>()
                                         .joinToString(" ") { it.text }
-                                    val chosenShoppingApp = publicWebIntent == PublicWebIntent.SHOPPING_UNSPECIFIED &&
-                                        turnCalls.any { call -> call.isShoppingPlatformChoice() && call.approvalState is ToolApprovalState.Answered }
-                                    withContext(AppLaunchTurn(request, chosenShoppingApp)) { toolDef.execute(args) }
+                                    val chosenShoppingPackage = if (publicWebIntent == PublicWebIntent.SHOPPING_UNSPECIFIED) {
+                                        selectedShoppingAppPackage(turnCalls)?.takeIf(String::isNotEmpty)
+                                    } else null
+                                    withContext(AppLaunchTurn(request, chosenShoppingPackage)) { toolDef.execute(args) }
                                 } else {
                                     toolDef.execute(args)
                                 }

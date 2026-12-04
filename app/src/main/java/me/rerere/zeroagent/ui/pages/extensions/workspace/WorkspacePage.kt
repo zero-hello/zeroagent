@@ -40,12 +40,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Edit01
-import me.rerere.hugeicons.stroke.File02
-import me.rerere.hugeicons.stroke.MoreVertical
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
 import androidx.compose.ui.res.stringResource
@@ -77,7 +72,7 @@ fun WorkspacePage(vm: WorkspaceVM = koinViewModel()) {
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.accessibility_add_workspace))
+                Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.accessibility_add_workspace))
             }
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -156,7 +151,7 @@ private fun EmptyWorkspaceState() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector = HugeIcons.File02,
+            imageVector = ZeroIcons.File,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -199,7 +194,7 @@ private fun WorkspaceCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    imageVector = HugeIcons.File02,
+                    imageVector = ZeroIcons.File,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
                     tint = MaterialTheme.colorScheme.primary,
@@ -226,7 +221,7 @@ private fun WorkspaceCard(
                 }
                 Box {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Icon(HugeIcons.MoreVertical, contentDescription = stringResource(R.string.accessibility_more_options))
+                        Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
@@ -234,7 +229,7 @@ private fun WorkspaceCard(
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.common_rename)) },
-                            leadingIcon = { Icon(HugeIcons.Edit01, contentDescription = null) },
+                            leadingIcon = { Icon(ZeroIcons.Edit, contentDescription = null) },
                             onClick = {
                                 menuExpanded = false
                                 onRename()
@@ -244,7 +239,7 @@ private fun WorkspaceCard(
                             text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = HugeIcons.Delete01,
+                                    imageVector = ZeroIcons.Trash,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )

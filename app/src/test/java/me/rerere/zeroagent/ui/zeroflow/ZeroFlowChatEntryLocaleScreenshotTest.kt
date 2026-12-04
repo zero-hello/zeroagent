@@ -26,7 +26,8 @@ import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.pages.chat.ChatModelSetupCard
 import me.rerere.zeroagent.ui.pages.chat.WorkspaceWelcome
 import me.rerere.zeroagent.ui.pages.chat.ZeroChatDrawerHeader
-import me.rerere.zeroagent.ui.pages.gettingstarted.GettingStartedPage
+import me.rerere.zeroagent.ui.pages.gettingstarted.OnboardingScreen
+import me.rerere.zeroagent.ui.pages.gettingstarted.OnboardingStep
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,28 +45,28 @@ class ZeroFlowChatEntryLocaleScreenshotTest {
     @Test
     @Config(qualifiers = "en-w393dp-h800dp-mdpi")
     fun english() = checkEntry(
-        "en", "Connect a model, then choose the tools and access you need. You can add a project later.",
+        "en", "Your personal AI agent on Android",
         "Set up your first model", "Hi! How can I help?", "Write", "Search Chats", "Chat History",
     )
 
     @Test
     @Config(qualifiers = "ja-w393dp-h800dp-mdpi")
     fun japanese() = checkEntry(
-        "ja", "モデルを設定し、使いたいツールと必要な権限を選んでください。",
+        "ja", "Android で使える、あなた専用の AI エージェント",
         "最初のモデルを設定", "こんにちは！何をお手伝いしましょうか？", "文章作成", "チャットを検索", "チャット履歴",
     )
 
     @Test
     @Config(qualifiers = "zh-rTW-w393dp-h800dp-mdpi")
     fun traditionalChinese() = checkEntry(
-        "zh-tw", "先設定模型，再依需求啟用工具與授予權限。",
+        "zh-tw", "你的專屬行動 AI 代理",
         "設定第一個模型", "嗨！有什麼可以幫忙的？", "寫作", "搜尋聊天", "聊天歷史",
     )
 
     @Test
     @Config(qualifiers = "zh-rCN-w393dp-h800dp-mdpi")
     fun simplifiedChinese() = checkEntry(
-        "zh-cn", "先设置模型，再按需启用工具并授予权限。",
+        "zh-cn", "你的专属移动 AI 代理",
         "设置第一个模型", "嗨！有什么可以帮忙的？", "写作", "搜索聊天", "聊天历史",
     )
 
@@ -86,7 +87,12 @@ class ZeroFlowChatEntryLocaleScreenshotTest {
                 CompositionLocalProvider(LocalSettings provides Settings(), LocalNavController provides navigator) {
                     Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
                         when (page.intValue) {
-                            0 -> GettingStartedPage()
+                            0 -> OnboardingScreen(
+                                step = OnboardingStep.Welcome, nickname = "", onName = {},
+                                providers = emptyList(), models = emptyList(), selected = null, onSelect = {},
+                                local = false, onLocal = {}, onProvider = {}, addProvider = {},
+                                onNext = {}, onBack = {}, saving = false, saveFailed = false, onFinished = {},
+                            )
                             1 -> ChatModelSetupCard(
                                 providers = emptyList(), onProviderClick = {}, onAllProvidersClick = {},
                                 canOfferLocal = false, modifier = Modifier.fillMaxSize(),

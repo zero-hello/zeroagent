@@ -14,6 +14,11 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +29,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -85,15 +94,7 @@ import me.rerere.ai.provider.Model
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.UIMessage
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.LeftToRightListBullet
-import me.rerere.hugeicons.stroke.Brain02
-import me.rerere.hugeicons.stroke.Edit01
-import me.rerere.hugeicons.stroke.Package
-import me.rerere.hugeicons.stroke.Menu03
-import me.rerere.hugeicons.stroke.MessageAdd01
-import me.rerere.hugeicons.stroke.ComputerTerminal01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.message.LocalPendingMessageReview
@@ -106,6 +107,11 @@ import me.rerere.zeroagent.data.datastore.findModelById
 import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 import me.rerere.zeroagent.data.datastore.assistantForModel
+import me.rerere.zeroagent.data.ai.AssistantResolver
+import me.rerere.zeroagent.ui.components.ai.ConversationAccessControl
+import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import androidx.compose.ui.semantics.Role
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.files.importComposerAttachment
 import me.rerere.zeroagent.data.chat.ChatExtras
@@ -324,6 +330,8 @@ private fun ChatPageContent(
     val turnFooters by vm.turnFooters.collectAsStateWithLifecycle()
     var previewMode by rememberSaveable { mutableStateOf(false) }
     val assistant = currentChatModel?.let { setting.assistantForModel(it) } ?: setting.getCurrentAssistant()
+    val roomAgent = AssistantResolver.forConversation(setting, conversation.assistantId).assistant
+    var showAgentSettings by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
     var composerTools by remember(conversation.id) { mutableStateOf<ComposerToolActions?>(null) }
     var activeQuote by remember(conversation.id) { mutableStateOf<String?>(null) }
     var quoteFocusRequest by remember(conversation.id) { mutableIntStateOf(0) }
@@ -704,7 +712,7 @@ private fun ChatPageContent(
                     processingStatus = processingStatus,
                     phoneOperationActive = currentPhoneTool != null,
                     onStopPhoneOperation = vm::stopGeneration,
-                    onBrowserInstruction = { vm.handleMessageSend(listOf(UIMessagePart.Text(it))) },
+                    onAppInstruction = { vm.handleMessageSend(listOf(UIMessagePart.Text(it))) },
                     previewMode = previewMode,
                     settings = setting,
 
@@ -793,24 +801,43 @@ private fun ChatPageContent(
                             .background(
                                 Brush.verticalGradient(
                                     0f to MaterialTheme.colorScheme.background,
-                                    0.5f to MaterialTheme.colorScheme.background.copy(alpha = 0.75f),
+                                    0.66f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
                                     1f to Color.Transparent,
                                 )
                             )
                     )
-                    TopBar(
-                        settings = setting,
-                        model = currentChatModel,
-                        warmingModel = warmingModel,
-                        onModelSelect = onUpdateChatModel,
-                        bigScreen = bigScreen,
-                        onOpenDrawer = onOpenDrawer,
-                        onNewChat = { navigateToChatPage(navController) },
+                    ChatRoomHeader(
+                        agent = roomAgent,
+                        onBack = { if (navController.canPopBackStack()) navController.popBackStack() else if (bigScreen) navController.navigate(Screen.History) else onOpenDrawer() },
+                        onSettings = { showAgentSettings = true },
                     )
                 }
             }
         }
 
+        if (showAgentSettings) {
+            ChatRoomSettings(
+                agent = roomAgent,
+                conversationId = conversation.id,
+                model = currentChatModel,
+                settings = setting,
+                warmingModel = warmingModel,
+                onModelSelect = onUpdateChatModel,
+                onDismiss = { showAgentSettings = false },
+                onEdit = {
+                    showAgentSettings = false
+                    navController.navigate(Screen.AssistantDetail(roomAgent.id.toString()))
+                },
+                onNewConversation = {
+                    showAgentSettings = false
+                    navigateToChatPage(navController)
+                },
+                onTasks = {
+                    showAgentSettings = false
+                    navController.navigate(Screen.TaskCenter)
+                },
+            )
+        }
         composerTools?.let { actions ->
             ChatFilesPickerSheet(
                 conversation = conversation,
@@ -914,19 +941,19 @@ private fun ChatFilesPickerSheet(
             onStartVoiceMode = { dismissAll(); onStartVoiceMode() },
         ) {
             ComposerToolRow(
-                icon = HugeIcons.Edit01,
+                icon = ZeroIcons.Edit,
                 title = stringResource(R.string.text_area_fullscreen_edit),
                 onClick = { dismissAll(); composerActions.openEditor() },
             )
             composerActions.openReasoning?.let { openReasoning ->
                 ComposerToolRow(
-                    icon = HugeIcons.Brain02,
+                    icon = ZeroIcons.Brain,
                     title = stringResource(R.string.reasoning_picker_title),
                     onClick = { dismissAll(); openReasoning() },
                 )
             }
             ComposerToolRow(
-                icon = HugeIcons.Package,
+                icon = ZeroIcons.Box,
                 title = stringResource(R.string.productivity_title),
                 subtitle = stringResource(R.string.productivity_desc),
                 onClick = {
@@ -946,7 +973,7 @@ private fun ChatFilesPickerSheet(
                 }) else null,
             ) { openMenu ->
                 ComposerToolRow(
-                    icon = HugeIcons.LeftToRightListBullet,
+                    icon = ZeroIcons.List,
                     title = stringResource(R.string.accessibility_chat_options),
                     onClick = openMenu,
                 )
@@ -956,41 +983,90 @@ private fun ChatFilesPickerSheet(
 }
 
 @Composable
-private fun TopBar(
-    settings: Settings,
-    model: Model?,
-    warmingModel: Boolean,
-    onOpenDrawer: () -> Unit,
-    onModelSelect: (Model) -> Unit,
-    bigScreen: Boolean,
-    onNewChat: () -> Unit,
-) {
-    me.rerere.zeroagent.ui.designsystem.ZeroTopFloatingBar(
-        navigation = {
-            if (!bigScreen) {
-                ChatTopBarButton(
-                    onClick = onOpenDrawer,
-                ) {
-                    Icon(HugeIcons.Menu03, stringResource(R.string.menu))
-                }
-            }
-        },
-        title = { ZeroChatModelSelector(model, settings.providers, warmingModel, onModelSelect) },
-        actions = {
-            ChatTopBarButton(
-                onClick = {
-                    onNewChat()
-                },
-
-            ) {
-                Icon(HugeIcons.MessageAdd01, stringResource(R.string.chat_page_new_message))
-            }
-        },
-    )
+internal fun ChatRoomHeader(agent: Assistant, onBack: () -> Unit, onSettings: () -> Unit) {
+    ChatRoomHeader(agent.name, onBack, onSettings) {
+        ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
+    }
 }
 
-/** Compact tonal controls over the conversation background. */
 @Composable
-private fun ChatTopBarButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    me.rerere.zeroagent.ui.designsystem.ZeroIconButton(onClick = onClick, content = content)
+internal fun ChatRoomHeader(
+    agentName: String,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    avatar: @Composable () -> Unit,
+) {
+    val colors = ZeroTheme.colors
+    val interactions = remember { MutableInteractionSource() }
+    Box(
+        Modifier.fillMaxWidth().statusBarsPadding()
+            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp),
+    ) {
+        me.rerere.zeroagent.ui.designsystem.ZeroIconButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.TopStart),
+        ) {
+            Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(20.dp))
+        }
+        Column(
+            Modifier.align(Alignment.TopCenter).padding(horizontal = 56.dp).widthIn(max = 240.dp)
+                .clip(RoundedCornerShape(18.dp)).pressScale(interactions)
+                .clickable(interactions, indication = null, role = Role.Button, onClick = onSettings),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            avatar()
+            Row(
+                Modifier.offset(y = (-7).dp).heightIn(min = 28.dp)
+                    .background(colors.surfaceElevated.copy(alpha = 0.94f), CircleShape)
+                    .border(1.dp, colors.borderSubtle, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    agentName,
+                    color = colors.textPrimary,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(ZeroIcons.Next, null, Modifier.size(11.dp), tint = colors.textSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatRoomSettings(
+    agent: Assistant,
+    conversationId: Uuid,
+    model: Model?,
+    settings: Settings,
+    warmingModel: Boolean,
+    onModelSelect: (Model) -> Unit,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onNewConversation: () -> Unit,
+    onTasks: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(44.dp))
+                Text(agent.name, style = MaterialTheme.typography.titleLarge)
+            }
+            ZeroChatModelSelector(model, settings.providers, warmingModel, onModelSelect)
+            ConversationAccessControl(conversationId, modelName = model?.displayName.orEmpty())
+            TextButton(onClick = onEdit) { Text(stringResource(R.string.assistant_page_title)) }
+            TextButton(onClick = onTasks) { Text(stringResource(R.string.zeroagent_drawer_tasks)) }
+            TextButton(onClick = onNewConversation) { Text(stringResource(R.string.chat_page_new_message)) }
+        }
+    }
 }

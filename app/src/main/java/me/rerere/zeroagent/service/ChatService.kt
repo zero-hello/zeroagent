@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import me.rerere.zeroagent.utils.zeroAgentLocalizedContext
 import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -43,13 +44,20 @@ import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.ToolApprovalState
+import me.rerere.zeroagent.data.ai.transformers.AgentObservationBudget
+import me.rerere.ai.ui.AgentTaskCheckpoint
+import me.rerere.ai.ui.AgentTaskPhase
+import me.rerere.ai.ui.finish
+import me.rerere.ai.ui.isRejectedGeminiToolHistory
+import me.rerere.ai.ui.isTerminal
+import me.rerere.ai.ui.updateFromTools
 import me.rerere.ai.ui.UIMessage
+import me.rerere.zeroagent.data.ai.tools.ConversationAccess
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.canResumeToolExecution
 import me.rerere.ai.ui.finishPendingTools
 import me.rerere.ai.ui.finishReasoning
 import me.rerere.ai.ui.isEmptyInputMessage
-import me.rerere.zeroagent.browser.BrowserController
 import me.rerere.zeroagent.data.ai.InterruptedAgentSurface
 import me.rerere.zeroagent.data.ai.PhoneAgentGuidance
 import me.rerere.common.android.Logging
@@ -94,7 +102,7 @@ import me.rerere.zeroagent.data.ai.transformers.WorkspaceReminderTransformer
 import me.rerere.zeroagent.data.event.AppEventBus
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.datastore.Settings
-import me.rerere.zeroagent.data.datastore.assistantForModel
+import me.rerere.zeroagent.data.datastore.assistantForChatModel
 import me.rerere.zeroagent.data.datastore.DEFAULT_AUTO_MODEL_ID
 import me.rerere.zeroagent.data.datastore.findModelById
 import me.rerere.zeroagent.data.datastore.findProvider
@@ -144,9 +152,13 @@ internal fun backgroundTextGenerationParams(
     sessionId = conversationId.toString(),
 )
 
-/** Explicit per-conversation overrides are retained for sub-agents; ordinary chats use the global model. */
+/** A conversation override takes priority over the Agent's model and the global default. */
 internal fun resolveConversationChatModel(settings: Settings, conversation: Conversation): Model? =
-    settings.findModelById(conversation.chatModelId ?: settings.chatModelId)
+    settings.findModelById(
+        conversation.chatModelId
+            ?: AssistantResolver.byId(settings, conversation.assistantId)?.takeIf(Assistant::isChatAgent)?.chatModelId
+            ?: settings.chatModelId,
+    )
 
 /**
  * Resolve the compression model's usable context ceiling. The token-threshold setting is an
@@ -474,7 +486,7 @@ class ChatService(
         if (session.state.value.messageNodes.isEmpty()) {
             val fromDb = conversationRepo.getConversationById(conversationId) ?: return
             if (fromDb.messageNodes.isNotEmpty()) {
-                session.state.value = fromDb
+                session.state.compareAndSet(session.state.value.takeIf { it.messageNodes.isEmpty() } ?: return, fromDb.restoreAgentTasks())
             }
         }
     }
@@ -738,8 +750,12 @@ class ChatService(
         getOrCreateSession(conversationId) // 确保 session 存在
         val conversation = conversationRepo.getConversationById(conversationId)
         if (conversation != null) {
-            updateConversation(conversationId, conversation)
+            val session = getOrCreateSession(conversationId)
+            if (session.state.value.messageNodes.isEmpty()) ensureHydrated(conversationId)
             settingsStore.updateAssistant(conversation.assistantId)
+            if (conversation.messageNodes.isEmpty() &&
+                AssistantResolver.byId(settingsStore.settingsFlowRaw.first(), conversation.assistantId)?.icebreakerPending == true
+            ) beginIcebreaker(conversationId, conversation.assistantId)
         } else {
             // A send can race this asynchronous initialization for a brand-new conversation.
             // Once the session already contains a user message, never replace it with the
@@ -754,6 +770,67 @@ class ChatService(
                 newConversation = true
             ).updateCurrentMessages(assistant.presetMessages)
             updateConversation(conversationId, newConversation)
+            if (assistant.icebreakerPending) beginIcebreaker(conversationId, assistant.id)
+        }
+    }
+
+    private fun beginIcebreaker(conversationId: Uuid, assistantId: Uuid) {
+        val session = getOrCreateSession(conversationId)
+        synchronized(session) {
+            if (session.getJob()?.isCompleted == false || session.state.value.messageNodes.isNotEmpty()) return
+            val job = launchGenerationJob(conversationId, keepAliveInBackground = false) {
+                var claimed = false
+                settingsStore.update { settings ->
+                    settings.copy(assistants = settings.assistants.map { profile ->
+                        if (profile.id == assistantId && profile.icebreakerPending) {
+                            claimed = true
+                            profile.copy(icebreakerPending = false)
+                        } else profile
+                    })
+                }
+                if (!claimed || session.state.value.messageNodes.isNotEmpty()) return@launchGenerationJob
+                val settings = settingsStore.settingsFlowRaw.first()
+                val agent = AssistantResolver.byId(settings, assistantId) ?: return@launchGenerationJob
+                val model = effectiveChatModel(settings, session.state.value)
+                val provider = model?.findProvider(settings.providers)?.takeIf { it.enabled }
+                val localized = context.zeroAgentLocalizedContext()
+                val fallback = localized.getString(R.string.chat_room_icebreaker_unavailable)
+                val greeting = if (model == null || provider == null) {
+                    fallback
+                } else {
+                    try {
+                        withTimeoutOrNull(15_000) {
+                            val prompt = buildIcebreakerPrompt(
+                                agentName = agent.name,
+                                persona = agent.systemPrompt,
+                                nickname = settings.displaySetting.userNickname,
+                                locale = localized.resources.configuration.locales[0].toLanguageTag(),
+                                localHour = java.time.LocalTime.now().hour,
+                            )
+                            val result = withContext(UsageCallContext(purpose = UsagePurpose.MAIN, conversationId = conversationId.toString())) {
+                                providerManager.getProviderByType(provider).generateText(
+                                    providerSetting = provider,
+                                    messages = listOf(UIMessage.user(prompt)),
+                                    params = backgroundTextGenerationParams(model, conversationId),
+                                )
+                            }
+                            result.message.toText().trim().take(420).ifBlank { fallback }
+                        } ?: fallback
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Agent greeting request failed", e)
+                        fallback
+                    }
+                }
+                updateConversationState(conversationId) { live ->
+                    if (live.assistantId == assistantId && live.messageNodes.isEmpty()) {
+                        live.updateCurrentMessages(listOf(UIMessage.assistant(greeting)))
+                    } else live
+                }
+                persistCurrentConversation(conversationId)
+            }
+            session.setJob(job)
         }
     }
 
@@ -789,10 +866,6 @@ class ChatService(
 
     private fun activeAgentSurface(session: ConversationSession): InterruptedAgentSurface? {
         val id = session.id.toString()
-        val browser = BrowserController.currentMode() as? BrowserController.Mode.Headless
-        if (browser?.callerConvId == id && BrowserController.taskActiveFlow().value) {
-            return InterruptedAgentSurface.BROWSER
-        }
         val phoneActive = session.state.value.currentMessages.lastOrNull()?.parts?.any { part ->
             part is UIMessagePart.Tool && PhoneAgentGuidance.isPhoneTool(part.toolName) &&
                 part.executionStartedAt != null && !part.isExecuted
@@ -867,7 +940,7 @@ class ChatService(
                 }
                 val settings = settingsStore.settingsFlow.first()
                 val assistant = effectiveChatModel(settings, currentConversation)
-                    ?.let { settings.assistantForModel(it) }
+                    ?.let { settings.assistantForChatModel(it, currentConversation.assistantId) }
                     ?: AssistantResolver.forConversation(settings, currentConversation.assistantId).assistant
                 val processedContent = preprocessUserInputParts(content, assistant)
 
@@ -1282,7 +1355,7 @@ class ChatService(
         val settings = settingsStore.settingsFlow.first()
         val model = effectiveChatModel(settings, conversation) ?: return
         val profile = me.rerere.zeroagent.data.productivity.ProjectStore.get(context)
-            .profile(conversation, settings.assistantForModel(model), settings.assistants)
+            .profile(conversation, settings.assistantForChatModel(model, conversation.assistantId), settings.assistants)
         val workspace = profile.workspaceId?.toString() ?: return
         val turn = conversation.currentMessages.lastOrNull { it.role == MessageRole.USER }?.id ?: return
         if (workspaceRepository.isScopedReadPath(workspace, folder, directory = true)) {
@@ -1370,7 +1443,7 @@ class ChatService(
                 val model = effectiveChatModel(settings, conversation)
                     ?: return RerunToolResult.Failure("no chat model selected")
                 val assistant = me.rerere.zeroagent.data.productivity.ProjectStore.get(context)
-                    .profile(conversation, settings.assistantForModel(model), settings.assistants)
+                    .profile(conversation, settings.assistantForChatModel(model, conversation.assistantId), settings.assistants)
 
                 val tools = buildToolsForRerun(assistant, conversationId, conversation, model, settings)
                 val tool = tools.firstOrNull { it.name == toolPart.toolName }
@@ -1472,7 +1545,7 @@ class ChatService(
             ?: throw IllegalStateException(context.getString(R.string.chat_select_model_first))
         // Keep durable IDs intact; the selected model owns this turn's tools and memory profile.
         val assistant = me.rerere.zeroagent.data.productivity.ProjectStore.get(context)
-            .profile(initialConversation, settings.assistantForModel(model), settings.assistants)
+            .profile(initialConversation, settings.assistantForChatModel(model, initialConversation.assistantId), settings.assistants)
         // Disabling a provider can leave a selected model whose provider has enabled=false:
         // the model lookup walks every provider regardless of state, so without this gate
         // inference fires (and bills) against the "disabled" provider's API key. Surface
@@ -1494,6 +1567,9 @@ class ChatService(
         val senderName = assistant.name
         val useExternalWebSearch = shouldUseExternalWebSearch(assistant, model)
 
+        val anchorMessages = messageRange?.let { range -> initialConversation.currentMessages.take(range.endInclusive + 1) }
+            ?: initialConversation.currentMessages
+        val taskAnchor = anchorMessages.lastOrNull { it.role == MessageRole.USER }?.id
         val generationResult = runCatching {
             // reset suggestions
             updateConversation(conversationId, initialConversation.copy(chatSuggestions = emptyList()))
@@ -1599,8 +1675,36 @@ class ChatService(
                 )
                 return
             }
+            val priorTask = taskAnchor?.let { anchor ->
+                getConversationFlow(conversationId).value.currentMessages.firstOrNull { it.id == anchor }?.agentTaskCheckpoint
+            }
+            val initialTask = priorTask?.takeUnless { it.phase.isTerminal } ?: AgentTaskCheckpoint()
+            if (taskAnchor != null) {
+                updateConversationState(conversationId) { current ->
+                    current.withAgentTaskCheckpoint(taskAnchor) {
+                        initialTask.copy(phase = AgentTaskPhase.PLANNING, accessMode = ConversationAccess.mode(conversationId).name)
+                    }
+                }
+                streamingPersistence.markDirty(conversationId)
+                streamingPersistence.persistNow(conversationId)
+            }
             generationLoop.generateText(
                 onUserPause = { session.messageQueue.pause() },
+                onManualControlChanged = { takingOver ->
+                    if (taskAnchor != null) {
+                        updateConversationState(conversationId) { current ->
+                            current.withAgentTaskCheckpoint(taskAnchor) { checkpoint ->
+                                val previous = checkpoint ?: initialTask
+                                if (previous.phase.isTerminal) previous else previous.copy(
+                                    phase = if (takingOver) AgentTaskPhase.USER_TAKEOVER else AgentTaskPhase.OBSERVING,
+                                )
+                            }
+                        }
+                        streamingPersistence.markDirty(conversationId)
+                        streamingPersistence.persistNow(conversationId)
+                    }
+                },
+                awaitToolStartPersistence = true,
                 excludedContext = excludedContext,
                 continuePartial = continuePartial,
                 interruptedSurface = interruptedSurface,
@@ -1720,6 +1824,7 @@ class ChatService(
                     add(templateTransformer)
                     add(workspaceReminderTransformer)
                     // 放在最后: 估算的是已注入模板 / workspace 引导之后的最终请求上下文
+                    add(AgentObservationBudget)
                     add(ContextBudgetReminderTransformer)
                 },
                 outputTransformers = outputTransformers,
@@ -1729,14 +1834,18 @@ class ChatService(
                 // 取消 Live Update 通知
                 notifications.cancelLiveUpdateNotification(conversationId)
 
-                // 可能被取消了，或者意外结束，兜底更新
-                val updatedConversation = getConversationFlow(conversationId).value.copy(
-                    messageNodes = getConversationFlow(conversationId).value.messageNodes.map { node ->
-                        node.copy(messages = node.messages.map { it.finishReasoning() })
-                    },
-                    updateAt = Instant.now()
-                )
-                updateConversation(conversationId, updatedConversation)
+                updateConversationState(conversationId) { current ->
+                    val finished = current.copy(
+                        messageNodes = current.messageNodes.map { node ->
+                            node.copy(messages = node.messages.map { it.finishReasoning() })
+                        },
+                        updateAt = Instant.now(),
+                    )
+                    if (taskAnchor == null) finished else finished.withAgentTaskCheckpoint(taskAnchor) {
+                        (it ?: initialTask).finish(completionCause)
+                    }
+                }
+                val updatedConversation = getConversationFlow(conversationId).value
                 // The stream may end because it is waiting for approval, because the user
                 // stopped it, or because transport failed. All three cases must leave the latest
                 // partial assistant message and tool calls on disk.
@@ -1777,7 +1886,7 @@ class ChatService(
                 when (chunk) {
                     is GenerationChunk.Messages -> {
                         updateConversationState(conversationId) { current ->
-                            if (compactedMessageView?.compaction != null) {
+                            val merged = if (compactedMessageView?.compaction != null) {
                                 ContextCompactionView.mergeGeneratedMessages(
                                     conversation = current,
                                     view = compactedMessageView,
@@ -1786,26 +1895,24 @@ class ChatService(
                             } else {
                                 current.updateCurrentMessages(chunk.messages)
                             }
+                            if (taskAnchor == null) merged else {
+                                val checkpoint = current.currentMessages.firstOrNull { it.id == taskAnchor }?.agentTaskCheckpoint
+                                    ?: initialTask
+                                val tools = chunk.messages.lastOrNull()?.getTools().orEmpty()
+                                merged.withAgentTaskCheckpoint(taskAnchor) {
+                                    checkpoint.updateFromTools(tools, ConversationAccess.mode(conversationId).name)
+                                }
+                            }
                         }
                         streamingPersistence.markDirty(conversationId)
-                        streamingPersistence.persistIfDue(conversationId)
-
-                        // Persist immediately when a tool transitions to "execution
-                        // started but no output yet" — this writes the executionStartedAt
-                        // breadcrumb to disk so a process kill mid-execute leaves a clear
-                        // signal for the next replay (see GenerationLoop.kt's replay
-                        // safety pass: Approved + executionStartedAt + empty → Denied
-                        // interrupted_unknown_outcome). Without this, the marker stays in
-                        // memory only and replay can't distinguish "freshly approved,
-                        // never tried" from "interrupted mid-execute" → silent re-run.
-                        val needsImmediatePersist = chunk.messages.lastOrNull()?.parts?.any { p ->
-                            p is UIMessagePart.Tool &&
-                                p.executionStartedAt != null &&
-                                p.output.isEmpty() &&
-                                p.approvalState is ToolApprovalState.Approved
-                        } ?: false
-                        if (needsImmediatePersist) {
-                            streamingPersistence.persistNow(conversationId)
+                        val persisted = chunk.executionPersisted
+                        if (persisted == null) {
+                            streamingPersistence.persistIfDue(conversationId)
+                        } else {
+                            check(streamingPersistence.persistNow(conversationId)) {
+                                "Could not persist the tool execution checkpoint"
+                            }
+                            persisted.complete(Unit)
                         }
 
                         // 如果应用不在前台，发送 Live Update 通知
@@ -1898,7 +2005,12 @@ class ChatService(
                 // A failed turn is always "stalled" (see isStalledTurn) - surface the continue
                 // chip via the same chatSuggestions field generateSuggestion writes, so
                 // ChatSuggestionsRow shows it even when enableSuggestion is off.
-                setContinueSuggestionAndPersist(conversationId, excludedContext)
+                if (isRejectedGeminiToolHistory(it)) {
+                    updateConversationState(conversationId) { current -> current.copy(chatSuggestions = emptyList()) }
+                    persistCurrentConversation(conversationId)
+                } else {
+                    setContinueSuggestionAndPersist(conversationId, excludedContext)
+                }
             }.onFailure { saveErr ->
                 Log.w(TAG, "handleMessageComplete: failure-path save failed", saveErr)
             }
@@ -2428,6 +2540,30 @@ class ChatService(
         }
     }
 
+    /** Removing the Android task interrupts attended work and retains its recovery checkpoint. */
+    internal fun interruptAttendedWorkOnTaskRemoval() {
+        fun isAttended(id: Uuid) = !me.rerere.zeroagent.data.ai.tools.HeadlessConversations.isHeadless(id)
+        fun isAttendedOwner(owner: String) = runCatching { Uuid.parse(owner) }.getOrNull()?.let(::isAttended) == true
+
+        val interrupted = sessions.values.filter { isAttended(it.id) }.map { session ->
+            val jobs = synchronized(session) {
+                session.messageQueue.pause()
+                me.rerere.zeroagent.data.ai.tools.WorkspaceReadGrants.clear(session.id)
+                session.cancelJobs()
+            }
+            session.id to jobs
+        }
+        AgentAppDisplay.preview.value?.owner?.takeIf(::isAttendedOwner)?.let { AgentAppDisplay.close(it) }
+        appScope.launch(Dispatchers.IO) {
+            withTimeoutOrNull(4_000L) {
+                for ((id, jobs) in interrupted) {
+                    jobs.forEach { it.join() }
+                    streamingPersistence.persistNow(id)
+                }
+            }
+        }
+    }
+
     private suspend fun flushStreamingPersistence() {
         streamingPersistence.flush(sessions.values.filter { it.isGenerating }.map { it.id })
     }
@@ -2572,7 +2708,7 @@ class ChatService(
         val currentConversation = getConversationFlow(conversationId).value
         val settings = settingsStore.settingsFlow.first()
         val assistant = effectiveChatModel(settings, currentConversation)
-            ?.let { settings.assistantForModel(it) }
+            ?.let { settings.assistantForChatModel(it, currentConversation.assistantId) }
             ?: AssistantResolver.forConversation(settings, currentConversation.assistantId).assistant
         val processedParts = preprocessUserInputParts(parts, assistant)
         var edited = false
@@ -2809,9 +2945,17 @@ class ChatService(
                     }
                 )
             }
-            if (!changed) return@withLock
+            val activeTask = currentConversation.currentMessages.lastOrNull { it.role == MessageRole.USER }
+                ?.takeIf { it.agentTaskCheckpoint?.phase?.isTerminal == false }
+            if (!changed && activeTask == null) return@withLock
 
-            val updatedConversation = currentConversation.copy(messageNodes = updatedNodes)
+            var updatedConversation = currentConversation.copy(messageNodes = updatedNodes)
+            if (activeTask != null) {
+                val checkpoint = checkNotNull(activeTask.agentTaskCheckpoint)
+                updatedConversation = updatedConversation.withAgentTaskCheckpoint(activeTask.id) {
+                    (it ?: checkpoint).copy(phase = AgentTaskPhase.CANCELLED)
+                }
+            }
             saveConversation(conversationId, updatedConversation)
         }
         return true

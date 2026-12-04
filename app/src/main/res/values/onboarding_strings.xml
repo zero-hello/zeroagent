@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_cloud_providers">Cloud providers</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_default_model">Default model</string>
+    <string name="onboarding_local_models">Local models</string>
+    <string name="onboarding_model_connect">Connect a provider or install a model to continue.</string>
+    <string name="onboarding_model_save_error">Could not save your model. Check that it is still available and try again.</string>
+    <string name="onboarding_model_select">Choose a default model to continue.</string>
+    <string name="onboarding_model_subtitle">Connect a cloud provider or install a local model, then choose a default.</string>
+    <string name="onboarding_model_title">Set up your AI model</string>
+    <string name="onboarding_name_placeholder">Your name</string>
+    <string name="onboarding_name_subtitle">Your agents will use this name in conversation.</string>
+    <string name="onboarding_name_title">What should we call you?</string>
+    <string name="onboarding_privacy">Your device stores your data by default. You control access.</string>
+    <string name="onboarding_ready_subtitle">Getting your agent ready…</string>
+    <string name="onboarding_ready_title">Ready, %1$s</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_step">Setup step %1$d of 3</string>
+    <string name="onboarding_welcome">Welcome to ZeroAgent</string>
+    <string name="onboarding_welcome_subtitle">Your personal AI agent on Android</string>
+    <string name="onboarding_name_save_error">Could not save your name. Try again.</string>
+    <string name="onboarding_model_checking_connection">Checking model connection…</string>
+    <string name="onboarding_model_connection_error">The model did not reply. Check the provider connection and try again.</string>
+</resources>

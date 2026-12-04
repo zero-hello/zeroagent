@@ -17,16 +17,16 @@ class ShoppingPlatformChoiceTest {
             {"label":"momo","package":"com.momo.mobile.shopping","has_launcher":false}
         ]}""")),
     )
-    private val browser = UIMessagePart.Tool("browser", "browser_open", "{}")
+    private val browser = UIMessagePart.Tool("browser", "open_url", "{}")
     private val shopee = UIMessagePart.Tool("shopee", "launch_app", """{"package_name":"com.shopee.tw"}""")
     private val momo = UIMessagePart.Tool("momo", "launch_app", """{"package_name":"com.momo.mobile.shopping"}""")
-    private val choice = shoppingChoiceTool("call_choice", shoppingApps(listOf(discovery)), "去哪找？", "ZeroAgent 電腦版瀏覽器")
+    private val choice = shoppingChoiceTool("call_choice", shoppingApps(listOf(discovery)), "去哪找？", "瀏覽器")
 
     @Test fun `only supported installed launcher entries from an executed scan become choices`() {
         assertEquals(listOf(ShoppingApp("蝦皮購物", "com.shopee.tw")), shoppingApps(listOf(discovery)))
         assertTrue(shoppingApps(listOf(discovery.copy(executionStartedAt = null))).isEmpty())
         assertTrue(shoppingApps(listOf(discovery.copy(toolName = "other"))).isEmpty())
-        assertTrue(choice.input.contains("ZeroAgent 電腦版瀏覽器"))
+        assertTrue(choice.input.contains("瀏覽器"))
         assertTrue(choice.isPending)
         assertTrue(choice.isShoppingPlatformChoice())
     }
@@ -41,8 +41,8 @@ class ShoppingPlatformChoiceTest {
         assertNull(shoppingPlatformIssue(listOf(discovery, answer("蝦皮購物")), shopee))
         assertNotNull(shoppingPlatformIssue(listOf(discovery, answer("蝦皮購物")), momo))
         assertNotNull(shoppingPlatformIssue(listOf(discovery, answer("蝦皮購物")), browser))
-        assertNull(shoppingPlatformIssue(listOf(discovery, answer("ZeroAgent 電腦版瀏覽器")), browser))
-        assertNotNull(shoppingPlatformIssue(listOf(discovery, answer("ZeroAgent 電腦版瀏覽器")), shopee))
+        assertNull(shoppingPlatformIssue(listOf(discovery, answer("瀏覽器")), browser))
+        assertNotNull(shoppingPlatformIssue(listOf(discovery, answer("瀏覽器")), shopee))
         assertNotNull(shoppingPlatformIssue(listOf(discovery, answer("unlisted")), shopee))
     }
 

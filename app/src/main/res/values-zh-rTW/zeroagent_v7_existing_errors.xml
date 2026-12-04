@@ -2,8 +2,6 @@
 <resources>
     <string name="doctor_detail_db_integrity_timeout">完整性檢查逾時或失敗。</string>
     <string name="doctor_detail_probe_failed">診斷失敗：%1$s：%2$s</string>
-    <string name="doctor_fix_browser_mkdirs_failed">mkdirs() 回傳 false，底層儲存空間可能是唯讀。</string>
-    <string name="doctor_fix_browser_mkdirs_failed_2">mkdirs() 回傳 false，底層儲存空間可能是唯讀。</string>
     <string name="doctor_fix_db_repair_failed">修復失敗：%1$s：%2$s</string>
     <string name="doctor_pill_failures">失敗</string>
     <string name="setting_page_accessibility_repair_shizuku_permission_denied">需要 Shizuku：ZeroAgent 尚未取得 Shizuku 權限。</string>

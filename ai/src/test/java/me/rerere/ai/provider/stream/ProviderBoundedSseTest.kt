@@ -1,6 +1,8 @@
 package me.rerere.ai.provider.stream
 
-import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.onEach
@@ -22,7 +24,11 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
+import okio.Source
+import okio.Timeout
+import okio.buffer
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -34,16 +40,46 @@ class ProviderBoundedSseTest {
     private fun event(json: String, type: String? = null) = (type?.let { "event: $it\n" } ?: "") + "data: $json\n\n"
 
     private fun verify(body: String, stream: suspend (OkHttpClient) -> Flow<StreamChunk>) = runBlocking {
+        val frames = body.splitToSequence("\n\n").filter(String::isNotEmpty).iterator()
+        val pending = Buffer()
+        val framesRead = AtomicInteger()
+        val bufferPrimed = CompletableDeferred<Unit>()
+        val response = object : Source {
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                if (byteCount == 0L) return 0L
+                if (pending.exhausted()) {
+                    if (!frames.hasNext()) return -1L
+                    // Hand Okio one event at a time so prefetch cannot signal progress for later events.
+                    pending.writeUtf8(frames.next()).writeUtf8("\n\n")
+                    if (framesRead.incrementAndGet() == SSE_BUFFER_CAPACITY + 1) bufferPrimed.complete(Unit)
+                }
+                return pending.read(sink, byteCount)
+            }
+
+            override fun timeout(): Timeout = Timeout.NONE
+            override fun close() = Unit
+        }
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body(body.toResponseBody("text/event-stream".toMediaType())).build()
+                .body(response.buffer().asResponseBody("text/event-stream".toMediaType())).build()
         }.build()
+        var deltasReceived = 0
         try {
-            val chunks = withTimeout(8000) { stream(client).onEach { delay(1) }.toList() }
+            val chunks = withTimeout(20_000) {
+                stream(client).onEach { chunk ->
+                    if (chunk is StreamChunk.TextDelta && deltasReceived++ == 0) bufferPrimed.await()
+                }.toList()
+            }
             assertEquals((0 until count).map { "d$it|" }, chunks.filterIsInstance<StreamChunk.TextDelta>().map { it.text })
             assertEquals(1, chunks.filterIsInstance<StreamChunk.Finish>().size)
             assertTrue(chunks.indexOfLast { it is StreamChunk.TextDelta } < chunks.indexOfFirst { it is StreamChunk.Finish })
-        } finally { client.dispatcher.cancelAll(); client.dispatcher.executorService.shutdownNow(); client.connectionPool.evictAll() }
+        } catch (timeout: TimeoutCancellationException) {
+            throw AssertionError("Provider SSE timed out after reading ${framesRead.get()} frames and collecting $deltasReceived deltas", timeout)
+        } finally {
+            client.dispatcher.cancelAll()
+            client.dispatcher.executorService.shutdownNow()
+            client.connectionPool.evictAll()
+        }
     }
 
     @Test fun `chat completions preserves ordered deltas under slow consumption`() {

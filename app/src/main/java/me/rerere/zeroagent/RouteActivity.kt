@@ -140,7 +140,11 @@ import me.rerere.zeroagent.ui.pages.extensions.QuickMessagesPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillsPage
 import me.rerere.zeroagent.ui.pages.gettingstarted.GETTING_STARTED_SEEN_KEY
+import me.rerere.zeroagent.ui.pages.gettingstarted.ONBOARDING_COMPLETED_KEY
+import me.rerere.zeroagent.ui.pages.gettingstarted.ONBOARDING_STEP_KEY
 import me.rerere.zeroagent.ui.pages.gettingstarted.GettingStartedPage
+import me.rerere.zeroagent.ui.pages.gettingstarted.shouldShowOnboarding
+import me.rerere.zeroagent.ui.pages.gettingstarted.restoreOnboardingStep
 import me.rerere.zeroagent.ui.pages.gettingstarted.hasConfiguredModel
 import me.rerere.zeroagent.ui.pages.extensions.workspace.WorkspaceTerminalPage
 import me.rerere.zeroagent.ui.pages.favorite.FavoritePage
@@ -561,11 +565,12 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             )
         }
 
-        val backStack = if (initialChatIds.size > 1) {
-            rememberNavBackStack(Screen.Chat(initialChatIds[0]), Screen.Chat(initialChatIds[1]))
-        } else {
-            rememberNavBackStack(Screen.Chat(initialChatIds[0]))
+        val initialRoutes = remember {
+            val lastId = validConversationId(readStringPreference("lastConversationId", null))
+            val chat = deepLinkConversationId ?: lastId.takeIf { readBooleanPreference("start_on_last_agent", false) }
+            if (chat == null) listOf(Screen.AgentHub) else listOf(Screen.AgentHub, Screen.Chat(chat))
         }
+        val backStack = rememberNavBackStack(*initialRoutes.toTypedArray())
         DisposableEffect(backStack) {
             lockedBackStack?.takeIf { it.isNotEmpty() }?.let { previous ->
                 backStack.clear()
@@ -584,16 +589,13 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             }
         }
 
-        // First-run guide. The stock app opens into an empty chat with no model, no tools and
-        // no permissions — the usual "installed it, now what?" dead end. If the user has not
-        // seen this guide and still has no usable model, push the checklist on top of the
-        // initial chat so the very first screen a new install sees explains what to do.
-        // Gated on `!settings.init` so we wait for the real settings, and on a single-entry
-        // Chat stack so we never hijack a share / deep-link launch.
         val gettingStartedSeen = remember { readBooleanPreference(GETTING_STARTED_SEEN_KEY, false) }
+        val onboardingCompleted = remember { readBooleanPreference(ONBOARDING_COMPLETED_KEY, false) }
         LaunchedEffect(settings.init) {
-            if (!gettingStartedSeen && !settings.init && !settings.hasConfiguredModel() &&
-                backStack.size == 1 && backStack.firstOrNull() is Screen.Chat
+            val savedStep = restoreOnboardingStep(readStringPreference(ONBOARDING_STEP_KEY))
+            val isDefaultEntry = backStack.size == 1 && backStack.firstOrNull() == Screen.AgentHub
+            if (shouldShowOnboarding(settings.init, onboardingCompleted, gettingStartedSeen, settings.hasConfiguredModel(), savedStep) &&
+                (savedStep != null || isDefaultEntry) && Screen.GettingStarted !in backStack
             ) {
                 backStack.add(Screen.GettingStarted)
             }
@@ -651,6 +653,10 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                             )
                         },
                         entryProvider = entryProvider {
+                            entry<Screen.AgentHub>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) {
+                                me.rerere.zeroagent.ui.pages.home.AgentHubPage()
+                            }
+
                             entry<Screen.Chat>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) { key ->
                                 val conversationId = Uuid.parse(key.id)
                                 me.rerere.zeroagent.ui.components.ui.ChatPrivacyGate(
@@ -767,6 +773,18 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 SettingPage(showBackButton = expandedSettings)
                             }
 
+                            entry<Screen.SettingHome>(metadata = settingsDetailMetadata) {
+                                me.rerere.zeroagent.ui.pages.setting.SettingHomePage()
+                            }
+
+                            entry<Screen.SettingLanguage>(metadata = settingsDetailMetadata) {
+                                me.rerere.zeroagent.ui.pages.setting.SettingLanguagePage()
+                            }
+
+                            entry<Screen.SettingLauncherIcon>(metadata = settingsDetailMetadata) {
+                                me.rerere.zeroagent.ui.pages.home.LauncherIconPage()
+                            }
+
                             entry<Screen.SettingsSearch>(metadata = settingsDetailMetadata) {
                                 SettingsSearchPage()
                             }
@@ -880,9 +898,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 me.rerere.zeroagent.ui.pages.setting.scheduledjobs.ScheduledJobsScreen()
                             }
 
-                            entry<Screen.SettingBrowser>(metadata = settingsDetailMetadata) {
-                                me.rerere.zeroagent.ui.pages.setting.browser.SettingBrowserPage()
-                            }
 
                             entry<Screen.SettingTermux>(metadata = settingsDetailMetadata) {
                                 me.rerere.zeroagent.ui.pages.setting.termux.SettingTermuxPage()
@@ -1053,6 +1068,18 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
 
 sealed interface Screen : NavKey {
     @Serializable
+    data object AgentHub : Screen
+
+    @Serializable
+    data object SettingHome : Screen
+
+    @Serializable
+    data object SettingLanguage : Screen
+
+    @Serializable
+    data object SettingLauncherIcon : Screen
+
+    @Serializable
     data class Chat(
         val id: String,
         val text: String? = null,
@@ -1222,9 +1249,6 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object SettingScheduledJobs : Screen
-
-    @Serializable
-    data object SettingBrowser : Screen
 
     @Serializable
     data object SettingTermux : Screen

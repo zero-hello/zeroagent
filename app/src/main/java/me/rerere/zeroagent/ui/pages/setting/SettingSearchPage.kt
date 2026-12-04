@@ -2,11 +2,7 @@ package me.rerere.zeroagent.ui.pages.setting
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.PencilEdit01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.MoreVertical
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,7 +89,7 @@ fun SettingSearchPage(vm: SettingVM = koinViewModel()) {
                         onClick = { showAddDialog = true }
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Add01,
+                            imageVector = ZeroIcons.Add,
                             contentDescription = stringResource(R.string.setting_page_search_add_provider)
                         )
                     }
@@ -316,7 +312,7 @@ private fun SearchProviderCard(
 
             IconButton(onClick = { showMenu = true }) {
                 Icon(
-                    imageVector = HugeIcons.MoreVertical,
+                    imageVector = ZeroIcons.More,
                     contentDescription = stringResource(R.string.accessibility_more_options)
                 )
                 DropdownMenu(
@@ -330,7 +326,7 @@ private fun SearchProviderCard(
                             onEdit()
                         },
                         leadingIcon = {
-                            Icon(HugeIcons.PencilEdit01, contentDescription = null)
+                            Icon(ZeroIcons.Edit, contentDescription = null)
                         }
                     )
                     DropdownMenuItem(
@@ -340,7 +336,7 @@ private fun SearchProviderCard(
                             onDelete()
                         },
                         leadingIcon = {
-                            Icon(HugeIcons.Delete01, contentDescription = null)
+                            Icon(ZeroIcons.Trash, contentDescription = null)
                         },
                         enabled = canDelete
                     )

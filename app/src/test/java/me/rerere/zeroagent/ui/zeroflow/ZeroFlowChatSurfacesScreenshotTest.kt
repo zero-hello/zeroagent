@@ -1,11 +1,18 @@
 package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.widget.Magnifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -16,36 +23,74 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import androidx.room.Room
+import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import io.pebbletemplates.pebble.PebbleEngine
 import java.io.File
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.ai.ui.UIMessage
+import me.rerere.ai.ui.UIMessagePart
+import me.rerere.tts.model.PlaybackState
+import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.Settings
+import me.rerere.zeroagent.data.datastore.SettingsStore
+import me.rerere.zeroagent.data.db.AppDatabase
+import me.rerere.zeroagent.data.files.FilesManager
+import me.rerere.zeroagent.data.model.Assistant
+import me.rerere.zeroagent.data.model.Conversation
+import me.rerere.zeroagent.data.repository.FilesRepository
+import me.rerere.zeroagent.ui.components.ai.ChatInput
 import me.rerere.zeroagent.ui.components.richtext.MarkdownBlock
+import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
+import me.rerere.zeroagent.ui.context.LocalTTSState
+import me.rerere.zeroagent.ui.context.LocalToaster
+import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroAppearance
 import me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard
 import me.rerere.zeroagent.ui.designsystem.ZeroQuotePreviewCard
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.hooks.ChatInputState
+import me.rerere.zeroagent.ui.hooks.CustomTtsState
+import me.rerere.zeroagent.service.AgentAppDisplay
+import me.rerere.zeroagent.ui.pages.chat.ChatList
 import me.rerere.zeroagent.ui.pages.chat.ChatModelSetupCard
+import me.rerere.zeroagent.ui.pages.chat.ChatRoomHeader
 import me.rerere.zeroagent.ui.pages.chat.ZeroChatModelSelector
 import me.rerere.zeroagent.ui.pages.developer.ZeroUiTestScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -186,6 +231,236 @@ class ZeroFlowChatSurfacesScreenshotTest {
     }
 
     @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
+    fun chatRoomKeepsCenteredAgentAndBackReachableOnSmallWindow() {
+        var backPressed = false
+        var settingsOpened = false
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
+                    ChatRoomHeader("行動研究助理", { backPressed = true }, { settingsOpened = true }) {
+                        Box(Modifier.size(44.dp).background(ZeroTheme.colors.surfaceElevated, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("行動研究助理").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.back)).performClick()
+        compose.runOnIdle {
+            org.junit.Assert.assertTrue(settingsOpened)
+            org.junit.Assert.assertTrue(backPressed)
+        }
+        capture("chat-room-agent-header-dark-narrow")
+    }
+    @Test
+    @Config(qualifiers = "zh-rTW-w393dp-h873dp-mdpi", shadows = [ChatScreenshotMagnifierShadow::class])
+    fun chatRoomShowsIcebreakerReceiptsWorkingReplyingAndComposerStates() {
+        val app = RuntimeEnvironment.getApplication()
+        val scope = AppScope()
+        val database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        val files = FilesManager(app, FilesRepository(database.managedFileDao()), scope)
+        startKoin {
+            modules(module {
+                single { files }
+                single { PebbleEngine.Builder().build() }
+                single { SettingsStore(app, scope) }
+            })
+        }
+        try {
+            val agent = Assistant(name = "行動研究助理", isChatAgent = true)
+            val settings = Settings(assistants = listOf(agent), assistantId = agent.id)
+            val greeting = UIMessage.assistant("早安，Zero。今天先從哪件事開始？")
+            val request = UIMessage.user("幫我整理三個露營燈選項。")
+            val working = UIMessage.assistant("我先看看現有選項。 ").copy(parts = listOf(
+                UIMessagePart.Text("我先看看現有選項。"),
+                UIMessagePart.Tool("fixture-search", "web_search", "{}", executionStartedAt = 1L),
+            ))
+            val conversation = Conversation(assistantId = agent.id, messageNodes = emptyList())
+            var messages by mutableStateOf(listOf(greeting))
+            var loading by mutableStateOf(false)
+            val appPreviewState = MutableStateFlow<AgentAppDisplay.Preview?>(null)
+            val appPreview = AgentAppDisplay.Preview(
+                owner = conversation.id.toString(),
+                packageName = "me.rerere.zeroagent.fixture.shopping",
+                label = "購物清單",
+                frame = externalAppFixtureFrame(),
+            )
+            compose.setContent {
+                ZeroTheme.Provide(isDark = true) {
+                    CompositionLocalProvider(
+                        LocalSettings provides settings,
+                        LocalNavController provides remember { Navigator(mutableListOf(Screen.AgentHub)) },
+                        LocalToaster provides rememberToasterState(),
+                        LocalTTSState provides IdleTts,
+                    ) {
+                        val focus = LocalFocusManager.current
+                        Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
+                            ChatList(
+                                innerPadding = PaddingValues(top = 100.dp, bottom = 75.dp),
+                                conversation = remember(messages) { conversation.updateCurrentMessages(messages) },
+                                state = rememberLazyListState(),
+                                loading = loading,
+                                previewMode = false,
+                                settings = settings,
+                                appPreviewState = appPreviewState,
+                            )
+                            ChatRoomHeader(agent, onBack = {}, onSettings = { focus.clearFocus() })
+                            Box(Modifier.align(Alignment.BottomCenter).testTag("chat-screenshot-composer")) {
+                                ChatInput(
+                                    state = remember { ChatInputState() },
+                                    loading = loading,
+                                    settings = settings,
+                                    assistant = agent,
+                                    model = null,
+                                    onUpdateReasoningLevel = {},
+                                    onMoreClick = {},
+                                    onCancelClick = {},
+                                    onSendClick = {},
+                                    onLongSendClick = {},
+                                    onStartVoiceMode = {},
+                                    onUpdateChatModel = {},
+                                )
+                            }
+
+                        }
+                    }
+                }
+            }
+            compose.onNodeWithText(greeting.toText()).assertIsDisplayed()
+            compose.onNodeWithText(compose.activity.getString(R.string.chat_room_voice_or_type)).assertIsDisplayed()
+            val headerBounds = compose.onNodeWithText(agent.name).fetchSemanticsNode().boundsInRoot
+            val composerBounds = compose.onNodeWithTag("chat-screenshot-composer").fetchSemanticsNode().boundsInRoot
+            val roomBounds = compose.onRoot().fetchSemanticsNode().boundsInRoot
+            check(composerBounds.top >= headerBounds.bottom && composerBounds.bottom == roomBounds.bottom) {
+                "Chat composer must dock below the header. Header=$headerBounds, composer=$composerBounds, room=$roomBounds"
+            }
+            compose.onNodeWithTag("composer_voice").assertIsDisplayed()
+            capture("chat-room-icebreaker-composer-idle")
+
+            compose.onNode(hasSetTextAction()).performClick()
+            compose.onNodeWithText(compose.activity.getString(R.string.chat_room_send_to, agent.name)).assertIsDisplayed()
+            capture("chat-room-composer-focused")
+            compose.onNode(hasSetTextAction()).performTextReplacement("順便列出使用時間")
+            compose.onNodeWithText("順便列出使用時間").assertIsDisplayed()
+            capture("chat-room-composer-draft")
+            compose.onNodeWithText(agent.name).performClick()
+
+            // The preview pulse and the waiting dots do not become idle. Capture them at a fixed frame.
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.runOnIdle {
+                    messages = listOf(greeting, request, working)
+                    loading = true
+                    appPreviewState.value = appPreview
+                }
+                compose.mainClock.advanceTimeBy(500)
+                compose.mainClock.advanceTimeByFrame()
+                capture("chat-room-working-external-app-card")
+                val readReceipt = compose.onNodeWithText(compose.activity.getString(R.string.chat_room_read)).assertIsDisplayed()
+                compose.onNodeWithText(compose.activity.getString(R.string.chat_room_working)).assertIsDisplayed()
+                val expand = compose.onNodeWithTag("agent_app_preview_expand").assertIsDisplayed()
+                val requestBounds = compose.onNodeWithText(request.toText()).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val previewButtonBounds = expand.fetchSemanticsNode().boundsInRoot
+                val receiptBounds = readReceipt.fetchSemanticsNode().boundsInRoot
+                val greetingBounds = compose.onNodeWithText(greeting.toText())
+                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                check(greetingBounds.top >= previewButtonBounds.bottom + 12f) {
+                    "The first visible bubble needs room for its top inset. Preview button=$previewButtonBounds, greeting=$greetingBounds"
+                }
+                check(receiptBounds.top >= requestBounds.bottom) {
+                    "The read receipt must appear below the user bubble. Request=$requestBounds, receipt=$receiptBounds"
+                }
+                check(previewButtonBounds.bottom <= minOf(requestBounds.top, receiptBounds.top)) {
+                    "The external app preview must dock above the message and its read receipt. " +
+                        "Preview button=$previewButtonBounds, request=$requestBounds, read receipt=$receiptBounds"
+                }
+                expand.performClick()
+                compose.mainClock.advanceTimeByFrame()
+                val collapse = compose.onNodeWithContentDescription(
+                    compose.activity.getString(R.string.zeroflow_browser_collapse_view),
+                ).assertIsDisplayed()
+                collapse.performClick()
+                compose.mainClock.advanceTimeByFrame()
+                collapse.assertDoesNotExist()
+                expand.assertIsDisplayed()
+                compose.runOnIdle {
+                    appPreviewState.value = null
+                    messages = listOf(greeting, request)
+                }
+                compose.mainClock.advanceTimeBy(500)
+                compose.onNodeWithText(compose.activity.getString(R.string.chat_room_replying, agent.name)).assertIsDisplayed()
+                capture("chat-room-agent-replying")
+            } finally {
+                compose.runOnUiThread {
+                    appPreviewState.value = null
+                    loading = false
+                }
+                compose.mainClock.advanceTimeByFrame()
+                compose.mainClock.autoAdvance = true
+            }
+
+            val completed = UIMessage.assistant("已整理三個選項。").copy(parts = listOf(
+                UIMessagePart.Reasoning("先找露營燈，再查規格。"),
+                UIMessagePart.Tool(
+                    "fixture-search", "web_search", "{}",
+                    output = listOf(UIMessagePart.Text("三個結果")),
+                    metadata = JsonObject(mapOf("zeroagent.execution_ms" to JsonPrimitive(1200))),
+                    executionStartedAt = 1L,
+                ),
+                UIMessagePart.Tool(
+                    "fixture-fetch", "web_fetch", "{}",
+                    output = listOf(UIMessagePart.Text("已讀取規格")),
+                    metadata = JsonObject(mapOf("zeroagent.execution_ms" to JsonPrimitive(3000))),
+                    executionStartedAt = 2L,
+                ),
+                UIMessagePart.Text("已整理三個選項。"),
+            ))
+            compose.runOnIdle { messages = listOf(greeting, request, completed) }
+            compose.onNodeWithText(compose.activity.getString(R.string.chat_tool_timeline_duration, 2, 4.2)).assertIsDisplayed()
+            capture("chat-room-tool-summary")
+        } finally {
+            scope.cancel()
+            stopKoin()
+            database.close()
+        }
+    }
+
+    private object IdleTts : CustomTtsState {
+        override val isAvailable = MutableStateFlow(false)
+        override val isSpeaking = MutableStateFlow(false)
+        override val error = MutableStateFlow<String?>(null)
+        override val currentChunk = MutableStateFlow(0)
+        override val totalChunks = MutableStateFlow(0)
+        override val playbackState = MutableStateFlow(PlaybackState())
+        override fun speak(text: String, flushCalled: Boolean) = Unit
+        override fun stop() = Unit
+        override fun pause() = Unit
+        override fun resume() = Unit
+        override fun skipNext() = Unit
+        override fun fastForward(ms: Long) = Unit
+        override fun setSpeed(speed: Float) = Unit
+        override fun cleanup() = Unit
+    }
+
+    private fun externalAppFixtureFrame(): Bitmap = Bitmap.createBitmap(180, 290, Bitmap.Config.ARGB_8888).apply {
+        val canvas = Canvas(this)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.drawColor(0xfff2f2f2.toInt())
+        paint.color = 0xff1e1e1e.toInt()
+        paint.textSize = 18f
+        canvas.drawText("露營燈", 14f, 30f, paint)
+        repeat(3) { index ->
+            val top = 49f + index * 76f
+            paint.color = 0xffdddddd.toInt()
+            canvas.drawRoundRect(14f, top, 67f, top + 51f, 6f, 6f, paint)
+            paint.color = 0xff4c4c4c.toInt()
+            paint.textSize = 13f
+            canvas.drawText("暖光 ${index + 1}", 76f, top + 18f, paint)
+            canvas.drawText("NT$ ${590 + index * 100}", 76f, top + 39f, paint)
+        }
+    }
+
     private fun capture(name: String, includePopup: Boolean = false) {
         val output = System.getProperty("zeroagent.screenshot.dir") ?: return
         val target = File(output, "$name.png")
@@ -195,4 +470,20 @@ class ZeroFlowChatSurfacesScreenshotTest {
         else compose.onRoot().captureRoboImage(target.absolutePath)
         check(target.isFile && target.length() > 0) { "No PNG produced at $target" }
     }
+}
+
+/** The screenshot runner does not allocate the native magnifier popup surface. */
+@Implements(Magnifier::class)
+class ChatScreenshotMagnifierShadow {
+    @Implementation
+    protected fun show(sourceCenterX: Float, sourceCenterY: Float) = Unit
+
+    @Implementation
+    protected fun show(sourceCenterX: Float, sourceCenterY: Float, magnifierCenterX: Float, magnifierCenterY: Float) = Unit
+
+    @Implementation
+    protected fun update() = Unit
+
+    @Implementation
+    protected fun dismiss() = Unit
 }

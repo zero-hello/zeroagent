@@ -33,9 +33,7 @@ import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.ai.core.ReasoningLevel
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Idea
-import me.rerere.hugeicons.stroke.Idea01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.ToggleSurface
 import me.rerere.zeroagent.ui.components.ui.SelectableOptionRow
@@ -151,8 +149,8 @@ fun ReasoningPicker(
                 )
                 Icon(
                     imageVector = when (previewLevel) {
-                        ReasoningLevel.OFF -> HugeIcons.Idea
-                        ReasoningLevel.AUTO -> HugeIcons.Idea01
+                        ReasoningLevel.OFF -> ZeroIcons.Sparkle
+                        ReasoningLevel.AUTO -> ZeroIcons.Sparkle
                         ReasoningLevel.MINIMAL, ReasoningLevel.LOW -> ReasoningLow
                         ReasoningLevel.MEDIUM -> ReasoningMedium
                         ReasoningLevel.HIGH -> ReasoningHigh
@@ -185,8 +183,8 @@ fun ReasoningPicker(
 @Composable
 private fun ReasoningIcon(level: ReasoningLevel) {
     when (level) {
-        ReasoningLevel.OFF -> Icon(HugeIcons.Idea, null)
-        ReasoningLevel.AUTO -> Icon(HugeIcons.Idea01, null)
+        ReasoningLevel.OFF -> Icon(ZeroIcons.Sparkle, null)
+        ReasoningLevel.AUTO -> Icon(ZeroIcons.Sparkle, null)
         ReasoningLevel.MINIMAL, ReasoningLevel.LOW -> Icon(ReasoningLow, null)
         ReasoningLevel.MEDIUM -> Icon(ReasoningMedium, null)
         ReasoningLevel.HIGH -> Icon(ReasoningHigh, null)

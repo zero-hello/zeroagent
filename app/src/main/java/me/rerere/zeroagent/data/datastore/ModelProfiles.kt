@@ -3,12 +3,14 @@ package me.rerere.zeroagent.data.datastore
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelGenerationSettings
 import me.rerere.zeroagent.data.model.Assistant
+import kotlin.uuid.Uuid
 
 /** Storage compatibility only: model profiles reuse the existing tool/memory schema. */
 fun Settings.assistantForModel(model: Model): Assistant {
     val profile = assistants.firstOrNull { it.id.toString() == model.behaviorProfileId }
-        ?: assistants.firstOrNull { it.chatModelId == model.id }
-        ?: assistants.firstOrNull { it.id == assistantId }
+        ?: assistants.firstOrNull { !it.isChatAgent && it.chatModelId == model.id }
+        ?: assistants.firstOrNull { !it.isChatAgent && it.id == assistantId }
+        ?: assistants.firstOrNull { !it.isChatAgent }
         ?: assistants.firstOrNull() ?: Assistant()
     return profile.copy(name = "ZeroAgent", chatModelId = model.id, agentIdentity = "",
         systemPrompt = model.generation.systemPrompt, temperature = model.generation.temperature,
@@ -18,18 +20,30 @@ fun Settings.assistantForModel(model: Model): Assistant {
         presetMessages = emptyList())
 }
 
+internal fun Settings.assistantForChatModel(model: Model, conversationAssistantId: Uuid): Assistant {
+    val modelProfile = assistantForModel(model)
+    val agent = assistants.firstOrNull { it.id == conversationAssistantId && it.isChatAgent } ?: return modelProfile
+    return modelProfile.copy(
+        name = agent.name,
+        agentIdentity = agent.agentIdentity,
+        systemPrompt = listOf(modelProfile.systemPrompt, agent.systemPrompt)
+            .filter(String::isNotBlank).distinct().joinToString("\n\n"),
+    )
+}
+
 /** Bind existing tool/memory scopes without duplicating or orphaning stored memories. */
 internal fun Settings.withModelProfiles(): Settings {
     if (init) return this
     val profiles = assistants.ifEmpty { listOf(Assistant(name = "ZeroAgent")) }
     val byId = profiles.associateBy { it.id.toString() }
-    val byModel = profiles.filter { it.chatModelId != null }.associateBy { it.chatModelId }
-    val current = profiles.firstOrNull { it.id == assistantId } ?: profiles.first()
+    val legacyProfiles = profiles.filterNot(Assistant::isChatAgent)
+    val byModel = legacyProfiles.filter { it.chatModelId != null }.associateBy { it.chatModelId }
+    val current = legacyProfiles.firstOrNull { it.id == assistantId } ?: legacyProfiles.firstOrNull()
     val migrated = providers.map { provider ->
-        provider.copyProvider(models = provider.models.map { model ->
+        provider.copyProvider(models = provider.models.map modelLoop@{ model ->
             if (model.behaviorProfileId.isNotBlank() && model.behaviorProfileId in byId) model
             else {
-                val original = byModel[model.id] ?: current
+                val original = byModel[model.id] ?: current ?: return@modelLoop model
                 val generation = if (model.generation == ModelGenerationSettings()) ModelGenerationSettings(
                     systemPrompt = original.systemPrompt, temperature = original.temperature, topP = original.topP,
                     maxTokens = original.maxTokens, reasoningLevel = original.reasoningLevel,
@@ -41,5 +55,8 @@ internal fun Settings.withModelProfiles(): Settings {
             }
         })
     }
-    return copy(providers = migrated, assistants = profiles.map { if (it.name == "ZeroAgent" && it.agentIdentity.isBlank()) it else it.copy(name = "ZeroAgent", agentIdentity = "") })
+    return copy(providers = migrated, assistants = profiles.map {
+        if (it.isChatAgent || (it.name == "ZeroAgent" && it.agentIdentity.isBlank())) it
+        else it.copy(name = "ZeroAgent", agentIdentity = "")
+    })
 }

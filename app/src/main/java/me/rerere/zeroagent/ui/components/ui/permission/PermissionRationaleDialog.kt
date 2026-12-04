@@ -30,8 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as Dialog
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.AlertCircle
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 
 /**
@@ -66,7 +65,7 @@ internal fun PermissionRationaleDialog(
             ) {
                 // 标题图标
                 Icon(
-                    imageVector = HugeIcons.AlertCircle,
+                    imageVector = ZeroIcons.Alert,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.primary

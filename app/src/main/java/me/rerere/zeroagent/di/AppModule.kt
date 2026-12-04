@@ -42,7 +42,6 @@ val appModule = module {
     single { me.rerere.zeroagent.service.DirectModeActionRunner(get()) }
     single { CronJobScheduler(get(), get()) }
     single { SshHostRepository(get<me.rerere.zeroagent.data.db.AppDatabase>().sshHostDao()) }
-    single { me.rerere.zeroagent.browser.BrowserPreferences(get()) }
     single { me.rerere.zeroagent.data.preferences.TermuxPreferences(get()) }
     single { me.rerere.zeroagent.data.preferences.ToolApprovalPreferences(get()) }
 
@@ -171,7 +170,6 @@ val appModule = module {
             skillManager = get(),
             jsSkillRunner = get(),
             skillSecretsStore = get(),
-            browserPreferences = get(),
             termuxPreferences = get(),
             interactiveToolStreamer = InteractiveToolStreamer.NoOp,
             nfcResultBuffer = get(),
@@ -276,8 +274,6 @@ val appModule = module {
             scheduledJobRunRepository = get(),
             conversationRepository = get(),
             database = get(),
-            // Pass 3: surface the browser write-tools-enabled INFO row + profile-dir AutoFix.
-            browserPreferences = get(),
             // Phase 25: surface the SAF granted-directories live count.
             storageVolumeGrantStore = get(),
             // LiteRT accelerator status row in the Doctor: shows the persisted backend

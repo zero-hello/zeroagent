@@ -16,9 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.View
-import me.rerere.hugeicons.stroke.ViewOff
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.provider.isValidProviderBaseUrl
 
@@ -56,7 +54,7 @@ internal fun ProviderApiKeyField(
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {
                 Icon(
-                    if (visible) HugeIcons.ViewOff else HugeIcons.View,
+                    if (visible) ZeroIcons.EyeOff else ZeroIcons.Eye,
                     contentDescription = stringResource(
                         if (visible) R.string.accessibility_hide_password else R.string.accessibility_show_password
                     ),

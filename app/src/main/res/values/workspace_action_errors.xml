@@ -1,0 +1,8 @@
+<resources>
+    <string name="zeroflow_workspace_error_timeout">The page took too long to respond.</string>
+    <string name="zeroflow_workspace_error_page">The page could not be opened.</string>
+    <string name="zeroflow_workspace_error_target">The page no longer shows this item.</string>
+    <string name="zeroflow_workspace_error_snapshot">A preview is unavailable for this page.</string>
+    <string name="zeroflow_workspace_error_interrupted">This action was interrupted.</string>
+    <string name="zeroflow_workspace_error_other">The browser could not complete this action.</string>
+</resources>

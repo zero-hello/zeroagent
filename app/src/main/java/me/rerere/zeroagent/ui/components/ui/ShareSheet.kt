@@ -31,8 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Share03
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.sync.PortableTemplateCodec
@@ -89,7 +88,7 @@ fun ShareSheet(
                                 }
                             }
                         ) {
-                            Icon(HugeIcons.Share03, null)
+                            Icon(ZeroIcons.Share, null)
                         }
                     }
 

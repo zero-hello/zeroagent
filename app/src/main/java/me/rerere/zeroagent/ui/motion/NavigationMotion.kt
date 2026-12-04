@@ -13,7 +13,7 @@ val LocalMotionRoute = staticCompositionLocalOf<Any?> { null }
 val LocalMotionContainerClaimed = staticCompositionLocalOf { false }
 enum class MotionAxis { X, Y }
 
-/** The front page fades over an opaque back page, avoiding a flash between destinations. */
+/** The foreground slides across the window while the page beneath it moves more slowly. */
 fun routeTransition(
     forward: Boolean,
     enabled: Boolean,
@@ -22,23 +22,26 @@ fun routeTransition(
 ): ContentTransform {
     if (!enabled) return EnterTransition.None togetherWith ExitTransition.None
     val direction = if (rightToLeft) -1 else 1
-    val easing = CubicBezierEasing(.2f, 0f, 0f, 1f)
+    val easing = if (predictiveBack) LinearEasing else FastOutSlowInEasing
     val slide = tween<IntOffset>(MotionTokens.RouteTravelMillis, easing = easing)
-    val fade = tween<Float>(MotionTokens.RouteFrontFadeMillis, easing = easing)
-    fun offset(width: Int) = (width * MotionTokens.RouteOffsetFraction * direction).toInt()
+    val alpha = tween<Float>(MotionTokens.RouteTravelMillis, easing = easing)
+    fun frontOffset(width: Int) = width * direction
+    fun backOffset(width: Int) = (-frontOffset(width) * MotionTokens.RouteParallaxFraction).toInt()
 
-    return if (forward) {
-        (slideInHorizontally(slide, ::offset) + fadeIn(fade)) togetherWith
-            slideOutHorizontally(slide) { -offset(it) / 2 }
-    } else {
-        val close = slideOutHorizontally(slide, ::offset) + fadeOut(fade)
-        // NavDisplay seeks this transition with the platform's gesture progress.
-        val exit = if (predictiveBack) close + scaleOut(
-            tween(MotionTokens.RouteTravelMillis, easing = easing),
-            targetScale = MotionTokens.RoutePredictiveBackScale,
-        ) else close
-        slideInHorizontally(slide) { -offset(it) / 2 } togetherWith exit
+    if (forward) {
+        val recede = slideOutHorizontally(slide, ::backOffset) +
+            fadeOut(alpha, targetAlpha = MotionTokens.RouteBackPageOpacity)
+        return slideInHorizontally(slide, ::frontOffset) togetherWith recede
     }
+
+    val reveal = slideInHorizontally(slide, ::backOffset) +
+        fadeIn(alpha, initialAlpha = MotionTokens.RouteBackPageOpacity)
+    val dismiss = slideOutHorizontally(slide, ::frontOffset)
+    val exit = if (predictiveBack) {
+        // NavDisplay seeks this transition directly from system gesture progress.
+        dismiss + scaleOut(alpha, targetScale = MotionTokens.RoutePredictiveBackScale)
+    } else dismiss
+    return reveal togetherWith exit
 }
 
 /** Local content transitions use the same relative movement on either axis. */

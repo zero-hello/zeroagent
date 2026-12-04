@@ -88,10 +88,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Copy01
-import me.rerere.hugeicons.stroke.Download04
-import me.rerere.hugeicons.stroke.Tick01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.ui.context.LocalSettings
@@ -443,7 +440,7 @@ private fun MarkdownNode(
                 ) {
                     if (isChecked) {
                         Icon(
-                            imageVector = HugeIcons.Tick01,
+                            imageVector = ZeroIcons.Check,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -947,7 +944,7 @@ private fun TableNode(node: ASTNode, content: String, modifier: Modifier = Modif
                 val iconTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 
                 Icon(
-                    imageVector = HugeIcons.Copy01,
+                    imageVector = ZeroIcons.Copy,
                     contentDescription = stringResource(R.string.accessibility_copy_table),
                     tint = iconTint,
                     modifier = Modifier
@@ -962,7 +959,7 @@ private fun TableNode(node: ASTNode, content: String, modifier: Modifier = Modif
                 )
 
                 Icon(
-                    imageVector = HugeIcons.Download04,
+                    imageVector = ZeroIcons.Download,
                     contentDescription = stringResource(R.string.accessibility_download_table),
                     tint = iconTint,
                     modifier = Modifier

@@ -2,8 +2,7 @@ package me.rerere.zeroagent.ui.pages.chat
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Alert01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +61,7 @@ fun ConversationSizeWarningDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = HugeIcons.Alert01,
+                imageVector = ZeroIcons.Alert,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.tertiary
             )

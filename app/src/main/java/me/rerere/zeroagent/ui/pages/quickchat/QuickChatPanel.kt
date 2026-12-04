@@ -83,18 +83,8 @@ import kotlinx.coroutines.launch
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.ArrowUp01
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Copy01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.utils.writeClipboardText
-import me.rerere.hugeicons.stroke.LookTop
-import me.rerere.hugeicons.stroke.Mic01
-import me.rerere.hugeicons.stroke.PlusSign
-import me.rerere.hugeicons.stroke.Stop
-import me.rerere.hugeicons.stroke.VolumeHigh
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.RouteActivity
 import me.rerere.zeroagent.ui.designsystem.*
@@ -269,7 +259,7 @@ fun QuickChatPanel(
             quote = null
             conversationId = Uuid.random()
         }) {
-            Icon(HugeIcons.PlusSign, stringResource(R.string.quick_chat_new))
+            Icon(ZeroIcons.Add, stringResource(R.string.quick_chat_new))
         }
     }
     val openFullButton: @Composable () -> Unit = {
@@ -288,19 +278,19 @@ fun QuickChatPanel(
             // the fold would never be seen.
             requestClose { context.startActivity(intent) }
         }) {
-            Icon(HugeIcons.ArrowRight01, stringResource(R.string.quick_chat_open_full))
+            Icon(ZeroIcons.Next, stringResource(R.string.quick_chat_open_full))
         }
     }
     val closeButton: @Composable () -> Unit = {
         IconButton(onClick = { requestClose() }) {
-            Icon(HugeIcons.Cancel01, stringResource(R.string.quick_chat_close))
+            Icon(ZeroIcons.Close, stringResource(R.string.quick_chat_close))
         }
     }
     val micButton: @Composable () -> Unit = {
         IconButton(onClick = {
             startVoice()
         }) {
-            Icon(HugeIcons.Mic01, stringResource(R.string.quick_chat_voice))
+            Icon(ZeroIcons.Mic, stringResource(R.string.quick_chat_voice))
         }
     }
     val sendButton: @Composable () -> Unit = {
@@ -308,14 +298,14 @@ fun QuickChatPanel(
             IconButton(onClick = {
                 scope.launch { chatService.stopGeneration(conversationId) }
             }) {
-                Icon(HugeIcons.Stop, stringResource(R.string.quick_chat_stop))
+                Icon(ZeroIcons.Stop, stringResource(R.string.quick_chat_stop))
             }
         } else {
             FilledIconButton(
                 shapes = IconButtonDefaults.shapes(), onClick = { submit(input, false) },
                 enabled = input.isNotBlank(),
             ) {
-                Icon(HugeIcons.ArrowUp01, stringResource(R.string.quick_chat_send))
+                Icon(ZeroIcons.Up, stringResource(R.string.quick_chat_send))
             }
         }
     }
@@ -545,7 +535,7 @@ fun QuickChatPanel(
                             onClick = { scope.launch { listState.animateScrollToItem(0) } },
                             modifier = Modifier.align(Alignment.BottomEnd),
                         ) {
-                            Icon(HugeIcons.ArrowDown01, stringResource(R.string.chat_page_scroll_to_bottom))
+                            Icon(ZeroIcons.Down, stringResource(R.string.chat_page_scroll_to_bottom))
                         }
                     }
                 }
@@ -577,20 +567,20 @@ fun QuickChatPanel(
                                 if (ttsSpeaking) R.string.quick_chat_tts_stop
                                 else R.string.quick_chat_tts_read
                             ),
-                            icon = if (ttsSpeaking) HugeIcons.Stop else HugeIcons.VolumeHigh,
+                            icon = if (ttsSpeaking) ZeroIcons.Stop else ZeroIcons.Volume,
                             onClick = { toggleReadAloud() },
                             modifier = Modifier.weight(1f),
                         )
                         QuickActionButton(
                             text = stringResource(R.string.quick_chat_look_screen),
-                            icon = HugeIcons.LookTop,
+                            icon = ZeroIcons.Eye,
                             onClick = { submit(screenPrompt, closeAfterSend = true) },
                             modifier = Modifier.weight(1f),
                         )
                     } else {
                         QuickActionButton(
                             text = stringResource(R.string.quick_chat_look_screen),
-                            icon = HugeIcons.LookTop,
+                            icon = ZeroIcons.Eye,
                             onClick = { submit(screenPrompt, closeAfterSend = true) },
                             modifier = Modifier.weight(1f),
                         )
@@ -599,7 +589,7 @@ fun QuickChatPanel(
                                 if (ttsSpeaking) R.string.quick_chat_tts_stop
                                 else R.string.quick_chat_tts_read
                             ),
-                            icon = if (ttsSpeaking) HugeIcons.Stop else HugeIcons.VolumeHigh,
+                            icon = if (ttsSpeaking) ZeroIcons.Stop else ZeroIcons.Volume,
                             onClick = { toggleReadAloud() },
                             modifier = Modifier.weight(1f),
                         )
@@ -683,7 +673,7 @@ private fun MessageSegments(message: UIMessage, copyAnswer: Boolean) {
             }
         }
         if (answer.isNotEmpty()) IconButton(onClick = { context.writeClipboardText(answer) }) {
-            Icon(HugeIcons.Copy01, stringResource(R.string.copy_all))
+            Icon(ZeroIcons.Copy, stringResource(R.string.copy_all))
         }
     }
 }

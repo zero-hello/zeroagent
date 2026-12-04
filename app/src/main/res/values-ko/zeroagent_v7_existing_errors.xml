@@ -24,8 +24,6 @@
     <string name="codex_response_failed">Codex 응답에 실패했습니다.</string>
     <string name="doctor_detail_db_integrity_timeout">무결성 검사 시간이 초과되었거나 실패했습니다.</string>
     <string name="doctor_detail_probe_failed">진단 실패: %1$s: %2$s</string>
-    <string name="doctor_fix_browser_mkdirs_failed">mkdirs()가 false를 반환했습니다. 저장소가 읽기 전용일 수 있습니다.</string>
-    <string name="doctor_fix_browser_mkdirs_failed_2">mkdirs()가 false를 반환했습니다. 저장소가 읽기 전용일 수 있습니다.</string>
     <string name="doctor_fix_db_repair_failed">복구 실패: %1$s: %2$s</string>
     <string name="doctor_pill_failures">실패</string>
     <string name="error_mcp_invalid_server_name">잘못된 MCP 서버 이름입니다. 영문과 숫자만 사용할 수 있습니다: %1$s</string>
@@ -51,12 +49,6 @@
     <string name="mermaid_export_failed">내보내지 못했습니다</string>
     <string name="permission_permanently_denied">권한이 영구적으로 거부되었습니다</string>
     <string name="search_detail_unknown_error">알 수 없는 오류</string>
-    <string name="setting_browser_per_tool_timeout">도구별 제한 시간</string>
-    <string name="setting_browser_per_tool_timeout_desc">각 브라우저 도구 호출의 최대 실행 시간입니다. 범위는 10초~10분입니다.</string>
-    <string name="setting_browser_per_tool_timeout_unit">초</string>
-    <string name="setting_browser_single_task_timeout">작업별 제한 시간</string>
-    <string name="setting_browser_single_task_timeout_desc">반복 실행이 계속되지 않도록 AI 브라우저 작업 하나의 실행 시간을 제한합니다. 범위는 1분~60분입니다.</string>
-    <string name="setting_browser_single_task_timeout_unit">분</string>
     <string name="setting_files_page_clean_failed_toast">일부 파일을 정리하지 못했습니다</string>
     <string name="setting_files_page_delete_failed_toast">삭제에 실패했습니다</string>
     <string name="setting_mcp_page_import_parse_error">JSON 분석 실패: %1$s</string>

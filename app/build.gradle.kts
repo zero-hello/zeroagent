@@ -34,8 +34,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 54
-        versionName = "2.6.5"
+        versionCode = 55
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -359,7 +359,6 @@ dependencies {
 
     // lucide icons
     implementation(libs.lucide.icons)
-    implementation(libs.huge.icons)
 
     // image viewer
     implementation(libs.image.viewer)

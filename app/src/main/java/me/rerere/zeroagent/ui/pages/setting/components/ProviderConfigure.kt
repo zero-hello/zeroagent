@@ -59,10 +59,7 @@ import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivid
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.OpenRouterRouting
 import me.rerere.ai.provider.OpenAIProtocol
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Edit01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokar.sonner.ToastType
 import me.rerere.ai.provider.ClaudePromptCacheTtl
@@ -77,8 +74,6 @@ import me.rerere.locallm.litert.LiteRtCatalogEntry
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.api.HuggingFaceModelSearch
 import me.rerere.zeroagent.data.provider.googleBaseUrlHasError
-import me.rerere.hugeicons.stroke.View
-import me.rerere.hugeicons.stroke.ViewOff
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.pages.setting.locallm.SettingLocalLlmViewModel
 import me.rerere.zeroagent.ui.pages.setting.locallm.LocalRuntimeControls
@@ -331,7 +326,7 @@ private fun OpenRouterRoutingSection(
                         promptPriceText = ""
                         onChange(routing.copy(maxPricePrompt = null))
                     }) {
-                        Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.accessibility_clear_text))
+                        Icon(ZeroIcons.Close, contentDescription = stringResource(R.string.accessibility_clear_text))
                     }
                 }
             },
@@ -351,7 +346,7 @@ private fun OpenRouterRoutingSection(
                         completionPriceText = ""
                         onChange(routing.copy(maxPriceCompletion = null))
                     }) {
-                        Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.accessibility_clear_text))
+                        Icon(ZeroIcons.Close, contentDescription = stringResource(R.string.accessibility_clear_text))
                     }
                 }
             },
@@ -567,7 +562,7 @@ private fun ProviderConfigureGoogle(
             visualTransformation = if (privateKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
                 IconButton(onClick = { privateKeyVisible = !privateKeyVisible }) {
-                    Icon(if (privateKeyVisible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (privateKeyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
+                    Icon(if (privateKeyVisible) ZeroIcons.EyeOff else ZeroIcons.Eye, contentDescription = stringResource(if (privateKeyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
                 }
             },
         )
@@ -1262,10 +1257,10 @@ private fun InstalledModelRow(
                 }
             }
             IconButton(onClick = { renaming = true }) {
-                Icon(HugeIcons.Edit01, stringResource(R.string.local_llm_rename))
+                Icon(ZeroIcons.Edit, stringResource(R.string.local_llm_rename))
             }
             IconButton(onClick = { confirmDelete = true }) {
-                Icon(HugeIcons.Delete01, stringResource(R.string.local_llm_delete))
+                Icon(ZeroIcons.Trash, stringResource(R.string.local_llm_delete))
             }
         }
     }

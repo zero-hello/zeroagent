@@ -36,6 +36,7 @@ import me.rerere.zeroagent.data.sync.RestoreFailedException
 import me.rerere.zeroagent.utils.JsonInstant
 import me.rerere.zeroagent.service.FloatingBallService
 import me.rerere.zeroagent.utils.CrashHandler
+import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.workspace.WorkspaceManager
 import org.koin.android.ext.android.get
@@ -86,6 +87,7 @@ class ZeroAgentApp : Application() {
             modules(appModule, viewModelModule, dataSourceModule, repositoryModule)
         }
         get<AppScope>().launch(Dispatchers.IO) {
+            me.rerere.zeroagent.data.preferences.RetiredBrowserData.clean(this@ZeroAgentApp)
             me.rerere.zeroagent.data.telegram.RetiredTelegramCleanup.run(this@ZeroAgentApp)
             val workManager = androidx.work.WorkManager.getInstance(this@ZeroAgentApp)
             workManager.cancelUniqueWork("zeroagent_mood_weather")

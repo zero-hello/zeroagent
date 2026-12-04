@@ -60,12 +60,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.common.http.jsonObjectOrNull
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.BubbleChatQuestion
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Refresh03
-import me.rerere.hugeicons.stroke.Tick01
-import me.rerere.hugeicons.stroke.Tools
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.message.tools.ToolUIContext
 import me.rerere.zeroagent.ui.components.message.tools.ToolUIRegistry
@@ -95,7 +90,7 @@ fun ChainOfThoughtScope.ChatMessageServerToolStep(tool: UIMessagePart.ServerTool
                 DotLoading(size = 10.dp)
             } else {
                 Icon(
-                    imageVector = HugeIcons.Tools,
+                    imageVector = ZeroIcons.Tools,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = LocalContentColor.current.copy(alpha = 0.7f),
@@ -363,7 +358,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Icon(
-                                imageVector = HugeIcons.Tick01,
+                                imageVector = ZeroIcons.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -380,7 +375,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Icon(
-                                imageVector = HugeIcons.Cancel01,
+                                imageVector = ZeroIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -555,7 +550,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                                         )
                                     } else {
                                         Icon(
-                                            imageVector = HugeIcons.Refresh03,
+                                            imageVector = ZeroIcons.Refresh,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp),
                                         )
@@ -630,7 +625,7 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                 DotLoading(size = 10.dp)
             } else {
                 Icon(
-                    imageVector = HugeIcons.BubbleChatQuestion,
+                    imageVector = ZeroIcons.Chat,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = LocalContentColor.current.copy(alpha = 0.7f)
@@ -758,7 +753,7 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                         modifier = Modifier.align(Alignment.End),
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Tick01,
+                            imageVector = ZeroIcons.Check,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )

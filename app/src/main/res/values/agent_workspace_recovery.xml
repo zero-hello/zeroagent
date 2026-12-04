@@ -1,0 +1,5 @@
+<resources>
+    <string name="zeroflow_workspace_pending">Pending</string>
+    <string name="zeroflow_workspace_waiting_approval">Waiting for approval</string>
+    <string name="zeroflow_workspace_reobserve">Read the page again</string>
+</resources>

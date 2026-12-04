@@ -37,13 +37,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.ArrowUp02
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Brain02
-import me.rerere.hugeicons.stroke.Idea01
-import me.rerere.hugeicons.stroke.Voice
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 
 /** One row owns the attachment button, editable text and current primary action. */
@@ -61,6 +55,7 @@ internal fun ComposerActionRow(
     reasoningLabel: String? = null,
     modifier: Modifier = Modifier,
     onLongSend: (() -> Unit)? = null,
+    voiceModifier: Modifier = Modifier,
     input: @Composable (Modifier) -> Unit = { Spacer(it) },
 ) {
     Column(modifier.fillMaxWidth().testTag("composer_actions")) {
@@ -68,25 +63,25 @@ internal fun ComposerActionRow(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 onModelOptions?.let { action ->
                     IconButton(onClick = action, modifier = Modifier.testTag("composer_model")) {
-                        Icon(HugeIcons.Brain02, stringResource(R.string.model_list_select_model))
+                        Icon(ZeroIcons.Brain, stringResource(R.string.model_list_select_model))
                     }
                 }
                 onReasoning?.let { action ->
                     IconButton(onClick = action, modifier = Modifier.testTag("composer_reasoning").semantics {
                         selected = reasoningSelected
                         reasoningLabel?.let { stateDescription = it }
-                    }) { Icon(HugeIcons.Idea01, stringResource(R.string.reasoning_picker_title)) }
+                    }) { Icon(ZeroIcons.Sparkle, stringResource(R.string.reasoning_picker_title)) }
                 }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onAttach, modifier = Modifier.testTag("composer_attach")) {
-                Icon(HugeIcons.Add01, stringResource(R.string.quick_chat_segment_attachment))
+                Icon(ZeroIcons.Add, stringResource(R.string.quick_chat_segment_attachment))
             }
             input(Modifier.weight(1f))
             if (loading && hasDraft) {
                 IconButton(onClick = onStop, modifier = Modifier.testTag("composer_stop")) {
-                    Icon(HugeIcons.Cancel01, stringResource(R.string.stop))
+                    Icon(ZeroIcons.Close, stringResource(R.string.stop))
                 }
             }
             val mode = when {
@@ -101,11 +96,11 @@ internal fun ComposerActionRow(
                         androidx.compose.animation.fadeOut(me.rerere.zeroagent.ui.designsystem.ZeroMotion.fluid())
                 }) { current ->
                 when (current) {
-                    ComposerPrimary.Voice -> IconButton(onClick = { onVoiceCall?.invoke() }, modifier = Modifier.testTag("composer_voice")) {
-                        Icon(HugeIcons.Voice, stringResource(R.string.zeroagent_voice_title))
+                    ComposerPrimary.Voice -> IconButton(onClick = { onVoiceCall?.invoke() }, modifier = voiceModifier.testTag("composer_voice")) {
+                        Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_title))
                     }
                     ComposerPrimary.Stop -> IconButton(onClick = onStop, modifier = Modifier.testTag("composer_stop")) {
-                        Icon(HugeIcons.Cancel01, stringResource(R.string.stop))
+                        Icon(ZeroIcons.Close, stringResource(R.string.stop))
                     }
                     ComposerPrimary.Send -> {
                         val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
@@ -116,7 +111,7 @@ internal fun ComposerActionRow(
                                 color = if (hasDraft) colors.textPrimary else colors.surfaceElevated,
                                 contentColor = if (hasDraft) colors.background else colors.textMuted) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(HugeIcons.ArrowUp02, stringResource(R.string.send), Modifier.size(20.dp))
+                                    Icon(ZeroIcons.Send, stringResource(R.string.send), Modifier.size(20.dp))
                                 }
                             }
                         }

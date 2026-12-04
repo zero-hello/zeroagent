@@ -45,7 +45,6 @@ import kotlinx.serialization.json.JsonObject
 import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
-import me.rerere.zeroagent.browser.BrowserPreferences
 import me.rerere.zeroagent.data.ai.AILoggingManager
 import me.rerere.zeroagent.data.ai.mcp.McpManager
 import me.rerere.zeroagent.data.agentrun.AgentRun
@@ -79,6 +78,7 @@ import me.rerere.zeroagent.ui.context.LocalTTSState
 import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.hooks.CustomTtsState
+import me.rerere.zeroagent.ui.hooks.writeStringPreference
 import me.rerere.zeroagent.ui.pages.chat.AppDrawerController
 import me.rerere.zeroagent.ui.pages.chat.LocalAppDrawer
 import me.rerere.zeroagent.ui.pages.chat.ZeroAgentTaskCenterPage
@@ -93,7 +93,6 @@ import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailVM
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillsPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillsVM
-import me.rerere.zeroagent.ui.pages.gettingstarted.GettingStartedPage
 import me.rerere.zeroagent.ui.pages.lab.ZeroAgentLabPage
 import me.rerere.zeroagent.ui.pages.log.LogPage
 import me.rerere.zeroagent.ui.pages.productivity.ModelComparePage
@@ -125,14 +124,13 @@ import me.rerere.zeroagent.ui.pages.setting.SettingSshViewModel
 import me.rerere.zeroagent.ui.pages.setting.SettingTTSPage
 import me.rerere.zeroagent.ui.pages.setting.SettingVM
 import me.rerere.zeroagent.ui.pages.setting.SettingsSearchPage
-import me.rerere.zeroagent.ui.pages.setting.browser.SettingBrowserPage
-import me.rerere.zeroagent.ui.pages.setting.browser.SettingBrowserViewModel
 import me.rerere.zeroagent.ui.pages.setting.scheduledjobs.ScheduledJobDetailScreen
 import me.rerere.zeroagent.ui.pages.setting.scheduledjobs.ScheduledJobsScreen
 import me.rerere.zeroagent.ui.pages.setting.scheduledjobs.ScheduledJobsViewModel
 import me.rerere.zeroagent.ui.pages.setting.shizuku.SettingShizukuPage
 import me.rerere.zeroagent.ui.pages.setting.termux.SettingTermuxPage
 import me.rerere.zeroagent.ui.pages.setting.termux.SettingTermuxViewModel
+import me.rerere.zeroagent.ui.theme.ColorMode
 import me.rerere.zeroagent.ui.theme.LocalDarkMode
 import me.rerere.zeroagent.utils.UpdateChecker
 import me.rerere.zeroagent.workflow.condition.ContextProvider
@@ -180,7 +178,6 @@ class ZeroFlowSettingsScreenshotTest {
     private lateinit var appScope: AppScope
     private lateinit var store: SettingsStore
     private lateinit var settings: SettingVM
-    private lateinit var browser: SettingBrowserViewModel
     private lateinit var termux: SettingTermuxViewModel
     private lateinit var quickMessagesViewModel: QuickMessagesVM
     private lateinit var promptViewModel: PromptVM
@@ -235,7 +232,6 @@ class ZeroFlowSettingsScreenshotTest {
         store = koin.get()
         val factory = viewModelFactory {
             initializer { SettingVM(store, koin.get(), appScope) }
-            initializer { SettingBrowserViewModel(BrowserPreferences(app)) }
             initializer { SettingTermuxViewModel(TermuxPreferences(app), appScope) }
             initializer { QuickMessagesVM(store) }
             initializer { PromptVM(store) }
@@ -271,7 +267,6 @@ class ZeroFlowSettingsScreenshotTest {
         }
         val viewModels = ViewModelProvider.create(compose.activity, factory)
         settings = viewModels[SettingVM::class]
-        browser = viewModels[SettingBrowserViewModel::class]
         termux = viewModels[SettingTermuxViewModel::class]
         quickMessagesViewModel = viewModels[QuickMessagesVM::class]
         promptViewModel = viewModels[PromptVM::class]
@@ -286,7 +281,11 @@ class ZeroFlowSettingsScreenshotTest {
         stopKoin()
     }
 
-    @Test fun settingsHome() = capture("settings-home", R.string.settings) { SettingPage(settings, showBackButton = true) }
+    @Test
+    fun settingsHome() {
+        compose.activity.writeStringPreference("colorMode", ColorMode.DARK.name)
+        capture("settings-home", R.string.settings) { SettingPage(settings, showBackButton = true) }
+    }
     @Test fun settingsSearch() = capture("settings-search", R.string.settings_search_page_title) { SettingsSearchPage(settings) }
     @Test fun about() = capture("settings-about", R.string.about_page_title) { SettingAboutPage() }
     @Test fun appearance() = captureAppearance(dark = true)
@@ -313,7 +312,6 @@ class ZeroFlowSettingsScreenshotTest {
     @Config(shadows = [ScreenshotStorageEnvironment::class])
     fun permissions() = capture("settings-permissions", R.string.setting_page_permissions) { SettingPermissionsPage() }
     @Test fun notifications() = capture("settings-notifications", R.string.setting_page_notifications) { SettingNotificationsPage() }
-    @Test fun browserSettings() = capture("settings-browser", R.string.setting_browser_title) { SettingBrowserPage(browser) }
     @Test fun searchProviders() = capture("settings-search-providers", R.string.setting_page_search_title) { SettingSearchPage(settings) }
     @Test fun models() = capture("settings-models", R.string.setting_model_page_title) { SettingModelPage(settings) }
     @Test fun floatingBall() = capture("settings-floating-ball", R.string.setting_floating_ball_page_title) { SettingFloatingBallPage(settings) }
@@ -351,7 +349,6 @@ class ZeroFlowSettingsScreenshotTest {
     @Test fun shizuku() = capture("settings-shizuku", R.string.setting_shizuku_title) { SettingShizukuPage() }
     @Test fun terminal() = capture("settings-terminal", R.string.embedded_terminal_title) { SettingTermuxPage(termux) }
     @Test fun speech() = capture("settings-speech", R.string.zeroagent11_speech_services) { SettingSpeechPage(settings) }
-    @Test fun gettingStarted() = capture("settings-getting-started", R.string.getting_started_title) { GettingStartedPage() }
     @Test fun lab() = capture("settings-lab", expected = { "ZeroAgent Lab" }) { ZeroAgentLabPage() }
     @Test
     fun developerOptions() {

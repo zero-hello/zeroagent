@@ -3,10 +3,7 @@ package me.rerere.zeroagent.ui.pages.backup.tabs
 import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.View
-import me.rerere.hugeicons.stroke.ViewOff
-import me.rerere.hugeicons.stroke.Upload02
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -159,9 +156,9 @@ fun S3Tab(
                             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             trailingIcon = {
                                 val image = if (passwordVisible) {
-                                    HugeIcons.ViewOff
+                                    ZeroIcons.EyeOff
                                 } else {
-                                    HugeIcons.View
+                                    ZeroIcons.Eye
                                 }
                                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                     Icon(imageVector = image, contentDescription = stringResource(if (passwordVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
@@ -296,7 +293,7 @@ fun S3Tab(
                         modifier = Modifier.size(18.dp)
                     )
                 } else {
-                    Icon(HugeIcons.Upload02, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(ZeroIcons.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(

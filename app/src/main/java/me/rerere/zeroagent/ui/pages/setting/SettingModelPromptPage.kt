@@ -32,8 +32,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.rerere.ai.core.ReasoningLevel
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.data.datastore.findModelById
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.prompts.DEFAULT_COMPRESS_PROMPT
@@ -123,7 +122,7 @@ private fun PromptSettingItem(
             headlineContent = { Text(stringResource(R.string.setting_model_page_prompt)) },
             trailingContent = {
                 Icon(
-                    HugeIcons.ArrowRight01,
+                    ZeroIcons.Next,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )

@@ -3,16 +3,8 @@ package me.rerere.zeroagent.ui.pages.setting
 import androidx.compose.material3.ButtonDefaults
 
 import android.net.Uri
-import me.rerere.hugeicons.HugeIcons
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.pages.setting.components.ProviderRequirement
-import me.rerere.hugeicons.stroke.Camera01
-import me.rerere.hugeicons.stroke.DragDropHorizontal
-import me.rerere.hugeicons.stroke.Image02
-import me.rerere.hugeicons.stroke.FileImport
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Sparkles
-import me.rerere.hugeicons.stroke.Cancel01
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -208,12 +200,12 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 placeholder = { Text(stringResource(R.string.setting_provider_page_search_providers)) },
                 leadingIcon = {
-                    Icon(HugeIcons.Search01, contentDescription = null)
+                    Icon(ZeroIcons.Search, contentDescription = null)
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.accessibility_clear_text))
+                            Icon(ZeroIcons.Close, contentDescription = stringResource(R.string.accessibility_clear_text))
                         }
                     }
                 },
@@ -257,7 +249,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                                         )
                                 ) {
                                     Icon(
-                                        imageVector = HugeIcons.DragDropHorizontal,
+                                        imageVector = ZeroIcons.Sort,
                                         contentDescription = null
                                     )
                                 }
@@ -327,7 +319,7 @@ private fun RecommendProviderButton(
     IconButton(
         onClick = { showSheet = true }
     ) {
-        Icon(HugeIcons.Sparkles, contentDescription = stringResource(R.string.setting_provider_page_recommend))
+        Icon(ZeroIcons.Sparkle, contentDescription = stringResource(R.string.setting_provider_page_recommend))
     }
 
     if (showSheet) {
@@ -405,7 +397,7 @@ private fun RecommendProviderItem(
                 }
             }
             IconButton(onClick = onAdd) {
-                Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.setting_provider_page_add))
+                Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.setting_provider_page_add))
             }
         }
     }
@@ -471,7 +463,7 @@ private fun ImportProviderButton(
             showImportDialog = true
         }
     ) {
-        Icon(HugeIcons.FileImport, null)
+        Icon(ZeroIcons.Download, null)
     }
 
     if (showImportDialog) {
@@ -513,7 +505,7 @@ private fun ImportProviderButton(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(
-                                    imageVector = HugeIcons.Camera01,
+                                    imageVector = ZeroIcons.Camera,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -545,7 +537,7 @@ private fun ImportProviderButton(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(
-                                    imageVector = HugeIcons.Image02,
+                                    imageVector = ZeroIcons.Image,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -654,7 +646,7 @@ internal fun AddButton(onAdd: (ProviderSetting) -> Unit) {
             dialogState.open(ProviderSetting.OpenAI())
         }
     ) {
-        Icon(HugeIcons.Add01, stringResource(R.string.accessibility_add_provider))
+        Icon(ZeroIcons.Add, stringResource(R.string.accessibility_add_provider))
     }
 
     if (dialogState.isEditing) {

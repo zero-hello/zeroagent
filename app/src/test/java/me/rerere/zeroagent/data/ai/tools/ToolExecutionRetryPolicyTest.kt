@@ -298,8 +298,7 @@ class ToolExecutionRetryPolicyTest {
     fun `transient error envelopes are detected`() {
         listOf(
             "timeout", "tool_timeout", "command_timeout", "network_error",
-            "connect_failed", "tcp_unreachable", "browser_task_timeout",
-            "browser_session_lost", "browser_busy",
+            "connect_failed", "tcp_unreachable",
         ).forEach { code ->
             assertTrue(
                 "$code envelope should be transient",
@@ -313,7 +312,7 @@ class ToolExecutionRetryPolicyTest {
         listOf(
             "bad_url", "bad_request", "missing_path", "missing_required_arg", "blocked_address",
             "readability_failed", "empty_extraction", "not_found", "permission_denied",
-            "directory_not_granted", "browser_not_open", "no_active_window", "invalid_tool_args",
+            "directory_not_granted", "no_active_window", "invalid_tool_args",
             "tool_failed", "string_not_found",
         ).forEach { code ->
             assertFalse(

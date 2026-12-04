@@ -65,11 +65,11 @@ class ShizukuCommandRunnerTest {
     fun `nonzero exit code is reported as unsuccessful`() {
         val result = ShizukuCommandRunner.run(
             command = "exit 3",
-            timeoutMs = 5_000,
+            timeoutMs = 15_000,
             maxStdoutBytes = 8_000,
             maxStderrBytes = 8_000,
         )
-        assertFalse(result["success"]!!.jsonPrimitive.boolean)
+        assertEquals(result.toString(), false, result["success"]?.jsonPrimitive?.boolean)
         assertEquals(3, result["exit_code"]!!.jsonPrimitive.int)
     }
 
@@ -89,15 +89,16 @@ class ShizukuCommandRunnerTest {
 
     @Test
     fun `stdout over the cap is truncated with an explicit marker`() {
-        // 5000 raw 'x' bytes (no newlines) piped through a cap of 100.
+        // Use a shell builtin so the test is independent of host pipeline startup time.
         val result = ShizukuCommandRunner.run(
-            command = "head -c 5000 /dev/zero | tr '\\0' 'x'",
-            timeoutMs = 5_000,
+            command = "printf '%05000d' 0",
+            timeoutMs = 15_000,
             maxStdoutBytes = 100,
             maxStderrBytes = 8_000,
         )
-        val stdout = result["stdout"]!!.jsonPrimitive.content
-        assertTrue(stdout.startsWith("x".repeat(100)))
+        assertEquals(result.toString(), true, result["success"]?.jsonPrimitive?.boolean)
+        val stdout = result.getValue("stdout").jsonPrimitive.content
+        assertTrue(stdout.startsWith("0".repeat(100)))
         assertTrue(stdout.contains("truncated"))
     }
 

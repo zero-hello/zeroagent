@@ -30,13 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowLeft01
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Forward02
-import me.rerere.hugeicons.stroke.Pause
-import me.rerere.hugeicons.stroke.Play
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.context.LocalTTSState
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.hooks.CustomTtsState
@@ -96,7 +90,7 @@ fun TTSController() {
                     }
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Cancel01,
+                        imageVector = ZeroIcons.Close,
                         contentDescription = stringResource(R.string.accessibility_tts_close),
                     )
                 }
@@ -118,7 +112,7 @@ fun TTSController() {
                     }
                 ) {
                     Icon(
-                        imageVector = if (expand) HugeIcons.ArrowLeft01 else HugeIcons.ArrowRight01,
+                        imageVector = if (expand) ZeroIcons.Back else ZeroIcons.Next,
                         contentDescription = stringResource(if (expand) R.string.accessibility_tts_collapse else R.string.accessibility_tts_expand),
                     )
                 }
@@ -135,7 +129,7 @@ private fun FastForwardButton(ttsState: CustomTtsState) {
         }
     ) {
         Icon(
-            imageVector = HugeIcons.Forward02,
+            imageVector = ZeroIcons.Next,
             contentDescription = stringResource(R.string.accessibility_tts_fast_forward),
         )
     }
@@ -164,7 +158,7 @@ private fun PlayPauseButton(
         )
     ) {
         Icon(
-            imageVector = if (playbackState.status == PlaybackStatus.Playing) HugeIcons.Pause else HugeIcons.Play,
+            imageVector = if (playbackState.status == PlaybackStatus.Playing) ZeroIcons.Pause else ZeroIcons.Play,
             contentDescription = null,
         )
         if (playbackState.status == PlaybackStatus.Playing || playbackState.status == PlaybackStatus.Buffering || playbackState.status == PlaybackStatus.Paused) {

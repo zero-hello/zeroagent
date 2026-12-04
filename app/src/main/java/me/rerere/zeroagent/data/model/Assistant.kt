@@ -154,6 +154,9 @@ data class Assistant(
     // Optional identity description, separate from the existing persona/system prompt.
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val agentIdentity: String = "",
+    val icebreakerPending: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val isChatAgent: Boolean = false,
 )
 
 @Serializable

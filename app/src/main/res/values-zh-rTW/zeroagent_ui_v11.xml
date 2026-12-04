@@ -1,24 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="getting_started_title">快速上手</string>
-  <string name="getting_started_intro_title">開始聊天之前</string>
-  <string name="getting_started_intro_desc">先設定模型，再依需求啟用工具與授予權限。</string>
-  <string name="getting_started_progress">已完成 %1$d/%2$d</string>
-  <string name="getting_started_step_model_title">新增模型</string>
-  <string name="getting_started_step_model_desc">進入「提供商」頁面擇一填入 API 金鑰（OpenRouter，或任何 OpenAI 相容端點）。沒有模型，對話就無法回覆。</string>
-  <string name="getting_started_step_tools_title">開啟工具</string>
-  <string name="getting_started_step_tools_desc">工具預設全部關閉，不開就只是一個普通聊天 App。勾選你想讓助手使用的工具分組。</string>
-  <string name="getting_started_step_permissions_title">授予權限</string>
-  <string name="getting_started_step_permissions_desc">無障礙讓 Agent 能看見並點選螢幕；通知存取讓它讀取通知。其餘權限等工具實際用到時再給。</string>
-  <string name="getting_started_step_workspace_title">綁定工作區</string>
-  <string name="getting_started_step_workspace_desc">工作區提供 Agent 存放檔案與冷記憶的位置。可選，但所有與檔案相關的功能都需要它。</string>
-  <string name="getting_started_go">前往設定</string>
-  <string name="getting_started_done">已完成</string>
-  <string name="getting_started_finish">開始使用</string>
-  <string name="getting_started_later">稍後再說</string>
-  <string name="getting_started_keepalive_title">別讓系統把它清掉</string>
-  <string name="getting_started_keepalive_desc">部分系統（Vivo／小米／華為）會在背景清理應用程式，無障礙服務開啟後仍可能被系統收回，螢幕工具就會跟著失效。請先到「無障礙」設定完成一次背景保留設定。</string>
-  <string name="getting_started_keepalive_open">前往設定</string>
   <string name="perm_label_overlay">顯示在其他應用程式上層</string>
   <string name="perm_desc_overlay">允許 ZeroAgent 在自動化進行時顯示「Agent 正在工作」的懸浮視窗。</string>
   <string name="perm_label_write_settings">修改系統設定</string>

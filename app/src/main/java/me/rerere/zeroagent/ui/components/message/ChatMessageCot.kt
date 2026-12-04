@@ -2,6 +2,7 @@ package me.rerere.zeroagent.ui.components.message
 
 import androidx.compose.ui.util.fastForEachIndexed
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.zeroagent.data.chat.ChatProgressTool
 
 /**
  * 思考步骤类型，用于分组 Reasoning、客户端 Tool 和 ServerTool
@@ -50,7 +51,13 @@ fun List<UIMessagePart>.groupMessageParts(): List<MessagePartBlock> {
             }
 
             is UIMessagePart.Tool -> {
-                currentThinkingSteps.add(ThinkingStep.ToolStep(part))
+                val progress = ChatProgressTool.displayText(part)
+                if (progress == null) {
+                    currentThinkingSteps.add(ThinkingStep.ToolStep(part))
+                } else {
+                    flushThinkingSteps()
+                    result.add(MessagePartBlock.ContentBlock(UIMessagePart.Text(progress), index))
+                }
             }
 
             is UIMessagePart.ServerTool -> {

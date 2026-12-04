@@ -20,9 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.DatabaseRestore
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 
@@ -48,7 +46,7 @@ fun BackupReminderCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = HugeIcons.DatabaseRestore,
+                imageVector = ZeroIcons.Database,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary,
@@ -75,7 +73,7 @@ fun BackupReminderCard(
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    imageVector = HugeIcons.Cancel01,
+                    imageVector = ZeroIcons.Close,
                     contentDescription = stringResource(R.string.backup_page_reminder_dismiss),
                     modifier = Modifier.size(16.dp),
                 )

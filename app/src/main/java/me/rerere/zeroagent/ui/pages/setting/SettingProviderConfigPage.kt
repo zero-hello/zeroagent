@@ -7,19 +7,8 @@ import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.ai.provider.withCatalogCapabilities
 
-import me.rerere.hugeicons.stroke.Download01
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Package01
-import me.rerere.hugeicons.stroke.Connect
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Refresh03
-import me.rerere.hugeicons.stroke.Tools
-import me.rerere.hugeicons.stroke.Share01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Settings03
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
@@ -219,7 +208,7 @@ internal fun SettingProviderConfigPage(
                         showDeleteDialog = true
                     },
                 ) {
-                    Icon(HugeIcons.Delete01, null)
+                    Icon(ZeroIcons.Trash, null)
                 }
             }
 
@@ -230,7 +219,7 @@ internal fun SettingProviderConfigPage(
                 enabled = !internalProvider.isUsingDefaultBaseUrl(),
             ) {
                 Icon(
-                    imageVector = HugeIcons.Refresh03,
+                    imageVector = ZeroIcons.Refresh,
                     contentDescription = stringResource(R.string.setting_model_page_reset_to_default)
                 )
             }

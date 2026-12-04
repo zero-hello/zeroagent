@@ -1,4 +1,3 @@
 <resources>
     <string name="agent_app_accessibility_guide">Enable ZeroAgent in Android Accessibility to operate this app.</string>
-    <string name="agent_app_accessibility_browser_instruction">Open %1$s in the ZeroAgent desktop browser instead and continue the previous request.</string>
 </resources>

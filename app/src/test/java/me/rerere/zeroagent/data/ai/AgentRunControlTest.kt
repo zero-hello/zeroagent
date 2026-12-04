@@ -16,7 +16,7 @@ class AgentRunControlTest {
     @Test fun `queue pause happens before cancellation and only once`() {
         val job = Job()
         var calls = 0
-        val control = AgentRunControl { assertFalse(job.isCancelled); calls++ }
+        val control = AgentRunControl(onPause = { assertFalse(job.isCancelled); calls++ })
         control.bind(job)
         control.pause(); control.pause()
         assertEquals(1, calls)

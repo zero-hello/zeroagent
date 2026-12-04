@@ -174,11 +174,6 @@
       android:theme="@style/Theme.ZeroAgent"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>
-        <action android:name="android.intent.action.MAIN" />
-
-        <category android:name="android.intent.category.LAUNCHER" />
-      </intent-filter>
-      <intent-filter>
         <action android:name="android.intent.action.SEND" />
 
         <category android:name="android.intent.category.DEFAULT" />
@@ -200,6 +195,78 @@
         android:name="android.app.shortcuts"
         android:resource="@xml/shortcuts" />
     </activity>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherDark1"
+      android:enabled="true"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_dark1"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherDark2"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_dark2"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherDark3"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_dark3"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherLight1"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_light1"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherLight2"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_light2"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherLight3"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_light3"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
     <service
       android:name=".service.ZeroAgentTileService"
       android:exported="true"
@@ -265,15 +332,9 @@
       android:excludeFromRecents="true"
       android:theme="@style/Theme.ZeroAgent.ToolHost" />
 
-    <!-- In-app Browser Activity. Hosts the WebView the LLM drives via the browser_*
-         tools. INTERNET is already declared at the top of this manifest; nothing else
-         needed at install time. configChanges keeps the WebView alive across rotation
-         and keyboard show/hide so the AI doesn't lose its session mid-task. -->
     <activity
-      android:name=".browser.BrowserActivity"
+      android:name=".ui.components.message.SkillDocumentActivity"
       android:exported="false"
-      android:configChanges="screenSize|orientation|keyboardHidden"
-      android:hardwareAccelerated="true"
       android:theme="@style/Theme.ZeroAgent" />
 
     <!-- Always-available quick-chat panel, opened by the floating ball. Translucent so whatever

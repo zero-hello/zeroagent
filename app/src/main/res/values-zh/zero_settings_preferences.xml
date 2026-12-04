@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_settings_home">首页</string>
+    <string name="zero_settings_home_last">上次的 Agent</string>
+    <string name="zero_settings_home_all">所有 Agent</string>
+    <string name="zero_settings_appearance">外观</string>
+    <string name="zero_settings_theme_system">跟随系统</string>
+    <string name="zero_settings_theme_light">浅色模式</string>
+    <string name="zero_settings_theme_dark">深色模式</string>
+    <string name="zero_settings_cache_desc">移除临时文件以释放存储空间。</string>
+    <string name="zero_settings_cache_confirm">清除</string>
+    <string name="zero_settings_cache_error">部分临时文件无法移除。请重试。</string>
+</resources>

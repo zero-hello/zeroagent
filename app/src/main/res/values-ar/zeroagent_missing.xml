@@ -292,9 +292,6 @@
     <string name="doctor_check_gallery_orphans">صور المعرض غير المرتبطة</string>
     <string name="doctor_check_workspace">مساحة عمل الوكيل</string>
     <string name="doctor_check_compaction">ضغط السياق</string>
-    <string name="doctor_check_browser_profile">مجلد ملف تعريف المتصفح</string>
-    <string name="doctor_check_browser_write_tools">تفعيل أدوات الكتابة بالمتصفح</string>
-    <string name="doctor_check_browser">المتصفح</string>
     <string name="doctor_check_cache_size">حجم ذاكرة التطبيق المؤقتة</string>
     <string name="doctor_check_app_build">بناء التطبيق</string>
     <string name="doctor_check_android">Android</string>
@@ -372,10 +369,6 @@
     <string name="doctor_detail_shizuku_no_permission">Shizuku يعمل لكن الإذن غير ممنوح.</string>
     <string name="doctor_detail_files_ok">يمكن لأدوات الملفات الوصول إلى أي مسار.</string>
     <string name="doctor_detail_files_restricted">الوصول لجميع الملفات غير ممنوح؛ تقتصر الأدوات على التخزين ذي النطاق المحدد.</string>
-    <string name="doctor_detail_browser_ok">مجلد ملف التعريف موجود وقابل للكتابة.</string>
-    <string name="doctor_detail_browser_fail">مجلد ملف التعريف مفقود أو غير قابل للكتابة؛ لن تحفظ ملفات الارتباط.</string>
-    <string name="doctor_fix_browser_created">تم إنشاء %1$s.</string>
-    <string name="doctor_fix_browser_created_not_writable">أنشئ المجلد لكنه غير قابل للكتابة؛ تحقق من إذن التخزين.</string>
     <string name="doctor_detail_db_version_ok">الإصدار %1$d؛ اكتملت عمليات الترحيل والمخطط متسق.</string>
     <string name="doctor_detail_db_version_fail">تعذرت قراءة إصدار القاعدة؛ ربما فشل Room في فتحها.</string>
     <string name="doctor_detail_db_integrity_ok">أعاد PRAGMA integrity_check النتيجة ok.</string>
@@ -412,7 +405,6 @@
     <string name="doctor_relies_on_termux">تطبيق Termux مثبت وإذن RUN_COMMAND ممنوح</string>
     <string name="doctor_relies_on_shizuku">Shizuku (أو Sui) مثبت ويعمل مع منح الإذن</string>
     <string name="doctor_relies_on_all_files">الوصول لجميع الملفات في Android 11 والأحدث للوصول لمسارات عشوائية</string>
-    <string name="doctor_relies_on_browser_profile">مجلد ملف تعريف قابل للكتابة لحفظ ملفات الارتباط وlocalStorage</string>
     <string name="doctor_detail_tg_assistant_missing_2">حدد تجاوز لمساعد Telegram (المعرف: %1$s…) لكن لم يوجد مساعد مطابق؛ ستوجه الرسائل إلى الافتراضي العام.</string>
     <string name="doctor_detail_accel_cpu_2">فعّله لإعادة تجربة GPU الجهاز عند التحميل التالي.</string>
     <string name="doctor_detail_accel_cpu_full">CPU (خيار تجربة GPU معطل في الإعدادات ← LiteRT المحلي). فعّله لإعادة تجربة GPU عند التحميل التالي.</string>
@@ -441,11 +433,6 @@
     <string name="doctor_detail_compaction_disabled">معطل. سبق ضغط %1$d محادثة.</string>
     <string name="doctor_detail_compaction_enabled_zero">مفعّل، العتبة %1$s. لم تضغط أي محادثة بعد؛ لا يلزم إجراء.</string>
     <string name="doctor_detail_compaction_enabled_count">مفعّل، العتبة %1$s. ضغطت %2$d محادثة حتى الآن.</string>
-    <string name="doctor_detail_browser_not_exist">المجلد غير موجود؛ لن تحفظ ملفات الارتباط وlocalStorage. مطلوب للمتصفح.</string>
-    <string name="doctor_detail_browser_not_writable">المجلد موجود لكنه غير قابل للكتابة. مطلوب للمتصفح.</string>
-    <string name="doctor_detail_browser_not_writable_generic">المجلد موجود لكنه غير قابل للكتابة.</string>
-    <string name="doctor_fix_browser_created_2">تم إنشاء %1$s.</string>
-    <string name="doctor_fix_browser_not_writable_2">أنشئ المجلد لكنه غير قابل للكتابة؛ تحقق من إذن التخزين.</string>
     <string name="doctor_detail_cache_using">تستهلك الذاكرة المؤقتة %1$s.</string>
     <string name="doctor_detail_cache_clear_hint">تجاوزت 200 ميغابايت؛ ينصح بمسحها.</string>
     <string name="doctor_detail_cache_normal">ضمن النطاق الطبيعي.</string>

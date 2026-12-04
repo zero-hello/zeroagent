@@ -52,24 +52,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.common.http.jsonObjectOrNull
 import me.rerere.highlight.CodeHighlightText
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Clipboard
-import me.rerere.hugeicons.stroke.Clock02
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Eraser
-import me.rerere.hugeicons.stroke.GlobalSearch
-import me.rerere.hugeicons.stroke.MagicWand01
-import me.rerere.hugeicons.stroke.Message02
-import me.rerere.hugeicons.stroke.Pin
-import me.rerere.hugeicons.stroke.QuillWrite01
-import me.rerere.hugeicons.stroke.Refresh01
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Settings03
-import me.rerere.hugeicons.stroke.Calendar03
-import me.rerere.hugeicons.stroke.CalendarAdd01
-import me.rerere.hugeicons.stroke.SmartPhone01
-import me.rerere.hugeicons.stroke.Time02
-import me.rerere.hugeicons.stroke.VolumeHigh
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.event.AppEvent
 import me.rerere.zeroagent.data.event.AppEventBus
@@ -103,8 +86,8 @@ object MemoryToolUI : ToolUIRenderer {
         context.arguments.getStringContent("action")
 
     override fun icon(context: ToolUIContext): ImageVector = when (action(context)) {
-        ACTION_DELETE -> HugeIcons.Eraser
-        else -> HugeIcons.QuillWrite01
+        ACTION_DELETE -> ZeroIcons.Broom
+        else -> ZeroIcons.Edit
     }
 
     @Composable
@@ -151,7 +134,7 @@ object MemoryToolUI : ToolUIRenderer {
                         }
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Delete01,
+                            imageVector = ZeroIcons.Trash,
                             contentDescription = stringResource(R.string.tool_ui_delete_memory)
                         )
                     }
@@ -169,7 +152,7 @@ object MemoryToolUI : ToolUIRenderer {
 object SearchWebToolUI : ToolUIRenderer {
     override val toolName: String = "search_web"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Search01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Search
 
     @Composable
     override fun title(context: ToolUIContext): String = stringResource(
@@ -231,7 +214,7 @@ object SearchWebToolUI : ToolUIRenderer {
 object ScrapeWebToolUI : ToolUIRenderer {
     override val toolName: String = "scrape_web"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.GlobalSearch
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Search
 
     @Composable
     override fun title(context: ToolUIContext): String =
@@ -266,7 +249,7 @@ object ScrapeWebToolUI : ToolUIRenderer {
 object GetTimeInfoToolUI : ToolUIRenderer {
     override val toolName: String = "get_time_info"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Time02
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Clock
 
     @Composable
     override fun title(context: ToolUIContext): String =
@@ -282,7 +265,7 @@ object ClipboardToolUI : ToolUIRenderer {
 
     override val toolName: String = "clipboard_tool"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Clipboard
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Copy
 
     @Composable
     override fun title(context: ToolUIContext): String =
@@ -299,7 +282,7 @@ object ClipboardToolUI : ToolUIRenderer {
 object TextToSpeechToolUI : ToolUIRenderer {
     override val toolName: String = "text_to_speech"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.VolumeHigh
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Volume
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -335,7 +318,7 @@ object TextToSpeechToolUI : ToolUIRenderer {
                 modifier = Modifier.size(28.dp),
             ) {
                 Icon(
-                    imageVector = HugeIcons.Refresh01,
+                    imageVector = ZeroIcons.Refresh,
                     contentDescription = stringResource(R.string.tool_ui_replay),
                     modifier = Modifier.size(14.dp),
                 )
@@ -350,7 +333,7 @@ object TextToSpeechToolUI : ToolUIRenderer {
 object UseSkillToolUI : ToolUIRenderer {
     override val toolName: String = "use_skill"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.MagicWand01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Sparkle
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -366,7 +349,7 @@ object UseSkillToolUI : ToolUIRenderer {
 object RecentChatsToolUI : ToolUIRenderer {
     override val toolName: String = "recent_chats"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Message02
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Chat
 
     @Composable
     override fun title(context: ToolUIContext): String =
@@ -398,7 +381,7 @@ object RecentChatsToolUI : ToolUIRenderer {
 object ConversationSearchToolUI : ToolUIRenderer {
     override val toolName: String = "conversation_search"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Search01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Search
 
     @Composable
     override fun title(context: ToolUIContext): String = stringResource(
@@ -432,7 +415,7 @@ object GetScreenTimeToolUI : ToolUIRenderer {
 
     override val toolName: String = "get_screen_time"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.SmartPhone01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Phone
 
     @Composable
     override fun title(context: ToolUIContext): String =
@@ -519,7 +502,7 @@ object GetScreenTimeToolUI : ToolUIRenderer {
 object CalendarQueryToolUI : ToolUIRenderer {
     override val toolName: String = "calendar_query"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Calendar03
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Calendar
 
     @Composable
     override fun title(context: ToolUIContext): String =
@@ -560,7 +543,7 @@ object CalendarQueryToolUI : ToolUIRenderer {
 object CalendarCreateToolUI : ToolUIRenderer {
     override val toolName: String = "calendar_create"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.CalendarAdd01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Add
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -894,7 +877,7 @@ private fun ScrapeWebPreview(content: JsonElement) {
 object RunJsToolUI : ToolUIRenderer {
     override val toolName: String = "run_js"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.MagicWand01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Sparkle
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -910,7 +893,7 @@ object RunJsToolUI : ToolUIRenderer {
 object CreateCalendarEventToolUI : ToolUIRenderer {
     override val toolName: String = "create_calendar_event"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Clock02
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Clock
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -923,7 +906,7 @@ object CreateCalendarEventToolUI : ToolUIRenderer {
 object CreateContactToolUI : ToolUIRenderer {
     override val toolName: String = "create_contact"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.SmartPhone01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Phone
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -938,7 +921,7 @@ object CreateContactToolUI : ToolUIRenderer {
 object SendSmsIntentToolUI : ToolUIRenderer {
     override val toolName: String = "send_sms_intent"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.SmartPhone01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Phone
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -951,7 +934,7 @@ object SendSmsIntentToolUI : ToolUIRenderer {
 object SendEmailIntentToolUI : ToolUIRenderer {
     override val toolName: String = "send_email_intent"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Message02
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Chat
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -964,7 +947,7 @@ object SendEmailIntentToolUI : ToolUIRenderer {
 object OpenWifiSettingsToolUI : ToolUIRenderer {
     override val toolName: String = "open_wifi_settings"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Settings03
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Settings
 
     @Composable
     override fun title(context: ToolUIContext): String =
@@ -974,7 +957,7 @@ object OpenWifiSettingsToolUI : ToolUIRenderer {
 object ShowLocationOnMapToolUI : ToolUIRenderer {
     override val toolName: String = "show_location_on_map"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Pin
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Pin
 
     @Composable
     override fun title(context: ToolUIContext): String {

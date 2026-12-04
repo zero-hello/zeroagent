@@ -95,10 +95,11 @@ class SettingsSearchIndexTest {
     }
 
     @Test
-    fun `the theme page answers to the colour-mode alias`() {
+    fun `the interaction sounds page keeps theme as a search alias`() {
         val entry = settingsSearchIndex(developerMode = false)
             .single { it.route == Screen.SettingPreferencesTheme }
-        assertTrue(entry.altTitles.contains(R.string.setting_page_color_mode))
+        assertEquals(R.string.zero_v6_sound, entry.titleRes)
+        assertTrue(entry.altTitles.contains(R.string.setting_page_preferences_theme))
     }
 
     @Test
@@ -114,7 +115,7 @@ class SettingsSearchIndexTest {
     @Test
     fun `connections and diagnostics retain their destinations in the consolidated groups`() {
         val entries = settingsSearchIndex(developerMode = false)
-        listOf(Screen.SettingSsh, Screen.SettingBrowser).forEach { route ->
+        listOf(Screen.SettingSsh).forEach { route ->
             assertEquals(R.string.setting_page_group_device, entries.single { it.route == route }.groupRes)
         }
         listOf(Screen.SettingDoctor, Screen.Log, Screen.SettingAbout).forEach { route ->

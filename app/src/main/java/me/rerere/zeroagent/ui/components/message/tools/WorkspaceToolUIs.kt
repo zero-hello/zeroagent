@@ -31,11 +31,7 @@ import me.rerere.ai.ui.metadataAs
 import me.rerere.common.http.jsonObjectOrNull
 import me.rerere.highlight.CodeHighlightText
 import androidx.compose.ui.res.stringResource
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ComputerTerminal01
-import me.rerere.hugeicons.stroke.FileAdd
-import me.rerere.hugeicons.stroke.FileEdit
-import me.rerere.hugeicons.stroke.FileView
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.richtext.DiffAddedColor
 import me.rerere.zeroagent.ui.components.richtext.DiffRemovedColor
@@ -54,7 +50,7 @@ object EditFileToolUI : ToolUIRenderer {
 
     override val toolName: String = "workspace_edit_file"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.FileEdit
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Edit
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -157,7 +153,7 @@ object EditFileToolUI : ToolUIRenderer {
 object ReadFileToolUI : ToolUIRenderer {
     override val toolName: String = "workspace_read_file"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.FileView
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Eye
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -198,7 +194,7 @@ object ReadFileToolUI : ToolUIRenderer {
 object WriteFileToolUI : ToolUIRenderer {
     override val toolName: String = "workspace_write_file"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.FileAdd
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Add
 
     @Composable
     override fun title(context: ToolUIContext): String {
@@ -292,7 +288,7 @@ object ShellToolUI : ToolUIRenderer {
 
     override val toolName: String = "workspace_shell"
 
-    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.ComputerTerminal01
+    override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Terminal
 
     @Composable
     override fun title(context: ToolUIContext): String {

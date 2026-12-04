@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_room_send_to">傳送訊息給 %1$s</string>
+    <string name="chat_room_voice_or_type">長按說話，輕觸輸入</string>
+    <string name="chat_room_replying">%1$s 正在回覆</string>
+    <string name="chat_room_working">工作中</string>
+    <string name="chat_room_read">已讀</string>
+    <string name="chat_room_icebreaker_unavailable">我在這裡。設定模型或恢復連線後，我們就能開始對話。</string>
+    <string name="chat_room_swipe_cancel">向上滑動取消</string>
+</resources>

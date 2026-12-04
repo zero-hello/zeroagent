@@ -2,8 +2,7 @@ package me.rerere.zeroagent.ui.pages.favorite
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.rerere.zeroagent.ui.components.ui.EmptyState
-import me.rerere.hugeicons.stroke.InLove
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.context.LocalNavController
@@ -90,7 +88,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
                 contentAlignment = Alignment.Center,
             ) {
                 EmptyState(
-                    title = stringResource(R.string.favorite_page_no_favorites), icon = HugeIcons.InLove,
+                    title = stringResource(R.string.favorite_page_no_favorites), icon = ZeroIcons.Heart,
                     action = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { navigateToChatPage(navController) }) { Text(stringResource(R.string.chat_page_new_chat)) } },
                 )
             }
@@ -163,7 +161,7 @@ private fun SwipeableFavoriteCard(
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Delete01,
+                        imageVector = ZeroIcons.Trash,
                         contentDescription = stringResource(R.string.assistant_page_remove),
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                     )

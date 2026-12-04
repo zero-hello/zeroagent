@@ -4,12 +4,12 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /** Original user text for this tool execution only. Tool input cannot set the launch mode. */
-internal class AppLaunchTurn(private val request: String, private val chosenShoppingApp: Boolean = false) : AbstractCoroutineContextElement(Key) {
+internal class AppLaunchTurn(private val request: String, private val chosenShoppingPackage: String? = null) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<AppLaunchTurn>
 
     fun modeFor(packageName: String, label: String): AppLaunchMode {
         val text = request.trim().trimEnd('.', '。', '!', '！').trimEnd()
-        if (chosenShoppingApp && isShoppingAppPackage(packageName)) return AppLaunchMode.FOLLOW_UP
+        if (chosenShoppingPackage == packageName) return AppLaunchMode.FOLLOW_UP
         val launch = launchPrefix.find(text)
         val targetText = launch?.let { text.substring(it.range.last + 1).trim() } ?: text
         val aliases = appAliases[packageName].orEmpty() + listOf(label.trim(), packageName)

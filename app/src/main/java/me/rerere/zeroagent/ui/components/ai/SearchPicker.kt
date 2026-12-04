@@ -56,15 +56,7 @@ import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.AiSearch02
-import me.rerere.hugeicons.stroke.ArrowLeft01
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.CheckmarkCircle02
-import me.rerere.hugeicons.stroke.GlobalSearch
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Settings03
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.Settings
@@ -111,7 +103,7 @@ fun SearchPickerButton(
             ) {
                 if (model?.tools?.contains(BuiltInTools.Search) == true) {
                     Icon(
-                        imageVector = HugeIcons.AiSearch02,
+                        imageVector = ZeroIcons.Search,
                         contentDescription = stringResource(R.string.use_web_search),
                     )
                 } else if (enableSearch && currentService != null) {
@@ -121,7 +113,7 @@ fun SearchPickerButton(
                     )
                 } else {
                     Icon(
-                        imageVector = HugeIcons.Search01,
+                        imageVector = ZeroIcons.Search,
                         contentDescription = stringResource(R.string.use_web_search),
                     )
                 }
@@ -231,7 +223,7 @@ fun SearchServiceCard(
             ) {
                 when {
                     builtIn -> Icon(
-                        imageVector = HugeIcons.AiSearch02,
+                        imageVector = ZeroIcons.Search,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
@@ -243,7 +235,7 @@ fun SearchServiceCard(
                     )
 
                     else -> Icon(
-                        imageVector = HugeIcons.Search01,
+                        imageVector = ZeroIcons.Search,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -328,7 +320,7 @@ private fun SearchPicker(
                     navBackStack.navigate(Screen.SettingSearch)
                 }
             ) {
-                Icon(HugeIcons.Settings03, contentDescription = null)
+                Icon(ZeroIcons.Settings, contentDescription = null)
             }
         }
 
@@ -341,7 +333,7 @@ private fun SearchPicker(
             SearchModeCard(
                 title = stringResource(R.string.search_picker_local_title),
                 description = stringResource(R.string.search_picker_local_description),
-                icon = HugeIcons.GlobalSearch,
+                icon = ZeroIcons.Search,
                 selected = isLocalSearchSelected,
                 onClick = {
                     if (isLocalSearchSelected) {
@@ -358,7 +350,7 @@ private fun SearchPicker(
                 SearchModeCard(
                     title = stringResource(R.string.search_picker_model_title),
                     description = stringResource(R.string.search_picker_model_description),
-                    icon = HugeIcons.AiSearch02,
+                    icon = ZeroIcons.Search,
                     selected = hasBuiltInSearchEnabled,
                     onClick = {
                         onUpdateSearchMode(
@@ -389,7 +381,7 @@ private fun SearchPicker(
                             overflow = TextOverflow.Ellipsis
                         )
                         Icon(
-                            imageVector = HugeIcons.ArrowRight01,
+                            imageVector = ZeroIcons.Next,
                             contentDescription = null,
                             modifier = Modifier
                                 .padding(start = 4.dp)
@@ -404,7 +396,7 @@ private fun SearchPicker(
                     )
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Cancel01,
+                        imageVector = ZeroIcons.Close,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -489,7 +481,7 @@ private fun SearchModeCard(
             }
             if (selected) {
                 Icon(
-                    imageVector = HugeIcons.CheckmarkCircle02,
+                    imageVector = ZeroIcons.CheckCircle,
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -520,7 +512,7 @@ private fun SearchProviderPicker(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(onClick = onBack) {
-                Icon(HugeIcons.ArrowLeft01, contentDescription = null)
+                Icon(ZeroIcons.Back, contentDescription = null)
             }
             Text(
                 text = stringResource(R.string.search_picker_select_provider),
