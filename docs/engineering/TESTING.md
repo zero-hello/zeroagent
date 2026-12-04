@@ -22,7 +22,7 @@ Gradle 需要寫入使用者快取；沙箱拒絕快取 lock 時，使用具授�
 JUnit 類別名稱含 `GenerationHandler` 的既有測試仍測試目前的重試／續傳 helper，不因歷史名稱略過。
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest --tests '*StreamingConversationPersistenceTest' --tests '*ConversationToolApprovalTest' --no-daemon --max-workers=1 --console=plain
+.\gradlew.bat :app:testDebugUnitTest --tests '*StreamingConversationPersistenceTest' --tests '*ConversationToolApprovalTest' --no-daemon --max-workers=2 -PzeroAgentAbi=x86_64 --console=plain
 .\scripts\verify_chat_architecture.ps1 -Mode Focused
 .\scripts\verify_chat_architecture.ps1 -Mode Full
 ```

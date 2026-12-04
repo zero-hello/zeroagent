@@ -22,8 +22,7 @@ import com.dokar.sonner.ToastType
 import com.dokar.sonner.Toaster
 import com.dokar.sonner.ToasterDefaults
 import com.dokar.sonner.ToasterState
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 
@@ -51,7 +50,7 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
                 ToasterDefaults.actionSlot(toast)
                 IconButton(onClick = { state.dismiss(toast.id) }) {
                     Icon(
-                        imageVector = HugeIcons.Cancel01,
+                        imageVector = ZeroIcons.Close,
                         contentDescription = stringResource(R.string.quick_chat_close),
                         modifier = Modifier.size(18.dp),
                     )

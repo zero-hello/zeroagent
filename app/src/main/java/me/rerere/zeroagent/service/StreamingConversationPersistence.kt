@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.service
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.rerere.zeroagent.data.model.Conversation
@@ -34,18 +35,22 @@ internal class StreamingConversationPersistence(
         if (last == null || now - last >= 500L) persistNow(id)
     }
 
-    suspend fun persistNow(id: Uuid, updateSearchIndex: Boolean = false) {
-        val observedMarker = pending[id] ?: return
+    suspend fun persistNow(id: Uuid, updateSearchIndex: Boolean = false): Boolean {
+        val observedMarker = pending[id] ?: return true
         val persisted = runCatching {
             // Read after acquiring the same lock as explicit saves, so user edits/approvals
             // cannot be overwritten by a snapshot captured before the lock was available.
             withLock(id) { writeSnapshot(id, snapshot(id), updateSearchIndex) }
-        }.onFailure { onFailure(id, it) }.getOrDefault(false)
+        }.onFailure {
+            if (it is CancellationException) throw it
+            onFailure(id, it)
+        }.getOrDefault(false)
         if (persisted) {
             lastPersistAt[id] = nowMs()
             // A newer chunk can arrive while the Room transaction is suspended.
             pending.remove(id, observedMarker)
         }
+        return persisted
     }
 
     suspend fun flush(generatingIds: Collection<Uuid>) {

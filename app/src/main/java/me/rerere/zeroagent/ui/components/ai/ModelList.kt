@@ -71,18 +71,7 @@ import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.withCatalogCapabilities
 import me.rerere.ai.provider.supportsImageGeneration
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.Brain02
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.DragDropHorizontal
-import me.rerere.hugeicons.stroke.Favourite
-import me.rerere.hugeicons.stroke.Image03
-import me.rerere.hugeicons.stroke.MusicNote03
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Text
-import me.rerere.hugeicons.stroke.Tools
-import me.rerere.hugeicons.stroke.Video01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.SettingsStore
@@ -243,7 +232,7 @@ internal fun ModelSelectorButton(
                     onClick = onClear,
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Cancel01,
+                        imageVector = ZeroIcons.Close,
                         contentDescription = stringResource(R.string.accessibility_clear_model_selection)
                     )
                 }
@@ -263,7 +252,7 @@ internal fun ModelSelectorButton(
                 )
             } else {
                 Icon(
-                    imageVector = HugeIcons.Brain02,
+                    imageVector = ZeroIcons.Brain,
                     contentDescription = stringResource(R.string.setting_model_page_chat_model),
                     modifier = Modifier.size(20.dp)
                 )
@@ -473,7 +462,7 @@ private fun ColumnScope.ModelList(
                 unfocusedContainerColor = Color.Transparent,
             ),
             leadingIcon = {
-                Icon(HugeIcons.Search01, null)
+                Icon(ZeroIcons.Search, null)
             },
             maxLines = 1,
         )
@@ -550,7 +539,7 @@ private fun ColumnScope.ModelList(
                         },
                         dragHandle = {
                             Icon(
-                                imageVector = HugeIcons.DragDropHorizontal,
+                                imageVector = ZeroIcons.Sort,
                                 contentDescription = null,
                                 modifier = Modifier.longPressDraggableHandle(
                                     onDragStarted = {
@@ -633,7 +622,7 @@ private fun ColumnScope.ModelList(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = HugeIcons.Favourite,
+                                    imageVector = ZeroIcons.Heart,
                                     contentDescription = stringResource(R.string.chat_message_add_favorite),
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -811,10 +800,10 @@ fun ModelModalityTag(model: Model) {
         model.inputModalities.fastForEach { modality ->
             Icon(
                 imageVector = when (modality) {
-                    Modality.TEXT -> HugeIcons.Text
-                    Modality.IMAGE -> HugeIcons.Image03
-                    Modality.AUDIO -> HugeIcons.MusicNote03
-                    Modality.VIDEO -> HugeIcons.Video01
+                    Modality.TEXT -> ZeroIcons.Text
+                    Modality.IMAGE -> ZeroIcons.Image
+                    Modality.AUDIO -> ZeroIcons.Wave
+                    Modality.VIDEO -> ZeroIcons.Video
                 },
                 contentDescription = null,
                 modifier = Modifier
@@ -823,17 +812,17 @@ fun ModelModalityTag(model: Model) {
             )
         }
         Icon(
-            imageVector = HugeIcons.ArrowRight01,
+            imageVector = ZeroIcons.Next,
             contentDescription = null,
             modifier = Modifier.size(LocalTextStyle.current.lineHeight.toDp())
         )
         model.outputModalities.fastForEach { modality ->
             Icon(
                 imageVector = when (modality) {
-                    Modality.TEXT -> HugeIcons.Text
-                    Modality.IMAGE -> HugeIcons.Image03
-                    Modality.AUDIO -> HugeIcons.MusicNote03
-                    Modality.VIDEO -> HugeIcons.Video01
+                    Modality.TEXT -> ZeroIcons.Text
+                    Modality.IMAGE -> ZeroIcons.Image
+                    Modality.AUDIO -> ZeroIcons.Wave
+                    Modality.VIDEO -> ZeroIcons.Video
                 },
                 contentDescription = null,
                 modifier = Modifier
@@ -853,7 +842,7 @@ fun ModelAbilityTag(model: Model) {
                     type = TagType.WARNING
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Tools,
+                        imageVector = ZeroIcons.Tools,
                         contentDescription = null,
                         modifier = Modifier.size(LocalTextStyle.current.lineHeight.toDp())
                     )
@@ -911,7 +900,7 @@ fun ModelPickerCard(
                     )
                 } else {
                     Icon(
-                        imageVector = HugeIcons.Brain02,
+                        imageVector = ZeroIcons.Brain,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,

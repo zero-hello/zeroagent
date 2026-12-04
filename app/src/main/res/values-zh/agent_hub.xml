@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_hub_chats">对话</string>
+    <string name="agent_hub_automation">自动化与技能</string>
+    <string name="agent_hub_me">我的</string>
+    <string name="agent_hub_create">创建 Agent</string>
+    <string name="agent_hub_new_chat">开启新对话</string>
+    <string name="agent_hub_save">保存</string>
+    <string name="agent_hub_search">搜索 Agent</string>
+    <string name="agent_hub_empty">创建 Agent 后就能开始对话。</string>
+    <string name="agent_hub_no_results">找不到匹配的 Agent</string>
+    <string name="agent_hub_skills">技能</string>
+    <string name="agent_hub_app_automation">外部 App 自动化</string>
+    <string name="agent_hub_tasks">任务</string>
+    <string name="agent_hub_workflows">工作流程</string>
+    <string name="agent_hub_profile">个人资料</string>
+    <string name="agent_hub_providers">供应商与模型</string>
+    <string name="agent_hub_local_models">本地模型</string>
+    <string name="agent_hub_data">记忆与数据</string>
+    <string name="agent_hub_default_name">助手</string>
+    <string name="agent_hub_name">名称</string>
+    <string name="agent_hub_personality">角色个性提示词（可选）</string>
+    <string name="agent_hub_model">专属模型（可选）</string>
+    <string name="agent_hub_save_error">无法保存，请重试。</string>
+    <string name="agent_hub_home">首页</string>
+    <string name="agent_hub_last_agent">上次的 Agent</string>
+    <string name="agent_hub_all_agents">所有 Agent</string>
+    <string name="agent_hub_cache">清除缓存</string>
+    <string name="agent_hub_cache_desc">移除此设备上的临时文件。</string>
+    <string name="agent_hub_cache_failed">部分缓存文件无法移除。</string>
+    <string name="agent_hub_appearance">外观</string>
+    <string name="agent_hub_system">跟随系统</string>
+    <string name="agent_hub_light">浅色模式</string>
+    <string name="agent_hub_dark">深色模式</string>
+    <string name="agent_hub_language">语言</string>
+    <string name="agent_hub_app_icon">App 图标</string>
+    <string name="agent_hub_apply">应用</string>
+    <string name="agent_hub_clear">清除</string>
+    <string name="agent_hub_working">工作中</string>
+</resources>

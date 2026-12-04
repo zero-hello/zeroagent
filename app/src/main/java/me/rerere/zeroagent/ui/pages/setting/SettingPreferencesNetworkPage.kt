@@ -45,10 +45,7 @@ import com.dokar.sonner.ToastType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.View
-import me.rerere.hugeicons.stroke.ViewOff
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.NetworkSetting
@@ -229,9 +226,9 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                             ) {
                                 Icon(
                                     imageVector = if (proxyPasswordVisible) {
-                                        HugeIcons.ViewOff
+                                        ZeroIcons.EyeOff
                                     } else {
-                                        HugeIcons.View
+                                        ZeroIcons.Eye
                                     },
                                     contentDescription = null,
                                 )
@@ -417,7 +414,7 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                             )
                         },
                         trailingContent = {
-                            Icon(HugeIcons.ArrowRight01, contentDescription = null)
+                            Icon(ZeroIcons.Next, contentDescription = null)
                         },
                     )
                     item(

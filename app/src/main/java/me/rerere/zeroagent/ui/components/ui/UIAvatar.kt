@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import androidx.compose.material3.Icon
@@ -54,8 +55,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import me.rerere.common.android.appTempFolder
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Edit03
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.files.FilesManager
@@ -95,6 +95,31 @@ fun TextAvatar(
     }
 }
 
+private val zeroFlowAvatarShape = RoundedCornerShape(percent = 28)
+
+@Composable
+internal fun ZeroFlowAvatar(
+    name: String,
+    avatar: Avatar,
+    modifier: Modifier = Modifier,
+    onUpdate: ((Avatar) -> Unit)? = null,
+) {
+    if (avatar == Avatar.Dummy && onUpdate == null) {
+        Surface(modifier, shape = zeroFlowAvatarShape, color = MaterialTheme.colorScheme.surfaceVariant) {
+            ZeroFlowAvatarMark()
+        }
+    } else {
+        UIAvatar(name, avatar, modifier, onUpdate = onUpdate, useZeroFlowBadge = true)
+    }
+}
+
+@Composable
+private fun ZeroFlowAvatarMark() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Icon(ZeroIcons.App, contentDescription = null, modifier = Modifier.fillMaxSize(0.52f))
+    }
+}
+
 @Composable
 fun UIAvatar(
     name: String,
@@ -108,7 +133,9 @@ fun UIAvatar(
      * when [value] is [Avatar.Dummy]. Null keeps the generated letter/gradient avatar.
      */
     modelIconName: String? = null,
+    useZeroFlowBadge: Boolean = false,
 ) {
+    val isZeroFlowBadge = useZeroFlowBadge && value == Avatar.Dummy
     val filesManager: FilesManager = koinInject()
     val context = LocalContext.current
     var showPickOption by remember { mutableStateOf(false) }
@@ -157,14 +184,14 @@ fun UIAvatar(
 
     Box(modifier = modifier.then(Modifier.size(32.dp))) {
         Surface(
-            shape = rememberAvatarShape(loading),
+            shape = if (isZeroFlowBadge) zeroFlowAvatarShape else rememberAvatarShape(loading),
             modifier = Modifier.fillMaxSize(),
             onClick = {
                 onClick?.invoke()
                 if (onUpdate != null) showPickOption = true
             },
             tonalElevation = 0.dp,
-            color = MaterialTheme.colorScheme.secondaryContainer,
+            color = if (isZeroFlowBadge) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -194,7 +221,9 @@ fun UIAvatar(
                     }
 
                     is Avatar.Dummy -> {
-                        if (modelIconName != null) {
+                        if (isZeroFlowBadge) {
+                            ZeroFlowAvatarMark()
+                        } else if (modelIconName != null) {
                             AutoAIIconFill(
                                 name = modelIconName,
                                 modifier = Modifier.fillMaxSize(),
@@ -222,7 +251,7 @@ fun UIAvatar(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = HugeIcons.Edit03,
+                    imageVector = ZeroIcons.Edit,
                     contentDescription = stringResource(R.string.accessibility_edit_avatar),
                     modifier = Modifier
                         .size(10.dp)

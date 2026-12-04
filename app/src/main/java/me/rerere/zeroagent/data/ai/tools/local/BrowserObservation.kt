@@ -48,6 +48,7 @@ internal const val BROWSER_OBSERVATION_SCRIPT = """
         const summary = Array.from(document.querySelectorAll('h1,h2,h3,p')).filter(node =>
             node.getClientRects().length && !node.closest('form,[contenteditable],[aria-hidden=true]'))
             .slice(0, 28).map(node => node.innerText).join('\n').slice(0, 2800);
-        return JSON.stringify({url: location.origin + location.pathname, title: document.title.slice(0,180), summary, elements});
+        const viewport = {scroll_x: Math.round(scrollX), scroll_y: Math.round(scrollY), width: innerWidth, height: innerHeight};
+        return JSON.stringify({url: location.origin + location.pathname, title: document.title.slice(0,180), summary, viewport, elements});
     })()
 """

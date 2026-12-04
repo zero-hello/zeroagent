@@ -39,9 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokar.sonner.ToastType
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Download01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.context.LocalToaster
@@ -112,7 +110,7 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                         )
                         IconButton(onClick = { dismissed = true }) {
                             Icon(
-                                imageVector = HugeIcons.Cancel01,
+                                imageVector = ZeroIcons.Close,
                                 contentDescription = stringResource(R.string.update_card_close),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -199,7 +197,7 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Icon(
-                                        imageVector = HugeIcons.Download01,
+                                        imageVector = ZeroIcons.Download,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,

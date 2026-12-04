@@ -1,0 +1,8 @@
+<resources>
+    <string name="zeroflow_workspace_error_timeout">網頁回應逾時。</string>
+    <string name="zeroflow_workspace_error_page">這個網頁無法開啟。</string>
+    <string name="zeroflow_workspace_error_target">這個項目已不在目前畫面。</string>
+    <string name="zeroflow_workspace_error_snapshot">目前無法擷取這個網頁的預覽。</string>
+    <string name="zeroflow_workspace_error_interrupted">這項操作已中斷。</string>
+    <string name="zeroflow_workspace_error_other">瀏覽器無法完成這項操作。</string>
+</resources>

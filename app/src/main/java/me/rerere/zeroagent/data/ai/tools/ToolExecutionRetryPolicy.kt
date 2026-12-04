@@ -122,7 +122,7 @@ object ToolExecutionRetryPolicy {
 
     /**
      * Error codes tools embed in their JSON result envelope when a network operation failed
-     * transiently, as emitted under `data/ai/tools/` and `browser/`. Deterministic codes
+     * transiently, as emitted under `data/ai/tools/`. Deterministic codes
      * (`bad_url`, `missing_path`, `blocked_address`, `readability_failed`, `not_found`,
      * `permission_denied`, `missing_required_arg`, ...) are deliberately absent — retrying
      * those spends time and requests to reach the same answer.
@@ -134,9 +134,6 @@ object ToolExecutionRetryPolicy {
         "network_error",
         "connect_failed",
         "tcp_unreachable",
-        "browser_task_timeout",
-        "browser_session_lost",
-        "browser_busy",
     )
 
     private val QUOTA_EXHAUSTED_MARKERS = listOf(

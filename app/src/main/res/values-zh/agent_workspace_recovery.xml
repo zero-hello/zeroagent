@@ -1,0 +1,5 @@
+<resources>
+    <string name="zeroflow_workspace_pending">待执行</string>
+    <string name="zeroflow_workspace_waiting_approval">等待核准后执行</string>
+    <string name="zeroflow_workspace_reobserve">重新识别页面</string>
+</resources>

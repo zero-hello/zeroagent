@@ -101,14 +101,7 @@ import me.rerere.ai.core.ReasoningCapabilities
 import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.ui.theme.AppLayout
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Mic01
-import me.rerere.hugeicons.stroke.Voice
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.ArrowUp02
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Fullscreen
-import me.rerere.hugeicons.stroke.Zap
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
@@ -219,6 +212,15 @@ fun ChatInput(
         if (loading && state.isEmpty()) onCancelClick() else onLongSendClick()
     }
 
+    val dictationEnabled = settings.displaySetting.enableHoldDictation
+    val dictation = if (dictationEnabled) rememberDictation { text ->
+        if (state.textContent.text.isNotBlank()) state.appendText(" ")
+        state.appendText(text)
+        sendMessage()
+    } else null
+    val dictationState = androidx.compose.runtime.rememberUpdatedState(dictation)
+    val dictationGesture = Modifier.holdForDictation(dictationEnabled && state.isEmpty(), dictationState)
+    val listening = dictation?.listening?.value == true
     val showReasoning = model?.abilities?.contains(ModelAbility.REASONING) == true
     // Keep the composer multiline and stable while typing.
     val radius by androidx.compose.animation.core.animateDpAsState(
@@ -340,23 +342,32 @@ fun ChatInput(
                             ))
                         },
                         onVoiceCall = onStartVoiceMode,
+                        voiceModifier = dictationGesture,
                         onSend = { sendMessage() },
                         onStop = onCancelClick,
                         onModelOptions = null,
                         onLongSend = { sendMessageWithoutAnswer() },
                     ) { fieldModifier ->
-                        TextInputRow(
-                            state = state,
-                            completionProviders = completionProviders,
-                            focusRequester = composerFocus,
-                            onSendMessage = { sendMessage() },
-                            modifier = fieldModifier,
-                        )
-                    }
-                    if (settings.displaySetting.enableHoldDictation) {
-                        HoldToDictate { text ->
-                            if (state.textContent.text.isNotBlank()) state.appendText(" ")
-                            state.appendText(text)
+                        Box(fieldModifier.then(dictationGesture), contentAlignment = Alignment.CenterStart) {
+                            TextInputRow(
+                                state = state,
+                                completionProviders = completionProviders,
+                                focusRequester = composerFocus,
+                                agentName = assistant.name,
+                                onSendMessage = { sendMessage() },
+                                modifier = Modifier,
+                                showPlaceholder = !listening,
+                            )
+                            if (listening && dictation != null) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    DictationWaveform(dictation.level)
+                                    Text(stringResource(R.string.chat_room_swipe_cancel), style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
                         }
                     }
                     if (loading) {
@@ -383,6 +394,8 @@ private fun TextInputRow(
     modifier: Modifier = Modifier,
     onFocusChanged: (Boolean) -> Unit = {},
     focusRequester: FocusRequester? = null,
+    agentName: String,
+    showPlaceholder: Boolean,
 ) {
     val settings = LocalSettings.current
     val assistant = settings.getCurrentAssistant()
@@ -408,7 +421,7 @@ private fun TextInputRow(
                     Text(text = stringResource(R.string.editing))
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { state.clearInput() }) {
-                        Icon(HugeIcons.Cancel01, stringResource(R.string.cancel_edit))
+                        Icon(ZeroIcons.Close, stringResource(R.string.cancel_edit))
                     }
                 }
             }
@@ -488,7 +501,10 @@ private fun TextInputRow(
                 },
             shape = MaterialTheme.shapes.largeIncreased,
             placeholder = {
-                Text(stringResource(R.string.chat_input_hint_1))
+                if (showPlaceholder) Text(
+                    if (isFocused || !settings.displaySetting.enableHoldDictation) stringResource(R.string.chat_room_send_to, agentName)
+                    else stringResource(R.string.chat_room_voice_or_type),
+                )
             },
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
             keyboardOptions = KeyboardOptions(
@@ -663,7 +679,7 @@ private fun QuickMessageButton(
         onClick = {
             expanded = !expanded
         }) {
-        Icon(HugeIcons.Zap, null)
+        Icon(ZeroIcons.Bolt, null)
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },

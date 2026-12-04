@@ -32,9 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.Tag
 import kotlin.uuid.Uuid
@@ -63,7 +61,7 @@ fun TagsInput(
                 Text(tag.name)
             }, selected = false, trailingIcon = {
                 Icon(
-                    imageVector = HugeIcons.Cancel01,
+                    imageVector = ZeroIcons.Close,
                     contentDescription = null,
                     modifier = Modifier
                         .size(16.dp)
@@ -85,7 +83,7 @@ fun TagsInput(
                 .clip(CircleShape)
                 .clickable { showAddDialog = true }) {
             Icon(
-                imageVector = HugeIcons.Add01,
+                imageVector = ZeroIcons.Add,
                 contentDescription = stringResource(R.string.add),
                 modifier = Modifier
                     .padding(6.dp)

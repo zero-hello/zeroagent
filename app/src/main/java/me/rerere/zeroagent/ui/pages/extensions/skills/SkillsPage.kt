@@ -59,12 +59,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import com.dokar.sonner.ToastType
 import me.rerere.zeroagent.R
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Download01
-import me.rerere.hugeicons.stroke.MoreVertical
-import me.rerere.hugeicons.stroke.Puzzle
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.data.files.SkillFrontmatterParser
 import me.rerere.zeroagent.data.files.SkillMetadata
 import me.rerere.zeroagent.Screen
@@ -115,12 +110,12 @@ fun SkillsPage() {
             ) {
                 SmallFloatingActionButton(onClick = { showImportDialog = true }) {
                     Icon(
-                        HugeIcons.Download01,
+                        ZeroIcons.Download,
                         contentDescription = stringResource(R.string.skills_page_import_from_github)
                     )
                 }
                 FloatingActionButton(onClick = { showAddDialog = true }) {
-                    Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.accessibility_add_skill))
+                    Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.accessibility_add_skill))
                 }
             }
         },
@@ -147,7 +142,7 @@ fun SkillsPage() {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Puzzle,
+                            imageVector = ZeroIcons.Puzzle,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -436,7 +431,7 @@ private fun SkillCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = HugeIcons.Puzzle,
+                imageVector = ZeroIcons.Puzzle,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary,
@@ -468,7 +463,7 @@ private fun SkillCard(
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
-                        imageVector = HugeIcons.MoreVertical,
+                        imageVector = ZeroIcons.More,
                         contentDescription = stringResource(R.string.skills_page_more_actions),
                     )
                 }
@@ -480,7 +475,7 @@ private fun SkillCard(
                         text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = {
                             Icon(
-                                imageVector = HugeIcons.Delete01,
+                                imageVector = ZeroIcons.Trash,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )

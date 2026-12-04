@@ -2,10 +2,7 @@ package me.rerere.zeroagent.ui.pages.setting
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Image02
-import me.rerere.hugeicons.stroke.Clean
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -173,7 +170,7 @@ fun SettingFilesPage(
                         enabled = files.isNotEmpty(),
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Clean,
+                            imageVector = ZeroIcons.Broom,
                             contentDescription = stringResource(R.string.setting_files_page_clean_content_description),
                         )
                     }
@@ -361,7 +358,7 @@ private fun FileItem(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Image02,
+                            imageVector = ZeroIcons.Image,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -373,7 +370,7 @@ private fun FileItem(
                     modifier = Modifier.align(Alignment.TopEnd)
                 ) {
                     Icon(
-                        HugeIcons.Delete01,
+                        ZeroIcons.Trash,
                         contentDescription = stringResource(R.string.setting_files_page_delete_content_description)
                     )
                 }

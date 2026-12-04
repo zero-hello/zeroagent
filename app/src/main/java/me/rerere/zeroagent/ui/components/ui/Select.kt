@@ -35,9 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 
 @Composable
@@ -79,7 +77,7 @@ fun <T> Select(
                 )
                 trailing()
                 Icon(
-                    imageVector = if (expanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
+                    imageVector = if (expanded) ZeroIcons.Up else ZeroIcons.Down,
                     contentDescription = stringResource(R.string.accessibility_expand_options)
                 )
             }
@@ -149,7 +147,7 @@ fun <T> SelectTextField(
             trailingIcon = {
                 IconButton(onClick = { expanded = !expanded }) {
                     Icon(
-                        imageVector = if (expanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
+                        imageVector = if (expanded) ZeroIcons.Up else ZeroIcons.Down,
                         contentDescription = stringResource(R.string.accessibility_expand_options)
                     )
                 }

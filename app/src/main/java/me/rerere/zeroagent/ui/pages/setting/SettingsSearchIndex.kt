@@ -16,7 +16,7 @@ data class SettingsSearchEntry(
     val route: Screen,
     /**
      * Extra search-only terms, never rendered. Lets a page be found by a synonym or by the name
-     * of a row it owns (the theme page answers "colour mode" too) without listing the same route
+     * of a row it owns (the interaction sounds page answers "theme" too) without listing the same route
      * twice - the index keeps one entry per destination.
      */
     @param:StringRes val altTitles: List<Int> = emptyList(),
@@ -26,12 +26,14 @@ data class SettingsSearchEntry(
 fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<SettingsSearchEntry> {
     val entries = mutableListOf(
         // Appearance & interaction
+        SettingsSearchEntry(R.string.zero_settings_home, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingHome),
+        SettingsSearchEntry(R.string.agent_hub_app_icon, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLauncherIcon),
+        SettingsSearchEntry(R.string.zeroagent_language, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLanguage),
         SettingsSearchEntry(
-            titleRes = R.string.setting_page_preferences_theme,
-            descriptionRes = R.string.setting_page_preferences_theme_desc,
+            titleRes = R.string.zero_v6_sound,
             groupRes = R.string.setting_page_group_appearance,
             route = Screen.SettingPreferencesTheme,
-            altTitles = listOf(R.string.setting_page_color_mode),
+            altTitles = listOf(R.string.setting_page_preferences_theme),
         ),
         SettingsSearchEntry(
             titleRes = R.string.setting_page_preferences_ui,
@@ -60,8 +62,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
         SettingsSearchEntry(R.string.stats_page_title, groupRes = R.string.setting_page_group_data, route = Screen.Stats),
 
         SettingsSearchEntry(R.string.zeroagent6_tasks, groupRes = R.string.zeroagent_settings_workspace, route = Screen.TaskCenter),
-        SettingsSearchEntry(R.string.setting_page_documentation, descriptionRes = R.string.setting_page_documentation_desc,
-            groupRes = R.string.setting_page_group_data, route = Screen.GettingStarted),
 
         // Models & AI
         SettingsSearchEntry(
@@ -192,12 +192,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             descriptionRes = R.string.setting_page_ssh_desc,
             groupRes = R.string.setting_page_group_device,
             route = Screen.SettingSsh,
-        ),
-        SettingsSearchEntry(
-            titleRes = R.string.setting_page_browser,
-            descriptionRes = R.string.setting_page_browser_desc,
-            groupRes = R.string.setting_page_group_device,
-            route = Screen.SettingBrowser,
         ),
 
         // Data

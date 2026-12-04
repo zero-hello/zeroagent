@@ -19,9 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.View
-import me.rerere.hugeicons.stroke.ViewOff
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.FormItem
 import me.rerere.zeroagent.ui.components.ui.OutlinedNumberInput
@@ -1286,7 +1284,7 @@ private fun VolcengineTTSConfiguration(
             trailingIcon = {
                 IconButton(onClick = { keyVisible = !keyVisible }) {
                     Icon(
-                        imageVector = if (keyVisible) HugeIcons.ViewOff else HugeIcons.View,
+                        imageVector = if (keyVisible) ZeroIcons.EyeOff else ZeroIcons.Eye,
                         contentDescription = if (keyVisible) "隐藏 API Key" else "显示 API Key",
                     )
                 }

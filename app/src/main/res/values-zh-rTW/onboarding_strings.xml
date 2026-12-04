@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_back">返回</string>
+    <string name="onboarding_cloud_providers">雲端供應商</string>
+    <string name="onboarding_continue">繼續</string>
+    <string name="onboarding_default_model">預設模型</string>
+    <string name="onboarding_local_models">本地模型</string>
+    <string name="onboarding_model_connect">請先連結供應商或安裝本地模型。</string>
+    <string name="onboarding_model_save_error">無法儲存預設模型。請確認模型仍可用後再試一次。</string>
+    <string name="onboarding_model_select">請選擇預設模型。</string>
+    <string name="onboarding_model_subtitle">綁定雲端供應商或安裝本地模型，完成後挑選一個預設模型。</string>
+    <string name="onboarding_model_title">設定你的 AI 大腦</string>
+    <string name="onboarding_name_placeholder">輸入暱稱</string>
+    <string name="onboarding_name_subtitle">Agent 會用這個名字自然地與你對話。</string>
+    <string name="onboarding_name_title">該怎麼稱呼你？</string>
+    <string name="onboarding_privacy">資料優先保存在你的裝置，存取權由你掌控。</string>
+    <string name="onboarding_ready_subtitle">正在為你喚醒專屬 Agent…</string>
+    <string name="onboarding_ready_title">準備就緒，%1$s</string>
+    <string name="onboarding_start">開始使用</string>
+    <string name="onboarding_step">設定步驟 %1$d，共 3 步</string>
+    <string name="onboarding_welcome">歡迎使用 ZeroAgent</string>
+    <string name="onboarding_welcome_subtitle">你的專屬行動 AI 代理</string>
+    <string name="onboarding_name_save_error">無法儲存暱稱，請再試一次。</string>
+    <string name="onboarding_model_checking_connection">正在驗證模型連線…</string>
+    <string name="onboarding_model_connection_error">模型未能回覆。請確認供應商連線後再試一次。</string>
+</resources>

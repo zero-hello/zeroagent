@@ -44,11 +44,7 @@ import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import com.dokar.sonner.ToastType
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Files02
-import me.rerere.hugeicons.stroke.MusicNote03
-import me.rerere.hugeicons.stroke.Video01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.ui.components.ui.ImagePreviewDialog
 import me.rerere.zeroagent.ui.context.LocalToaster
@@ -237,7 +233,7 @@ private fun AttachmentChip(
             }
             IconButton(onClick = onRemove) {
                 Icon(
-                    imageVector = HugeIcons.Cancel01,
+                    imageVector = ZeroIcons.Close,
                     contentDescription = stringResource(R.string.accessibility_remove_attachment),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)

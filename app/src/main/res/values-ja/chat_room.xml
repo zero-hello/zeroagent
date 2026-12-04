@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_room_send_to">%1$s にメッセージを送信</string>
+    <string name="chat_room_voice_or_type">長押しで話す、タップで入力</string>
+    <string name="chat_room_replying">%1$s が返信中</string>
+    <string name="chat_room_working">作業中</string>
+    <string name="chat_room_read">既読</string>
+    <string name="chat_room_icebreaker_unavailable">モデルを設定するか、接続が戻ったら会話を始めましょう。</string>
+    <string name="chat_room_swipe_cancel">上にスワイプしてキャンセル</string>
+</resources>

@@ -71,7 +71,7 @@ class BoundedSseDeliveryTest {
                 val collecting = async {
                     sse.stream().collect {
                         if (seen.isEmpty()) release.await()
-                        seen.add(it); delay(1)
+                        seen.add(it)
                     }
                 }
                 try {
@@ -117,11 +117,27 @@ class BoundedSseDeliveryTest {
     @Test fun `a stream failure drains all accepted deltas before surfacing the error`() = runBlocking {
         withTimeout(5000) {
             FakeSse(SSE_BUFFER_CAPACITY * 2, failAtEnd = true).use { sse ->
+                val release = CompletableDeferred<Unit>()
                 val seen = mutableListOf<Int>()
-                val failure = runCatching { sse.stream().collect { seen.add(it); delay(1) } }.exceptionOrNull()
-                assertEquals((0 until sse.count).toList(), seen)
-                assertTrue(failure is IOException)
-                assertEquals("fixture stream failure", failure?.message)
+                val collecting = async {
+                    var failure: Throwable? = null
+                    sse.stream().catch { failure = it }.collect {
+                        if (seen.isEmpty()) release.await()
+                        seen.add(it)
+                    }
+                    failure
+                }
+                try {
+                    sse.saturated.await()
+                    release.complete(Unit)
+                    val failure = collecting.await()
+                    assertEquals((0 until sse.count).toList(), seen)
+                    assertTrue(failure is IOException)
+                    assertEquals("fixture stream failure", failure?.message)
+                } finally {
+                    release.complete(Unit)
+                    collecting.cancelAndJoin()
+                }
             }
         }
     }

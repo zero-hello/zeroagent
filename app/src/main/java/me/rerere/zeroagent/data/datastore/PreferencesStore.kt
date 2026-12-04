@@ -991,7 +991,7 @@ data class DisplaySetting(
     val messageJumperOnLeft: Boolean = false,
     val fontSizeRatio: Float = 1.0f,
     val chatLineSpacing: Float = 1f,
-    val enableHoldDictation: Boolean = false,
+    val enableHoldDictation: Boolean = true,
     val quickPromptAutoSend: Boolean = false,
     val enableMessageGenerationHapticEffect: Boolean = false,
     val skipCropImage: Boolean = true,

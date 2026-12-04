@@ -2,11 +2,7 @@ package me.rerere.zeroagent.ui.pages.history;
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Pin
-import me.rerere.hugeicons.stroke.PinOff
-import me.rerere.hugeicons.stroke.GlobalSearch
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.rerere.zeroagent.ui.components.ui.EmptyState
-import me.rerere.hugeicons.stroke.TransactionHistory
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.model.Conversation
@@ -100,7 +95,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                         }
                     ) {
                         Icon(
-                            HugeIcons.GlobalSearch,
+                            ZeroIcons.Search,
                             contentDescription = stringResource(R.string.history_page_search_messages)
                         )
                     }
@@ -109,7 +104,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                             showDeleteAllDialog = true
                         }
                     ) {
-                        Icon(HugeIcons.Delete01, contentDescription = stringResource(R.string.history_page_delete_all))
+                        Icon(ZeroIcons.Trash, contentDescription = stringResource(R.string.history_page_delete_all))
                     }
                 }
             )
@@ -221,7 +216,7 @@ private fun SwipeableConversationItem(
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Icon(
-                    imageVector = HugeIcons.Delete01,
+                    imageVector = ZeroIcons.Trash,
                     contentDescription = stringResource(R.string.history_page_delete),
                     tint = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -259,7 +254,7 @@ private fun ConversationItem(
                 ) {
                     if (conversation.isPinned) {
                         Icon(
-                            imageVector = HugeIcons.Pin,
+                            imageVector = ZeroIcons.Pin,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp),
@@ -282,7 +277,7 @@ private fun ConversationItem(
                     onClick = onTogglePin
                 ) {
                     Icon(
-                        if (conversation.isPinned) HugeIcons.PinOff else HugeIcons.Pin,
+                        if (conversation.isPinned) ZeroIcons.PinOff else ZeroIcons.Pin,
                         contentDescription = if (conversation.isPinned) stringResource(R.string.history_page_unpin) else stringResource(
                             R.string.history_page_pin
                         )

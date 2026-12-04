@@ -90,19 +90,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.core.InputSchema
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.AlertCircle
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.FileImport
-import me.rerere.hugeicons.stroke.McpServer
-import me.rerere.hugeicons.stroke.MessageBlocked
-import me.rerere.hugeicons.stroke.View
-import me.rerere.hugeicons.stroke.ViewOff
-import me.rerere.hugeicons.stroke.Settings03
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.mcp.McpCommonOptions
 import me.rerere.zeroagent.data.ai.mcp.McpManager
@@ -164,14 +152,14 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
                             showImportDialog = true
                         }
                     ) {
-                        Icon(HugeIcons.FileImport, stringResource(R.string.setting_mcp_page_import_title))
+                        Icon(ZeroIcons.Download, stringResource(R.string.setting_mcp_page_import_title))
                     }
                     IconButton(
                         onClick = {
                             creationState.open(McpServerConfig.StreamableHTTPServer())
                         }
                     ) {
-                        Icon(HugeIcons.Add01, stringResource(R.string.add))
+                        Icon(ZeroIcons.Add, stringResource(R.string.add))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -316,14 +304,14 @@ private fun McpServerItem(
                         scope.launch { dismissBoxState.reset() }
                     }
                 ) {
-                    Icon(HugeIcons.Cancel01, null)
+                    Icon(ZeroIcons.Close, null)
                 }
                 FilledTonalIconButton(
                     shapes = IconButtonDefaults.shapes(), onClick = {
                         onDelete()
                     }
                 ) {
-                    Icon(HugeIcons.Delete01, stringResource(R.string.delete))
+                    Icon(ZeroIcons.Trash, stringResource(R.string.delete))
                 }
             }
         },
@@ -344,19 +332,19 @@ private fun McpServerItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when (status) {
-                    McpStatus.Idle -> Icon(HugeIcons.MessageBlocked, null)
+                    McpStatus.Idle -> Icon(ZeroIcons.Chat, null)
                     McpStatus.Connecting -> CircularProgressIndicator(
                         modifier = Modifier.size(
                             24.dp
                         )
                     )
 
-                    McpStatus.Connected -> Icon(HugeIcons.McpServer, null)
+                    McpStatus.Connected -> Icon(ZeroIcons.Puzzle, null)
                     is McpStatus.Reconnecting -> CircularProgressIndicator(
                         modifier = Modifier.size(24.dp)
                     )
-                    is McpStatus.Error -> Icon(HugeIcons.AlertCircle, null)
-                    McpStatus.NeedsAuthorization -> Icon(HugeIcons.AlertCircle, null)
+                    is McpStatus.Error -> Icon(ZeroIcons.Alert, null)
+                    McpStatus.NeedsAuthorization -> Icon(ZeroIcons.Alert, null)
                     McpStatus.Authorizing -> CircularProgressIndicator(
                         modifier = Modifier.size(24.dp)
                     )
@@ -442,7 +430,7 @@ private fun McpServerItem(
                     }
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Settings03,
+                        imageVector = ZeroIcons.Settings,
                         contentDescription = stringResource(R.string.edit)
                     )
                 }
@@ -798,7 +786,7 @@ private fun McpCommonOptionsConfigure(
                                 trailingIcon = {
                                     IconButton(onClick = { headerValueVisible = !headerValueVisible }) {
                                         Icon(
-                                            if (headerValueVisible) HugeIcons.ViewOff else HugeIcons.View,
+                                            if (headerValueVisible) ZeroIcons.EyeOff else ZeroIcons.Eye,
                                             contentDescription = stringResource(if (headerValueVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password)
                                         )
                                     }
@@ -822,7 +810,7 @@ private fun McpCommonOptionsConfigure(
                             )
                         }) {
                             Icon(
-                                HugeIcons.Delete01,
+                                ZeroIcons.Trash,
                                 contentDescription = stringResource(R.string.setting_mcp_page_delete_header)
                             )
                         }
@@ -848,7 +836,7 @@ private fun McpCommonOptionsConfigure(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        HugeIcons.Add01,
+                        ZeroIcons.Add,
                         contentDescription = stringResource(R.string.setting_mcp_page_add_header)
                     )
                     Spacer(Modifier.width(4.dp))
@@ -981,7 +969,7 @@ private fun McpToolCard(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
-                        if (expanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
+                        if (expanded) ZeroIcons.Up else ZeroIcons.Down,
                         contentDescription = stringResource(if (expanded) R.string.code_block_collapse else R.string.code_block_expand),
                         modifier = Modifier.size(16.dp)
                     )

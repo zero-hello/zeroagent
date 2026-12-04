@@ -46,24 +46,7 @@ import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.Brain02
-import me.rerere.hugeicons.stroke.Camera01
-import me.rerere.hugeicons.stroke.Codesandbox
-import me.rerere.hugeicons.stroke.ComputerTerminal01
-import me.rerere.hugeicons.stroke.Files02
-import me.rerere.hugeicons.stroke.Folder01
-import me.rerere.hugeicons.stroke.Image02
-import me.rerere.hugeicons.stroke.Link01
-import me.rerere.hugeicons.stroke.McpServer
-import me.rerere.hugeicons.stroke.MusicNote03
-import me.rerere.hugeicons.stroke.Package
-import me.rerere.hugeicons.stroke.Package01
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Settings02
-import me.rerere.hugeicons.stroke.Video01
-import me.rerere.hugeicons.stroke.Voice
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.workspace.WorkspaceShellStatus
 import me.rerere.zeroagent.data.ai.mcp.McpManager
 import me.rerere.zeroagent.data.ai.mcp.McpStatus
@@ -126,10 +109,10 @@ internal fun FilesPicker(
     val workspaces by workspaceRepository.listFlow().collectAsState(initial = emptyList())
 
     ComposerPanelLayout(onPickImage = onPickImage, onTakePic = onTakePic, onPickFile = onPickFile) {
-        if (supportsVideo) ComposerToolRow(HugeIcons.Video01, stringResource(R.string.video), onClick = onPickVideo)
-        if (supportsAudio) ComposerToolRow(HugeIcons.MusicNote03, stringResource(R.string.audio), onClick = onPickAudio)
+        if (supportsVideo) ComposerToolRow(ZeroIcons.Video, stringResource(R.string.video), onClick = onPickVideo)
+        if (supportsAudio) ComposerToolRow(ZeroIcons.Wave, stringResource(R.string.audio), onClick = onPickAudio)
         onStartVoiceMode?.let { start ->
-            ComposerToolRow(HugeIcons.Voice, stringResource(R.string.chat_page_voice_title), onClick = start)
+            ComposerToolRow(ZeroIcons.Wave, stringResource(R.string.chat_page_voice_title), onClick = start)
         }
 
         InputQuickConfigRows(
@@ -147,7 +130,7 @@ internal fun FilesPicker(
             val connecting = statuses.values.any { it == McpStatus.Connecting }
             val selected = settings.mcpServers.count { it.commonOptions.enable && it.id in assistant.mcpServers }
             ComposerToolRow(
-                icon = HugeIcons.McpServer,
+                icon = ZeroIcons.Puzzle,
                 title = stringResource(R.string.mcp_picker_title),
                 subtitle = if (connecting) stringResource(R.string.mcp_picker_syncing) else null,
                 status = selected.takeIf { it > 0 }?.toString(),
@@ -173,13 +156,13 @@ internal fun FilesPicker(
         }
         val activeCount = assistant.quickMessageIds.size + modeAndLorebookCount + assistant.enabledSkills.size
         ComposerToolRow(
-            icon = HugeIcons.Package,
+            icon = ZeroIcons.Box,
             title = stringResource(R.string.assistant_page_tab_extensions),
             status = activeCount.takeIf { it > 0 }?.toString(),
             onClick = { onShowInjectionSheetChange(true) },
         )
         ComposerToolRow(
-            icon = HugeIcons.Package01,
+            icon = ZeroIcons.Box,
             title = stringResource(R.string.chat_page_compress_context),
             subtitle = stringResource(R.string.chat_page_compress_context_desc),
             status = conversation.messageNodes.size.takeIf { it > 0 }?.let {
@@ -195,7 +178,7 @@ internal fun FilesPicker(
         if (boundWorkspace != null && boundWorkspace.shellStatus == WorkspaceShellStatus.READY.name) {
             var showCwdSheet by remember { mutableStateOf(false) }
             ComposerToolRow(
-                icon = HugeIcons.Folder01,
+                icon = ZeroIcons.Folder,
                 title = stringResource(R.string.assistant_page_workspace),
                 subtitle = conversation.workspaceCwd ?: "/workspace",
                 onClick = { showCwdSheet = true },
@@ -261,7 +244,7 @@ private fun WorkspacePickerListItem(
     ListItem(
         leadingContent = {
             Icon(
-                imageVector = HugeIcons.Codesandbox,
+                imageVector = ZeroIcons.Code,
                 contentDescription = stringResource(R.string.assistant_page_workspace),
             )
         },
@@ -282,14 +265,14 @@ private fun WorkspacePickerListItem(
                 if (boundWorkspace != null) {
                     IconButton(onClick = { onNavigateToDetail(boundWorkspace.id) }) {
                         Icon(
-                            imageVector = HugeIcons.Settings02,
+                            imageVector = ZeroIcons.Settings,
                             contentDescription = stringResource(R.string.workspace_detail),
                         )
                     }
                     if (boundWorkspace.shellStatus != WorkspaceShellStatus.DISABLED.name) {
                         IconButton(onClick = { onNavigateToTerminal(boundWorkspace.id) }) {
                             Icon(
-                                imageVector = HugeIcons.ComputerTerminal01,
+                                imageVector = ZeroIcons.Terminal,
                                 contentDescription = stringResource(R.string.workspace_terminal),
                             )
                         }
@@ -383,7 +366,7 @@ private fun GoogleToolsStatusRow(onNavigate: () -> Unit) {
     val state by repository.state.collectAsStateWithLifecycle()
     val navigation = LocalNavController.current
     ComposerToolRow(
-        icon = HugeIcons.Link01,
+        icon = ZeroIcons.Link,
         title = stringResource(R.string.google_workspace_title),
         status = state.serviceStatusLabel(),
         onClick = {
@@ -407,9 +390,9 @@ internal fun ComposerPanelLayout(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ComposerMediaTile(HugeIcons.Image02, stringResource(R.string.zeroflow_media_images), Modifier.weight(1f), onPickImage)
-            ComposerMediaTile(HugeIcons.Camera01, stringResource(R.string.zeroflow_media_camera), Modifier.weight(1f), onTakePic)
-            ComposerMediaTile(HugeIcons.Files02, stringResource(R.string.zeroflow_media_attachment), Modifier.weight(1f), onPickFile)
+            ComposerMediaTile(ZeroIcons.Image, stringResource(R.string.zeroflow_media_images), Modifier.weight(1f), onPickImage)
+            ComposerMediaTile(ZeroIcons.Camera, stringResource(R.string.zeroflow_media_camera), Modifier.weight(1f), onTakePic)
+            ComposerMediaTile(ZeroIcons.File, stringResource(R.string.zeroflow_media_attachment), Modifier.weight(1f), onPickFile)
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
     }
@@ -462,7 +445,7 @@ internal fun ComposerToolRow(
             Text(status, modifier = Modifier.widthIn(max = 108.dp), style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (showChevron) Icon(HugeIcons.ArrowRight01, null, Modifier.size(16.dp), tint = colors.textSecondary)
+        if (showChevron) Icon(ZeroIcons.Next, null, Modifier.size(16.dp), tint = colors.textSecondary)
     }
 }
 
@@ -477,7 +460,7 @@ private fun InputQuickConfigRows(
 ) {
     val modelListState = rememberModelListState(model?.id, settings.providers, ModelType.CHAT)
     ComposerToolRow(
-        icon = HugeIcons.Brain02,
+        icon = ZeroIcons.Brain,
         title = stringResource(R.string.chat_page_input_model_label),
         status = modelListState.currentModel?.displayName ?: stringResource(R.string.model_list_select_model),
         onClick = modelListState::open,
@@ -493,7 +476,7 @@ private fun InputQuickConfigRows(
         else -> stringResource(R.string.chat_page_input_search_off)
     }
     ComposerToolRow(
-        icon = HugeIcons.Search01,
+        icon = ZeroIcons.Search,
         title = stringResource(R.string.chat_page_input_search_label),
         status = status,
         onClick = { showSearchPicker = true },

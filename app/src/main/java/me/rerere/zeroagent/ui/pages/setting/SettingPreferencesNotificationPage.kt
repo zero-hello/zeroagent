@@ -31,8 +31,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.DisplaySetting
 import me.rerere.zeroagent.ui.components.nav.BackButton
@@ -117,7 +116,7 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
                             )
                         },
                         trailingContent = {
-                            Icon(HugeIcons.ArrowRight01, contentDescription = null)
+                            Icon(ZeroIcons.Next, contentDescription = null)
                         },
                     )
                     item(

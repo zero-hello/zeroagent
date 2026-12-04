@@ -44,20 +44,7 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Copy01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Edit01
-import me.rerere.hugeicons.stroke.FavouriteCircle
-import me.rerere.hugeicons.stroke.GitFork
-import me.rerere.hugeicons.stroke.MoreVertical
-import me.rerere.hugeicons.stroke.Refresh03
-import me.rerere.hugeicons.stroke.Share04
-import me.rerere.hugeicons.stroke.StopCircle
-import me.rerere.hugeicons.stroke.TextSelection
-import me.rerere.hugeicons.stroke.Translate
-import me.rerere.hugeicons.stroke.VolumeHigh
-import me.rerere.hugeicons.stroke.WebDesign01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.MessageNode
 import me.rerere.zeroagent.ui.components.ui.RikkaConfirmDialog
@@ -101,7 +88,7 @@ fun ColumnScope.ChatMessageActionButtons(
         val actionIconColor = MaterialTheme.colorScheme.onSurfaceVariant
 
         Icon(
-            imageVector = HugeIcons.Copy01,
+            imageVector = ZeroIcons.Copy,
             contentDescription = stringResource(R.string.copy),
             modifier = Modifier
                 .clip(CircleShape)
@@ -112,7 +99,7 @@ fun ColumnScope.ChatMessageActionButtons(
         )
 
         Icon(
-            imageVector = HugeIcons.Refresh03,
+            imageVector = ZeroIcons.Refresh,
             contentDescription = stringResource(R.string.regenerate),
             modifier = Modifier
                 .clip(CircleShape)
@@ -134,7 +121,7 @@ fun ColumnScope.ChatMessageActionButtons(
             val isSpeaking by tts.isSpeaking.collectAsStateWithLifecycle()
             val isAvailable by tts.isAvailable.collectAsStateWithLifecycle()
             Icon(
-                imageVector = if (isSpeaking) HugeIcons.StopCircle else HugeIcons.VolumeHigh,
+                imageVector = if (isSpeaking) ZeroIcons.Stop else ZeroIcons.Volume,
                 contentDescription = stringResource(R.string.tts),
                 modifier = Modifier
                     .clip(CircleShape)
@@ -166,7 +153,7 @@ fun ColumnScope.ChatMessageActionButtons(
             // Translation button
             if (onTranslate != null) {
                 Icon(
-                    imageVector = HugeIcons.Translate,
+                    imageVector = ZeroIcons.Globe,
                     contentDescription = stringResource(R.string.translate),
                     modifier = Modifier
                         .clip(CircleShape)
@@ -185,7 +172,7 @@ fun ColumnScope.ChatMessageActionButtons(
         }
 
         Icon(
-            imageVector = HugeIcons.MoreVertical,
+            imageVector = ZeroIcons.More,
             contentDescription = stringResource(R.string.more_options),
             modifier = Modifier
                 .clip(CircleShape)
@@ -309,7 +296,7 @@ fun ChatMessageActionsSheet(
                         .fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = HugeIcons.TextSelection,
+                        imageVector = ZeroIcons.Text,
                         contentDescription = null,
                         modifier = Modifier.padding(4.dp)
                     )
@@ -340,7 +327,7 @@ fun ChatMessageActionsSheet(
                             .fillMaxWidth()
                     ) {
                         Icon(
-                            imageVector = HugeIcons.WebDesign01,
+                            imageVector = ZeroIcons.App,
                             contentDescription = null,
                             modifier = Modifier.padding(4.dp)
                         )
@@ -368,7 +355,7 @@ fun ChatMessageActionsSheet(
                         .fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Edit01,
+                        imageVector = ZeroIcons.Edit,
                         contentDescription = null,
                         modifier = Modifier.padding(4.dp)
                     )
@@ -395,7 +382,7 @@ fun ChatMessageActionsSheet(
                         .fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Share04,
+                        imageVector = ZeroIcons.Share,
                         contentDescription = null,
                         modifier = Modifier.padding(4.dp)
                     )
@@ -431,7 +418,7 @@ fun ChatMessageActionsSheet(
                         .fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = HugeIcons.GitFork,
+                        imageVector = ZeroIcons.Branch,
                         contentDescription = null,
                         modifier = Modifier.padding(4.dp)
                     )
@@ -459,7 +446,7 @@ fun ChatMessageActionsSheet(
                             .fillMaxWidth()
                     ) {
                         Icon(
-                            imageVector = HugeIcons.FavouriteCircle,
+                            imageVector = ZeroIcons.Heart,
                             contentDescription = null,
                             modifier = Modifier.padding(4.dp)
                         )
@@ -493,7 +480,7 @@ fun ChatMessageActionsSheet(
                         .fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Delete01,
+                        imageVector = ZeroIcons.Trash,
                         contentDescription = null,
                         modifier = Modifier.padding(4.dp)
                     )

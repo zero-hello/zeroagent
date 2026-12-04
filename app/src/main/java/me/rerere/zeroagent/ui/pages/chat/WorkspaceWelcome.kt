@@ -34,11 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ChartColumn
-import me.rerere.hugeicons.stroke.Clock02
-import me.rerere.hugeicons.stroke.ComputerTerminal01
-import me.rerere.hugeicons.stroke.PencilEdit01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 
 @Composable
@@ -79,9 +75,9 @@ internal fun WorkspaceWelcome(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val actions = listOf(
-                        Triple(R.string.zeroagent6_write, R.string.zeroagent6_draft_write, HugeIcons.PencilEdit01),
-                        Triple(R.string.zeroagent6_code, R.string.zeroagent6_draft_code, HugeIcons.ComputerTerminal01),
-                        Triple(R.string.zeroagent6_analyze, R.string.zeroagent6_draft_analyze, HugeIcons.ChartColumn),
+                        Triple(R.string.zeroagent6_write, R.string.zeroagent6_draft_write, ZeroIcons.Edit),
+                        Triple(R.string.zeroagent6_code, R.string.zeroagent6_draft_code, ZeroIcons.Terminal),
+                        Triple(R.string.zeroagent6_analyze, R.string.zeroagent6_draft_analyze, ZeroIcons.Chart),
                     )
                     actions.forEach { (title, draft, icon) ->
                         val draftText = stringResource(draft)

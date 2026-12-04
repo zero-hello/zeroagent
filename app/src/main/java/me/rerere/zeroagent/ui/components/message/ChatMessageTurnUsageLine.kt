@@ -34,8 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.usage.TurnFooter
 import me.rerere.zeroagent.data.usage.UsageCallView
@@ -97,7 +96,7 @@ internal fun TurnUsageLine(
             ) {
                 Text(summary, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontFamily = JetbrainsMono, fontFeatureSettings = "tnum"))
-                Icon(HugeIcons.ArrowDown01, null, Modifier.size(12.dp).rotate(rotation), tint = colors.textSecondary)
+                Icon(ZeroIcons.Down, null, Modifier.size(12.dp).rotate(rotation), tint = colors.textSecondary)
             }
         }
         MotionVisibility(visible = expanded) {

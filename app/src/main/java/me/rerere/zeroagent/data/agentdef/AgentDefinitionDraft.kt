@@ -327,7 +327,6 @@ object LocalToolGroups {
         LocalToolOption.SkillImport,
         LocalToolOption.JsSkills,
         LocalToolOption.SystemIntents,
-        LocalToolOption.Browser,
         LocalToolOption.SmsSend,
         LocalToolOption.Wallpaper,
         LocalToolOption.Keystore,

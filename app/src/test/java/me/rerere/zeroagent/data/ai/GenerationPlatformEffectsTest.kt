@@ -116,7 +116,7 @@ class GenerationPlatformEffectsTest {
         assertTrue(AutomationRecorder.drain().isEmpty())
         val job = Job()
         var paused = 0
-        val owner = AgentRunControl { assertFalse(job.isCancelled); paused++ }.also { it.bind(job) }
+        val owner = AgentRunControl(onPause = { assertFalse(job.isCancelled); paused++ }).also { it.bind(job) }
         effects.onToolExecution("memory_read", owner, owner::pause)
         assertTrue(host.events.isEmpty())
         effects.onToolExecution("tap", owner, owner::pause)

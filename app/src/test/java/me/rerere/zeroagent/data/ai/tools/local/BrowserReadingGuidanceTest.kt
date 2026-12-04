@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowserReadingGuidanceTest {
-    private val available = setOf(PUBLIC_WEB_SEARCH_TOOL, "browser_open", "list_installed_apps", "open_url", "launch_app")
+    private val available = setOf(PUBLIC_WEB_SEARCH_TOOL, "web_fetch", "list_installed_apps", "open_url", "launch_app")
 
     @Test fun `preflight schedules search then shopping-only app discovery`() {
         val prompt = "幫我到網路上找 S26 Ultra"
@@ -21,21 +21,26 @@ class BrowserReadingGuidanceTest {
 
     @Test fun `preflight routes direct links without search and does not send secrets to public search`() {
         val read = nextPublicWebPreflight("打開 `https://example.org/docs` 並且詳細描述", available, emptySet())
-        assertEquals("browser_open", read?.toolName)
+        assertEquals("web_fetch", read?.toolName)
         assertEquals("\"https://example.org/docs\"", read?.arguments?.get("url").toString())
         assertNull(nextPublicWebPreflight("幫我查最新版本，密碼是 example", available, emptySet()))
+        assertNull(nextPublicWebPreflight("https://user:pass@example.org/docs", available, emptySet()))
+        assertNull(nextPublicWebPreflight("https://example.org/docs?access_token=example", available, emptySet()))
         assertNull(nextPublicWebPreflight("打開 YouTube 隨便看一個影片然後點讚", available, emptySet()))
     }
 
-    @Test fun `public reading prefers the supplied link and keeps the page for follow ups`() {
+    @Test fun `public reading prefers the supplied link and uses lightweight extraction`() {
         val request = "打開 `https://github.com/zero-hello/zeroagent` 並且詳細描述一下內容"
         val intent = classifyPublicWebIntent(request)
         assertEquals(PublicWebIntent.READ_LINK, intent)
-        assertTrue(browserReadingGuidance(request).contains("keep the page open"))
-        assertNotNull(routePublicWebTool(intent, "open_url", available, searchAttempted = false))
-        assertNull(routePublicWebTool(intent, "browser_open", available, searchAttempted = false))
-        assertTrue(browserReadingGuidance("幫我看看網頁").contains("prefer browser_open"))
-        assertTrue(browserReadingGuidance("https://example.org").contains("prefer browser_open"))
+        assertTrue(browserReadingGuidance(request).contains("next_start_index"))
+        for (tool in listOf("open_url", "launch_app", "launch_activity")) {
+            assertNotNull(routePublicWebTool(intent, tool, available, searchAttempted = false))
+            assertNull(routePublicWebTool(intent, tool, available - "web_fetch", searchAttempted = false))
+        }
+        assertNull(routePublicWebTool(intent, "web_fetch", available, searchAttempted = false))
+        assertTrue(browserReadingGuidance("幫我看看網頁").contains("use web_fetch"))
+        assertTrue(browserReadingGuidance("https://example.org").contains("use web_fetch"))
     }
 
     @Test fun `latest release asks for public search without shopping app discovery`() {
@@ -43,17 +48,32 @@ class BrowserReadingGuidanceTest {
         val intent = classifyPublicWebIntent(request)
         assertEquals(PublicWebIntent.CURRENT_INFORMATION, intent)
         assertTrue(browserReadingGuidance(request).contains("search_web first"))
-        assertTrue(browserReadingGuidance(request).contains("without opening a browser"))
-        assertNotNull(routePublicWebTool(intent, "browser_open", available, searchAttempted = false))
+        assertTrue(browserReadingGuidance(request).contains("without opening another app"))
+        assertNotNull(routePublicWebTool(intent, "web_fetch", available, searchAttempted = false))
         assertNotNull(routePublicWebTool(intent, "list_installed_apps", available, searchAttempted = true))
         assertNull(routePublicWebTool(intent, PUBLIC_WEB_SEARCH_TOOL, available, searchAttempted = false))
+    }
+
+    @Test fun `current information can read public web pages when search fails but cannot operate apps`() {
+        val intent = classifyPublicWebIntent("幫我找找 ubuntu 最新版是什麼")
+        val empty = publicSearchReturnedNoResults("""{"items": []}""")
+        assertTrue(empty)
+        assertTrue(publicSearchReturnedNoResults("""{"error": "unavailable"}"""))
+        assertEquals(false, publicSearchReturnedNoResults("""{"answer":"A result", "items": []}"""))
+        assertEquals(false, publicSearchReturnedNoResults("""{"items": [{"url":"https://example.org"}]}"""))
+        assertEquals(false, publicSearchReturnedNoResults("truncated"))
+        assertNull(routePublicWebTool(intent, "web_fetch", available, true, searchReturnedNoResults = empty))
+        assertNull(routePublicWebTool(intent, "web_fetch", available - PUBLIC_WEB_SEARCH_TOOL, false))
+        assertNotNull(routePublicWebTool(intent, "web_fetch", available, true))
+        assertNotNull(routePublicWebTool(intent, "web_fetch", available, true, searchReturnedNoResults = empty, fetchMethod = "POST"))
+        assertNotNull(routePublicWebTool(intent, "list_installed_apps", available, true, searchReturnedNoResults = empty))
     }
 
     @Test fun `unnamed shopping platform requires search before app discovery`() {
         val request = "幫我到網路上找 S26 Ultra"
         val intent = classifyPublicWebIntent(request)
         assertEquals(PublicWebIntent.SHOPPING_UNSPECIFIED, intent)
-        assertTrue(browserReadingGuidance(request).contains("ZeroAgent 電腦版瀏覽器 option"))
+        assertTrue(browserReadingGuidance(request).contains("system browser option"))
         assertNotNull(routePublicWebTool(intent, "list_installed_apps", available, searchAttempted = false))
         assertNull(routePublicWebTool(intent, "list_installed_apps", available, searchAttempted = true))
         assertTrue(browserReadingGuidance("幫我比價").contains("search_web first"))
@@ -61,7 +81,7 @@ class BrowserReadingGuidanceTest {
 
     @Test fun `unnamed shopping checks for local platforms before opening browser or apps`() {
         val intent = classifyPublicWebIntent("幫我到網路上找 S26 Ultra")
-        for (tool in listOf("browser_open", "launch_app", "open_url")) {
+        for (tool in listOf("launch_app", "open_url")) {
             assertNotNull(routePublicWebTool(intent, tool, available, searchAttempted = true))
             assertNull(routePublicWebTool(intent, tool, available, searchAttempted = true, shoppingDiscoveryAttempted = true))
             assertNull(routePublicWebTool(intent, tool, available - SHOPPING_DISCOVERY_TOOL, searchAttempted = true))

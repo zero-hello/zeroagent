@@ -45,7 +45,7 @@ class GenerationToolExecutorTest {
             toolsInternal = emptyList(), approval = gate, assistant = Assistant(),
             conversationId = null, turnStartMs = 0, initialLoopGuardTripCount = 2,
             runControl = AgentRunControl(),
-            onUpdateMessages = { error("Denied or answered tools must not publish an execution-start marker") },
+            onToolStarted = { error("Denied or answered tools must not publish an execution-start marker") },
         )
 
     @Test

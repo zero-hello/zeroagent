@@ -28,9 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowLeft01
-import me.rerere.hugeicons.stroke.ArrowRight01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.MessageNode
 
@@ -96,7 +94,7 @@ fun ChatMessageBranchSelector(
             onClick = { onUpdate(node.copy(selectIndex = currentIndex - 1)) },
             enabled = currentIndex > 0,
         ) {
-            Icon(HugeIcons.ArrowLeft01, stringResource(R.string.accessibility_previous_branch), Modifier.size(18.dp))
+            Icon(ZeroIcons.Back, stringResource(R.string.accessibility_previous_branch), Modifier.size(18.dp))
         }
         Text(
             text = stringResource(R.string.chat_branch_position, currentIndex + 1, node.messages.size),
@@ -107,7 +105,7 @@ fun ChatMessageBranchSelector(
             onClick = { onUpdate(node.copy(selectIndex = currentIndex + 1)) },
             enabled = currentIndex < node.messages.lastIndex,
         ) {
-            Icon(HugeIcons.ArrowRight01, stringResource(R.string.accessibility_next_branch), Modifier.size(18.dp))
+            Icon(ZeroIcons.Next, stringResource(R.string.accessibility_next_branch), Modifier.size(18.dp))
         }
         TextButton(onClick = { compare = true }) { Text("比較") }
     }

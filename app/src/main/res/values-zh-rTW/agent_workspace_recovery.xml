@@ -1,0 +1,5 @@
+<resources>
+    <string name="zeroflow_workspace_pending">待執行</string>
+    <string name="zeroflow_workspace_waiting_approval">等待核准後執行</string>
+    <string name="zeroflow_workspace_reobserve">重新辨識頁面</string>
+</resources>

@@ -28,6 +28,12 @@ interface MessageNodeDAO {
     )
     suspend fun getBoundedNodes(conversationId: String, limit: Int, offset: Int): List<BoundedMessageNode>
 
+    @Query(
+        "SELECT $BOUNDED_NODE_COLUMNS FROM message_node WHERE conversation_id = :conversationId " +
+            "ORDER BY node_index DESC, id DESC LIMIT 4"
+    )
+    fun observeLatestMessageNodes(conversationId: String): kotlinx.coroutines.flow.Flow<List<BoundedMessageNode>>
+
     @Query("SELECT id FROM message_node WHERE instr(messages, '\"finishedAt\":null') > 0")
     suspend fun getOpenFinishedAtNodeIds(): List<String>
 

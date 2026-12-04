@@ -2,11 +2,7 @@ package me.rerere.zeroagent.ui.pages.assistant.detail
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.PencilEdit01
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -353,7 +349,7 @@ private fun AssistantMemoryContent(
                         },
                         trailingContent = {
                             Icon(
-                                imageVector = HugeIcons.ArrowRight01,
+                                imageVector = ZeroIcons.Next,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -418,7 +414,7 @@ private fun AssistantMemoryContent(
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
                 Icon(
-                    imageVector = HugeIcons.Add01,
+                    imageVector = ZeroIcons.Add,
                     contentDescription = null
                 )
             }
@@ -501,13 +497,13 @@ private fun MemoryItem(
             IconButton(
                 onClick = { onEditMemory(memory) }
             ) {
-                Icon(HugeIcons.PencilEdit01, null)
+                Icon(ZeroIcons.Edit, null)
             }
             IconButton(
                 onClick = { onDeleteMemory(memory) }
             ) {
                 Icon(
-                    HugeIcons.Delete01,
+                    ZeroIcons.Trash,
                     stringResource(R.string.assistant_page_delete)
                 )
             }

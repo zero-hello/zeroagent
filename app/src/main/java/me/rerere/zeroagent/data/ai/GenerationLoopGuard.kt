@@ -1,7 +1,6 @@
 package me.rerere.zeroagent.data.ai
 
 
-
 /**
  * If the model calls the same tool with the same exact JSON args this many times within a
  * single user turn, we refuse the next execution and inject a "loop_detected" envelope. The
@@ -53,7 +52,9 @@ private val FRESHNESS_TTL_MS_BY_TOOL: Map<String, Long> = mapOf(
  * stop it from resetting the counter and reintroduce the false-positive loop_detected.
  */
 private val READ_ONLY_OBSERVATION_TOOLS: Set<String> =
-    FRESHNESS_TTL_MS_BY_TOOL.keys + "find_node"
+    FRESHNESS_TTL_MS_BY_TOOL.keys + setOf(
+        "find_node",
+    )
 
 /** One prior executed tool call in the current turn, in chronological order. */
 internal data class PriorToolCall(

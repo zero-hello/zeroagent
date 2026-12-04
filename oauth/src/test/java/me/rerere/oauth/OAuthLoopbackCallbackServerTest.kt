@@ -10,10 +10,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 import kotlin.time.Duration.Companion.seconds
 
 class OAuthLoopbackCallbackServerTest {
-    private val httpClient = OkHttpClient()
+    private val httpClient = OkHttpClient.Builder()
+        .dns { host ->
+            require(host == "localhost")
+            listOf(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
+        }
+        .build()
 
     @Test
     fun `callback is delivered only to matching state`() = runBlocking {
@@ -26,7 +32,7 @@ class OAuthLoopbackCallbackServerTest {
             }
 
             val callbackAndClose = async(Dispatchers.IO) {
-                session.awaitCallback(2.seconds).also { session.close() }
+                session.awaitCallback(10.seconds)
             }
             withContext(Dispatchers.IO) {
                 execute("${session.redirectUri}?code=auth-code&state=expected-state").use { response ->

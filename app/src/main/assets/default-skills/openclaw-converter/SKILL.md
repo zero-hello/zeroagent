@@ -10,7 +10,7 @@ Convert OpenClaw skills from ClawHub (or raw markdown) into ZeroAgent-compatible
 
 ## How to Fetch the Source
 
-1. ClawHub URL (`https://clawhub.ai/<owner>/<slug>`): the page is a JS single-page app, so a plain fetch returns empty. Use the in-app browser instead: `browser_open` the URL, wait for content to render, extract the rendered SKILL.md text (cap around 16000 chars), then close the browser.
+1. ClawHub URL (`https://clawhub.ai/<owner>/<slug>`): try `web_fetch` in article mode. If the page requires JavaScript, look for the public source repository or ask the user to open the page and share the SKILL.md text.
 2. GitHub raw URL: if you know the repo, try `https://raw.githubusercontent.com/<owner>/<repo>/main/SKILL.md`. Some skills live under `https://github.com/<owner>/<repo>/tree/main/skills/<name>`.
 3. Raw markdown from the user: if the user pastes the SKILL.md directly, use it as-is.
 
@@ -83,11 +83,9 @@ After `skill_install_from_text` returns ok:
 ```
 User: "fetch this skill and convert it https://clawhub.ai/owner/skill-name"
 
-1. browser_open(url)
-2. wait for the rendered article/markdown
-3. extract the page text (cap ~16000 chars)
-4. close the browser
-5. apply the conversion rules above to produce adapted markdown
+1. Fetch the source using `web_fetch` in article mode with `max_chars=16000`.
+2. If no source text is available, request the raw Markdown link or file.
+3. Apply the conversion rules above to produce adapted Markdown.
 6. skill_install_from_text(content=adapted, name="skill-name",
      source_label="Converted from <url> for ZeroAgent")
 7. initialise any required directories

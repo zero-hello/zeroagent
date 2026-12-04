@@ -69,19 +69,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Console
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Folder01
-import me.rerere.hugeicons.stroke.FolderAdd
-import me.rerere.hugeicons.stroke.PencilEdit01
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Message01
-import me.rerere.hugeicons.stroke.MoreVertical
-import me.rerere.hugeicons.stroke.Settings03
-import me.rerere.hugeicons.stroke.Sparkles
-import me.rerere.hugeicons.stroke.TransactionHistory
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentWorkspaceHeader
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.R
@@ -436,7 +424,7 @@ fun ChatDrawerContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(HugeIcons.Folder01, null)
+                        Icon(ZeroIcons.Folder, null)
                         Text(
                             text = stringResource(R.string.chat_page_remove_from_folder),
                             style = MaterialTheme.typography.titleMedium,
@@ -467,7 +455,7 @@ fun ChatDrawerContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(HugeIcons.Folder01, null)
+                                Icon(ZeroIcons.Folder, null)
                                 Text(
                                     text = folder.name,
                                     style = MaterialTheme.typography.titleMedium,
@@ -760,23 +748,23 @@ internal fun ZeroChatDrawerHeader(
                     }
                 }
                 IconButton(onClick = onNewChat) {
-                    Icon(HugeIcons.Message01, stringResource(R.string.chat_page_new_chat), Modifier.size(20.dp))
+                    Icon(ZeroIcons.Chat, stringResource(R.string.chat_page_new_chat), Modifier.size(20.dp))
                 }
                 onShowDetails?.let { openDetails ->
                     IconButton(onClick = openDetails) {
-                        Icon(HugeIcons.MoreVertical, stringResource(R.string.accessibility_more_options), Modifier.size(20.dp))
+                        Icon(ZeroIcons.More, stringResource(R.string.accessibility_more_options), Modifier.size(20.dp))
                     }
                 }
             }
             val searchLabel = stringResource(R.string.chat_page_search_chats)
             val historyLabel = stringResource(R.string.chat_page_history)
             if (stacked) {
-                DrawerNavigationButton(HugeIcons.Search01, searchLabel, onSearch, Modifier.fillMaxWidth())
-                DrawerNavigationButton(HugeIcons.TransactionHistory, historyLabel, onHistory, Modifier.fillMaxWidth())
+                DrawerNavigationButton(ZeroIcons.Search, searchLabel, onSearch, Modifier.fillMaxWidth())
+                DrawerNavigationButton(ZeroIcons.Chart, historyLabel, onHistory, Modifier.fillMaxWidth())
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DrawerNavigationButton(HugeIcons.Search01, searchLabel, onSearch, Modifier.weight(1f))
-                    DrawerNavigationButton(HugeIcons.TransactionHistory, historyLabel, onHistory, Modifier.weight(1f))
+                    DrawerNavigationButton(ZeroIcons.Search, searchLabel, onSearch, Modifier.weight(1f))
+                    DrawerNavigationButton(ZeroIcons.Chart, historyLabel, onHistory, Modifier.weight(1f))
                 }
             }
         }
@@ -831,8 +819,8 @@ internal fun DrawerFooter(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DrawerFooterAction(HugeIcons.Console, stringResource(R.string.embedded_terminal_title)) { onNavigate(Screen.WorkspaceTerminal("android-shell")) }
-            DrawerFooterAction(HugeIcons.TransactionHistory, stringResource(R.string.zeroagent6_tasks)) { onNavigate(Screen.TaskCenter) }
+            DrawerFooterAction(ZeroIcons.Terminal, stringResource(R.string.embedded_terminal_title)) { onNavigate(Screen.WorkspaceTerminal("android-shell")) }
+            DrawerFooterAction(ZeroIcons.Chart, stringResource(R.string.zeroagent6_tasks)) { onNavigate(Screen.TaskCenter) }
         }
         DrawerSettingsAction { onNavigate(Screen.Setting) }
         HorizontalDivider(color = ZeroTheme.colors.borderSubtle, horizontalInset = 4.dp)
@@ -861,7 +849,7 @@ internal fun DrawerFooter(
                 )
             }
             IconButton(onClick = { onNavigate(Screen.SettingModels) }) {
-                Icon(HugeIcons.Sparkles, stringResource(R.string.zeroagent11_model_parameters))
+                Icon(ZeroIcons.Sparkle, stringResource(R.string.zeroagent11_model_parameters))
             }
         }
     }
@@ -890,7 +878,7 @@ private fun DrawerSettingsAction(onClick: () -> Unit) {
         shapes = ButtonDefaults.shapes(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Icon(HugeIcons.Settings03, null, Modifier.size(20.dp))
+        Icon(ZeroIcons.Settings, null, Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text(
             stringResource(R.string.settings),
@@ -899,7 +887,7 @@ private fun DrawerSettingsAction(onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(HugeIcons.ArrowRight01, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(ZeroIcons.Next, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -933,7 +921,7 @@ private fun FolderBar(
             Box {
                 FolderChip(
                     label = folder.name,
-                    icon = HugeIcons.Folder01,
+                    icon = ZeroIcons.Folder,
                     selected = selectedFolderId == folder.id,
                     onClick = { onSelect(folder.id) },
                     onLongClick = { menuExpanded = true },
@@ -944,7 +932,7 @@ private fun FolderBar(
                 ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.chat_page_rename)) },
-                        leadingIcon = { Icon(HugeIcons.PencilEdit01, null) },
+                        leadingIcon = { Icon(ZeroIcons.Edit, null) },
                         onClick = {
                             onRename(folder)
                             menuExpanded = false
@@ -955,7 +943,7 @@ private fun FolderBar(
                     if (folder.id != protectedFolderId) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.chat_page_delete)) },
-                            leadingIcon = { Icon(HugeIcons.Delete01, null) },
+                            leadingIcon = { Icon(ZeroIcons.Trash, null) },
                             onClick = {
                                 onDelete(folder)
                                 menuExpanded = false
@@ -968,7 +956,7 @@ private fun FolderBar(
         item {
             FolderChip(
                 label = stringResource(R.string.chat_page_folder_add),
-                icon = HugeIcons.FolderAdd,
+                icon = ZeroIcons.Add,
                 selected = false,
                 onClick = onCreate,
                 onLongClick = {},

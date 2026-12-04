@@ -30,6 +30,8 @@ class Navigator(private val backStack: MutableList<NavKey>) {
         backStack.add(screen)
     }
 
+    fun canPopBackStack(): Boolean = backStack.size > 1
+
     fun popBackStack() {
         if (backStack.size > 1) backStack.removeLastOrNull()
     }

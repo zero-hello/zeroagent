@@ -32,9 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Copy01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.utils.copyMessageToClipboard
 
@@ -68,7 +66,7 @@ fun ChatMessageCopySheet(
                         onDismissRequest()
                     }
                 ) {
-                    Icon(HugeIcons.Cancel01, null)
+                    Icon(ZeroIcons.Close, null)
                 }
 
                 Text(
@@ -83,7 +81,7 @@ fun ChatMessageCopySheet(
                     }
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Copy01,
+                        imageVector = ZeroIcons.Copy,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )

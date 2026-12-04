@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_back">戻る</string>
+    <string name="onboarding_cloud_providers">クラウド</string>
+    <string name="onboarding_continue">次へ</string>
+    <string name="onboarding_default_model">既定のモデル</string>
+    <string name="onboarding_local_models">端末のモデル</string>
+    <string name="onboarding_model_connect">プロバイダーを設定するか、端末にモデルをインストールしてください。</string>
+    <string name="onboarding_model_save_error">モデルを保存できませんでした。モデルが利用可能か確認してから、もう一度お試しください。</string>
+    <string name="onboarding_model_select">既定のモデルを選んでください。</string>
+    <string name="onboarding_model_subtitle">クラウドプロバイダーを設定するか、端末にモデルをインストールしてから、既定のモデルを選びます。</string>
+    <string name="onboarding_model_title">AI モデルを設定</string>
+    <string name="onboarding_name_placeholder">ニックネーム</string>
+    <string name="onboarding_name_subtitle">エージェントが会話でこの名前を使います。</string>
+    <string name="onboarding_name_title">何とお呼びすればよいですか？</string>
+    <string name="onboarding_privacy">データは原則として端末に保存されます。アクセス権は自分で管理できます。</string>
+    <string name="onboarding_ready_subtitle">エージェントを起動しています…</string>
+    <string name="onboarding_ready_title">%1$s さん、準備ができました</string>
+    <string name="onboarding_start">はじめる</string>
+    <string name="onboarding_step">セットアップ %1$d / 3</string>
+    <string name="onboarding_welcome">ZeroAgent へようこそ</string>
+    <string name="onboarding_welcome_subtitle">Android で使える、あなた専用の AI エージェント</string>
+    <string name="onboarding_name_save_error">名前を保存できませんでした。もう一度お試しください。</string>
+    <string name="onboarding_model_checking_connection">モデルの接続を確認中…</string>
+    <string name="onboarding_model_connection_error">モデルから応答がありません。接続設定を確認してもう一度お試しください。</string>
+</resources>

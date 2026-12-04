@@ -17,9 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.File01
-import me.rerere.hugeicons.stroke.Share01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.export.ExporterState
 
@@ -48,7 +46,7 @@ fun <T> ExportDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Icon(HugeIcons.File01, null)
+                        Icon(ZeroIcons.File, null)
                         Column {
                             Text(
                                 text = stringResource(R.string.export_to_file),
@@ -76,7 +74,7 @@ fun <T> ExportDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                     ) {
-                        Icon(HugeIcons.Share01, null)
+                        Icon(ZeroIcons.Share, null)
                         Column {
                             Text(
                                 text = stringResource(R.string.export_share),

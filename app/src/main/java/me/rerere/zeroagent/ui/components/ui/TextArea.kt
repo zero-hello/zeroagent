@@ -45,9 +45,7 @@ import com.dokar.sonner.ToastType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.FileImport
-import me.rerere.hugeicons.stroke.Fullscreen
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.modifier.onClick
@@ -136,7 +134,7 @@ fun TextArea(
                 ) {
                     if (enableFullscreen) {
                         Icon(
-                            imageVector = HugeIcons.Fullscreen,
+                            imageVector = ZeroIcons.Expand,
                             contentDescription = stringResource(R.string.text_area_fullscreen_edit),
                             modifier = Modifier
                                 .onClick(onClick = {
@@ -147,7 +145,7 @@ fun TextArea(
                     }
 
                     Icon(
-                        imageVector = HugeIcons.FileImport,
+                        imageVector = ZeroIcons.Download,
                         contentDescription = stringResource(R.string.text_area_import_from_file),
                         modifier = Modifier
                             .onClick(onClick = {

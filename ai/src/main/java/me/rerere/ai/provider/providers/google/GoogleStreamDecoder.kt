@@ -67,7 +67,7 @@ internal class GoogleStreamDecoder(
     private fun parseMessage(content: JsonObject, groundingMetadata: JsonObject?): UIMessage = UIMessage(
         role = MessageRole.ASSISTANT,
         parts = content["parts"]?.jsonArray?.mapIndexedNotNull { index, part ->
-            parsePart(part.jsonObject, index)
+            parsePart(part.jsonObject, index)?.withGoogleResponseId(responseId)
         }.orEmpty(),
         annotations = parseAnnotations(groundingMetadata),
     )
@@ -185,19 +185,25 @@ internal class GoogleStreamDecoder(
             var emittedImages = 0
             message.parts.forEach { part ->
                 when (part) {
-                    is UIMessagePart.Text -> if (part.text.isNotEmpty()) {
+                    is UIMessagePart.Text -> if (part.text.isNotEmpty() || part.hasGoogleThoughtSignature()) {
                         addAll(closeReasoning()); addAll(closeImage()); addAll(closeTools())
+                        val signed = part.hasGoogleThoughtSignature()
+                        if (signed) addAll(closeText())
                         val id = textId ?: nextId(responseId, "text").also {
                             textId = it; add(StreamChunk.TextStart(it, part.metadata))
                         }
                         add(StreamChunk.TextDelta(id, part.text, part.metadata))
+                        if (signed) addAll(closeText())
                     }
-                    is UIMessagePart.Reasoning -> if (part.reasoning.isNotEmpty() || part.metadata != null) {
+                    is UIMessagePart.Reasoning -> if (part.reasoning.isNotEmpty() || part.hasGoogleThoughtSignature()) {
                         addAll(closeText()); addAll(closeImage()); addAll(closeTools())
+                        val signed = part.hasGoogleThoughtSignature()
+                        if (signed) addAll(closeReasoning())
                         val id = reasoningId ?: nextId(responseId, "reasoning").also {
                             reasoningId = it; add(StreamChunk.ReasoningStart(it, part.metadata))
                         }
                         add(StreamChunk.ReasoningDelta(id, part.reasoning, part.metadata))
+                        if (signed) addAll(closeReasoning())
                     }
                     is UIMessagePart.Tool -> {
                         addAll(closeText()); addAll(closeReasoning()); addAll(closeImage())
@@ -234,7 +240,8 @@ internal class GoogleStreamDecoder(
                     }
                     is UIMessagePart.Image -> {
                         addAll(closeText()); addAll(closeReasoning()); addAll(closeTools())
-                        if (imageCount > 1 && emittedImages > 0) addAll(closeImage())
+                        val signed = part.hasGoogleThoughtSignature()
+                        if (signed || (imageCount > 1 && emittedImages > 0)) addAll(closeImage())
                         val id = imageId ?: nextId(responseId, "image").also {
                             imageId = it
                             add(StreamChunk.ImageStart(
@@ -245,6 +252,7 @@ internal class GoogleStreamDecoder(
                         }
                         add(StreamChunk.ImageDelta(id, part.url.substringAfter(";base64,", part.url), part.metadata))
                         emittedImages++
+                        if (signed) addAll(closeImage())
                     }
                     else -> Unit
                 }

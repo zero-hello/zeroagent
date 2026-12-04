@@ -24,12 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.AiSecurity01
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.ShieldAlert
-import me.rerere.hugeicons.stroke.ShieldUser
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.tools.ConversationAccess
 import me.rerere.zeroagent.data.ai.tools.ConversationAccessMode
@@ -43,9 +38,9 @@ private fun ConversationAccessMode.label() = when (this) {
 }
 
 private fun ConversationAccessMode.icon(): ImageVector = when (this) {
-    ConversationAccessMode.ASK -> HugeIcons.ShieldUser
-    ConversationAccessMode.ASSISTED -> HugeIcons.AiSecurity01
-    ConversationAccessMode.FULL -> HugeIcons.ShieldAlert
+    ConversationAccessMode.ASK -> ZeroIcons.Shield
+    ConversationAccessMode.ASSISTED -> ZeroIcons.Shield
+    ConversationAccessMode.FULL -> ZeroIcons.Shield
 }
 
 @Composable
@@ -70,7 +65,7 @@ fun ConversationAccessControl(conversationId: Uuid, openRequest: Int = 0, modelN
         Spacer(Modifier.width(6.dp))
         Text(stringResource(mode.label()), style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.width(4.dp))
-        Icon(HugeIcons.ArrowDown01, contentDescription = null, modifier = Modifier.size(16.dp))
+        Icon(ZeroIcons.Down, contentDescription = null, modifier = Modifier.size(16.dp))
     }
     if (menu) ConversationAccessPicker(
         mode = mode, modelName = modelName,
@@ -122,7 +117,7 @@ internal fun ConversationAccessPicker(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                    Icon(HugeIcons.Cancel01, stringResource(R.string.access_close), Modifier.size(20.dp))
+                    Icon(ZeroIcons.Close, stringResource(R.string.access_close), Modifier.size(20.dp))
                 }
             }
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -186,7 +181,7 @@ private fun FullAccessConfirmation(onDismiss: () -> Unit, onConfirm: () -> Unit)
             .padding(horizontal = 20.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(HugeIcons.ShieldAlert, null, tint = MaterialTheme.colorScheme.error)
+        Icon(ZeroIcons.Shield, null, tint = MaterialTheme.colorScheme.error)
         Text(stringResource(R.string.zeroagent8_access_risk_title),
             style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.zeroagent8_access_risk), style = MaterialTheme.typography.bodyMedium)

@@ -5,8 +5,6 @@
     <string name="chat_page_voice_generation_failed">تعذّر على النموذج إنشاء الرد. تحقق من الخطأ في المحادثة.</string>
     <string name="doctor_detail_db_integrity_timeout">انتهت مهلة فحص السلامة أو فشل الفحص.</string>
     <string name="doctor_detail_probe_failed">فشل التشخيص: %1$s: %2$s</string>
-    <string name="doctor_fix_browser_mkdirs_failed">أعادت mkdirs() القيمة false. قد يكون التخزين للقراءة فقط.</string>
-    <string name="doctor_fix_browser_mkdirs_failed_2">أعادت mkdirs() القيمة false. قد يكون التخزين للقراءة فقط.</string>
     <string name="doctor_fix_db_repair_failed">فشل الإصلاح: %1$s: %2$s</string>
     <string name="doctor_pill_failures">الإخفاقات</string>
     <string name="imggen_page_delete_images_failed">حُذف: %1$d. فشل: %2$d. حاول مجددًا.</string>

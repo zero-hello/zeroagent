@@ -17,8 +17,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.MoneyBag02
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.utils.SimpleCache
 import me.rerere.zeroagent.utils.toDp
 import org.koin.compose.koinInject
@@ -73,7 +72,7 @@ fun ProviderBalanceText(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
-                imageVector = HugeIcons.MoneyBag02,
+                imageVector = ZeroIcons.Box,
                 contentDescription = null,
                 modifier = Modifier.size(style.fontSize.toDp()),
                 tint = color.takeOrElse { LocalContentColor.current }

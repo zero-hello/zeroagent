@@ -80,6 +80,11 @@ class ChatGenerationForegroundService : Service(), KoinComponent {
         return START_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        chatService.interruptAttendedWorkOnTaskRemoval()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         serviceScope.cancel()
         if (shouldRun.get()) readiness.markUnavailable()

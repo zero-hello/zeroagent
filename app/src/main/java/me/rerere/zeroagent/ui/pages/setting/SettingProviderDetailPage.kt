@@ -7,19 +7,8 @@ import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.ai.provider.withCatalogCapabilities
 
-import me.rerere.hugeicons.stroke.Download01
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Package01
-import me.rerere.hugeicons.stroke.Connect
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Refresh03
-import me.rerere.hugeicons.stroke.Tools
-import me.rerere.hugeicons.stroke.Share01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Settings03
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
@@ -149,7 +138,11 @@ import kotlin.uuid.Uuid
 import me.rerere.zeroagent.ui.pages.setting.components.ModelPricingPage
 
 @Composable
-fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
+fun SettingProviderDetailPage(
+    id: Uuid,
+    vm: SettingVM = koinViewModel(),
+    onClose: (() -> Unit)? = null,
+) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
     val provider = settings.providers.find { it.id == id } ?: return
@@ -178,7 +171,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
             providers = settings.providers - provider
         )
         vm.updateSettings(newSettings)
-        navController.popBackStack()
+        if (onClose != null) onClose() else navController.popBackStack()
     }
 
     Scaffold(
@@ -186,7 +179,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    BackButton()
+                    BackButton(onBack = onClose)
                 },
                 colors = CustomColors.topBarColors,
                 title = {
@@ -211,7 +204,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                                 shareSheetState.show(provider)
                             }
                         ) {
-                            Icon(HugeIcons.Share01, null)
+                            Icon(ZeroIcons.Share, null)
                         }
                     }
                 }
@@ -224,7 +217,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                 NavigationBarItem(
                     selected = pager.currentPage == 0,
                     label = { Text(stringResource(id = R.string.setting_provider_page_configuration)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 0) { Icon(HugeIcons.Tools, null) } },
+                    icon = { MotionNavigationIcon(pager.currentPage == 0) { Icon(ZeroIcons.Tools, null) } },
                     onClick = {
                         scope.launch {
                             pager.animateScrollToPage(0)
@@ -234,7 +227,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                 NavigationBarItem(
                     selected = pager.currentPage == 1,
                     label = { Text(stringResource(id = R.string.setting_provider_page_models)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 1) { Icon(HugeIcons.Package01, null) } },
+                    icon = { MotionNavigationIcon(pager.currentPage == 1) { Icon(ZeroIcons.Box, null) } },
                     onClick = {
                         scope.launch {
                             pager.animateScrollToPage(1)
@@ -244,13 +237,13 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                 if (isLocal) NavigationBarItem(
                     selected = pager.currentPage == 3,
                     label = { Text(stringResource(R.string.zeroagent8_download_models)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 3) { Icon(HugeIcons.Download01, null) } },
+                    icon = { MotionNavigationIcon(pager.currentPage == 3) { Icon(ZeroIcons.Download, null) } },
                     onClick = { scope.launch { pager.animateScrollToPage(3) } }
                 )
                 NavigationBarItem(
                     selected = pager.currentPage == 2,
                     label = { Text(stringResource(id = R.string.setting_provider_page_advanced_settings)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 2) { Icon(HugeIcons.Settings03, null) } },
+                    icon = { MotionNavigationIcon(pager.currentPage == 2) { Icon(ZeroIcons.Settings, null) } },
                     onClick = {
                         scope.launch {
                             pager.animateScrollToPage(2)
@@ -463,7 +456,7 @@ private fun ModelList(
         ) {
             if (providerSetting.models.isNotEmpty() && providerSetting !is ProviderSetting.AICore) {
                 IconButton(onClick = { showBatchDelete = true }) {
-                    Icon(HugeIcons.Delete01, stringResource(R.string.batch_delete_models))
+                    Icon(ZeroIcons.Trash, stringResource(R.string.batch_delete_models))
                 }
             }
             AddModelButton(
@@ -792,7 +785,7 @@ private fun AddModelButton(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    HugeIcons.Add01,
+                    ZeroIcons.Add,
                     contentDescription = stringResource(R.string.setting_provider_page_add_model)
                 )
                 AnimatedVisibility(expanded) {
@@ -824,7 +817,7 @@ private fun AddModelButton(
                             }
                         }
                     ) {
-                        Icon(HugeIcons.ArrowDown01, null)
+                        Icon(ZeroIcons.Down, null)
                     }
                 }
             ) {
@@ -1047,9 +1040,9 @@ internal fun ModelPicker(
                                     }
                                 ) {
                                     if (selectedModels.any { model -> model.modelId == it.modelId }) {
-                                        Icon(HugeIcons.Cancel01, stringResource(R.string.delete))
+                                        Icon(ZeroIcons.Close, stringResource(R.string.delete))
                                     } else {
-                                        Icon(HugeIcons.Add01, stringResource(R.string.add))
+                                        Icon(ZeroIcons.Add, stringResource(R.string.add))
                                     }
                                 }
                             }
@@ -1086,7 +1079,7 @@ internal fun ModelPicker(
                 showModal = true
             }
         ) {
-            Icon(HugeIcons.Package01, stringResource(R.string.setting_provider_page_available_models))
+            Icon(ZeroIcons.Box, stringResource(R.string.setting_provider_page_available_models))
         }
     }
 }
@@ -1343,7 +1336,7 @@ internal fun ModelCard(
                             },
                             modifier = Modifier.align(Alignment.CenterStart)
                         ) {
-                            Icon(HugeIcons.Cancel01, null)
+                            Icon(ZeroIcons.Close, null)
                         }
                         Text(
                             text = stringResource(R.string.setting_provider_page_edit_model),
@@ -1442,10 +1435,10 @@ internal fun ModelCard(
                     dialogState.open(model.copy())
                 }
             ) {
-                Icon(HugeIcons.Tools, stringResource(R.string.accessibility_edit_model))
+                Icon(ZeroIcons.Tools, stringResource(R.string.accessibility_edit_model))
             }
             IconButton(onClick = { confirmDelete = true }) {
-                Icon(HugeIcons.Delete01, stringResource(R.string.chat_page_delete))
+                Icon(ZeroIcons.Trash, stringResource(R.string.chat_page_delete))
             }
         }
     }
@@ -1583,14 +1576,14 @@ private fun ProviderOverrideSettings(
                                 showProviderConfig = true
                             }
                         ) {
-                            Icon(HugeIcons.Tools, contentDescription = stringResource(R.string.accessibility_edit_override))
+                            Icon(ZeroIcons.Tools, contentDescription = stringResource(R.string.accessibility_edit_override))
                         }
                         IconButton(
                             onClick = {
                                 onUpdateProviderOverride(null)
                             }
                         ) {
-                            Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.accessibility_remove_override))
+                            Icon(ZeroIcons.Close, contentDescription = stringResource(R.string.accessibility_remove_override))
                         }
                     }
                 }
@@ -1608,7 +1601,7 @@ private fun ProviderOverrideSettings(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(HugeIcons.Add01, contentDescription = null)
+                Icon(ZeroIcons.Add, contentDescription = null)
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(stringResource(R.string.setting_provider_page_add_provider_override))
             }

@@ -20,7 +20,6 @@ import me.rerere.zeroagent.ui.pages.extensions.workspace.WorkspaceVM
 import me.rerere.zeroagent.ui.pages.setting.SettingVM
 // P2-32 ssh hosts page
 import me.rerere.zeroagent.ui.pages.setting.SettingSshViewModel
-import me.rerere.zeroagent.ui.pages.setting.browser.SettingBrowserViewModel
 import me.rerere.zeroagent.ui.pages.setting.termux.SettingTermuxViewModel
 import me.rerere.zeroagent.ui.pages.setting.locallm.SettingLocalLlmViewModel
 import me.rerere.zeroagent.ui.pages.share.handler.ShareHandlerVM
@@ -94,7 +93,6 @@ val viewModelModule = module {
     viewModelOf(::WorkflowsViewModel)
     viewModelOf(::ScheduledJobsViewModel)
     viewModelOf(::DoctorViewModel)
-    viewModelOf(::SettingBrowserViewModel)
     viewModelOf(::SettingTermuxViewModel)
     // P2-32 ssh hosts page
     viewModelOf(::SettingSshViewModel)

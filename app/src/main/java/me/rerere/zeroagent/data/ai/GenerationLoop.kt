@@ -9,6 +9,7 @@ import android.util.Log
 import me.rerere.zeroagent.utils.zeroAgentLocalizedContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
@@ -28,6 +31,7 @@ import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.ai.ui.HOST_GENERATED_TOOL
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.ai.transformers.InputMessageTransformer
@@ -69,7 +73,8 @@ private const val MAX_LOOP_GUARD_TRIPS_PER_TURN = 6
 @Serializable
 sealed interface GenerationChunk {
     data class Messages(
-        val messages: List<UIMessage>
+        val messages: List<UIMessage>,
+        val executionPersisted: CompletableDeferred<Unit>? = null,
     ) : GenerationChunk
 }
 
@@ -136,6 +141,7 @@ class GenerationLoop(
         // result. ChatService uses this to reassert the foreground service before a background
         // continuation opens a new socket.
         onBeforeModelRequest: suspend () -> Unit = {},
+        awaitToolStartPersistence: Boolean = false,
         // Returns true when the loop may run [toolName] without flipping it to Pending.
         // ChatService injects a closure over the user's blacklist + the YOLO toggle + the
         // non-waivable floor + the in-memory "allow for this chat" grants (see
@@ -156,13 +162,14 @@ class GenerationLoop(
         conversationLorebookIds: Set<Uuid> = emptySet(),
         workspaceCwd: String? = null,
         onUserPause: () -> Unit = {},
+        onManualControlChanged: suspend (Boolean) -> Unit = {},
         excludedContext: Set<String> = emptySet(),
         continuePartial: Boolean = false,
         interruptedSurface: InterruptedAgentSurface? = null,
         canAutoApproveSimpleTool: suspend (String) -> Boolean = { false },
         resolveTurnTools: (() -> List<Tool>)? = null,
     ): Flow<GenerationChunk> {
-      val runControl = AgentRunControl(onUserPause)
+      val runControl = AgentRunControl(onPause = onUserPause, onManualControlChanged = onManualControlChanged)
       return flow<GenerationChunk> {
         runControl.bind(currentCoroutineContext()[kotlinx.coroutines.Job]!!)
         ensureAgentExecutionActive()
@@ -306,6 +313,9 @@ class GenerationLoop(
                 addAll(resolveTurnTools?.invoke() ?: tools)
                 if (conversationId != null) {
                     add(me.rerere.zeroagent.data.chat.ChatExtras.themeTool(context, conversationId))
+                    if (!HeadlessConversations.isHeadless(conversationId) && none { it.name == me.rerere.zeroagent.data.chat.ChatProgressTool.NAME }) {
+                        add(me.rerere.zeroagent.data.chat.ChatProgressTool.tool)
+                    }
                 }
             }
 
@@ -384,6 +394,7 @@ class GenerationLoop(
                     toolName = preflight.toolName,
                     input = preflight.arguments.toString(),
                     approvalState = ToolApprovalState.Auto,
+                    metadata = JsonObject(mapOf(HOST_GENERATED_TOOL to JsonPrimitive(true))),
                 )
                 toolsToProcess = listOf(call)
                 messages += UIMessage(role = MessageRole.ASSISTANT, parts = listOf(call))
@@ -618,10 +629,16 @@ class GenerationLoop(
                 })
                 emit(GenerationChunk.Messages(messages))
             }
-            if (resolvedTools.any { it.isPending }) break
+            val waitingForApproval = resolvedTools.any { it.isPending }
+            val executableTools = resolvedTools.filter { tool ->
+                tool.toolCallId !in rejectedToolIds &&
+                    (!waitingForApproval || (!tool.isPending &&
+                        tool.toolName == me.rerere.zeroagent.data.chat.ChatProgressTool.NAME))
+            }
+            if (waitingForApproval && executableTools.isEmpty()) break
 
             val batch = toolExecutor.execute(
-                resolvedTools = resolvedTools.filterNot { it.toolCallId in rejectedToolIds },
+                resolvedTools = executableTools,
                 initialMessages = messages,
                 toolsInternal = toolsInternal,
                 approval = approval,
@@ -630,7 +647,12 @@ class GenerationLoop(
                 turnStartMs = turnStartMs,
                 initialLoopGuardTripCount = loopGuardTripCount,
                 runControl = runControl,
-                onUpdateMessages = { messages = it; emit(GenerationChunk.Messages(it)) },
+                onToolStarted = { markedMessages ->
+                    messages = markedMessages
+                    val persisted = if (awaitToolStartPersistence) CompletableDeferred<Unit>() else null
+                    emit(GenerationChunk.Messages(markedMessages, persisted))
+                    persisted?.await()
+                },
             )
             messages = batch.messages
             loopGuardTripCount = batch.loopGuardTripCount
@@ -684,7 +706,7 @@ class GenerationLoop(
                 )
             )
 
-            if (waitingForFreshApproval || choiceCard != null) break
+            if (waitingForApproval || waitingForFreshApproval || choiceCard != null) break
             if (remainingToolCalls == 0 && rejectedToolIds.isNotEmpty()) break
 
             onAfterToolExecution(messages)?.let { compactedMessages ->

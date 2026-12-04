@@ -487,9 +487,6 @@
     <string name="doctor_check_gallery_orphans">ギャラリーの孤立画像</string>
     <string name="doctor_check_workspace">エージェントのワークスペース</string>
     <string name="doctor_check_compaction">コンテキスト圧縮</string>
-    <string name="doctor_check_browser_profile">ブラウザープロファイルの保存先</string>
-    <string name="doctor_check_browser_write_tools">ブラウザーの書き込みツール</string>
-    <string name="doctor_check_browser">ブラウザー</string>
     <string name="doctor_check_cache_size">アプリのキャッシュ容量</string>
     <string name="doctor_check_app_build">アプリのビルド</string>
     <string name="doctor_check_android">Android</string>
@@ -567,10 +564,6 @@
     <string name="doctor_detail_shizuku_no_permission">Shizuku は起動中ですが権限がありません。</string>
     <string name="doctor_detail_files_ok">ファイルツールは任意のパスにアクセスできます。</string>
     <string name="doctor_detail_files_restricted">全ファイルへのアクセスが未許可です。スコープドストレージ内に制限されます。</string>
-    <string name="doctor_detail_browser_ok">プロファイルの保存先が存在し、書き込み可能です。</string>
-    <string name="doctor_detail_browser_fail">プロファイルの保存先がないか書き込み不能です。Cookie は保存されません。</string>
-    <string name="doctor_fix_browser_created">%1$s を作成しました。</string>
-    <string name="doctor_fix_browser_created_not_writable">作成しましたが書き込みできません。ストレージ権限を確認してください。</string>
     <string name="doctor_detail_db_version_ok">v%1$d：移行完了、スキーマは整合しています。</string>
     <string name="doctor_detail_db_version_fail">DB の版を取得できません。Room がデータベースを開けなかった可能性があります。</string>
     <string name="doctor_detail_db_integrity_ok">PRAGMA integrity_check は正常を返しました。</string>
@@ -607,7 +600,6 @@
     <string name="doctor_relies_on_termux">Termux アプリの導入と RUN_COMMAND 権限の許可</string>
     <string name="doctor_relies_on_shizuku">Shizuku（または Sui）の導入・起動と権限の許可</string>
     <string name="doctor_relies_on_all_files">Android 11 以降で任意のパスにアクセスするための全ファイル権限</string>
-    <string name="doctor_relies_on_browser_profile">Cookie と localStorage を保存できる書き込み可能なプロファイル保存先</string>
     <string name="doctor_detail_tg_assistant_missing_2">Telegram 用アシスタント（ID：%1$s…）が見つかりません。全体の既定アシスタントを使用します。</string>
     <string name="doctor_detail_accel_cpu_2">有効にすると次の読み込み時に GPU を再試行します。</string>
     <string name="doctor_detail_accel_cpu_full">CPU（設定 → ローカル LiteRT の GPU 試行が無効）。有効にすると次回読み込み時に GPU を再試行します。</string>
@@ -636,11 +628,6 @@
     <string name="doctor_detail_compaction_disabled">無効です。圧縮したことのある会話は %1$d 件です。</string>
     <string name="doctor_detail_compaction_enabled_zero">有効、しきい値 %1$s。圧縮済みの会話は 0 件で、操作は不要です。</string>
     <string name="doctor_detail_compaction_enabled_count">有効、しきい値 %1$s。圧縮済み %2$d 件。</string>
-    <string name="doctor_detail_browser_not_exist">保存先が存在しないため Cookie と localStorage は保存されません。ブラウザーに必要です。</string>
-    <string name="doctor_detail_browser_not_writable">保存先はありますが書き込めません。ブラウザーに必要です。</string>
-    <string name="doctor_detail_browser_not_writable_generic">保存先はありますが書き込めません。</string>
-    <string name="doctor_fix_browser_created_2">%1$s を作成しました。</string>
-    <string name="doctor_fix_browser_not_writable_2">作成しましたが書き込みできません。ストレージ権限を確認してください。</string>
     <string name="doctor_detail_cache_using">キャッシュ使用量：%1$s。</string>
     <string name="doctor_detail_cache_clear_hint">200 MB を超えています。消去をご検討ください。</string>
     <string name="doctor_detail_cache_normal">正常な範囲内です。</string>

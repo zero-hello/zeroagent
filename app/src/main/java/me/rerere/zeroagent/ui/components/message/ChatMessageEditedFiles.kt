@@ -39,10 +39,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.File02
-import me.rerere.hugeicons.stroke.FileImport
-import me.rerere.hugeicons.stroke.Share08
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
@@ -112,7 +109,7 @@ internal fun EditedFilesList(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
-                        imageVector = HugeIcons.File02,
+                        imageVector = ZeroIcons.File,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -178,7 +175,7 @@ internal fun EditedFilesList(
                             .fillMaxWidth(),
                     ) {
                         Icon(
-                            imageVector = HugeIcons.FileImport,
+                            imageVector = ZeroIcons.Download,
                             contentDescription = null,
                             modifier = Modifier.padding(4.dp),
                         )
@@ -224,7 +221,7 @@ internal fun EditedFilesList(
                             .fillMaxWidth(),
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Share08,
+                            imageVector = ZeroIcons.Share,
                             contentDescription = null,
                             modifier = Modifier.padding(4.dp),
                         )

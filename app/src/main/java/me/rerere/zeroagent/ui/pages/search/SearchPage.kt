@@ -2,9 +2,7 @@ package me.rerere.zeroagent.ui.pages.search
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Refresh01
-import me.rerere.hugeicons.stroke.Sorting01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -131,7 +129,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                         enabled = !vm.isRebuilding,
                     ) {
                         Icon(
-                            HugeIcons.Refresh01,
+                            ZeroIcons.Refresh,
                             contentDescription = stringResource(R.string.search_page_rebuild_button)
                         )
                     }
@@ -289,7 +287,7 @@ private fun SortMenuButton(
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
-                HugeIcons.Sorting01,
+                ZeroIcons.Sort,
                 contentDescription = stringResource(R.string.search_page_sort)
             )
         }

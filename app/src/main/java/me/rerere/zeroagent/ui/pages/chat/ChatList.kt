@@ -6,15 +6,7 @@ import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import androidx.compose.material3.IconButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Tick01
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
-import me.rerere.hugeicons.stroke.ArrowDownDouble
-import me.rerere.hugeicons.stroke.ArrowUpDouble
-import me.rerere.hugeicons.stroke.CursorPointer01
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.data.usage.TurnFooter
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.fadeIn
@@ -93,14 +85,15 @@ import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import me.rerere.ai.ui.UIMessage
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.browser.BrowserController
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.model.MessageNode
+import me.rerere.zeroagent.service.AgentAppDisplay
 import me.rerere.zeroagent.service.ChatError
 import me.rerere.zeroagent.ui.components.message.ChatMessage
 import me.rerere.zeroagent.ui.components.ui.ErrorCardsDisplay
@@ -108,6 +101,7 @@ import me.rerere.zeroagent.ui.components.ui.ListSelectableItem
 import me.rerere.zeroagent.ui.motion.ReplyWaitingDots
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.ai.core.MessageRole
 import me.rerere.zeroagent.ui.components.ui.Tooltip
 import me.rerere.zeroagent.utils.plus
@@ -124,7 +118,7 @@ private const val LoadingIndicatorKey = "LoadingIndicator"
 private const val ScrollBottomKey = "ScrollBottomKey"
 
 @Composable
-fun ChatList(
+internal fun ChatList(
     innerPadding: PaddingValues,
     conversation: Conversation,
     state: LazyListState,
@@ -132,7 +126,7 @@ fun ChatList(
     processingStatus: String? = null,
     phoneOperationActive: Boolean = false,
     onStopPhoneOperation: () -> Unit = {},
-    onBrowserInstruction: ((String) -> Unit)? = null,
+    onAppInstruction: ((String) -> Unit)? = null,
     previewMode: Boolean,
     settings: Settings,
 
@@ -157,6 +151,7 @@ fun ChatList(
     onConversationSystemPromptChange: ((String?) -> Unit)? = null,
     turnFooters: Map<String, TurnFooter> = emptyMap(),
     searchHighlight: Uuid? = null,
+    appPreviewState: StateFlow<AgentAppDisplay.Preview?> = AgentAppDisplay.preview,
 ) {
     AnimatedContent(
         targetState = previewMode,
@@ -186,7 +181,7 @@ fun ChatList(
                 processingStatus = processingStatus,
                 phoneOperationActive = phoneOperationActive,
                 onStopPhoneOperation = onStopPhoneOperation,
-                onBrowserInstruction = onBrowserInstruction,
+                onAppInstruction = onAppInstruction,
                 settings = settings,
 
                 errors = errors,
@@ -204,6 +199,7 @@ fun ChatList(
                 onClearTranslation = onClearTranslation,
                 turnFooters = turnFooters,
                 searchHighlight = searchHighlight,
+                appPreviewState = appPreviewState,
                 animatedVisibilityScope = this@AnimatedContent,
                 onToolApproval = onToolApproval,
                 onToolAnswer = onToolAnswer,
@@ -224,7 +220,7 @@ private fun ChatListNormal(
     processingStatus: String? = null,
     phoneOperationActive: Boolean = false,
     onStopPhoneOperation: () -> Unit = {},
-    onBrowserInstruction: ((String) -> Unit)? = null,
+    onAppInstruction: ((String) -> Unit)? = null,
     settings: Settings,
 
     errors: List<ChatError>,
@@ -248,6 +244,7 @@ private fun ChatListNormal(
     onConversationSystemPromptChange: ((String?) -> Unit)? = null,
     turnFooters: Map<String, TurnFooter> = emptyMap(),
     searchHighlight: Uuid? = null,
+    appPreviewState: StateFlow<AgentAppDisplay.Preview?>,
 ) {
     val scope = rememberCoroutineScope()
     val loadingState by rememberUpdatedState(loading)
@@ -317,40 +314,22 @@ private fun ChatListNormal(
             }
     }
     val context = LocalContext.current
-    val hasVisibleReply = latest?.role == MessageRole.ASSISTANT && latest.parts.any {
-        when (it) {
-            is UIMessagePart.Text -> it.text.isNotBlank()
-            is UIMessagePart.Image, is UIMessagePart.Audio, is UIMessagePart.Video -> true
-            else -> false
-        }
+    val phase = chatRoomPhase(loading, latest?.parts.orEmpty(), latest?.role == MessageRole.ASSISTANT)
+    val lastReadUserMessageId = remember(conversation.messageNodes) {
+        conversation.messageNodes.lastOrNull { it.currentMessage.role == MessageRole.USER }?.currentMessage?.id
     }
-    val showWaiting = loading && !hasVisibleReply
     val showActivity = loading && !processingStatus.isNullOrBlank()
-    val currentAppPreview by me.rerere.zeroagent.service.AgentAppDisplay.preview.collectAsStateWithLifecycle()
+    val currentAppPreview by appPreviewState.collectAsStateWithLifecycle()
     val appPreview = currentAppPreview?.takeIf { it.owner == conversation.id.toString() && !selecting }
     var appViewerVisible by remember(conversation.id) { mutableStateOf(false) }
     DisposableEffect(conversation.id) {
-        onDispose { me.rerere.zeroagent.service.AgentAppDisplay.close(conversation.id.toString()) }
-    }
-    var browserViewerVisible by remember(conversation.id) { mutableStateOf(false) }
-    val browserOwner by BrowserController.previewOwner.collectAsStateWithLifecycle()
-    val browserActive by BrowserController.taskActiveFlow().collectAsStateWithLifecycle()
-    val browserManualOwner by BrowserController.manualControlOwner.collectAsStateWithLifecycle()
-    val browserDockVisible = !selecting && browserActive && browserOwner == conversation.id.toString() && browserManualOwner != browserOwner
-    AgentBrowserPreviewObserver(conversation.id.toString(), browserViewerVisible)
-    val browserGroup = remember(displayGroups, browserOwner, conversation.id) {
-        if (browserOwner != conversation.id.toString()) null else displayGroups.lastOrNull { group ->
-            group.displayMessage.role == MessageRole.ASSISTANT && group.displayMessage.parts.any { part ->
-                part is UIMessagePart.Tool && part.toolName.startsWith("browser_") && part.executionStartedAt != null
-            }
-        }?.id
+        onDispose { AgentAppDisplay.close(conversation.id.toString()) }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize(),
     ) {
-        AgentBrowserRenderHost(conversation.id.toString())
         LaunchedEffect(state, conversation.id) {
             state.interactionSource.interactions.collect { interaction ->
                 if (interaction is DragInteraction.Start) followLatest = false
@@ -384,24 +363,28 @@ private fun ChatListNormal(
             }
         }
 
-        Column(Modifier.fillMaxSize().padding(top = if (browserDockVisible) innerPadding.calculateTopPadding() else 0.dp)) {
-            if (browserDockVisible) {
-                AgentBrowserDock(
-                    conversationId = conversation.id.toString(),
-                    onExpand = { browserViewerVisible = true },
+        Column(Modifier.fillMaxSize()) {
+            val topPadding = innerPadding.calculateTopPadding()
+            if (appPreview != null) {
+                AgentAppPreviewCard(
+                    label = appPreview.label,
+                    frame = appPreview.frame,
+                    manual = appPreview.manual,
+                    active = loading,
+                    onExpand = { appViewerVisible = true },
+                    modifier = Modifier.align(Alignment.End).padding(top = topPadding + 12.dp, end = 12.dp),
+                    maxFrameHeight = 120.dp,
                 )
             }
             LazyColumn(
                 state = state,
                 contentPadding = PaddingValues(16.dp) + PaddingValues(
-                    top = if (browserDockVisible) 0.dp else innerPadding.calculateTopPadding(),
+                    top = if (appPreview == null) topPadding else 0.dp,
                     bottom = 32.dp + innerPadding.calculateBottomPadding(),
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    ,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 items(
                     items = displayGroups,
@@ -473,11 +456,13 @@ private fun ChatListNormal(
                                 lastMessage = node.id == lastMessageNodeId,
                             )
                         }
-                        if (group.id == browserGroup && !selecting) {
-                            Spacer(Modifier.height(8.dp))
-                            AgentBrowserPreview(
-                                conversation.id.toString(), viewerVisible = browserViewerVisible,
-                                onViewerVisibilityChange = { browserViewerVisible = it },
+                        if (!selecting && node.currentMessage.id == lastReadUserMessageId) {
+                            Text(
+                                stringResource(R.string.chat_room_read),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End,
                             )
                         }
                     }
@@ -492,17 +477,26 @@ private fun ChatListNormal(
                     }
                 }
 
-                if (showWaiting || showActivity) {
+                if (phase != ChatRoomPhase.IDLE || showActivity) {
                     item(LoadingIndicatorKey) {
                         Row(
                             modifier = Modifier.padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (showWaiting) ReplyWaitingDots(
-                                label = stringResource(R.string.notification_live_update_thinking),
-                                motionEnabled = motionEnabled,
-                            )
+                            if (assistant != null) ZeroFlowAvatar(assistant.name, assistant.avatar, Modifier.size(24.dp))
+                            if (phase == ChatRoomPhase.REPLYING) {
+                                Text(
+                                    stringResource(R.string.chat_room_replying, assistant?.name.orEmpty()),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                ReplyWaitingDots(
+                                    label = "",
+                                    motionEnabled = motionEnabled,
+                                )
+                            } else if (phase == ChatRoomPhase.WORKING) {
+                                Text(stringResource(R.string.chat_room_working), style = MaterialTheme.typography.labelMedium)
+                            }
                             AnimatedVisibility(
                                 visible = processingStatus != null,
                             ) {
@@ -529,9 +523,9 @@ private fun ChatListNormal(
                         }
                         AgentAppAccessibilityGuide(
                             onSettings = { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                            onBrowser = if (onBrowserInstruction != null && browserUrl != null) {
-                                { onBrowserInstruction(context.getString(R.string.agent_app_accessibility_browser_instruction, browserUrl)) }
-                            } else null,
+                            onBrowser = browserUrl?.let { url -> {
+                                openExternalBrowserFallback(context, url, packageName)
+                            } },
                             modifier = Modifier.widthIn(max = AppLayout.chatWidth),
                         )
                     }
@@ -541,14 +535,6 @@ private fun ChatListNormal(
                         me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
                             onClick = onStopPhoneOperation, selected = true, pulse = true,
                         ) { Text(stringResource(R.string.zeroflow_phone_stop)) }
-                    }
-                }
-                if (browserOwner == conversation.id.toString() && browserGroup == null && !selecting) {
-                    item(key = "agent-browser-preview") {
-                        AgentBrowserPreview(
-                            conversation.id.toString(), Modifier.widthIn(max = AppLayout.chatWidth),
-                            viewerVisible = browserViewerVisible, onViewerVisibilityChange = { browserViewerVisible = it },
-                        )
                     }
                 }
 
@@ -563,18 +549,9 @@ private fun ChatListNormal(
             }
 
         }
-        if (appPreview != null) {
-            AgentAppPreviewCard(appPreview.label, appPreview.frame, appPreview.manual, loading,
-                onExpand = { appViewerVisible = true },
-                modifier = Modifier.align(Alignment.TopEnd).padding(
-                    top = innerPadding.calculateTopPadding() + 12.dp, end = 12.dp))
-            if (appViewerVisible) AgentAppViewer(appPreview, { appViewerVisible = false }, onBrowserInstruction)
+        if (appPreview != null && appViewerVisible) {
+            AgentAppViewer(appPreview, { appViewerVisible = false }, onAppInstruction)
         }
-        AgentBrowserPreview(
-            conversation.id.toString(), viewerVisible = browserViewerVisible,
-            onViewerVisibilityChange = { browserViewerVisible = it }, renderCard = false,
-            onInstruction = onBrowserInstruction,
-        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -617,7 +594,7 @@ private fun ChatListNormal(
                                 selectedItems.clear()
                             }
                         ) {
-                            Icon(HugeIcons.Cancel01, null)
+                            Icon(ZeroIcons.Close, null)
                         }
                     }
                     Tooltip(
@@ -634,7 +611,7 @@ private fun ChatListNormal(
                                 }
                             }
                         ) {
-                            Icon(HugeIcons.CursorPointer01, null)
+                            Icon(ZeroIcons.Pointer, null)
                         }
                     }
                     Tooltip(
@@ -651,7 +628,7 @@ private fun ChatListNormal(
                                 }
                             }
                         ) {
-                            Icon(HugeIcons.Tick01, null)
+                            Icon(ZeroIcons.Check, null)
                         }
                     }
                 }
@@ -692,7 +669,7 @@ private fun ChatListNormal(
                         }
                     },
                 ) {
-                    Icon(HugeIcons.ArrowDown01, contentDescription = null)
+                    Icon(ZeroIcons.Down, contentDescription = null)
                     Text("回到最新回覆")
                 }
             }
@@ -811,7 +788,7 @@ private fun ChatListPreview(
             placeholder = { Text(stringResource(R.string.history_page_search)) },
             leadingIcon = {
                 Icon(
-                    imageVector = HugeIcons.Search01,
+                    imageVector = ZeroIcons.Search,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
@@ -820,7 +797,7 @@ private fun ChatListPreview(
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { searchQuery = "" }) {
                         Icon(
-                            imageVector = HugeIcons.Cancel01,
+                            imageVector = ZeroIcons.Close,
                             contentDescription = stringResource(R.string.accessibility_clear_text),
                             modifier = Modifier.size(20.dp)
                         )
@@ -974,7 +951,7 @@ private fun BoxScope.MessageJumper(
                 ).copy(alpha = 0.65f)
             ) {
                 Icon(
-                    imageVector = HugeIcons.ArrowUpDouble,
+                    imageVector = ZeroIcons.UpDouble,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(4.dp)
@@ -997,7 +974,7 @@ private fun BoxScope.MessageJumper(
                 ).copy(alpha = 0.65f)
             ) {
                 Icon(
-                    imageVector = HugeIcons.ArrowUp01,
+                    imageVector = ZeroIcons.Up,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(4.dp)
@@ -1015,7 +992,7 @@ private fun BoxScope.MessageJumper(
                 ).copy(alpha = 0.65f)
             ) {
                 Icon(
-                    imageVector = HugeIcons.ArrowDown01,
+                    imageVector = ZeroIcons.Down,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(4.dp)
@@ -1033,12 +1010,31 @@ private fun BoxScope.MessageJumper(
                 ).copy(alpha = 0.65f),
             ) {
                 Icon(
-                    imageVector = HugeIcons.ArrowDownDouble,
+                    imageVector = ZeroIcons.DownDouble,
                     contentDescription = stringResource(R.string.chat_page_scroll_to_bottom),
                     modifier = Modifier
                         .padding(4.dp)
                 )
             }
         }
+    }
+}
+
+private fun openExternalBrowserFallback(context: android.content.Context, url: String, excludedPackage: String?) {
+    val uri = android.net.Uri.parse(url)
+    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+        .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+    val chooser = android.content.Intent.createChooser(intent, null)
+    if (!excludedPackage.isNullOrBlank()) {
+        val excluded = context.packageManager.queryIntentActivities(
+            android.content.Intent(intent).setPackage(excludedPackage),
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+        ).map { android.content.ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+        if (excluded.isNotEmpty()) chooser.putExtra(android.content.Intent.EXTRA_EXCLUDE_COMPONENTS, excluded.toTypedArray())
+    }
+    try {
+        context.startActivity(chooser)
+    } catch (_: android.content.ActivityNotFoundException) {
+        android.widget.Toast.makeText(context, context.getString(R.string.doctor_could_not_open, uri.host.orEmpty()), android.widget.Toast.LENGTH_SHORT).show()
     }
 }

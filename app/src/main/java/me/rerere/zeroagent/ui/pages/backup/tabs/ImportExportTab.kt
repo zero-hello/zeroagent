@@ -2,9 +2,7 @@ package me.rerere.zeroagent.ui.pages.backup.tabs
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.File01
-import me.rerere.hugeicons.stroke.FileImport
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -209,7 +207,7 @@ fun ImportExportTab(
                         if (isExporting) {
                             CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                         } else {
-                            Icon(HugeIcons.File01, null)
+                            Icon(ZeroIcons.File, null)
                         }
                     },
                 )
@@ -234,7 +232,7 @@ fun ImportExportTab(
                         if (isRestoring) {
                             CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                         } else {
-                            Icon(HugeIcons.FileImport, null)
+                            Icon(ZeroIcons.Download, null)
                         }
                     },
                 )
@@ -262,7 +260,7 @@ fun ImportExportTab(
                         if (isRestoring && importType == "chatbox") {
                             CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                         } else {
-                            Icon(HugeIcons.FileImport, null)
+                            Icon(ZeroIcons.Download, null)
                         }
                     },
                 )
@@ -280,7 +278,7 @@ fun ImportExportTab(
                         if (isRestoring && importType == "cherry") {
                             CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                         } else {
-                            Icon(HugeIcons.FileImport, null)
+                            Icon(ZeroIcons.Download, null)
                         }
                     },
                 )

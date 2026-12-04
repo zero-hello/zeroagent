@@ -54,9 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.agentdef.LocalToolGroups
 import me.rerere.zeroagent.data.ai.tools.LocalToolOption
@@ -325,7 +323,7 @@ private fun AssistantLocalToolContent(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        imageVector = if (opened) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
+                                        imageVector = if (opened) ZeroIcons.Up else ZeroIcons.Down,
                                         modifier = Modifier.size(18.dp),
                                         contentDescription = stringResource(
                                             if (opened) {

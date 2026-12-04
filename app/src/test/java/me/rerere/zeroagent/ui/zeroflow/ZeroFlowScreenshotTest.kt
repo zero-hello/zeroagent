@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.zeroflow
 
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -39,14 +40,6 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.db.dao.ManagedFileDAO
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.repository.FilesRepository
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Brain02
-import me.rerere.hugeicons.stroke.MusicNote03
-import me.rerere.hugeicons.stroke.Package
-import me.rerere.hugeicons.stroke.Package01
-import me.rerere.hugeicons.stroke.Search01
-import me.rerere.hugeicons.stroke.Video01
-import me.rerere.hugeicons.stroke.Voice
 import me.rerere.zeroagent.data.usage.TurnFooter
 import me.rerere.zeroagent.data.usage.TurnUsageView
 import me.rerere.zeroagent.data.usage.UsageCallView
@@ -105,7 +98,7 @@ class ZeroFlowScreenshotTest {
                         modifier = Modifier.heightIn(max = 390.dp).background(ZeroTheme.colors.surface),
                     ) {
                         listOf("影片", "音訊", "語音模式", "模型", "搜尋服務", "擴充功能", "壓縮歷史", "全螢幕編輯").forEach { label ->
-                            ComposerToolRow(HugeIcons.Video01, label, onClick = { selected = label })
+                            ComposerToolRow(ZeroIcons.Video, label, onClick = { selected = label })
                         }
                     }
                 }
@@ -188,13 +181,13 @@ class ZeroFlowScreenshotTest {
                         color = ZeroTheme.colors.surface, border = BorderStroke(1.dp, ZeroTheme.colors.borderSubtle),
                     ) {
                         ComposerPanelLayout(onPickImage = { imagePicks++ }, onTakePic = {}, onPickFile = {}, modifier = Modifier.heightIn(max = 530.dp)) {
-                            ComposerToolRow(HugeIcons.Video01, stringResource(R.string.video), onClick = {})
-                            ComposerToolRow(HugeIcons.MusicNote03, stringResource(R.string.audio), onClick = {})
-                            ComposerToolRow(HugeIcons.Voice, stringResource(R.string.chat_page_voice_title), onClick = {})
-                            ComposerToolRow(HugeIcons.Brain02, stringResource(R.string.chat_page_input_model_label), status = "OpenAI: GPT", onClick = {})
-                            ComposerToolRow(HugeIcons.Search01, stringResource(R.string.chat_page_input_search_label), onClick = {})
-                            ComposerToolRow(HugeIcons.Package, stringResource(R.string.assistant_page_tab_extensions), onClick = {})
-                            ComposerToolRow(HugeIcons.Package01, stringResource(R.string.chat_page_compress_context), subtitle = stringResource(R.string.chat_page_compress_context_desc), onClick = {})
+                            ComposerToolRow(ZeroIcons.Video, stringResource(R.string.video), onClick = {})
+                            ComposerToolRow(ZeroIcons.Wave, stringResource(R.string.audio), onClick = {})
+                            ComposerToolRow(ZeroIcons.Mic, stringResource(R.string.chat_page_voice_title), onClick = {})
+                            ComposerToolRow(ZeroIcons.Brain, stringResource(R.string.chat_page_input_model_label), status = "OpenAI: GPT", onClick = {})
+                            ComposerToolRow(ZeroIcons.Search, stringResource(R.string.chat_page_input_search_label), onClick = {})
+                            ComposerToolRow(ZeroIcons.Puzzle, stringResource(R.string.assistant_page_tab_extensions), onClick = {})
+                            ComposerToolRow(ZeroIcons.Box, stringResource(R.string.chat_page_compress_context), subtitle = stringResource(R.string.chat_page_compress_context_desc), onClick = {})
                         }
                     }
                 }

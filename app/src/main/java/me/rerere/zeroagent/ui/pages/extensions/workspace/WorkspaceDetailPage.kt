@@ -76,20 +76,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.ArrowTurnBackward
-import me.rerere.hugeicons.stroke.Bash
-import me.rerere.hugeicons.stroke.ComputerTerminal01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.File02
-import me.rerere.hugeicons.stroke.FileImport
-import me.rerere.hugeicons.stroke.Folder01
-import me.rerere.hugeicons.stroke.MoreVertical
-import me.rerere.hugeicons.stroke.Refresh01
-import me.rerere.hugeicons.stroke.Settings03
-import me.rerere.hugeicons.stroke.Share08
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.ai.tools.resolveWorkspaceToolApproval
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
@@ -201,17 +188,17 @@ fun WorkspaceDetailPage(id: String) {
                     if (pagerState.currentPage == 1) {
                         IconButton(onClick = { filePicker.launch(arrayOf("*/*")) }) {
                             Icon(
-                                HugeIcons.FileImport,
+                                ZeroIcons.Download,
                                 contentDescription = stringResource(R.string.workspace_detail_import_file),
                             )
                         }
                     }
                     IconButton(onClick = { vm.refresh() }) {
-                        Icon(HugeIcons.Refresh01, contentDescription = stringResource(R.string.accessibility_refresh_workspace))
+                        Icon(ZeroIcons.Refresh, contentDescription = stringResource(R.string.accessibility_refresh_workspace))
                     }
                     if (state.workspace?.shellStatus != WorkspaceShellStatus.DISABLED.name) {
                         IconButton(onClick = { navController.navigate(Screen.WorkspaceTerminal(id)) }) {
-                            Icon(HugeIcons.ComputerTerminal01, contentDescription = stringResource(R.string.accessibility_open_terminal))
+                            Icon(ZeroIcons.Terminal, contentDescription = stringResource(R.string.accessibility_open_terminal))
                         }
                     }
                 },
@@ -223,13 +210,13 @@ fun WorkspaceDetailPage(id: String) {
                 NavigationBarItem(
                     selected = pagerState.currentPage == 0,
                     label = { Text(stringResource(R.string.workspace_detail_tab_basic)) },
-                    icon = { Icon(HugeIcons.Settings03, contentDescription = null) },
+                    icon = { Icon(ZeroIcons.Settings, contentDescription = null) },
                     onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                 )
                 NavigationBarItem(
                     selected = pagerState.currentPage == 1,
                     label = { Text(stringResource(R.string.workspace_detail_tab_files)) },
-                    icon = { Icon(HugeIcons.File02, contentDescription = null) },
+                    icon = { Icon(ZeroIcons.File, contentDescription = null) },
                     onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                 )
             }
@@ -495,7 +482,7 @@ private fun WorkspaceBasicPage(
                                 enabled = workspace != null && !installing,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Icon(HugeIcons.Bash, contentDescription = null)
+                                Icon(ZeroIcons.Terminal, contentDescription = null)
                                 Text(
                                     text = installButtonText,
                                     modifier = Modifier.padding(start = 8.dp),
@@ -837,7 +824,7 @@ private fun WorkspacePathBar(
             enabled = canGoUp,
             onClick = onGoUp,
         ) {
-            Icon(HugeIcons.ArrowTurnBackward, contentDescription = stringResource(R.string.accessibility_navigate_up_directory))
+            Icon(ZeroIcons.Undo, contentDescription = stringResource(R.string.accessibility_navigate_up_directory))
         }
         Text(
             text = path.ifBlank { "/" },
@@ -911,7 +898,7 @@ private fun WorkspaceFileCard(
                     modifier = Modifier.size(28.dp),
                 ) {
                     Icon(
-                        imageVector = if (expanded) HugeIcons.ArrowDown01 else HugeIcons.ArrowRight01,
+                        imageVector = if (expanded) ZeroIcons.Down else ZeroIcons.Next,
                         contentDescription = stringResource(
                             if (expanded) R.string.accessibility_collapse_folder else R.string.accessibility_expand_folder
                         ),
@@ -940,7 +927,7 @@ private fun WorkspaceFileCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = HugeIcons.File02,
+                        imageVector = ZeroIcons.File,
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -960,7 +947,7 @@ private fun WorkspaceFileCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (entry.isDirectory) HugeIcons.Folder01 else HugeIcons.File02,
+                        imageVector = if (entry.isDirectory) ZeroIcons.Folder else ZeroIcons.File,
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
                         tint = if (entry.isDirectory) {
@@ -993,7 +980,7 @@ private fun WorkspaceFileCard(
             }
             if (!selecting) Box {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(HugeIcons.MoreVertical, contentDescription = stringResource(R.string.accessibility_more_options))
+                    Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
@@ -1003,7 +990,7 @@ private fun WorkspaceFileCard(
                         text = { Text(stringResource(R.string.common_export)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = HugeIcons.FileImport,
+                                imageVector = ZeroIcons.Download,
                                 contentDescription = null,
                             )
                         },
@@ -1017,7 +1004,7 @@ private fun WorkspaceFileCard(
                             text = { Text(stringResource(R.string.common_share)) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = HugeIcons.Share08,
+                                    imageVector = ZeroIcons.Share,
                                     contentDescription = null,
                                 )
                             },
@@ -1031,7 +1018,7 @@ private fun WorkspaceFileCard(
                         text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = {
                             Icon(
-                                imageVector = HugeIcons.Delete01,
+                                imageVector = ZeroIcons.Trash,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )
@@ -1057,7 +1044,7 @@ private fun EmptyDirectoryState() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector = HugeIcons.Folder01,
+            imageVector = ZeroIcons.Folder,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,

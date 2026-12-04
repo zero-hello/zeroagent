@@ -1,4 +1,4 @@
 <resources>
     <string name="shopping_platform_question">Where would you like me to look?</string>
-    <string name="shopping_platform_browser">ZeroAgent desktop browser</string>
+    <string name="shopping_platform_browser">System browser</string>
 </resources>

@@ -1,4 +1,4 @@
 <resources>
     <string name="shopping_platform_question">你想在哪个平台找商品？</string>
-    <string name="shopping_platform_browser">ZeroAgent 桌面版浏览器</string>
+    <string name="shopping_platform_browser">系统浏览器</string>
 </resources>

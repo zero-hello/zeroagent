@@ -23,7 +23,6 @@ import me.rerere.zeroagent.data.ai.AgentTurnTracker
 import me.rerere.zeroagent.data.ai.AutomationRecorder
 import me.rerere.zeroagent.data.ai.tools.ToolInvocationContext
 import me.rerere.zeroagent.RouteActivity
-import me.rerere.zeroagent.browser.HeadlessBrowserSessionPool
 import me.rerere.zeroagent.service.ZeroAgentAccessibilityService
 import me.rerere.zeroagent.service.AgentAppDisplay
 import kotlin.coroutines.coroutineContext
@@ -119,7 +118,7 @@ fun launchAppTool(
             if (!resolvesInApp) return@Tool listOf(UIMessagePart.Text(buildJsonObject {
                 put("error", "no_app_link_handler")
                 put("package", pkg)
-                put("recovery", "The requested app does not handle this HTTPS link. Open the app normally, or use browser_open when permitted by the user's route.")
+                put("recovery", "The requested app does not handle this HTTPS link. Open the app normally, or offer the system browser when appropriate.")
             }.toString()))
             link
         }
@@ -128,7 +127,7 @@ fun launchAppTool(
                 put("error", "accessibility_not_enabled")
                 put("package", pkg)
                 put("app_link", url.orEmpty())
-                put("recovery", "ZeroAgent screen accessibility is not connected. Ask the user to enable it in Android's Accessibility settings, or offer the desktop browser when the service has a website.")
+                put("recovery", "ZeroAgent screen accessibility is not connected. Ask the user to enable it in Android's Accessibility settings, or offer the system browser when the service has a website.")
             }.toString()))
         }
         // Wake the screen if it's off; without this the activity launches behind the lock
@@ -143,18 +142,15 @@ fun launchAppTool(
         val result = try {
             val previewStarted = withContext(Dispatchers.Main.immediate) {
                 val caller = invocationContext.callerConversationId?.takeUnless { invocationContext.isHeadless }
-                if (caller != null && mode == AppLaunchMode.OPEN_ONLY) {
-                    HeadlessBrowserSessionPool.releaseIdleBeforeAppLaunch(caller)
-                }
                 if (caller != null && !keyLocked && mode == AppLaunchMode.FOLLOW_UP &&
                     RouteActivity.isAgentChatVisible(caller) &&
                     AgentAppDisplay.launch(context, caller, pkg, label, intent)
                 ) return@withContext true
                 if (caller != null) AgentAppDisplay.close(caller)
-                context.startActivity(intent)
                 if (caller != null && !keyLocked && mode == AppLaunchMode.FOLLOW_UP) {
                     RouteActivity.tryAgentPictureInPicture(caller)
                 }
+                context.startActivity(intent)
                 false
             }
             if (previewStarted) {
@@ -256,7 +252,7 @@ fun launchAppTool(
 
 fun listInstalledAppsTool(context: Context): Tool = Tool(
     name = "list_installed_apps",
-    description = "List installed apps as {label, package, version, has_launcher}. Use category=shopping to list supported shopping apps. Default: launcher-visible only. With `filter` or `include_no_launcher=true`, also returns service-only addons (Termux:API, Termux:Boot, etc.) that have no app-drawer entry. Optional `include_permissions` adds each app's requested permissions.",
+    description = "List installed apps as {label, package, version, has_launcher}. Use category=shopping to classify installed retail apps as relevant or possible. Default: launcher-visible only. With `filter` or `include_no_launcher=true`, also returns service-only addons (Termux:API, Termux:Boot, etc.) that have no app-drawer entry. Optional `include_permissions` adds each app's requested permissions.",
     parameters = {
         InputSchema.Obj(
             properties = buildJsonObject {
@@ -266,7 +262,7 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
                 })
                 put("category", buildJsonObject {
                     put("type", "string")
-                    put("description", "Use shopping to list only supported shopping apps.")
+                    put("description", "Use shopping to list relevant and possible retail apps. Treat possible as unverified.")
                 })
                 put("user_only", buildJsonObject {
                     put("type", "boolean")
@@ -316,6 +312,7 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
             val hasLauncher: Boolean,
             val version: String,
             val permissions: List<String>?,
+            val relevance: ShoppingRelevance? = null,
         )
 
         fun versionOf(pkg: String): String =
@@ -326,13 +323,15 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
                 pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS).requestedPermissions?.toList()
             }.getOrNull() ?: emptyList()
 
+        val shoppingCatalog = if (shoppingOnly) ShoppingCatalogLookup(context) else null
+        var shoppingLookupsRemaining = 3
         val rows = mutableListOf<Row>()
         val seen = mutableSetOf<String>()
 
         // 1) Walk launcher apps first so we get clean labels via ResolveInfo.loadLabel.
         for (info in launcherResolved) {
             val pkg = info.activityInfo?.packageName ?: continue
-            if (shoppingOnly && !isShoppingAppPackage(pkg)) continue
+
             if (pkg in seen) continue
             seen.add(pkg)
             if (userOnly) {
@@ -349,7 +348,16 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
             if (filter != null && !label.lowercase().contains(filter) && !pkg.lowercase().contains(filter)) {
                 continue
             }
-            rows.add(Row(label, pkg, hasLauncher = true, version = versionOf(pkg), permissions = permissionsOf(pkg)))
+            val localRelevance = if (shoppingOnly) classifyShoppingApp(pkg, label) else null
+            val relevance = if (localRelevance == ShoppingRelevance.POSSIBLE && shoppingCatalog != null) {
+                val firstInstalled = runCatching { pm.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
+                shoppingCatalog.cached(pkg, firstInstalled) ?: if (shoppingLookupsRemaining > 0) {
+                    shoppingLookupsRemaining--
+                    shoppingCatalog.lookup(pkg, firstInstalled)
+                } else localRelevance
+            } else localRelevance
+            if (relevance == ShoppingRelevance.UNRELATED) continue
+            rows.add(Row(label, pkg, hasLauncher = true, version = versionOf(pkg), permissions = permissionsOf(pkg), relevance = relevance))
             if (rows.size >= limit) break
         }
 
@@ -397,6 +405,7 @@ fun listInstalledAppsTool(context: Context): Tool = Tool(
                         put("package", row.pkg)
                         put("version", row.version)
                         put("has_launcher", row.hasLauncher)
+                        row.relevance?.let { put("shopping_relevance", it.wireValue) }
                         if (includePermissions) {
                             put("permissions", buildJsonArray {
                                 row.permissions?.forEach { add(it) }

@@ -1,10 +1,6 @@
 package me.rerere.zeroagent.ui.pages.webview
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.ArrowRight01
-import me.rerere.hugeicons.stroke.Bug01
-import me.rerere.hugeicons.stroke.Earth
-import me.rerere.hugeicons.stroke.Refresh01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +32,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import me.rerere.hugeicons.stroke.MoreVertical
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.webview.WEB_VIEW_BASE_URL
@@ -100,21 +95,21 @@ fun WebViewPage(url: String, contentId: String) {
                 },
                 actions = {
                     IconButton(onClick = { state.reload() }) {
-                        Icon(HugeIcons.Refresh01, contentDescription = stringResource(R.string.accessibility_refresh_page))
+                        Icon(ZeroIcons.Refresh, contentDescription = stringResource(R.string.accessibility_refresh_page))
                     }
 
                     IconButton(
                         onClick = { state.goForward() },
                         enabled = state.canGoForward
                     ) {
-                        Icon(HugeIcons.ArrowRight01, contentDescription = stringResource(R.string.accessibility_forward))
+                        Icon(ZeroIcons.Next, contentDescription = stringResource(R.string.accessibility_forward))
                     }
 
                     val urlHandler = LocalUriHandler.current
                     IconButton(
                         onClick = { showDropdown = true }
                     ) {
-                        Icon(HugeIcons.MoreVertical, contentDescription = stringResource(R.string.accessibility_more_options))
+                        Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
 
                         DropdownMenu(
                             expanded = showDropdown,
@@ -122,7 +117,7 @@ fun WebViewPage(url: String, contentId: String) {
                         ) {
                             DropdownMenuItem(
                                 text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_open_browser)) },
-                                leadingIcon = { Icon(HugeIcons.Earth, contentDescription = null) },
+                                leadingIcon = { Icon(ZeroIcons.Globe, contentDescription = null) },
                                 onClick = {
                                     showDropdown = false
                                     state.currentUrl?.let { url ->
@@ -134,7 +129,7 @@ fun WebViewPage(url: String, contentId: String) {
                             )
                             DropdownMenuItem(
                                 text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_console_logs)) },
-                                leadingIcon = { Icon(HugeIcons.Bug01, contentDescription = null) },
+                                leadingIcon = { Icon(ZeroIcons.Alert, contentDescription = null) },
                                 onClick = {
                                     showDropdown = false
                                     showConsoleSheet = true

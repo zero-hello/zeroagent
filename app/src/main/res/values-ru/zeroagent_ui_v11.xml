@@ -1,24 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="getting_started_title">Начало работы</string>
-  <string name="getting_started_intro_title">Перед первым чатом</string>
-  <string name="getting_started_intro_desc">Приложение поставляется без настроек: модели нет, инструменты выключены, разрешения не выданы. Выполните четыре шага ниже — и оно станет тем агентом, для которого вы его установили.</string>
-  <string name="getting_started_progress">Готово %1$d из %2$d</string>
-  <string name="getting_started_step_model_title">Добавить модель</string>
-  <string name="getting_started_step_model_desc">Откройте «Провайдеры» и вставьте ключ API (OpenRouter или любую конечную точку, совместимую с OpenAI). Без модели чат не сможет ответить.</string>
-  <string name="getting_started_step_tools_title">Включить инструменты</string>
-  <string name="getting_started_step_tools_desc">По умолчанию все инструменты выключены, поэтому без настройки приложение ведёт себя как обычный чат. Выберите группы, которые должен использовать ассистент.</string>
-  <string name="getting_started_step_permissions_title">Выдать разрешения</string>
-  <string name="getting_started_step_permissions_desc">Специальные возможности позволяют агенту видеть экран и нажимать на него, доступ к уведомлениям — читать уведомления. Остальные разрешения можно выдать позже, когда они понадобятся инструменту.</string>
-  <string name="getting_started_step_workspace_title">Привязать рабочее пространство</string>
-  <string name="getting_started_step_workspace_desc">Рабочее пространство даёт агенту место для файлов и холодной памяти. Необязательно, но необходимо для всего, что связано с файлами.</string>
-  <string name="getting_started_go">Открыть</string>
-  <string name="getting_started_done">Готово</string>
-  <string name="getting_started_finish">Начать работу</string>
-  <string name="getting_started_later">Позже</string>
-  <string name="getting_started_keepalive_title">Не дайте системе отключить службу</string>
-  <string name="getting_started_keepalive_desc">В некоторых системах (Vivo/Xiaomi/Huawei) очистка фона отключает службу специальных возможностей через некоторое время после включения, и инструменты экрана перестают работать. Один раз выполните настройку сохранения в фоне в разделе «Специальные возможности».</string>
-  <string name="getting_started_keepalive_open">Открыть</string>
   <string name="perm_label_overlay">Показ поверх других приложений</string>
   <string name="perm_desc_overlay">Позволяет ZeroAgent показывать оверлей «агент работает», пока идёт автоматизация.</string>
   <string name="perm_label_write_settings">Изменение системных настроек</string>

@@ -1,9 +1,6 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Code
-import me.rerere.hugeicons.stroke.File02
-import me.rerere.hugeicons.stroke.SmartPhone01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -131,14 +128,14 @@ fun SettingAboutPage() {
                                 }
                             }
                         },
-                        leadingContent = { Icon(HugeIcons.Code, null) },
+                        leadingContent = { Icon(ZeroIcons.Code, null) },
                         supportingContent = {
                             Text("${BuildConfig.VERSION_NAME} / ${BuildConfig.VERSION_CODE}")
                         },
                         headlineContent = { Text(stringResource(R.string.about_page_version)) },
                     )
                     item(
-                        leadingContent = { Icon(HugeIcons.SmartPhone01, null) },
+                        leadingContent = { Icon(ZeroIcons.Phone, null) },
                         supportingContent = {
                             Text("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} / Android ${android.os.Build.VERSION.RELEASE} / SDK ${android.os.Build.VERSION.SDK_INT}")
                         },
@@ -152,13 +149,13 @@ fun SettingAboutPage() {
                     modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
                     item(
-                        leadingContent = { Icon(HugeIcons.Code, null) },
+                        leadingContent = { Icon(ZeroIcons.Code, null) },
                         supportingContent = { Text("Zero") },
                         headlineContent = { Text(stringResource(R.string.zeroagent_maintainer)) },
                     )
                     item(
                         onClick = { context.openUrl("https://www.gnu.org/licenses/agpl-3.0.html") },
-                        leadingContent = { Icon(HugeIcons.File02, null) },
+                        leadingContent = { Icon(ZeroIcons.File, null) },
                         supportingContent = { Text(stringResource(R.string.zeroagent6_license_notice)) },
                         headlineContent = { Text(stringResource(R.string.about_page_license)) },
                     )

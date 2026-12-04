@@ -2,12 +2,5 @@
 <resources>
     <string name="zeroflow_browser_ai_control">Agent 操作中</string>
     <string name="zeroflow_browser_manual_control">手动接管中</string>
-    <string name="zeroflow_browser_idle">浏览已结束</string>
-    <string name="zeroflow_browser_copy_address">复制网页地址</string>
     <string name="zeroflow_browser_collapse_view">收起浏览器</string>
-    <string name="zeroflow_browser_show_timeline">查看操作步骤</string>
-    <string name="zeroflow_browser_hide_timeline">收起操作步骤</string>
-    <string name="zeroflow_browser_step_status">步骤 %1$d · %2$s</string>
-    <string name="zeroflow_browser_waiting_frame">等待网页画面</string>
-    <string name="zeroflow_browser_open_live">打开实时视图</string>
 </resources>

@@ -40,12 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.Edit01
-import me.rerere.hugeicons.stroke.MoreVertical
-import me.rerere.hugeicons.stroke.Zap
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.QuickMessage
 import me.rerere.zeroagent.ui.components.nav.BackButton
@@ -73,7 +68,7 @@ fun QuickMessagesPage(vm: QuickMessagesVM = koinViewModel()) {
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.accessibility_add_quick_message))
+                Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.accessibility_add_quick_message))
             }
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -94,7 +89,7 @@ fun QuickMessagesPage(vm: QuickMessagesVM = koinViewModel()) {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Zap,
+                            imageVector = ZeroIcons.Bolt,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -186,7 +181,7 @@ private fun QuickMessageCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = HugeIcons.Zap,
+                imageVector = ZeroIcons.Bolt,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary,
@@ -214,7 +209,7 @@ private fun QuickMessageCard(
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
-                        imageVector = HugeIcons.MoreVertical,
+                        imageVector = ZeroIcons.More,
                         contentDescription = stringResource(R.string.skills_page_more_actions),
                     )
                 }
@@ -226,7 +221,7 @@ private fun QuickMessageCard(
                         text = { Text(stringResource(R.string.edit)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = HugeIcons.Edit01,
+                                imageVector = ZeroIcons.Edit,
                                 contentDescription = null,
                             )
                         },
@@ -239,7 +234,7 @@ private fun QuickMessageCard(
                         text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = {
                             Icon(
-                                imageVector = HugeIcons.Delete01,
+                                imageVector = ZeroIcons.Trash,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )

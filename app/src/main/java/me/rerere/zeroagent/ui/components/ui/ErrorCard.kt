@@ -37,10 +37,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Cancel01
-import me.rerere.hugeicons.stroke.Copy01
-import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
@@ -79,7 +76,7 @@ fun ErrorCardsDisplay(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = HugeIcons.Delete01,
+                            imageVector = ZeroIcons.Trash,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onErrorContainer,
@@ -195,7 +192,7 @@ fun ErrorCard(
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    imageVector = HugeIcons.Copy01,
+                    imageVector = ZeroIcons.Copy,
                     contentDescription = stringResource(R.string.accessibility_copy_error_message),
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.size(18.dp),
@@ -206,7 +203,7 @@ fun ErrorCard(
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    imageVector = HugeIcons.Cancel01,
+                    imageVector = ZeroIcons.Close,
                     contentDescription = stringResource(R.string.chat_page_dismiss_error),
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.size(18.dp),

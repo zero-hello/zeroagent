@@ -2,20 +2,10 @@ package me.rerere.zeroagent.ui.pages.setting
 
 import androidx.compose.material3.ButtonDefaults
 
-import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Tick01
-import me.rerere.hugeicons.stroke.StopCircle
-import me.rerere.hugeicons.stroke.DragDropHorizontal
-import me.rerere.hugeicons.stroke.PencilEdit01
-import me.rerere.hugeicons.stroke.Add01
-import me.rerere.hugeicons.stroke.Voice
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.hugeicons.stroke.Mic01
-import me.rerere.hugeicons.stroke.Tools
-import me.rerere.hugeicons.stroke.Delete01
-import me.rerere.hugeicons.stroke.VolumeHigh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,8 +84,8 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
             colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,title = { Text(stringResource(R.string.zeroagent11_speech_services)) }, navigationIcon = { BackButton() })
     }, bottomBar = {
         NavigationBar {
-            NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(HugeIcons.Voice, null) }, label = { Text(stringResource(R.string.zeroagent11_voice_conversation)) })
-            NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(HugeIcons.VolumeHigh, null) }, label = { Text(stringResource(R.string.zeroagent11_read_aloud)) })
+            NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(ZeroIcons.Wave, null) }, label = { Text(stringResource(R.string.zeroagent11_voice_conversation)) })
+            NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(ZeroIcons.Volume, null) }, label = { Text(stringResource(R.string.zeroagent11_read_aloud)) })
         }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -168,7 +158,7 @@ private fun TTSProviderList(
                                 )
                         ) {
                             Icon(
-                                imageVector = HugeIcons.DragDropHorizontal,
+                                imageVector = ZeroIcons.Sort,
                                 contentDescription = null
                             )
                         }
@@ -209,7 +199,7 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
             showBottomSheet = true
         }
     ) {
-        Icon(HugeIcons.Add01, stringResource(R.string.setting_tts_page_add_provider_content_description))
+        Icon(ZeroIcons.Add, stringResource(R.string.setting_tts_page_add_provider_content_description))
     }
 
     if (showBottomSheet) {
@@ -377,7 +367,7 @@ private fun TTSProviderItem(
                         }
                     ) {
                         Icon(
-                            imageVector = if (isSpeaking) HugeIcons.StopCircle else HugeIcons.VolumeHigh,
+                            imageVector = if (isSpeaking) ZeroIcons.Stop else ZeroIcons.Volume,
                             contentDescription = if (isSpeaking) stringResource(R.string.stop) else stringResource(R.string.test_tts),
                             tint = if (isSpeaking) MaterialTheme.colorScheme.error else LocalContentColor.current
                         )
@@ -388,7 +378,7 @@ private fun TTSProviderItem(
                     onClick = { showDropdownMenu = true }
                 ) {
                     Icon(
-                        imageVector = HugeIcons.Tools,
+                        imageVector = ZeroIcons.Tools,
                         contentDescription = stringResource(R.string.setting_tts_page_more_options_content_description)
                     )
                     DropdownMenu(
@@ -402,7 +392,7 @@ private fun TTSProviderItem(
                                 onEdit()
                             },
                             leadingIcon = {
-                                Icon(HugeIcons.PencilEdit01, contentDescription = null)
+                                Icon(ZeroIcons.Edit, contentDescription = null)
                             }
                         )
                         DropdownMenuItem(
@@ -412,7 +402,7 @@ private fun TTSProviderItem(
                                 onDelete()
                             },
                             leadingIcon = {
-                                Icon(HugeIcons.Delete01, contentDescription = null)
+                                Icon(ZeroIcons.Trash, contentDescription = null)
                             },
                             enabled = provider.id != DEFAULT_SYSTEM_TTS_ID
                         )

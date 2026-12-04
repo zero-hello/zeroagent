@@ -45,6 +45,7 @@ class ConversationRepository(
     private val drafts = ChatDraftStore(context)
     private val payloads = ChatPayloadStore(context, database)
 
+
     companion object {
         private const val PAGE_SIZE = 20
         private const val INITIAL_LOAD_SIZE = 40
@@ -74,6 +75,26 @@ class ConversationRepository(
             conversationEntityToConversation(entity, nodes)
         }
     }
+
+    internal fun observeLatestConversation(assistantId: Uuid): Flow<Conversation?> =
+        conversationDAO.observeLatestConversationOfAssistant(assistantId.toString()).map { entity ->
+            entity?.let { conversationEntityToConversation(it, emptyList()) }
+        }
+
+    internal fun observeMessagePreview(conversationId: Uuid): Flow<String?> =
+        messageNodeDAO.observeLatestMessageNodes(conversationId.toString()).map { nodes ->
+            nodes.firstNotNullOfOrNull { node ->
+                // Keep contact previews bounded even when a conversation has large stored tool results.
+                val json = node.inlineMessages?.takeIf { node.payloadSha256 == null }
+                    ?: return@firstNotNullOfOrNull null
+                val message = runCatching { JsonInstant.decodeFromString<List<UIMessage>>(json) }
+                    .getOrNull()?.getOrNull(node.selectIndex) ?: return@firstNotNullOfOrNull null
+                message.parts.firstNotNullOfOrNull { part ->
+                    (part as? me.rerere.ai.ui.UIMessagePart.Text)?.text?.lineSequence()
+                        ?.firstOrNull { it.isNotBlank() }?.trim()?.take(180)
+                }
+            }
+        }
 
     fun getConversationsOfAssistant(assistantId: Uuid): Flow<List<Conversation>> {
         return conversationDAO
@@ -418,6 +439,7 @@ class ConversationRepository(
         }
 
     internal suspend fun purgeTrashedConversation(id: Uuid, captured: Conversation): Boolean {
+        if (!conversationDAO.conversationInTrash(id.toString())) return false
         val obsolete = database.withTransaction {
             if (!conversationDAO.conversationInTrash(id.toString())) return@withTransaction null
             val references = messageNodeDAO.getPayloadReferences(id.toString())
@@ -447,6 +469,7 @@ class ConversationRepository(
     }
 
     private suspend fun finishConversationDeletion(conversation: Conversation, obsolete: Set<String>) {
+        val id = conversation.id.toString()
         payloads.pruneUnreferenced(obsolete)
         // message_fts is a derived index over the same rows: only touch it after the
         // authoritative delete has committed, so a failed/rolled-back transaction can't

@@ -186,6 +186,7 @@ sealed class LocalToolOption {
     @Serializable @SerialName("skill_import")        data object SkillImport        : LocalToolOption()
     @Serializable @SerialName("js_skills")           data object JsSkills           : LocalToolOption()
     @Serializable @SerialName("system_intents")      data object SystemIntents      : LocalToolOption()
+    // Persisted legacy value, ignored when building tool capabilities.
     @Serializable @SerialName("browser")             data object Browser            : LocalToolOption()
 
     // Phase 25 — Phase 3 second cut + ExternalStorage + Archive.
@@ -360,13 +361,8 @@ class LocalTools(
     private val skillManager: me.rerere.zeroagent.data.files.SkillManager,
     private val jsSkillRunner: me.rerere.zeroagent.skills.js.JsSkillRunner,
     private val skillSecretsStore: me.rerere.zeroagent.skills.js.SkillSecretsStore,
-    // Browser per-tool toggle store. Pass 2 reads a [snapshotBlocking] of the map so each
-    // tool factory gates its own registration on whether the user has flipped it on. Master
-    // toggle ([LocalToolOption.Browser]) acts as the group on/off; per-tool toggles act as
-    // a sub-allow-list. Both must be true for a tool to register.
-    private val browserPreferences: me.rerere.zeroagent.browser.BrowserPreferences,
     // TermuxPreferences is injected here solely to force Koin to construct it at first tool
-    // use (same trick as browserPreferences above). Koin singles are lazy; without this
+    // use (on construction). Koin singles are lazy; without this
     // constructor reference the singleton — and its init{} sync seed + async collectors —
     // would never build in headless sessions that skip Settings -> Termux.
     @Suppress("UNUSED_PARAMETER")
@@ -931,33 +927,11 @@ class LocalTools(
             tools.add(me.rerere.zeroagent.workflow.tools.workflowSetEnabledTool(workflowRepository))
             tools.add(me.rerere.zeroagent.workflow.tools.workflowRunTool(workflowEngine, workflowRepository))
         }
-        if (options.contains(LocalToolOption.Browser)) {
-            // Per-tool registration. The user can grant only the tools they trust — read
-            // tools default ON, write tools default OFF (see BrowserToolDefaults.DEFAULT_ENABLED).
-            // snapshotBlocking() reads DataStore once; steady-state cost is microseconds because
-            // DataStore caches the latest Preferences instance after the first decode.
-            val browserPrefs = browserPreferences.snapshotBlocking()
-            me.rerere.zeroagent.browser.BrowserToolDefaults.ALL_TOOLS.forEach { name ->
-                if (browserPrefs[name] == true) {
-                    me.rerere.zeroagent.data.ai.tools.local.createBrowserTool(
-                        toolName = name,
-                        context = context,
-                        // Pass 3: thread the caller context so browser_open can pick the
-                        // foreground vs headless mode by reading HeadlessConversations.
-                        invocationContext = invocationContext,
-                    )?.let { tools.add(it) }
-                }
-            }
-        }
         // web_fetch/web_extract are always-on unless disabled in Search settings, no
         // per-assistant toggle.
         if (settingsStore.settingsFlow.value.enableWebFetchTools) {
             tools.add(webFetchTool(okHttpClient))
-            tools.add(webExtractTool(
-                okHttpClient,
-                context = context,
-                modelCanSeeImages = invocationContext.modelCanSeeImages,
-            ))
+            tools.add(webExtractTool(okHttpClient))
         }
         // Phase 25 — Phase 3 second cut + ExternalStorage + Archive.
         if (options.contains(LocalToolOption.SmsSend)) {

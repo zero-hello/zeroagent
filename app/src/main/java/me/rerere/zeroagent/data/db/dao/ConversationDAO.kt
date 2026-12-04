@@ -27,6 +27,9 @@ interface ConversationDAO {
     @Query("SELECT $CONVERSATION_METADATA FROM conversationentity WHERE trashed_at IS NULL AND assistant_id = :assistantId ORDER BY is_pinned DESC, update_at DESC")
     fun getConversationsOfAssistant(assistantId: String): Flow<List<ConversationEntity>>
 
+    @Query("SELECT $CONVERSATION_METADATA FROM conversationentity WHERE trashed_at IS NULL AND assistant_id = :assistantId ORDER BY update_at DESC, id DESC LIMIT 1")
+    fun observeLatestConversationOfAssistant(assistantId: String): Flow<ConversationEntity?>
+
     @Query("SELECT id, assistant_id as assistantId, title, is_pinned as isPinned, create_at as createAt, update_at as updateAt, folder_id as folderId FROM conversationentity WHERE trashed_at IS NULL AND assistant_id = :assistantId ORDER BY is_pinned DESC, update_at DESC")
     fun getConversationsOfAssistantPaging(assistantId: String): PagingSource<Int, LightConversationEntity>
 

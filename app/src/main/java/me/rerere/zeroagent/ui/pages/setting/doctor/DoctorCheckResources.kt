@@ -48,9 +48,6 @@ internal object DoctorCapability {
     val AllFiles: Set<LocalToolOption> = setOf(
         LocalToolOption.Files,               // file_read / file_write to arbitrary paths
     )
-    val Browser: Set<LocalToolOption> = setOf(
-        LocalToolOption.Browser,             // 17 browser tools (in-app WebView)
-    )
     // Phase 25 — Phase 3 second cut.
     val SendSms: Set<LocalToolOption> = setOf(
         LocalToolOption.SmsSend,

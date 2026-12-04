@@ -15,7 +15,6 @@ import me.rerere.zeroagent.data.repository.ScheduledJobRepository
 import me.rerere.zeroagent.data.repository.ScheduledJobRunRepository
 import me.rerere.zeroagent.data.agentdef.AgentDefinitionRepository
 import me.rerere.zeroagent.workflow.repository.WorkflowRepository
-import me.rerere.zeroagent.browser.BrowserPreferences
 
 /**
  * Run every diagnostic check. Returns the flat list — the Doctor screen groups by
@@ -36,11 +35,6 @@ class DoctorChecks(
     scheduledJobRunRepository: ScheduledJobRunRepository,
     conversationRepository: ConversationRepository,
     database: AppDatabase,
-    // Pass 3: per-tool browser toggle store. Used by the browser write-tools-enabled INFO
-    // row so the user can spot-check which side-effecting tools are currently switched on.
-    // Optional + nullable so callers that don't construct this DoctorChecks via the DI
-    // graph (a few legacy tests) keep compiling — the row is silently skipped when null.
-    browserPreferences: BrowserPreferences? = null,
     // Phase 25 — SAF tree-grant store, backs the "granted directories" Doctor row.
     // Nullable + defaulted so legacy test paths that don't build the full DI graph compile.
     storageVolumeGrantStore: me.rerere.zeroagent.data.storage.StorageVolumeGrantStore? = null,
@@ -66,7 +60,7 @@ class DoctorChecks(
         conversationRepository, database, storageVolumeGrantStore,
     )
     private val toolChecker = DoctorToolChecker(
-        context, settingsStore, browserPreferences, skillManager, mcpManager, agentDefinitionRepository,
+        context, settingsStore, skillManager, mcpManager, agentDefinitionRepository,
     )
 
     suspend fun runAll(): List<DoctorCheck> = withContext(Dispatchers.IO) {
@@ -93,7 +87,6 @@ class DoctorChecks(
         networkChecker::dnsChecks,
         { deviceChecker.termuxChecks(enabled) },
         { deviceChecker.shizukuChecks(enabled) },
-        { toolChecker.browserChecks(enabled) },
         toolChecker::mcpChecks,
         { toolChecker.skillsChecks() },
         storageChecker::storageChecks,
