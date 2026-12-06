@@ -21,8 +21,7 @@ import me.rerere.zeroagent.ui.context.LocalSettings
 import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.pages.chat.ChatModelSetupCard
-import me.rerere.zeroagent.ui.pages.gettingstarted.OnboardingScreen
-import me.rerere.zeroagent.ui.pages.gettingstarted.OnboardingStep
+import me.rerere.zeroagent.ui.pages.gettingstarted.ThreeStepOnboarding
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,28 +39,28 @@ class ZeroFlowChatEntryLocaleScreenshotTest {
     @Test
     @Config(qualifiers = "en-w393dp-h800dp-mdpi")
     fun english() = checkEntry(
-        "en", "Your personal AI agent on Android",
+        "en", "Welcome to ZeroAgent",
         "Set up your first model",
     )
 
     @Test
     @Config(qualifiers = "ja-w393dp-h800dp-mdpi")
     fun japanese() = checkEntry(
-        "ja", "Android で使える、あなた専用の AI エージェント",
+        "ja", "ZeroAgent へようこそ",
         "最初のモデルを設定",
     )
 
     @Test
     @Config(qualifiers = "zh-rTW-w393dp-h800dp-mdpi")
     fun traditionalChinese() = checkEntry(
-        "zh-tw", "你的專屬行動 AI 代理",
+        "zh-tw", "歡迎使用 ZeroAgent",
         "設定第一個模型",
     )
 
     @Test
     @Config(qualifiers = "zh-rCN-w393dp-h800dp-mdpi")
     fun simplifiedChinese() = checkEntry(
-        "zh-cn", "你的专属移动 AI 代理",
+        "zh-cn", "欢迎使用 ZeroAgent",
         "设置第一个模型",
     )
 
@@ -77,12 +76,7 @@ class ZeroFlowChatEntryLocaleScreenshotTest {
                 CompositionLocalProvider(LocalSettings provides Settings(), LocalNavController provides navigator) {
                     Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
                         when (page.intValue) {
-                            0 -> OnboardingScreen(
-                                step = OnboardingStep.Welcome, nickname = "", onName = {},
-                                providers = emptyList(), models = emptyList(), selected = null, onSelect = {},
-                                local = false, onLocal = {}, onProvider = {}, addProvider = {},
-                                onNext = {}, onBack = {}, saving = false, saveFailed = false, onFinished = {},
-                            )
+                            0 -> ThreeStepOnboarding(step = 0, settings = Settings(providers = emptyList()))
                             1 -> ChatModelSetupCard(
                                 providers = emptyList(), onProviderClick = {}, onAllProvidersClick = {},
                                 canOfferLocal = false, modifier = Modifier.fillMaxSize(),

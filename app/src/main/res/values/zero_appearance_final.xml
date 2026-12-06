@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_appearance_glass">Appearance and glass</string>
+    <string name="zero_material_enabled">Advanced material</string>
+    <string name="zero_material_display_status">API tier %1$d · Current refresh rate %2$.0f Hz</string>
+    <string name="zero_hdr_effects">HDR lighting effects</string>
+    <string name="zero_hdr_unavailable">Hardware HDR is unavailable on this display.</string>
+    <string name="zero_hdr_display_ratio">Display HDR-to-SDR ratio %1$.2f×</string>
+    <string name="zero_slate_dusk">Soft Slate Dusk</string>
+    <string name="zero_mist_light">Soft Mist Light</string>
+</resources>

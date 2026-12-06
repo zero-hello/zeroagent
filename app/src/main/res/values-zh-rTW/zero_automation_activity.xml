@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_automation_activity_week">過去 7 天的自動化活動</string>
+    <string name="zero_automation_activity_attempts">共 %1$d 次執行嘗試</string>
+</resources>

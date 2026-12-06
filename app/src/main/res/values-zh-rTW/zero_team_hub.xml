@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_hub_team">團隊</string>
+    <string name="zero_hub_create_group">建立群組團隊</string>
+    <string name="zero_hub_hide_activity">收合活動圖</string>
+    <string name="zero_hub_show_activity">展開活動圖</string>
+    <string name="zero_hub_agents">Agent 成員</string>
+    <string name="zero_hub_groups">群組團隊</string>
+    <string name="zero_hub_empty_agents">還沒有 Agent。</string>
+    <string name="zero_hub_empty_groups">還沒有群組。</string>
+    <string name="zero_hub_primary">主要</string>
+    <string name="zero_hub_no_instructions">未設定專屬指令</string>
+    <string name="zero_hub_required_name">名稱（必填）</string>
+    <string name="zero_hub_name_hint">輸入名稱後即可建立 Agent。</string>
+    <plurals name="zero_hub_member_count">
+        <item quantity="other">%1$d 位成員</item>
+    </plurals>
+    <plurals name="zero_hub_enabled_automations">
+        <item quantity="other">已啟用 %1$d 項自動化</item>
+    </plurals>
+</resources>

@@ -56,6 +56,7 @@ import kotlin.math.roundToInt
 fun CodexProviderConfigure(
     provider: ProviderSetting.Codex,
     onEdit: (ProviderSetting.Codex) -> Unit,
+    onCredentialsChanged: () -> Unit,
 ) {
     val repository = koinInject<CodexAccountRepository>()
     val oauthManager = koinInject<CodexOAuthManager>()
@@ -71,6 +72,7 @@ fun CodexProviderConfigure(
     LaunchedEffect(oauthStatus) {
         when (val status = oauthStatus) {
             is CodexOAuthStatus.Success -> {
+                onCredentialsChanged()
                 runCatching {
                     providerManager.getProviderByType(provider).listModels(provider)
                 }.onSuccess { models ->
@@ -182,7 +184,10 @@ fun CodexProviderConfigure(
                 CodexAccountCard(
                     account = account,
                     onEnabledChange = { enabled ->
-                        scope.launch { repository.setEnabled(account.id, enabled) }
+                        scope.launch {
+                            repository.setEnabled(account.id, enabled)
+                            onCredentialsChanged()
+                        }
                     },
                     onRefresh = {
                         scope.launch {
@@ -201,6 +206,7 @@ fun CodexProviderConfigure(
                     onDelete = {
                         scope.launch {
                             repository.delete(account.id)
+                            onCredentialsChanged()
                             if (repository.accounts.value.isEmpty() && provider.enabled) {
                                 onEdit(provider.copy(enabled = false))
                             }

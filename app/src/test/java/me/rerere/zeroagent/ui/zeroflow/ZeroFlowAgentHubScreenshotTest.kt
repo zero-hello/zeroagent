@@ -5,11 +5,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -108,6 +111,20 @@ class ZeroFlowAgentHubScreenshotTest {
         compose.onNodeWithText("旅行規劃").assertIsDisplayed()
         capture("agent-hub-chat-list")
 
+        val search = compose.onNodeWithContentDescription(text(R.string.accessibility_search))
+        search.performClick()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        capture("agent-hub-search-open")
+        compose.onNode(hasSetTextAction()).performTextInput("旅行")
+        compose.onNodeWithText("旅行規劃").assertIsDisplayed()
+        compose.onNodeWithText("專案助理").assertDoesNotExist()
+        capture("agent-hub-search-results")
+        compose.onNodeWithContentDescription(text(android.R.string.cancel)).performClick()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        search.assertIsDisplayed()
+        compose.onNodeWithText("專案助理").assertIsDisplayed()
+        capture("agent-hub-search-closed")
+
         val createActions = compose.onAllNodesWithContentDescription(text(R.string.agent_hub_create))
         val header = createActions.fetchSemanticsNodes().withIndex().minBy { it.value.boundsInWindow.top }.index
         createActions[header].performClick()
@@ -116,9 +133,12 @@ class ZeroFlowAgentHubScreenshotTest {
 
         compose.onNodeWithText(text(R.string.agent_hub_create)).performClick()
         compose.onNodeWithText(text(R.string.skill_detail_page_create)).assertIsNotEnabled()
-        capture("agent-hub-create-sheet")
+        compose.onNodeWithText(text(R.string.zero_hub_required_name)).assertIsDisplayed()
+        capture("agent-hub-create-page")
         compose.onNodeWithContentDescription(text(R.string.agent_avatar_edit)).performClick()
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.agent_avatar_choice, 1)).assertIsDisplayed()
+        // The pet section opens first. Character IDs remain stable for saved avatars.
+        val firstAvatar = compose.onNodeWithContentDescription(compose.activity.getString(R.string.agent_avatar_choice, 13))
+        firstAvatar.performScrollTo().assertIsDisplayed()
         capture("agent-avatar-characters")
         compose.onNodeWithText(text(R.string.agent_avatar_emoji)).performClick()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.agent_avatar_color, 1)).assertIsDisplayed()
@@ -131,9 +151,15 @@ class ZeroFlowAgentHubScreenshotTest {
         compose.waitForIdle()
         capture("agent-avatar-photo")
         compose.onNodeWithText(text(R.string.agent_avatar_characters)).performClick()
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.agent_avatar_choice, 3)).performClick()
+        firstAvatar.performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription(text(R.string.cancel)).performClick()
 
+        compose.onNodeWithContentDescription(text(R.string.zero_hub_team)).performClick()
+        compose.onNodeWithText(text(R.string.zero_automation_activity_week)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.zero_hub_primary)).assertIsDisplayed()
+        capture("agent-hub-team")
+        compose.onNodeWithText(text(R.string.zero_hub_hide_activity)).performClick()
+        compose.onNodeWithText(text(R.string.zero_hub_show_activity)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.agent_hub_me)).performClick()
         compose.onNodeWithText("Zero").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.agent_hub_providers)).assertIsDisplayed()
@@ -299,7 +325,7 @@ class ZeroFlowAgentHubScreenshotTest {
                 updateSearchIndex = false,
             )
         }
-        return Settings(assistants = listOf(project, travel), assistantId = project.id).let { settings ->
+        return Settings(assistants = listOf(project, travel), assistantId = project.id, primaryChatAgentId = project.id).let { settings ->
             settings.copy(displaySetting = settings.displaySetting.copy(userNickname = "Zero"))
         }
     }

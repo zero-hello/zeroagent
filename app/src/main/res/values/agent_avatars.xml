@@ -5,4 +5,8 @@
     <string name="agent_avatar_photo">Photo</string>
     <string name="agent_avatar_choice">Character %1$d</string>
     <string name="agent_avatar_color">Color %1$d</string>
+    <string name="agent_avatar_pets">Animal companions</string>
+    <string name="agent_avatar_celestial">Celestial spirits</string>
+    <string name="agent_avatar_daily">Everyday delights</string>
+    <string name="agent_avatar_trendy">Studio friends</string>
 </resources>

@@ -15,7 +15,7 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.pages.setting.AppearanceSheet
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
 import me.rerere.zeroagent.ui.pages.setting.ClearCacheDialog
 import me.rerere.zeroagent.ui.pages.setting.LanguageList
 import me.rerere.zeroagent.ui.pages.setting.SettingHomeContent
@@ -54,13 +54,17 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         capture("settings-language-list")
     }
 
-    @Test fun appearanceOptions() {
-        var closed = false
-        compose.setContent { ZeroTheme.Provide(isDark = true) { AppearanceSheet { closed = true } } }
-        compose.onNodeWithText(text(R.string.zero_settings_theme_dark)).assertIsDisplayed()
-        capture("settings-appearance-sheet")
-        compose.onNodeWithText(text(R.string.zero_settings_theme_dark)).performClick()
-        check(closed)
+    @Test fun glassPreviewClear() = captureGlassPreview(0f, "settings-glass-clear")
+
+    @Test fun glassPreviewTinted() = captureGlassPreview(1f, "settings-glass-tinted")
+
+    private fun captureGlassPreview(amount: Float, screenshot: String) {
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) { ZeroGlassCustomizer(amount, {}, {}) }
+        }
+        val current = if (amount == 0f) R.string.zero_glass_clear else R.string.zero_glass_tinted
+        compose.onAllNodes(androidx.compose.ui.test.hasText(text(current)))[0].assertIsDisplayed()
+        capture(screenshot)
     }
 
     @Test fun clearCacheConfirmation() {

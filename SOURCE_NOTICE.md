@@ -4,7 +4,7 @@ ZeroAgent 由 Zero 維護。本產品修改自既有 AGPL-3.0 原始碼，匯入
 
 原始著作權聲明與第三方授權仍保留在各自的來源檔和授權文件中。LICENSE 是未修改的 GNU AGPL 第 3 版原文。產品名稱與維護者資訊不代表原始著作權轉移，也不宣稱 Zero 是所有原始程式碼的作者。此文件不主張另有書面授權或權利轉讓協議。
 
-目前產品版本為 ZeroAgent v3.1.1（versionCode 57）。第三方依賴的下載座標與舊資料辨識碼可能保留原有識別字，以確保可重現建置與資料相容；它們不是 ZeroAgent 的產品品牌或官方雲端服務。
+目前產品版本為 ZeroAgent v3.1.2（versionCode 58）。第三方依賴的下載座標與舊資料辨識碼可能保留原有識別字，以確保可重現建置與資料相容；它們不是 ZeroAgent 的產品品牌或官方雲端服務。
 
 ## 產品功能與第三方邊界
 
@@ -35,3 +35,7 @@ ZeroAgent 由 Zero 維護。本產品修改自既有 AGPL-3.0 原始碼，匯入
 
 Lottie Android／Compose 6.7.1：<https://github.com/airbnb/lottie-android/tree/v6.7.1>，Apache-2.0。原始授權隨 APK 保存於 assets/third-party/lottie/LICENSE。
 motion_empty、motion_success、motion_selection 是本次為專案建立的原創向量資源，沿用本專案 AGPL-3.0 授權；不是第三方插畫或模型生成影像。
+
+## 高級材質
+
+- Glasmio Glass 0.1.4（含 Glasmio Core 與 Icons）：<https://github.com/NEORUAA/Glasmio>，Apache-2.0。授權原文保存在 APK 的 assets/third-party/glasmio/LICENSE。

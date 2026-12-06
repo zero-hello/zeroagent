@@ -7,7 +7,6 @@ import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.data.datastore.getCompactionContextLength
 import me.rerere.zeroagent.data.datastore.getContextCompactionTargetTokens
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import android.net.Uri
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyListState
@@ -55,6 +55,7 @@ import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -109,6 +110,7 @@ import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.ui.components.ai.ConversationAccessControl
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import androidx.compose.ui.semantics.Role
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.files.importComposerAttachment
@@ -121,14 +123,11 @@ import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.service.ChatError
-import me.rerere.zeroagent.ui.components.ai.ComposerToolActions
 import me.rerere.zeroagent.ui.components.ai.ComposerToolRow
 import me.rerere.zeroagent.ui.components.ai.ChatAttachmentPickerActions
 import me.rerere.zeroagent.ui.components.ai.completion.*
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.components.ai.ChatInput
-import me.rerere.zeroagent.ui.components.ai.FilesPicker
-import me.rerere.zeroagent.ui.components.ai.SearchMode
 import me.rerere.zeroagent.ui.components.ai.completion.WorkspaceCompletionProvider
 import me.rerere.zeroagent.ui.components.ai.rememberChatAttachmentPickerActions
 import me.rerere.zeroagent.ui.context.LocalNavController
@@ -354,7 +353,7 @@ private fun ChatPageContent(
     }
     var previewMode by rememberSaveable { mutableStateOf(false) }
     val assistant = AssistantResolver.forConversation(setting, conversation.assistantId).assistant
-    var composerTools by remember(conversation.id) { mutableStateOf<ComposerToolActions?>(null) }
+    var showAttachments by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
     var activeQuote by remember(conversation.id) { mutableStateOf<String?>(null) }
     var quoteFocusRequest by remember(conversation.id) { mutableIntStateOf(0) }
     LaunchedEffect(askDraft, inputState.editingMessage) {
@@ -380,24 +379,18 @@ private fun ChatPageContent(
     val attachmentPickerActions = rememberChatAttachmentPickerActions(
         inputState = inputState,
         setting = setting,
-        onAttachmentAdded = { composerTools = null },
+        onAttachmentAdded = { showAttachments = false },
     )
 
     var slashCompress by remember { mutableStateOf(false) }
     var slashHelp by remember { mutableStateOf(false) }
-    var accessRequest by remember { mutableIntStateOf(0) }
     fun handleSlash(draft: String): Boolean = vm.handleSlashCommand(draft) { effect ->
         when (effect) {
             ChatCommandEffect.COMPACT -> slashCompress = true
             ChatCommandEffect.IMAGE -> navController.navigate(Screen.ImageGen)
             ChatCommandEffect.VOICE -> onStartVoiceMode()
-            ChatCommandEffect.ACCESS -> accessRequest++
-            ChatCommandEffect.DELEGATE_ACCESS -> scope.launch {
-                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    me.rerere.zeroagent.data.ai.tools.ConversationAccess.delegateCurrentChat(conversation.id)
-                }
-                toaster.show(localizedResources.getString(if (ok) R.string.access_delegated_current_chat else R.string.access_save_failed))
-            }
+            ChatCommandEffect.ACCESS, ChatCommandEffect.DELEGATE_ACCESS ->
+                navController.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true }
             ChatCommandEffect.HELP -> slashHelp = true
             ChatCommandEffect.DIRECTIVE_SAVED ->
                 toaster.show(localizedResources.getString(R.string.zeroagent8_directive_saved))
@@ -426,20 +419,7 @@ private fun ChatPageContent(
         }.orEmpty())
     }
 
-    // Model / search-provider switching moved out of the input bar and into the attachments panel
-    // (the bar's "+"), so the same handlers now feed that sheet instead.
-    val onUpdateSearchMode: (SearchMode) -> Unit = { mode ->
-        val modelId = currentChatModel?.id
-        vm.updateSettings { current ->
-            current.withChatModelSearchMode(modelId, mode)
-        }
-    }
-    val onUpdateChatModel: (Model) -> Unit = { model ->
-        vm.setChatModel(model = model)
-    }
-    val onUpdateSearchService: (Int) -> Unit = { index ->
-        vm.updateSettings { it.copy(searchServiceSelected = index) }
-    }
+    val onUpdateChatModel: (Model) -> Unit = { model -> vm.setChatModel(model = model) }
 
     var sentCheck by remember(conversation.id) { mutableStateOf(false) }
     var pendingSentCheck by remember(conversation.id) { mutableStateOf(false) }
@@ -482,8 +462,6 @@ private fun ChatPageContent(
     val paws by pawsFlow.collectAsStateWithLifecycle(initialValue = "false")
     val motionEnabled = rememberMotionEnabled()
     val liveReplyMotion = if (motionEnabled) ReplyMotion("soft", paws == "true") else null
-    val privateChatFlow = remember(context) { LabPreferences.flow(context, "private_chat", "false") }
-    val privateChatEnabled by privateChatFlow.collectAsStateWithLifecycle(initialValue = LabPreferences.get(context, "private_chat", "false"))
     val forkFlow = remember(context) { LabPreferences.flow(context, "chat_fork", "false") }
     val forkEnabled by forkFlow.collectAsStateWithLifecycle(initialValue = LabPreferences.get(context, "chat_fork", "false"))
     var regenerateInBranch by remember(conversation.id) { mutableStateOf<UIMessage?>(null) }
@@ -512,160 +490,15 @@ private fun ChatPageContent(
             },
         )
     }
-    var showTemporary by remember(conversation.id) { mutableStateOf(false) }
-    if (showTemporary && privateChatEnabled == "true") TemporaryChatDialog(setting, currentChatModel, onDismiss = { showTemporary = false })
 
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize()
     ) {
-        AssistantBackground(setting = setting, modifier = Modifier)
-        Scaffold(
-            containerColor = Color.Transparent,
-            // The title bar is drawn inside the content instead (see the overlay below): Scaffold
-            // places its content over the top bar, and the conversation has to scroll UNDER the
-            // title and fade out behind it.
-            topBar = {},
-            bottomBar = {
-                val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
-                Column {
-                    if (subAgentStatus != null) {
-                        androidx.compose.material3.TextButton(onClick = onOpenSubAgentMonitor) {
-                            Text(subAgentStatus)
-                        }
-                    }
-                    CompositionLocalProvider(LocalPendingMessageReview provides reviewStore) {
-                        PendingMessageReviewButton(conversation.messageNodes) { nodeId ->
-                            val index = conversation.messageNodes.displayIndexOf(nodeId)
-                            if (index >= 0) {
-                                previewMode = false
-                                chatListState.requestScrollToItem(index)
-                            }
-                        }
-                    }
-                    val last = conversation.currentMessages.lastOrNull()
-                    val interrupted = me.rerere.zeroagent.data.ai.hasResumeState(
-                        conversation.chatSuggestions, stringResource(R.string.chat_suggestion_continue),
-                    ) ||
-                        (last?.role == MessageRole.USER && errors.any { canSuggestFallback(it.error) })
-                    if (loadingJob == null && currentChatModel != null && interrupted && last != null) {
-                        val canContinue = me.rerere.zeroagent.data.ai.canContinueFromPartial(last)
-                        val originalModel = last.modelId?.let { setting.findModelById(it) } ?: currentChatModel.takeIf { last.modelId == null }
-                        if (canContinue && originalModel?.findProvider(setting.providers)?.enabled == true) {
-                            androidx.compose.material3.TextButton(onClick = { vm.continueInterruptedReply(last.id) }) {
-                                Text(stringResource(R.string.chat_resume_interrupted_reply))
-                            }
-                        }
-                        if (canContinue || last.role == MessageRole.USER) {
-                            FallbackModelButton(
-                                current = originalModel ?: currentChatModel,
-                                settings = setting,
-                                hasAttachments = conversation.files.isNotEmpty(),
-                                onSwitch = { model, resume ->
-                                    if (resume && canContinue) vm.continueInterruptedReply(last.id, model)
-                                    else {
-                                        vm.setChatModel(model, updateDefault = false)
-                                        if (resume && last.role == MessageRole.USER) vm.regenerateAtMessage(last)
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    ChatContextMeter(
-                        conversation = conversation,
-                        contextLength = currentChatModel?.contextLength,
-                        canCompact = loadingJob == null && conversation.messageNodes.size > 1,
-                        onCompact = { handleSlash("/compact") },
-                    )
-                    ChatInput(
-                        modifier = Modifier.onGloballyPositioned { composerAnchor = it.boundsInRoot().bottomRight },
-                        onStartVoiceMode = onStartVoiceMode,
-                        onUpdateChatModel = onUpdateChatModel,
-                        accessControl = {
-                            Column {
-                                if (conversation.customSystemPrompt?.contains("[zeroagent:plan]") == true) Text(stringResource(R.string.zeroagent8_plan_active), style = MaterialTheme.typography.labelSmall)
-                                if (conversation.customSystemPrompt?.contains("[zeroagent:goal]") == true) Text(stringResource(R.string.zeroagent8_goal_active), style = MaterialTheme.typography.labelSmall)
-                                me.rerere.zeroagent.ui.components.ai.ConversationAccessControl(
-                                    conversation.id, accessRequest,
-                                    modelName = currentChatModel?.let { it.displayName.ifBlank { it.modelId } }.orEmpty(),
-                                )
-                            }
-                        },
-                        state = inputState,
-                        messageQueue = messageQueue,
-                        onRemoveQueuedMessage = vm::removeQueuedMessage,
-                        onBeginEditQueuedMessage = vm::beginEditQueuedMessage,
-                        onFinishEditQueuedMessage = vm::finishEditQueuedMessage,
-                        onResumeMessageQueue = vm::resumeMessageQueue,
-                        loading = loadingJob != null,
-                        settings = setting,
-                        assistant = assistant,
-                        model = currentChatModel,
-
-                        completionProviders = completionProviders,
-                        onCancelClick = {
-                            vm.stopGeneration()
-                        },
-                        onSendClick = {
-                            if (!inputState.isEditing() && inputState.messageContent.isEmpty() && handleSlash(inputState.textContent.text.toString())) return@ChatInput
-                            if (currentChatModel == null) {
-                                toaster.show(
-                                    localizedResources.getString(R.string.chat_select_model_first),
-                                    type = ToastType.Error,
-                                )
-                                // Dead-end fix: instead of only refusing, take the user to the
-                                // first-run checklist so they can see everything that still needs
-                                // setting up — and land on the "add a model" step.
-                                navController.navigate(Screen.SettingProvider)
-                                return@ChatInput
-                            }
-                            if (inputState.isEditing()) {
-                                vm.handleMessageEdit(
-                                    parts = inputState.getContents(),
-                                    messageId = inputState.editingMessage!!,
-                                )
-                            } else {
-                                val outgoing = currentDraftWithQuote()
-                                if (maskEnabled == "true" && outgoing.isNotEmpty()) {
-                                    draftToMask = outgoing
-                                    return@ChatInput
-                                }
-                                markOutgoingMessage()
-                                vm.handleMessageSend(outgoing)
-                            }
-                            inputState.clearInput()
-                            activeQuote = null
-                        },
-                        onLongSendClick = {
-                            if (inputState.isEditing()) {
-                                vm.handleMessageEdit(
-                                    parts = inputState.getContents(),
-                                    messageId = inputState.editingMessage!!,
-                                )
-                            } else {
-                                vm.handleMessageSend(content = currentDraftWithQuote(), answer = false)
-                            }
-                            inputState.clearInput()
-                            activeQuote = null
-                        },
-                        onUpdateReasoningLevel = { level ->
-                            currentChatModel?.id?.let { modelId ->
-                                vm.updateSettings { it.withChatModelReasoning(modelId, level) }
-                            }
-                        },
-                        selectedQuote = activeQuote,
-                        onRemoveQuote = { activeQuote = null },
-                        quoteFocusRequest = quoteFocusRequest,
-                        onMoreClick = { actions ->
-                            composerTools = actions
-                        },
-                    )
-                }
-            },
-        ) { innerPadding ->
-            // The title bar rides above the message list, so its measured height is what the list
-            // has to stay clear of at rest; the rest of the inset becomes content padding, which is
-            // what lets messages scroll underneath the bar.
+        Scaffold(containerColor = Color.Transparent) { innerPadding ->
+            // Pad the transcript for resting position while allowing it to move under the controls.
+            var composerHeightPx by remember { mutableIntStateOf(0) }
+            val composerHeight = with(LocalDensity.current) { composerHeightPx.toDp() }
             var topBarHeightPx by remember { mutableStateOf(0) }
             val topBarHeight = with(LocalDensity.current) { topBarHeightPx.toDp() }
             val layoutDirection = LocalLayoutDirection.current
@@ -677,169 +510,297 @@ private fun ChatPageContent(
                     innerPadding.calculateTopPadding() + 64.dp
                 },
                 end = innerPadding.calculateRightPadding(layoutDirection),
-                bottom = innerPadding.calculateBottomPadding(),
+                bottom = maxOf(innerPadding.calculateBottomPadding(), composerHeight),
             )
-
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (sentCheck) MotionIllustration(MotionArtwork.Success,
-                    Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
-                    description = "訊息已加入對話")
-                if (conversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
-                    setting.providers.none { it.isReadyForOnboarding() }
-                ) {
-                        val cloudProviders = setting.providers.filter { it.acceptsOnboardingApiKey() }
-                        ChatModelSetupCard(
-                            providers = cloudProviders,
-                            onProviderClick = { navController.navigate(Screen.SettingProviderDetail(it.id.toString())) },
-                            onAllProvidersClick = { navController.navigate(Screen.SettingProvider) },
-                            canOfferLocal = setting.providers.any { it is ProviderSetting.LlamaCppLocal },
-                            modifier = Modifier.fillMaxSize().padding(listInset),
-                        )
-                }
-                if (vm.pendingDelete != null) {
-                    me.rerere.zeroagent.ui.designsystem.ZeroToast(
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding() + 8.dp)
-                            .padding(horizontal = 12.dp).zIndex(3f),
-                        action = { androidx.compose.material3.TextButton(onClick = vm::undoDeleteMessage) { Text("復原") } },
-                    ) { Text("這則訊息即將刪除") }
-                }
-                CompositionLocalProvider(
-                    me.rerere.zeroagent.ui.designsystem.LocalSelectedTextAsk provides { selected ->
-                        if (!inputState.isEditing()) {
-                            activeQuote = selected.take(4_000)
-                            quoteFocusRequest += 1
-                        }
-                    },
-                    me.rerere.zeroagent.ui.designsystem.LocalZeroSendMotion provides sendMotion.takeIf { motionEnabled },
-                    LocalConversationReplyMotion provides liveReplyMotion,
-                    LocalPendingMessageReview provides reviewStore,
-                ) {
-                val currentPhoneTool = if (loadingJob != null) {
-                    conversation.currentMessages.asReversed().firstOrNull { message ->
-                        message.role == me.rerere.ai.core.MessageRole.ASSISTANT
-                    }?.parts?.filterIsInstance<me.rerere.ai.ui.UIMessagePart.Tool>()?.lastOrNull { tool ->
-                        me.rerere.zeroagent.data.ai.PhoneAgentGuidance.isPhoneTool(tool.toolName) &&
-                            tool.executionStartedAt != null && !tool.isExecuted
+            ZeroGlassHost(
+                modifier = Modifier.fillMaxSize().imePadding(),
+                sampledContent = {
+                    Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background))
+                    AssistantBackground(setting = setting, modifier = Modifier)
+                    if (sentCheck) MotionIllustration(MotionArtwork.Success,
+                        Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
+                        description = "訊息已加入對話")
+                    if (conversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
+                        setting.providers.none { it.isReadyForOnboarding() }
+                    ) {
+                            val cloudProviders = setting.providers.filter { it.acceptsOnboardingApiKey() }
+                            ChatModelSetupCard(
+                                providers = cloudProviders,
+                                onProviderClick = { navController.navigate(Screen.SettingProviderDetail(it.id.toString())) },
+                                onAllProvidersClick = { navController.navigate(Screen.SettingProvider) },
+                                canOfferLocal = setting.providers.any { it is ProviderSetting.LlamaCppLocal },
+                                modifier = Modifier.fillMaxSize().padding(listInset),
+                            )
                     }
-                } else null
-                if (conversation.currentMessages.isNotEmpty() || loadingJob != null || errors.isNotEmpty()) ChatList(
-                    innerPadding = listInset,
-                    conversation = conversation,
-                    turnFooters = turnFooters,
-                    state = chatListState,
-                    searchHighlight = searchHighlight,
-                    loading = loadingJob != null,
-                    processingStatus = processingStatus,
-                    phoneOperationActive = currentPhoneTool != null,
-                    onStopPhoneOperation = vm::stopGeneration,
-                    onAppInstruction = { vm.handleMessageSend(listOf(UIMessagePart.Text(it))) },
-                    previewMode = previewMode,
-                    settings = setting,
+                    CompositionLocalProvider(
+                        me.rerere.zeroagent.ui.designsystem.LocalSelectedTextAsk provides { selected ->
+                            if (!inputState.isEditing()) {
+                                activeQuote = selected.take(4_000)
+                                quoteFocusRequest += 1
+                            }
+                        },
+                        me.rerere.zeroagent.ui.designsystem.LocalZeroSendMotion provides sendMotion.takeIf { motionEnabled },
+                        LocalConversationReplyMotion provides liveReplyMotion,
+                        LocalPendingMessageReview provides reviewStore,
+                    ) {
+                    val currentPhoneTool = if (loadingJob != null) {
+                        conversation.currentMessages.asReversed().firstOrNull { message ->
+                            message.role == me.rerere.ai.core.MessageRole.ASSISTANT
+                        }?.parts?.filterIsInstance<me.rerere.ai.ui.UIMessagePart.Tool>()?.lastOrNull { tool ->
+                            me.rerere.zeroagent.data.ai.PhoneAgentGuidance.isPhoneTool(tool.toolName) &&
+                                tool.executionStartedAt != null && !tool.isExecuted
+                        }
+                    } else null
+                    if (conversation.currentMessages.isNotEmpty() || loadingJob != null || errors.isNotEmpty()) ChatList(
+                        innerPadding = listInset,
+                        conversation = conversation,
+                        turnFooters = turnFooters,
+                        state = chatListState,
+                        searchHighlight = searchHighlight,
+                        loading = loadingJob != null,
+                        processingStatus = processingStatus,
+                        phoneOperationActive = currentPhoneTool != null,
+                        onStopPhoneOperation = vm::stopGeneration,
+                        onAppInstruction = { vm.handleMessageSend(listOf(UIMessagePart.Text(it))) },
+                        previewMode = previewMode,
+                        settings = setting,
 
-                    errors = errors,
-                    onDismissError = onDismissError,
-                    onClearAllErrors = onClearAllErrors,
-                    onRegenerate = {
-                        if (conversation.messageNodes.lastOrNull()?.messages?.any { version -> version.id == it.id } == true) {
-                            vm.regenerateAtMessage(it)
-                        } else {
-                            regenerateInBranch = it
-                        }
-                    },
-                    onQuote = { message ->
-                        val quote = message.toText().trim().take(4000).lineSequence().joinToString("\n") { "> $it" }
-                        if (quote.isNotBlank()) {
-                            val previous = inputState.textContent.text.toString()
+                        errors = errors,
+                        onDismissError = onDismissError,
+                        onClearAllErrors = onClearAllErrors,
+                        onRegenerate = {
+                            if (conversation.messageNodes.lastOrNull()?.messages?.any { version -> version.id == it.id } == true) {
+                                vm.regenerateAtMessage(it)
+                            } else {
+                                regenerateInBranch = it
+                            }
+                        },
+                        onQuote = { message ->
+                            val quote = message.toText().trim().take(4000).lineSequence().joinToString("\n") { "> $it" }
+                            if (quote.isNotBlank()) {
+                                val previous = inputState.textContent.text.toString()
+                                if (inputState.isEditing()) inputState.clearInput()
+                                inputState.setMessageText(quote + "\n\n" + previous)
+                            }
+                        },
+                        onEdit = {
+                            inputState.editingMessage = it.id
+                            inputState.setContents(it.parts)
+                        },
+                        onRetryWithoutContext = { reply, excluded -> vm.regenerateAtMessage(reply, excludedContext = excluded) },
+                        onForkMessage = if (forkEnabled == "true") ({ message ->
+                            scope.launch {
+                                val fork = vm.forkMessage(message = message)
+                                navigateToChatPage(navController, chatId = fork.id)
+                            }
+                        }) else null,
+                        onDelete = {
+                            if (loadingJob != null) {
+                                vm.showDeleteBlockedWhileGeneratingError()
+                            } else {
+                                vm.deleteMessage(it)
+                            }
+                        },
+                        onUpdateMessage = vm::updateMessageVersion,
+                        onClickSuggestion = { suggestion ->
                             if (inputState.isEditing()) inputState.clearInput()
-                            inputState.setMessageText(quote + "\n\n" + previous)
-                        }
-                    },
-                    onEdit = {
-                        inputState.editingMessage = it.id
-                        inputState.setContents(it.parts)
-                    },
-                    onRetryWithoutContext = { reply, excluded -> vm.regenerateAtMessage(reply, excludedContext = excluded) },
-                    onForkMessage = if (forkEnabled == "true") ({ message ->
-                        scope.launch {
-                            val fork = vm.forkMessage(message = message)
-                            navigateToChatPage(navController, chatId = fork.id)
-                        }
-                    }) else null,
-                    onDelete = {
-                        if (loadingJob != null) {
-                            vm.showDeleteBlockedWhileGeneratingError()
-                        } else {
-                            vm.deleteMessage(it)
-                        }
-                    },
-                    onUpdateMessage = vm::updateMessageVersion,
-                    onClickSuggestion = { suggestion ->
-                        if (inputState.isEditing()) inputState.clearInput()
-                        inputState.setMessageText(suggestion)
-                    },
-                    onTranslate = { message, locale ->
-                        vm.translateMessage(message, locale)
-                    },
-                    onClearTranslation = { message ->
-                        vm.clearTranslationField(message.id)
-                    },
-                    onJumpToMessage = { messageNodeId ->
-                        val index = conversation.messageNodes.displayIndexOf(messageNodeId)
-                        if (index >= 0) {
-                            previewMode = false
-                            chatListState.requestScrollToItem(index)
-                        }
-                    },
-                    onToolApproval = { toolCallId, approved, reason, scope, toolName ->
-                        vm.handleToolApproval(toolCallId, approved, reason, scope, toolName)
-                    },
-                    onToolAnswer = { toolCallId, answer ->
-                        vm.handleToolAnswer(toolCallId, answer)
-                    },
-                    onRerunTool = { toolCallId ->
-                        vm.rerunTool(toolCallId)
-                    },
-                    onToggleFavorite = { node ->
-                        vm.toggleMessageFavorite(node)
-                    },
-                    onConversationSystemPromptChange = { newPrompt ->
-                        vm.updateConversation(conversation.copy(customSystemPrompt = newPrompt))
-                        vm.saveConversationAsync()
-                    },
-                )
-                }
-                // Fade + title bar, drawn over the list: content dissolves as it slides under the
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .onSizeChanged { topBarHeightPx = it.height },
-                ) {
+                            inputState.setMessageText(suggestion)
+                        },
+                        onTranslate = { message, locale ->
+                            vm.translateMessage(message, locale)
+                        },
+                        onClearTranslation = { message ->
+                            vm.clearTranslationField(message.id)
+                        },
+                        onJumpToMessage = { messageNodeId ->
+                            val index = conversation.messageNodes.displayIndexOf(messageNodeId)
+                            if (index >= 0) {
+                                previewMode = false
+                                chatListState.requestScrollToItem(index)
+                            }
+                        },
+                        onToolApproval = { toolCallId, approved, reason, scope, toolName ->
+                            vm.handleToolApproval(toolCallId, approved, reason, scope, toolName)
+                        },
+                        onToolAnswer = { toolCallId, answer ->
+                            vm.handleToolAnswer(toolCallId, answer)
+                        },
+                        onRerunTool = { toolCallId ->
+                            vm.rerunTool(toolCallId)
+                        },
+                        onToggleFavorite = { node ->
+                            vm.toggleMessageFavorite(node)
+                        },
+                        onConversationSystemPromptChange = { newPrompt ->
+                            vm.updateConversation(conversation.copy(customSystemPrompt = newPrompt))
+                            vm.saveConversationAsync()
+                        },
+                    )
+                    }
+                },
+                overlayContent = {
+                    // Fade + title bar, drawn over the list: content dissolves as it slides under the
                     Box(
                         modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to MaterialTheme.colorScheme.background,
-                                    0.66f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
-                                    1f to Color.Transparent,
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .onSizeChanged { topBarHeightPx = it.height },
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to MaterialTheme.colorScheme.background,
+                                        0.66f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
+                                        1f to Color.Transparent,
+                                    )
                                 )
+                        )
+                        if (group == null) {
+                            ChatRoomHeader(agent = assistant, onBack = exitRoom, onSettings = {
+                                navController.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true }
+                            })
+                        } else {
+                            GroupRoomHeader(
+                                group, members, exitRoom,
+                                onInfo = { showGroupInfo = true },
+                                onPin = { changeGroup { groupStore.save(group.copy(pinned = !group.pinned)) } },
+                                onDelete = { showDeleteGroup = true },
                             )
-                    )
-                    if (group == null) {
-                        ChatRoomHeader(agent = assistant, onBack = exitRoom, onSettings = {
-                            navController.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true }
-                        })
-                    } else {
-                        GroupRoomHeader(
-                            group, members, exitRoom,
-                            onInfo = { showGroupInfo = true },
-                            onPin = { changeGroup { groupStore.save(group.copy(pinned = !group.pinned)) } },
-                            onDelete = { showDeleteGroup = true },
+                        }
+                    }
+                    val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
+                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { composerHeightPx = it.height }) {
+                        if (subAgentStatus != null) {
+                            androidx.compose.material3.TextButton(onClick = onOpenSubAgentMonitor) {
+                                Text(subAgentStatus)
+                            }
+                        }
+                        CompositionLocalProvider(LocalPendingMessageReview provides reviewStore) {
+                            PendingMessageReviewButton(conversation.messageNodes) { nodeId ->
+                                val index = conversation.messageNodes.displayIndexOf(nodeId)
+                                if (index >= 0) {
+                                    previewMode = false
+                                    chatListState.requestScrollToItem(index)
+                                }
+                            }
+                        }
+                        val last = conversation.currentMessages.lastOrNull()
+                        val interrupted = me.rerere.zeroagent.data.ai.hasResumeState(
+                            conversation.chatSuggestions, stringResource(R.string.chat_suggestion_continue),
+                        ) ||
+                            (last?.role == MessageRole.USER && errors.any { canSuggestFallback(it.error) })
+                        if (loadingJob == null && currentChatModel != null && interrupted && last != null) {
+                            val canContinue = me.rerere.zeroagent.data.ai.canContinueFromPartial(last)
+                            val originalModel = last.modelId?.let { setting.findModelById(it) } ?: currentChatModel.takeIf { last.modelId == null }
+                            if (canContinue && originalModel?.findProvider(setting.providers)?.enabled == true) {
+                                androidx.compose.material3.TextButton(onClick = { vm.continueInterruptedReply(last.id) }) {
+                                    Text(stringResource(R.string.chat_resume_interrupted_reply))
+                                }
+                            }
+                            if (canContinue || last.role == MessageRole.USER) {
+                                FallbackModelButton(
+                                    current = originalModel ?: currentChatModel,
+                                    settings = setting,
+                                    hasAttachments = conversation.files.isNotEmpty(),
+                                    onSwitch = { model, resume ->
+                                        if (resume && canContinue) vm.continueInterruptedReply(last.id, model)
+                                        else {
+                                            vm.setChatModel(model, updateDefault = false)
+                                            if (resume && last.role == MessageRole.USER) vm.regenerateAtMessage(last)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        ChatContextMeter(
+                            conversation = conversation,
+                            contextLength = currentChatModel?.contextLength,
+                            canCompact = loadingJob == null && conversation.messageNodes.size > 1,
+                            onCompact = { handleSlash("/compact") },
+                        )
+                        ChatInput(
+                            modifier = Modifier.onGloballyPositioned { composerAnchor = it.boundsInRoot().bottomRight },
+                            onStartVoiceMode = onStartVoiceMode,
+                            onUpdateChatModel = onUpdateChatModel,
+                            state = inputState,
+                            messageQueue = messageQueue,
+                            onRemoveQueuedMessage = vm::removeQueuedMessage,
+                            onBeginEditQueuedMessage = vm::beginEditQueuedMessage,
+                            onFinishEditQueuedMessage = vm::finishEditQueuedMessage,
+                            onResumeMessageQueue = vm::resumeMessageQueue,
+                            loading = loadingJob != null,
+                            settings = setting,
+                            assistant = assistant,
+                            model = currentChatModel,
+
+                            completionProviders = completionProviders,
+                            onCancelClick = {
+                                vm.stopGeneration()
+                            },
+                            onSendClick = {
+                                if (!inputState.isEditing() && inputState.messageContent.isEmpty() && handleSlash(inputState.textContent.text.toString())) return@ChatInput
+                                if (currentChatModel == null) {
+                                    toaster.show(
+                                        localizedResources.getString(R.string.chat_select_model_first),
+                                        type = ToastType.Error,
+                                    )
+                                    // Dead-end fix: instead of only refusing, take the user to the
+                                    // first-run checklist so they can see everything that still needs
+                                    // setting up — and land on the "add a model" step.
+                                    navController.navigate(Screen.SettingProvider)
+                                    return@ChatInput
+                                }
+                                if (inputState.isEditing()) {
+                                    vm.handleMessageEdit(
+                                        parts = inputState.getContents(),
+                                        messageId = inputState.editingMessage!!,
+                                    )
+                                } else {
+                                    val outgoing = currentDraftWithQuote()
+                                    if (maskEnabled == "true" && outgoing.isNotEmpty()) {
+                                        draftToMask = outgoing
+                                        return@ChatInput
+                                    }
+                                    markOutgoingMessage()
+                                    vm.handleMessageSend(outgoing)
+                                }
+                                inputState.clearInput()
+                                activeQuote = null
+                            },
+                            onLongSendClick = {
+                                if (inputState.isEditing()) {
+                                    vm.handleMessageEdit(
+                                        parts = inputState.getContents(),
+                                        messageId = inputState.editingMessage!!,
+                                    )
+                                } else {
+                                    vm.handleMessageSend(content = currentDraftWithQuote(), answer = false)
+                                }
+                                inputState.clearInput()
+                                activeQuote = null
+                            },
+                            onUpdateReasoningLevel = { level ->
+                                currentChatModel?.id?.let { modelId ->
+                                    vm.updateSettings { it.withChatModelReasoning(modelId, level) }
+                                }
+                            },
+                            selectedQuote = activeQuote,
+                            onRemoveQuote = { activeQuote = null },
+                            quoteFocusRequest = quoteFocusRequest,
+                            onMoreClick = { showAttachments = true },
                         )
                     }
-                }
-            }
+                    if (vm.pendingDelete != null) {
+                        me.rerere.zeroagent.ui.designsystem.ZeroToast(
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding() + 8.dp)
+                                .padding(horizontal = 12.dp).zIndex(3f),
+                            action = { androidx.compose.material3.TextButton(onClick = vm::undoDeleteMessage) { Text("復原") } },
+                        ) { Text("這則訊息即將刪除") }
+                    }
+                },
+            )
         }
 
         if (group != null && showGroupInfo) {
@@ -872,138 +833,29 @@ private fun ChatPageContent(
             )
         }
         if (showSharedFiles) ChatSharedFilesSheet(conversation) { showSharedFiles = false }
-        composerTools?.let { actions ->
-            ChatFilesPickerSheet(
-                conversation = conversation,
-                assistant = assistant,
-                vm = vm,
-                attachmentPickerActions = attachmentPickerActions,
-                currentChatModel = currentChatModel,
-                onUpdateSearchMode = onUpdateSearchMode,
-                onUpdateChatModel = onUpdateChatModel,
-                onUpdateSearchService = onUpdateSearchService,
-                onStartVoiceMode = onStartVoiceMode,
-                onDismiss = { composerTools = null },
-                previewMode = previewMode,
-                onPreview = { composerTools = null; previewMode = !previewMode },
-                composerActions = actions,
-                onTemporary = if (privateChatEnabled == "true") ({ composerTools = null; showTemporary = true }) else null,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChatFilesPickerSheet(
-    composerActions: ComposerToolActions,
-    conversation: Conversation,
-    assistant: Assistant,
-    vm: ChatVM,
-    attachmentPickerActions: ChatAttachmentPickerActions,
-    currentChatModel: Model?,
-    onUpdateSearchMode: (SearchMode) -> Unit,
-    onUpdateChatModel: (Model) -> Unit,
-    onUpdateSearchService: (Int) -> Unit,
-    onStartVoiceMode: () -> Unit,
-    previewMode: Boolean,
-    onPreview: () -> Unit,
-    onTemporary: (() -> Unit)?,
-    onDismiss: () -> Unit,
-) {
-    val navController = LocalNavController.current
-    val feedback = me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback()
-    var showInjectionSheet by remember { mutableStateOf(false) }
-    var showCompressDialog by remember { mutableStateOf(false) }
-
-    fun dismissAll() {
-        feedback(me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent.ToolsClose)
-        showInjectionSheet = false
-        showCompressDialog = false
-        onDismiss()
-    }
-
-    val filesSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    ZeroAgentFloatingToolSheet(
-        sheetState = filesSheetState,
-        onDismissRequest = { dismissAll() },
-    ) {
-        FilesPicker(
-            conversation = conversation,
-            assistant = assistant,
-            currentModel = currentChatModel,
-            mcpManager = vm.mcpManager,
-            enableSearch = assistant.enableWebSearch,
-            onUpdateSearchMode = onUpdateSearchMode,
-            onUpdateChatModel = onUpdateChatModel,
-            onUpdateSearchService = onUpdateSearchService,
-            onCompressContext = { additionalPrompt, targetTokens, keepRecentMessages ->
-                vm.handleCompressContext(additionalPrompt, targetTokens, keepRecentMessages)
-            },
-            onUpdateAssistant = { updated ->
-                vm.updateSettings { current ->
-                    current.copy(assistants = current.assistants.map { profile ->
-                        if (profile.id != updated.id) profile else profile.copy(
-                            mcpServers = if (updated.mcpServers != assistant.mcpServers) updated.mcpServers else profile.mcpServers,
-                            workspaceId = if (updated.workspaceId != assistant.workspaceId) updated.workspaceId else profile.workspaceId,
-                            quickMessageIds = if (updated.quickMessageIds != assistant.quickMessageIds) updated.quickMessageIds else profile.quickMessageIds,
-                            modeInjectionIds = if (updated.modeInjectionIds != assistant.modeInjectionIds) updated.modeInjectionIds else profile.modeInjectionIds,
-                            lorebookIds = if (updated.lorebookIds != assistant.lorebookIds) updated.lorebookIds else profile.lorebookIds,
-                            enabledSkills = if (updated.enabledSkills != assistant.enabledSkills) updated.enabledSkills else profile.enabledSkills,
-                        )
-                    })
-                }
-            },
-            onUpdateConversation = {
-                vm.updateConversation(it)
-                vm.saveConversationAsync()
-            },
-            showInjectionSheet = showInjectionSheet,
-            onShowInjectionSheetChange = { showInjectionSheet = it },
-            showCompressDialog = showCompressDialog,
-            onShowCompressDialogChange = { showCompressDialog = it },
-            onDismiss = { dismissAll() },
-            onTakePic = attachmentPickerActions.onTakePicture,
-            onPickImage = attachmentPickerActions.onPickImage,
-            onPickVideo = attachmentPickerActions.onPickVideo,
-            onPickAudio = attachmentPickerActions.onPickAudio,
-            onPickFile = attachmentPickerActions.onPickFile,
-            onStartVoiceMode = { dismissAll(); onStartVoiceMode() },
-        ) {
-            ComposerToolRow(
-                icon = ZeroIcons.Edit,
-                title = stringResource(R.string.text_area_fullscreen_edit),
-                onClick = { dismissAll(); composerActions.openEditor() },
-            )
-            composerActions.openReasoning?.let { openReasoning ->
+        if (showAttachments) {
+            ZeroAgentFloatingToolSheet(
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
+                onDismissRequest = { showAttachments = false },
+            ) {
                 ComposerToolRow(
-                    icon = ZeroIcons.Brain,
-                    title = stringResource(R.string.reasoning_picker_title),
-                    onClick = { dismissAll(); openReasoning() },
+                    icon = ZeroIcons.Image,
+                    title = stringResource(R.string.zero_chat_attach_photos),
+                    onClick = {
+                        showAttachments = false
+                        attachmentPickerActions.onPickImage()
+                    },
                 )
-            }
-            ComposerToolRow(
-                icon = ZeroIcons.Box,
-                title = stringResource(R.string.productivity_title),
-                subtitle = stringResource(R.string.productivity_desc),
-                onClick = {
-                    dismissAll()
-                    navController.navigate(Screen.Productivity(conversation.id.toString()))
-                },
-            )
-            ConversationMenu(
-                conversation = conversation,
-                preview = previewMode,
-                onPreview = onPreview,
-                onTemporary = onTemporary,
-                onClearDraft = vm::clearSavedDraft,
-            ) { openMenu ->
                 ComposerToolRow(
-                    icon = ZeroIcons.List,
-                    title = stringResource(R.string.accessibility_chat_options),
-                    onClick = openMenu,
+                    icon = ZeroIcons.File,
+                    title = stringResource(R.string.zero_chat_attach_files),
+                    onClick = {
+                        showAttachments = false
+                        attachmentPickerActions.onPickFile()
+                    },
                 )
             }
         }
@@ -1030,11 +882,10 @@ internal fun ChatRoomHeader(
         Modifier.fillMaxWidth().statusBarsPadding()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp),
     ) {
-        me.rerere.zeroagent.ui.designsystem.ZeroIconButton(
-            onClick = onBack,
-            modifier = Modifier.align(Alignment.TopStart),
-        ) {
-            Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(20.dp))
+        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.align(Alignment.TopStart)) {
+            androidx.compose.material3.IconButton(onClick = onBack) {
+                Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(20.dp))
+            }
         }
         Column(
             Modifier.align(Alignment.TopCenter).padding(horizontal = 56.dp).widthIn(max = 240.dp)
@@ -1043,23 +894,22 @@ internal fun ChatRoomHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             avatar()
-            Row(
-                Modifier.offset(y = (-7).dp).heightIn(min = 28.dp)
-                    .background(colors.surfaceElevated.copy(alpha = 0.94f), CircleShape)
-                    .border(1.dp, colors.borderSubtle, CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    agentName,
-                    color = colors.textPrimary,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Icon(ZeroIcons.Next, null, Modifier.size(11.dp), tint = colors.textSecondary)
+            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.offset(y = (-7).dp)) {
+                Row(
+                    Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        agentName,
+                        color = colors.textPrimary,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(ZeroIcons.Next, null, Modifier.size(11.dp), tint = colors.textSecondary)
+                }
             }
         }
     }

@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,7 +136,7 @@ internal fun GroupRoomHeader(
 }
 
 @Composable
-internal fun GroupWorkStatus(members: List<Assistant>, status: String, onStop: () -> Unit) {
+internal fun GroupWorkStatus(members: List<Assistant>, status: String) {
     val speaker = members.sortedByDescending { it.name.length }.firstOrNull { status.startsWith("${it.name} ") }
     Row(
         Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp),
@@ -147,10 +146,6 @@ internal fun GroupWorkStatus(members: List<Assistant>, status: String, onStop: (
         if (speaker != null) ZeroFlowAvatar(speaker.name, speaker.avatar, Modifier.size(26.dp))
         Column(Modifier.weight(1f)) {
             Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        TextButton(onClick = onStop) {
-            Icon(ZeroIcons.Stop, null, Modifier.size(16.dp))
-            Text("停止", Modifier.padding(start = 4.dp))
         }
     }
 }

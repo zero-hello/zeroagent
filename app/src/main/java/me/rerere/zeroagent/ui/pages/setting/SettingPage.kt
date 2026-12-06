@@ -26,7 +26,6 @@ import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.hooks.rememberColorMode
 import androidx.compose.runtime.saveable.rememberSaveable
 import me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion
 import me.rerere.zeroagent.ui.theme.CustomColors
@@ -47,9 +46,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val filesManager: FilesManager = koinInject()
     val isPlayStore = rememberIsPlayStoreVersion()
-    val appearance by rememberColorMode()
     val cache = rememberCachePreference()
-    var appearanceOpen by rememberSaveable { mutableStateOf(false) }
     var cacheOpen by rememberSaveable { mutableStateOf(false) }
     var cacheSubmitted by remember { mutableStateOf(false) }
     LaunchedEffect(cache.clearing, cache.error, cacheSubmitted) {
@@ -58,7 +55,6 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
             cacheSubmitted = false
         }
     }
-    if (appearanceOpen) AppearanceSheet { appearanceOpen = false }
     if (cacheOpen) ClearCacheDialog(cache.clearing, cache.error, { cacheOpen = false }) {
         cacheSubmitted = true
         cache.clear()
@@ -122,14 +118,6 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                         val groupEntries = entries.filter { it.groupRes == group && it.route != Screen.Developer }
                         val motionModifiers = groupEntries.associateWith { Modifier.motionBounds(it.route.toString()) }
                         CardGroup(title = { Text(stringResource(group)) }) {
-                            if (group == R.string.setting_page_group_appearance) {
-                                item(
-                                    onClick = { appearanceOpen = true },
-                                    leadingContent = { Icon(ZeroIcons.Sun, null, Modifier.size(22.dp)) },
-                                    headlineContent = { Text(stringResource(R.string.zero_settings_appearance)) },
-                                    trailingContent = { Text(stringResource(appearanceLabel(appearance))) },
-                                )
-                            }
                             groupEntries.forEach { entry ->
                                 item(
                                     onClick = { nav.navigate(entry.route) { launchSingleTop = true } },

@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import me.rerere.zeroagent.data.datastore.SettingsStore
+import org.koin.compose.koinInject
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.ButtonDefaults
 
 import android.net.Uri
@@ -105,6 +109,8 @@ import kotlin.uuid.Uuid
 fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
+    val scope = rememberCoroutineScope()
+    val store = koinInject<SettingsStore>()
     val showAICore = remember { supportsPixelAICore() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var searchQuery by remember { mutableStateOf("") }
@@ -155,20 +161,22 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     RecommendProviderButton { provider ->
                         vm.updateSettings(
                             settings.copy(
-                                providers = listOf(provider.copyProvider(Uuid.random())) + settings.providers
+                                providers = listOf(provider.copyProvider(Uuid.random(), enabled = false)) + settings.providers
                             )
                         )
                     }
                     ImportProviderButton { imported ->
                         vm.updateSettings { current ->
-                            current.copy(providers = listOf(imported) + current.providers)
+                            current.copy(providers = listOf(imported.copyProvider(enabled = false)) + current.providers)
                         }
                     }
-                    AddButton {
-                        val addedProvider = it
-                        vm.updateSettings { current -> current.copy(providers = listOf(addedProvider) + current.providers) }
-                        category = 2
-                        searchQuery = ""
+                    AddButton { addedProvider ->
+                        scope.launch {
+                            store.update { current -> current.copy(providers = listOf(addedProvider) + current.providers) }
+                            category = 2
+                            searchQuery = ""
+                            navController.navigate(Screen.SettingProviderDetail(addedProvider.id.toString()))
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -637,51 +645,8 @@ private fun handleImageQRCode(
 
 @Composable
 internal fun AddButton(onAdd: (ProviderSetting) -> Unit) {
-    val dialogState = useEditState<ProviderSetting> {
-        onAdd(it.copyProvider(name = it.name.trim()))
-    }
-
-    IconButton(
-        onClick = {
-            dialogState.open(ProviderSetting.OpenAI())
-        }
-    ) {
+    IconButton(onClick = { onAdd(ProviderSetting.OpenAI(enabled = false)) }) {
         Icon(ZeroIcons.Add, stringResource(R.string.accessibility_add_provider))
-    }
-
-    if (dialogState.isEditing) {
-        ModalBottomSheet(
-            onDismissRequest = { dialogState.dismiss() },
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        ) {
-            Column(
-                Modifier.fillMaxWidth().fillMaxHeight(0.9f).imePadding().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(stringResource(R.string.setting_provider_page_add_provider), style = MaterialTheme.typography.headlineSmall)
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                ) {
-                    dialogState.currentState?.let { provider ->
-                        ProviderConfigure(provider) { dialogState.currentState = it }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { dialogState.dismiss() }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    Button(
-                        enabled = dialogState.currentState?.name?.isNotBlank() == true,
-                        onClick = { dialogState.confirm() },
-                    ) {
-                        Text(stringResource(R.string.setting_provider_page_add))
-                    }
-                }
-            }
-        }
     }
 }
 

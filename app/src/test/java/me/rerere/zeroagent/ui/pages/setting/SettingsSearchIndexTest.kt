@@ -95,10 +95,11 @@ class SettingsSearchIndexTest {
     }
 
     @Test
-    fun `the interaction sounds page keeps theme as a search alias`() {
+    fun `appearance keeps theme and sound as search aliases`() {
         val entry = settingsSearchIndex(developerMode = false)
             .single { it.route == Screen.SettingPreferencesTheme }
-        assertEquals(R.string.zero_v6_sound, entry.titleRes)
+        assertEquals(R.string.zero_appearance_glass, entry.titleRes)
+        assertTrue(entry.altTitles.contains(R.string.zero_v6_sound))
         assertTrue(entry.altTitles.contains(R.string.setting_page_preferences_theme))
     }
 

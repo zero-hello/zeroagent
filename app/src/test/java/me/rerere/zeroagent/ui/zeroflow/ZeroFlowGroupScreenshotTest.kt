@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import me.rerere.tts.model.PlaybackState
 import me.rerere.zeroagent.AppScope
+import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.db.AppDatabase
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -164,7 +166,7 @@ class ZeroFlowGroupScreenshotTest {
                                             onQuote = {}, onShare = {}, onDelete = {}, onUpdate = {})
                                     }
                                 }
-                                GroupWorkStatus(members, "協作成員 1 和另外 2 位正在處理…") { stopped = true }
+                                GroupWorkStatus(members, "協作成員 1 和另外 2 位正在處理…")
                                 ChatInput(
                                     state = remember { ChatInputState().apply { appendText("也幫我標出捷運出口") } },
                                     loading = true, settings = settings, assistant = members.first(), model = null,
@@ -182,9 +184,11 @@ class ZeroFlowGroupScreenshotTest {
             compose.onNodeWithText("週末備案.pdf").assertIsDisplayed()
             compose.onNodeWithText("協作成員 1 和另外 2 位正在處理…").assertIsDisplayed()
             compose.onNodeWithText("也幫我標出捷運出口").assertIsDisplayed()
-            compose.onNodeWithTag("composer_stop").assertIsDisplayed()
             compose.mainClock.advanceTimeBy(500)
             compose.waitForIdle()
+            compose.onAllNodesWithContentDescription(compose.activity.getString(R.string.stop), useUnmergedTree = true)
+                .assertCountEquals(1)
+            compose.onNodeWithTag("composer_stop").assertIsDisplayed()
             capture("group-conversation-working-stop")
             compose.onNodeWithTag("composer_stop").performClick()
             check(stopped)
@@ -239,6 +243,10 @@ class ZeroFlowGroupScreenshotTest {
             compose.onNodeWithText("全部").performClick()
             imageRow.assertIsDisplayed()
             documentRow.assertIsDisplayed()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithContentDescription("${thumbnail.name} 縮圖", useUnmergedTree = true)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
             capture("group-shared-files")
             compose.onNodeWithText("文件").performClick()
             documentRow.assertIsDisplayed()

@@ -434,3 +434,17 @@
 - 版本依 app/build.gradle.kts 遞增為 3.1.1（versionCode 57），最低支援 Android 12。README 與來源聲明同步。
 - 發行建置使用單一 ABI 篩選，直接輸出完整 APK。先做 16 KB ZIP 對齊，再以原正式憑證簽署。既有 APK 靜態檢查通過，未取得裝置安裝錯誤碼，實機拒裝原因尚待確認。
 - 供應商 OAuth 用戶端設定由未追蹤的本機設定注入。公開 main 接續既有歷史，發布標籤保留完整對應原始碼。
+
+## ZeroAgent v3.1.2 UI 重練 Final
+
+- 採用雙低眩光主題。Glasmio 取樣與玻璃效果透過 Android 版本及裝置能力分流。視窗啟動時請求同解析度最高更新率，支援時請求 HDR 與亮度餘裕。真實顯示刷新率及 HDR 亮度尚未於裝置上量測。
+- 整合三步引導、供應商回覆 `OK` 驗證、預設 Agent 破冰與模型命名工具、團隊分頁、角色頭像、共享檔案、雙側聊天頭像與附件入口。背景排程、Google 連接器與外部 App PiP 沿用原本的資料及執行層。
+- 第一輪 JVM 跑 3,033 項，兩項失敗。已修正 DataStore 驗證鍵宣告與 Glasmio 導覽形變的本機原生路徑依賴。後續完整 JVM 已通過主程式及測試編譯，頭像與供應商兩項截圖情境仍需複驗。第一輪視覺審查已記錄於 `CRITIQUE.md`。
+- 版本由 Gradle 原值遞增至 3.1.2（versionCode 58），同步 README 與來源聲明。本機 `dev` 保有既有歷史。公開 `main` 將接續公開提交，發布僅附兩份簽署 APK 及 SHA-256 校驗檔。
+
+### v3.1.2 發布候選驗收
+
+- 全套 `testDebugUnitTest` 完成，3,911 項中 1 項略過、0 項失敗。Roborazzi 產出 190 張截圖。第四輪獨立靜態審查確認窄螢幕權限引導、藍色主按鈕與供應商整頁，結果記於 `CRITIQUE.md`。
+- 供應商診斷的重試、成功和失敗有獨立元件截圖。整頁整合的診斷截圖與硬體拖曳折射、HDR 亮度及刷新率仍缺驗證資料。正式材質採 Glasmio 與 Android GPU 分級，三庫完整融合未達驗收。
+- 公開 Release 建置排除 Gemini OAuth client secret。Gemini API Key 與獨立 Gmail／Calendar OAuth 流程仍可配置。發布前以兩份 APK 的 DEX 實際掃描確認。
+- 最新版本資訊同步至 `app/build.gradle.kts`、`README.md`、`CHANGELOG.md`、`SOURCE_NOTICE.md`。保留舊版歷史紀錄。

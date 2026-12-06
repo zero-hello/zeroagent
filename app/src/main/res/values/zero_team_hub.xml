@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_hub_team">Team</string>
+    <string name="zero_hub_create_group">Create group</string>
+    <string name="zero_hub_hide_activity">Hide activity</string>
+    <string name="zero_hub_show_activity">Show activity</string>
+    <string name="zero_hub_agents">Agents</string>
+    <string name="zero_hub_groups">Groups</string>
+    <string name="zero_hub_empty_agents">No agents yet.</string>
+    <string name="zero_hub_empty_groups">No groups yet.</string>
+    <string name="zero_hub_primary">Primary</string>
+    <string name="zero_hub_no_instructions">No instructions set</string>
+    <string name="zero_hub_required_name">Name (required)</string>
+    <string name="zero_hub_name_hint">Enter a name to create this agent.</string>
+    <plurals name="zero_hub_member_count">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <plurals name="zero_hub_enabled_automations">
+        <item quantity="one">%1$d active automation</item>
+        <item quantity="other">%1$d active automations</item>
+    </plurals>
+</resources>

@@ -30,10 +30,10 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
         SettingsSearchEntry(R.string.agent_hub_app_icon, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLauncherIcon),
         SettingsSearchEntry(R.string.zeroagent_language, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLanguage),
         SettingsSearchEntry(
-            titleRes = R.string.zero_v6_sound,
+            titleRes = R.string.zero_appearance_glass,
             groupRes = R.string.setting_page_group_appearance,
             route = Screen.SettingPreferencesTheme,
-            altTitles = listOf(R.string.setting_page_preferences_theme),
+            altTitles = listOf(R.string.setting_page_preferences_theme, R.string.zero_v6_sound, R.string.zero_hdr_effects),
         ),
         SettingsSearchEntry(
             titleRes = R.string.setting_page_preferences_ui,

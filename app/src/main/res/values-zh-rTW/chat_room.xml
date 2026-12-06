@@ -7,4 +7,5 @@
     <string name="chat_room_read">已讀</string>
     <string name="chat_room_icebreaker_unavailable">我在這裡。設定模型或恢復連線後，我們就能開始對話。</string>
     <string name="chat_room_swipe_cancel">向上滑動取消</string>
+    <string name="chat_room_first_primary_greeting">嗨，我是 %1$s。連結模型後，我可以記住你的偏好、安排背景任務、看圖片與檔案、連接 Gmail 和 Google 日曆，也能跟其他 Agent 一起工作。你想怎麼稱呼我呢？</string>
 </resources>

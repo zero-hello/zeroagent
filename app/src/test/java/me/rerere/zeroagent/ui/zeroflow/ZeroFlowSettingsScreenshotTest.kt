@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.zeroflow
 
+import androidx.compose.ui.test.assertIsDisplayed
 import android.app.Application
 import android.os.Environment
 import androidx.compose.animation.AnimatedContent
@@ -290,9 +291,9 @@ class ZeroFlowSettingsScreenshotTest {
 
     private fun captureAppearance(dark: Boolean) = capture(
         name = if (dark) "settings-appearance" else "settings-appearance-light",
-        expected = { compose.activity.getString(R.string.zero_v6_sound) },
+        expected = { compose.activity.getString(R.string.zero_appearance_glass) },
         dark = dark,
-    ) { SettingPreferencesThemePage() }
+    ) { SettingPreferencesThemePage(settings) }
     @Test fun general() = capture("settings-general", R.string.setting_page_preferences_general) { SettingPreferencesGeneralPage(settings) }
     @Test fun notificationsPreference() = capture("settings-notifications-preference", R.string.setting_page_preferences_notification) { SettingPreferencesNotificationPage(settings) }
     @Test fun interfacePreference() = capture("settings-interface", R.string.setting_page_preferences_ui) { SettingPreferencesUIPage(settings) }
@@ -333,7 +334,15 @@ class ZeroFlowSettingsScreenshotTest {
         },
     ) { SettingProviderPage(settings) }
 
-    @Test fun providerDetail() = capture("settings-provider-detail", R.string.setting_provider_page_configuration) {
+    @Test fun providerDetail() = capture(
+        "settings-provider-detail",
+        expected = { compose.activity.getString(R.string.provider_reply_basics) },
+        open = {
+            compose.onNodeWithText(compose.activity.getString(R.string.provider_reply_basics)).assertIsDisplayed()
+            compose.onNodeWithText(compose.activity.getString(R.string.setting_provider_page_models)).assertIsDisplayed()
+            compose.onNodeWithText(compose.activity.getString(R.string.setting_provider_page_advanced_settings)).assertIsDisplayed()
+        },
+    ) {
         SettingProviderDetailPage(LocalSettings.current.providers.first().id, settings)
     }
     @Test fun searchProviderDetail() = capture("settings-search-provider-detail", expected = {

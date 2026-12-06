@@ -7,4 +7,5 @@
     <string name="chat_room_read">既読</string>
     <string name="chat_room_icebreaker_unavailable">モデルを設定するか、接続が戻ったら会話を始めましょう。</string>
     <string name="chat_room_swipe_cancel">上にスワイプしてキャンセル</string>
+    <string name="chat_room_first_primary_greeting">こんにちは、%1$s です。モデルを接続すると、好みの記憶、タスクの予約、画像やファイルの確認、Gmail や Google カレンダーへの接続、ほかのエージェントとの連携ができます。私を何と呼びたいですか？</string>
 </resources>

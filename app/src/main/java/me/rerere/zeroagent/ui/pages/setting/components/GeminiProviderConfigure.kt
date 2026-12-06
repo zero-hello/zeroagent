@@ -53,6 +53,7 @@ import kotlin.math.roundToInt
 fun GeminiProviderConfigure(
     provider: ProviderSetting.GeminiOAuth,
     onEdit: (ProviderSetting.GeminiOAuth) -> Unit,
+    onCredentialsChanged: () -> Unit,
 ) {
     val repository = koinInject<GeminiAccountRepository>()
     val oauthManager = koinInject<GeminiOAuthManager>()
@@ -68,6 +69,7 @@ fun GeminiProviderConfigure(
     LaunchedEffect(oauthStatus) {
         when (val status = oauthStatus) {
             is GeminiOAuthStatus.Success -> {
+                onCredentialsChanged()
                 runCatching {
                     providerManager.getProviderByType(provider).listModels(provider)
                 }.onSuccess { models ->
@@ -202,7 +204,10 @@ fun GeminiProviderConfigure(
                 GeminiAccountCard(
                     account = account,
                     onEnabledChange = { enabled ->
-                        scope.launch { repository.setEnabled(account.id, enabled) }
+                        scope.launch {
+                            repository.setEnabled(account.id, enabled)
+                            onCredentialsChanged()
+                        }
                     },
                     onRefresh = {
                         scope.launch {
@@ -221,6 +226,7 @@ fun GeminiProviderConfigure(
                     onDelete = {
                         scope.launch {
                             repository.delete(account.id)
+                            onCredentialsChanged()
                             if (repository.accounts.value.isEmpty() && provider.enabled) {
                                 onEdit(provider.copy(enabled = false))
                             }

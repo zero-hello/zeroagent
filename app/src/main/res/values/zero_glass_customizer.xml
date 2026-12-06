@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_glass_clear">Clear</string>
+    <string name="zero_glass_regular">Regular</string>
+    <string name="zero_glass_frosted">Frosted</string>
+    <string name="zero_glass_tinted">Tinted</string>
+    <string name="zero_glass_preview_calendar">Calendar</string>
+    <string name="zero_glass_preview_photos">Photos</string>
+    <string name="zero_glass_preview_messages">Messages</string>
+    <string name="zero_glass_preview_description">Scroll to see the material over text and color.</string>
+    <string name="zero_glass_preview_share">Share</string>
+    <string name="zero_glass_preview_next">Pages</string>
+    <string name="zero_glass_preview_search">Search</string>
+</resources>

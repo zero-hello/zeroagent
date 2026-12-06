@@ -2,13 +2,16 @@ package me.rerere.zeroagent.ui.pages.setting
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import me.rerere.zeroagent.ui.motion.MotionNavigationIcon
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.ai.provider.withCatalogCapabilities
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.ZeroMessageBlue
+import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
@@ -50,8 +53,6 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
@@ -122,7 +123,14 @@ import me.rerere.zeroagent.ui.pages.setting.components.LocalModelDownloadContent
 import me.rerere.zeroagent.ui.pages.setting.components.CodexProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.GeminiProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.GrokProviderConfigure
-import me.rerere.zeroagent.ui.pages.setting.components.ProviderConnectionTester
+import me.rerere.zeroagent.data.datastore.SettingsStore
+import me.rerere.zeroagent.data.datastore.saveVerifiedProvider
+import me.rerere.zeroagent.data.provider.ProviderReplyVerifier
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.ui.platform.LocalView
+import me.rerere.zeroagent.ui.display.ZeroHaptic
+import me.rerere.zeroagent.ui.display.zeroHaptic
 import me.rerere.zeroagent.ui.pages.setting.components.SettingProviderBalanceOption
 import me.rerere.zeroagent.data.provider.isUsingDefaultBaseUrl
 import me.rerere.zeroagent.data.provider.resetBaseUrlToDefault
@@ -145,32 +153,94 @@ fun SettingProviderDetailPage(
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
-    val provider = settings.providers.find { it.id == id } ?: return
-    val isLocal = provider is ProviderSetting.LiteRtLocal || provider is ProviderSetting.LlamaCppLocal
+    val savedProvider = settings.providers.find { it.id == id } ?: return
+    var provider by remember(savedProvider) { mutableStateOf(savedProvider) }
+    val stableProvider = provider
+    val store = koinInject<SettingsStore>()
+    val view = LocalView.current
+    var explicitModel by remember(id) { mutableStateOf<Model?>(null) }
+    var verifying by remember(id) { mutableStateOf(false) }
+    var credentialsRevision by remember(id) { mutableStateOf(0) }
+    var progress by remember(id) { mutableStateOf<ProviderReplyVerifier.Progress?>(null) }
+    var result by remember(id) { mutableStateOf<ProviderReplyVerifier.Result?>(null) }
+    val manager = koinInject<ProviderManager>()
+    val verifier = remember(manager) { ProviderReplyVerifier(manager) }
+    val isLocal = stableProvider is ProviderSetting.LiteRtLocal || provider is ProviderSetting.LlamaCppLocal
     val pager = rememberPagerState { if (isLocal) 4 else 3 }
     val scope = rememberCoroutineScope()
-    val errorContext = androidx.compose.ui.platform.LocalContext.current
-    val toaster = LocalToaster.current
-    val context = LocalContext.current
-    val localizedResources = androidx.compose.ui.platform.LocalResources.current
 
-    val onEdit = { newProvider: ProviderSetting ->
+    val persistWithoutEnabling = { newProvider: ProviderSetting ->
         vm.updateSettings { current ->
             val oldProvider = current.providers.find { it.id == newProvider.id }
                 ?: return@updateSettings current
             val removed = oldProvider.models.map { it.id }.toSet() - newProvider.models.map { it.id }.toSet()
             val replacement = newProvider.models.firstOrNull { it.type == ModelType.CHAT }?.id
+            val verified = current.verifiedProviderModels[newProvider.id]
+            val unchangedModel = verified != null &&
+                oldProvider.models.firstOrNull { it.id == verified.modelId }?.let { previous ->
+                    newProvider.models.any { it == previous }
+                } == true
+            val modelsOnlyChanged = newProvider.copyProvider(models = oldProvider.models) == oldProvider
+            val keepVerification = unchangedModel && modelsOnlyChanged
             current.copy(
-                providers = current.providers.map { if (it.id == newProvider.id) newProvider else it },
+                providers = current.providers.map {
+                    if (it.id == newProvider.id) newProvider.copyProvider(
+                        enabled = newProvider.enabled && oldProvider.enabled && keepVerification,
+                    ) else it
+                },
                 chatModelId = if (current.chatModelId in removed) replacement ?: Uuid.NIL else current.chatModelId,
+                verifiedProviderModels = if (keepVerification) current.verifiedProviderModels
+                    else current.verifiedProviderModels - newProvider.id,
             )
         }
     }
+    fun verify(form: ProviderSetting, save: Boolean) {
+        if (verifying) return
+        val chosen = explicitModel?.let { selected -> form.models.firstOrNull { it.id == selected.id } }
+        val checkedRevision = credentialsRevision
+        verifying = true
+        progress = null
+        result = null
+        scope.launch {
+            try {
+                val checked = verifier.verify(form, chosen) { progress = it }
+                if (checkedRevision != credentialsRevision) return@launch
+                if (save && checked is ProviderReplyVerifier.Result.Verified) {
+                    store.update { it.saveVerifiedProvider(form, checked.model, checked.latencyMs) }
+                }
+                result = checked
+                view.zeroHaptic(if (checked is ProviderReplyVerifier.Result.Verified) ZeroHaptic.Success else ZeroHaptic.Warning)
+            } finally {
+                verifying = false
+            }
+        }
+    }
+    val onEdit: (ProviderSetting) -> Unit = { edited ->
+        if (!verifying) {
+            when {
+                edited.enabled == provider.enabled -> {
+                    provider = edited
+                    result = null
+                }
+                edited.enabled -> verify(edited, save = true)
+                else -> {
+                    provider = edited
+                    result = null
+                    vm.updateSettings { current -> current.copy(
+                        providers = current.providers.map { entry ->
+                            if (entry.id == id) entry.copyProvider(enabled = false) else entry
+                        },
+                        verifiedProviderModels = current.verifiedProviderModels - id,
+                    ) }
+                }
+            }
+        }
+    }
     val onDelete = {
-        val newSettings = settings.copy(
-            providers = settings.providers - provider
-        )
-        vm.updateSettings(newSettings)
+        vm.updateSettings { current -> current.copy(
+            providers = current.providers.filterNot { it.id == id },
+            verifiedProviderModels = current.verifiedProviderModels - id,
+        ) }
         if (onClose != null) onClose() else navController.popBackStack()
     }
 
@@ -192,107 +262,136 @@ fun SettingProviderDetailPage(
                     }
                 },
                 actions = {
-                    if (
-                        provider !is ProviderSetting.Codex &&
-                        provider !is ProviderSetting.Grok &&
-                        provider !is ProviderSetting.GeminiOAuth
-                    ) {
-                        val shareSheetState = rememberShareSheetState()
-                        ShareSheet(shareSheetState)
-                        IconButton(
-                            onClick = {
-                                shareSheetState.show(provider)
-                            }
-                        ) {
-                            Icon(ZeroIcons.Share, null)
-                        }
-                    }
+                    androidx.compose.material3.Button(
+                        enabled = !verifying && provider.name.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue),
+                        onClick = { verify(provider.copyProvider(name = provider.name.trim()), save = true) },
+                    ) { Text(stringResource(R.string.provider_reply_save)) }
                 }
             )
         },
-        bottomBar = {
-            NavigationBar(
-                containerColor = CustomColors.cardColorsOnSurfaceContainer.containerColor
-            ) {
-                NavigationBarItem(
-                    selected = pager.currentPage == 0,
-                    label = { Text(stringResource(id = R.string.setting_provider_page_configuration)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 0) { Icon(ZeroIcons.Tools, null) } },
-                    onClick = {
-                        scope.launch {
-                            pager.animateScrollToPage(0)
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            val tabs = buildList {
+                add(R.string.provider_reply_basics)
+                add(R.string.setting_provider_page_models)
+                add(R.string.setting_provider_page_advanced_settings)
+                if (isLocal) add(R.string.zeroagent8_download_models)
+            }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                tabs.forEachIndexed { index, label ->
+                    SegmentedButton(
+                        selected = pager.currentPage == index,
+                        onClick = { scope.launch { pager.animateScrollToPage(index) } },
+                        shape = SegmentedButtonDefaults.itemShape(index, tabs.size),
+                        icon = {},
+                    ) {
+                        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            ProviderReplyStatus(verifying, progress, result)
+            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+                when (page) {
+                    0 -> {
+                        SettingProviderConfigPage(
+                            provider = provider,
+                            onEdit = if (stableProvider is ProviderSetting.Codex ||
+                                stableProvider is ProviderSetting.Grok || stableProvider is ProviderSetting.GeminiOAuth
+                            ) persistWithoutEnabling else onEdit,
+                            onDelete = onDelete,
+                            onTest = { verify(it, save = false) },
+                            onSave = { verify(it, save = true) },
+                            verifying = verifying,
+                            onOAuthChanged = {
+                                credentialsRevision++
+                                result = null
+                                vm.updateSettings { current -> current.copy(
+                                    providers = current.providers.map { entry ->
+                                        if (entry.id == id) entry.copyProvider(enabled = false) else entry
+                                    },
+                                    verifiedProviderModels = current.verifiedProviderModels - id,
+                                ) }
+                            },
+                        )
+                    }
+
+                    1 -> {
+                        Column {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = explicitModel == null, onClick = { explicitModel = null },
+                                    label = { Text(stringResource(R.string.provider_reply_auto)) })
+                                provider.models.filter { ProviderReplyVerifier.canReply(it) }.forEach { model ->
+                                    FilterChip(selected = explicitModel?.id == model.id, onClick = { explicitModel = model },
+                                        label = { Text(model.displayName) })
+                                }
+                            }
+                            Box(Modifier.weight(1f)) {
+                                SettingProviderModelPage(provider = provider, onEdit = onEdit)
+                            }
                         }
                     }
-                )
-                NavigationBarItem(
-                    selected = pager.currentPage == 1,
-                    label = { Text(stringResource(id = R.string.setting_provider_page_models)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 1) { Icon(ZeroIcons.Box, null) } },
-                    onClick = {
-                        scope.launch {
-                            pager.animateScrollToPage(1)
-                        }
+
+                    3 -> Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) { LocalModelDownloadContent(provider) }
+                    2 -> {
+                        SettingProviderAdvancedPage(
+                            provider = provider,
+                            onEdit = onEdit
+                        )
                     }
-                )
-                if (isLocal) NavigationBarItem(
-                    selected = pager.currentPage == 3,
-                    label = { Text(stringResource(R.string.zeroagent8_download_models)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 3) { Icon(ZeroIcons.Download, null) } },
-                    onClick = { scope.launch { pager.animateScrollToPage(3) } }
-                )
-                NavigationBarItem(
-                    selected = pager.currentPage == 2,
-                    label = { Text(stringResource(id = R.string.setting_provider_page_advanced_settings)) },
-                    icon = { MotionNavigationIcon(pager.currentPage == 2) { Icon(ZeroIcons.Settings, null) } },
-                    onClick = {
-                        scope.launch {
-                            pager.animateScrollToPage(2)
-                        }
-                    }
-                )
+                }
             }
         }
-    ) {
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier
-                .padding(it)
-                .consumeWindowInsets(it)
-        ) { page ->
-            when (page) {
-                0 -> {
-                    SettingProviderConfigPage(
-                        provider = provider,
-                        onEdit = {
-                            onEdit(it)
-                            toaster.show(
-                                localizedResources.getString(R.string.setting_provider_page_save_success),
-                                type = ToastType.Success
-                            )
-                        },
-                        onDelete = {
-                            onDelete()
-                        }
-                    )
-                }
+    }
+}
 
-                1 -> {
-                    SettingProviderModelPage(
-                        provider = provider,
-                        onEdit = onEdit
+@Composable
+internal fun ProviderReplyStatus(
+    verifying: Boolean,
+    progress: ProviderReplyVerifier.Progress?,
+    result: ProviderReplyVerifier.Result?,
+) {
+    val context = LocalContext.current
+    val noStatus = stringResource(R.string.provider_reply_no_http)
+    val noModels = stringResource(R.string.provider_reply_no_models)
+    fun reason(diagnostic: ProviderReplyVerifier.Diagnostic): String =
+        "${diagnostic.httpStatus?.let { "HTTP $it" } ?: noStatus} · ${diagnostic.reason}"
+    when {
+        verifying -> {
+            val message = if (progress == null) stringResource(R.string.provider_reply_discovering)
+                else stringResource(R.string.provider_reply_progress, progress.index, progress.total, progress.modelId)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                progress?.previous?.let { previous ->
+                    Text(
+                        stringResource(R.string.provider_reply_retry, previous.modelId),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
-
-                3 -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) { LocalModelDownloadContent(provider) }
-                2 -> {
-                    SettingProviderAdvancedPage(
-                        provider = provider,
-                        onEdit = onEdit
-                    )
-                }
+                Text(message)
+            }
+        }
+        result is ProviderReplyVerifier.Result.Verified -> Text(
+            stringResource(R.string.provider_reply_success, result.model.displayName, result.latencyMs),
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        result is ProviderReplyVerifier.Result.Failed -> {
+            val report = buildList {
+                result.discovery?.let { add(reason(it)) }
+                result.attempts.forEach { add("${it.modelId} · ${reason(it.diagnostic)}") }
+                if (isEmpty()) add(noModels)
+            }.joinToString("\n")
+            Column(Modifier.fillMaxWidth().heightIn(max = 192.dp).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)) {
+                me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(message = report, error = true)
+                TextButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java)
+                        .setPrimaryClip(ClipData.newPlainText("ZeroAgent", report))
+                }) { Text(stringResource(R.string.provider_reply_copy)) }
             }
         }
     }
@@ -322,6 +421,12 @@ private fun SettingProviderAdvancedPage(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        if (provider is ProviderSetting.Google) {
+            me.rerere.zeroagent.ui.pages.setting.components.GeminiSafetyControls(provider.safetySettings) {
+                onEdit(provider.copy(safetySettings = it))
+            }
+            me.rerere.zeroagent.ui.pages.setting.components.ProviderVertexSettings(provider, onEdit)
+        }
         CustomHeaders(
             headers = provider.customHeaders,
             onUpdate = { headers ->
@@ -336,22 +441,25 @@ private fun ModelList(
     providerSetting: ProviderSetting,
     onUpdateProvider: (ProviderSetting) -> Unit
 ) {
+    val context = LocalContext.current
     val providerManager = koinInject<ProviderManager>()
-    val errorContext = androidx.compose.ui.platform.LocalContext.current
+    val verifier = remember(providerManager) { ProviderReplyVerifier(providerManager) }
     var refreshCount by remember(providerSetting.id) { mutableStateOf(0) }
     val catalog by produceState(ProviderModelCatalog(), providerSetting, refreshCount) {
         value = ProviderModelCatalog()
         value = try {
             ProviderModelCatalog(
-                models = providerManager.getProviderByType(providerSetting)
-                    .listModels(providerSetting)
+                models = verifier.refresh(providerSetting)
                     .sortedBy { it.modelId },
                 loading = false,
             )
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            ProviderModelCatalog(loading = false, error = errorContext.localizedErrorMessage(error))
+            val diagnostic = verifier.diagnose(providerSetting, null, error)
+            ProviderModelCatalog(loading = false, error = listOfNotNull(
+                diagnostic.httpStatus?.let { "HTTP $it" }, diagnostic.reason,
+            ).joinToString(" · "))
         }
     }
     var expanded by rememberSaveable { mutableStateOf(true) }
@@ -389,11 +497,17 @@ private fun ModelList(
         ) {
             catalog.error?.let { error ->
                 item(key = "provider-model-catalog-error") {
-                    me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(
-                        message = error,
-                        modifier = Modifier.fillMaxWidth(),
-                        error = true,
-                    )
+                    Column {
+                        me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(
+                            message = error,
+                            modifier = Modifier.fillMaxWidth(),
+                            error = true,
+                        )
+                        TextButton(onClick = {
+                            context.getSystemService(ClipboardManager::class.java)
+                                .setPrimaryClip(ClipData.newPlainText("ZeroAgent", error))
+                        }) { Text(stringResource(R.string.provider_reply_copy)) }
+                    }
                 }
             }
             if (providerSetting.models.isEmpty()) {

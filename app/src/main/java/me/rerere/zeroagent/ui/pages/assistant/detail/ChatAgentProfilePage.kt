@@ -76,6 +76,7 @@ import me.rerere.zeroagent.service.CronJobScheduler
 import me.rerere.zeroagent.ui.components.ai.matchesPickerType
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.pages.chat.ChatSharedFilesSheet
 import org.koin.compose.koinInject
 
@@ -227,6 +228,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     }
                 }
                 ProfileSection.Automations -> {
+                    item("automation-activity") { AutomationActivityChart(agentId = id.toString()) }
                     item {
                         Button(onClick = { createSchedule = true }) { Text(stringResource(R.string.agent_profile_automation_new)) }
                         if (!notificationsGranted) {

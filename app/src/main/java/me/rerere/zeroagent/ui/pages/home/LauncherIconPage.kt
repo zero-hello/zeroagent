@@ -34,7 +34,11 @@ private enum class LauncherMark(val isDark: Boolean, @param:DrawableRes val draw
     Dark3(true, R.drawable.launcher_zero_dark3),
     Light1(false, R.drawable.launcher_zero_light1),
     Light2(false, R.drawable.launcher_zero_light2),
-    Light3(false, R.drawable.launcher_zero_light3);
+    Light3(false, R.drawable.launcher_zero_light3),
+    Dark4(true, R.drawable.launcher_zero_dark4),
+    Dark5(true, R.drawable.launcher_zero_dark5),
+    Light4(false, R.drawable.launcher_zero_light4),
+    Light5(false, R.drawable.launcher_zero_light5);
 
     fun component(context: Context) = ComponentName(context.packageName, "me.rerere.zeroagent.Launcher$name")
 }

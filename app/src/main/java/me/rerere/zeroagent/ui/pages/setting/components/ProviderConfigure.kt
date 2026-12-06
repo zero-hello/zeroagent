@@ -90,6 +90,7 @@ import org.koin.core.parameter.parametersOf
 fun ProviderConfigure(
     provider: ProviderSetting,
     modifier: Modifier = Modifier,
+    includeAdvanced: Boolean = true,
     onEdit: (provider: ProviderSetting) -> Unit
 ) {
     Column(
@@ -105,7 +106,10 @@ fun ProviderConfigure(
 
             is ProviderSetting.Google -> {
                 ProviderConfigureGoogle(provider, onEdit)
-                GeminiSafetyControls(provider.safetySettings, { onEdit(provider.copy(safetySettings = it)) })
+                if (includeAdvanced) {
+                    GeminiSafetyControls(provider.safetySettings) { onEdit(provider.copy(safetySettings = it)) }
+                    ProviderVertexSettings(provider, onEdit)
+                }
             }
 
             is ProviderSetting.Claude -> {
@@ -444,32 +448,6 @@ private fun ProviderConfigureGoogle(
     provider: ProviderSetting.Google,
     onEdit: (provider: ProviderSetting.Google) -> Unit
 ) {
-    val context = LocalContext.current
-    val toaster = LocalToaster.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
-    val serviceAccountJsonLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        try {
-            val content = context.contentResolver.openInputStream(uri)
-                ?.bufferedReader()
-                ?.readText()
-                ?: return@rememberLauncherForActivityResult
-            val json = Json.parseToJsonElement(content).jsonObject
-            onEdit(
-                provider.copy(
-                    projectId = json["project_id"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: provider.projectId,
-                    serviceAccountEmail = json["client_email"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: provider.serviceAccountEmail,
-                    privateKey = json["private_key"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: provider.privateKey,
-                )
-            )
-            toaster.show(resources.getString(R.string.zeroagent_language_google_import_success), type = ToastType.Success)
-        } catch (e: Exception) {
-            toaster.show(resources.getString(R.string.zeroagent_language_google_import_failed, e.message.orEmpty()), type = ToastType.Error)
-        }
-    }
-
     provider.description()
 
     ProviderNameField(
@@ -507,6 +485,39 @@ private fun ProviderConfigureGoogle(
             checked = provider.enabled,
             onCheckedChange = { onEdit(provider.copy(enabled = it)) }
         )
+    }
+
+}
+
+@Composable
+internal fun ProviderVertexSettings(
+    provider: ProviderSetting.Google,
+    onEdit: (ProviderSetting.Google) -> Unit,
+) {
+    val context = LocalContext.current
+    val toaster = LocalToaster.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val serviceAccountJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        try {
+            val content = context.contentResolver.openInputStream(uri)
+                ?.bufferedReader()
+                ?.readText()
+                ?: return@rememberLauncherForActivityResult
+            val json = Json.parseToJsonElement(content).jsonObject
+            onEdit(
+                provider.copy(
+                    projectId = json["project_id"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: provider.projectId,
+                    serviceAccountEmail = json["client_email"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: provider.serviceAccountEmail,
+                    privateKey = json["private_key"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: provider.privateKey,
+                )
+            )
+            toaster.show(resources.getString(R.string.zeroagent_language_google_import_success), type = ToastType.Success)
+        } catch (e: Exception) {
+            toaster.show(resources.getString(R.string.zeroagent_language_google_import_failed, e.message.orEmpty()), type = ToastType.Error)
+        }
     }
 
     Row(

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_appearance_glass">外觀與高級材質</string>
+    <string name="zero_material_enabled">高級材質（液態玻璃）</string>
+    <string name="zero_material_display_status">API 等級 %1$d · 目前更新率 %2$.0f Hz</string>
+    <string name="zero_hdr_effects">HDR 光影特效</string>
+    <string name="zero_hdr_unavailable">目前顯示器不支援硬體 HDR。</string>
+    <string name="zero_hdr_display_ratio">顯示器 HDR／SDR 亮度比 %1$.2f 倍</string>
+    <string name="zero_slate_dusk">柔和霧石墨</string>
+    <string name="zero_mist_light">溫潤霧瓷灰</string>
+</resources>

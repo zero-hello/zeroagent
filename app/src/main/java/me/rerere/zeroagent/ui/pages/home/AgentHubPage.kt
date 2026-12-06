@@ -1,7 +1,6 @@
 package me.rerere.zeroagent.ui.pages.home
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,13 +43,18 @@ import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.ConversationRepository
+import me.rerere.zeroagent.data.repository.ScheduledJobRepository
 import me.rerere.zeroagent.data.repository.ensurePrimaryAgentChat
 import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.ui.components.ai.ModelSelector
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
+import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidBottomBar
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidNavItem
 import me.rerere.zeroagent.ui.pages.chat.GroupAvatar
 import me.rerere.zeroagent.ui.pages.chat.GroupEditorSheet
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
@@ -58,7 +63,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.uuid.Uuid
 
-private enum class HubTab { Chats, Automation, Me }
+private enum class HubTab { Chats, Team, Me }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +89,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
     var tab by rememberSaveable { mutableStateOf(HubTab.Chats) }
     var search by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var showActivity by rememberSaveable { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
     var create by rememberSaveable { mutableStateOf(false) }
     var createGroup by rememberSaveable { mutableStateOf(false) }
@@ -122,9 +128,25 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
             }
         }
     }
+    if (create) {
+        CreateAgentPage(
+            settings = settings,
+            saving = saving,
+            snackbar = snackbar,
+            onDismiss = { create = false },
+            onCreate = { launchChat(it, isNewAgent = true) },
+        )
+        return
+    }
+    val enabledSchedules = if (tab == HubTab.Team) {
+        val scheduleRepository: ScheduledJobRepository = koinInject()
+        val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
+        val schedules by scheduleFlow.collectAsStateWithLifecycle(emptyList())
+        remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
+    } else emptyMap()
     val title = when (tab) {
         HubTab.Chats -> R.string.agent_hub_chats
-        HubTab.Automation -> R.string.agent_hub_automation
+        HubTab.Team -> R.string.zero_hub_team
         HubTab.Me -> R.string.agent_hub_me
     }
     val colors = MaterialTheme.colorScheme
@@ -133,40 +155,31 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             Box(Modifier.statusBarsPadding().fillMaxWidth().height(64.dp).padding(horizontal = 20.dp)) {
-                Text(stringResource(title), Modifier.align(Alignment.Center), style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(if (tab == HubTab.Chats) R.string.app_name else title),
+                    Modifier.align(Alignment.CenterStart), style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold)
-                if (tab == HubTab.Chats) {
-                    HubCircle(ZeroIcons.Search, stringResource(R.string.accessibility_search), Modifier.align(Alignment.CenterStart)) {
-                        search = !search
-                        if (!search) query = ""
-                    }
+                if (tab != HubTab.Me) {
                     Box(Modifier.align(Alignment.CenterEnd)) {
                         HubCircle(ZeroIcons.Add, stringResource(R.string.agent_hub_create)) { menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(18.dp)) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.agent_hub_create)) }, onClick = { menu = false; create = true })
-                            DropdownMenuItem(text = { Text("建立群組聊天") }, onClick = { menu = false; createGroup = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.zero_hub_create_group)) }, onClick = { menu = false; createGroup = true })
                         }
                     }
                 }
             }
         },
-        bottomBar = {
-            HubNavigation(tab, onSelect = { tab = it }, onCreate = { create = true })
-        },
-        modifier = Modifier.imePadding(),
     ) { insets ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(insets).widthIn(max = 720.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ZeroGlassHost(
+            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
+            sampledContent = {
+                LazyColumn(
+                    Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 92.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
             when (tab) {
                 HubTab.Chats -> {
-                    if (search) item(key = "search") {
-                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.agent_hub_search)) }, singleLine = true,
-                            shape = RoundedCornerShape(16.dp))
-                    }
                     val term = query.trim()
                     val agents = settings.assistants.filter { assistant ->
                         agentContactName(assistant, defaultAgentName).contains(term, ignoreCase = true)
@@ -214,12 +227,56 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                         )
                     }
                 }
-                HubTab.Automation -> item(key = "automation") {
-                    HubGroup {
-                        HubRow(ZeroIcons.Puzzle, R.string.agent_hub_skills) { navigator.navigate(Screen.Skills) }
-                        HubRow(ZeroIcons.Phone, R.string.agent_hub_app_automation) { navigator.navigate(Screen.SettingAccessibility) }
-                        HubRow(ZeroIcons.Clock, R.string.agent_hub_tasks) { navigator.navigate(Screen.TaskCenter) }
-                        HubRow(ZeroIcons.Pointer, R.string.agent_hub_workflows) { navigator.navigate(Screen.SettingWorkflows) }
+                HubTab.Team -> {
+                    item(key = "team-activity") {
+                        OutlinedButton(
+                            onClick = { showActivity = !showActivity },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringResource(if (showActivity) R.string.zero_hub_hide_activity else R.string.zero_hub_show_activity))
+                            Icon(if (showActivity) ZeroIcons.Up else ZeroIcons.Down, null, Modifier.padding(start = 6.dp))
+                        }
+                    }
+                    if (showActivity) item(key = "team-chart") { AutomationActivityChart() }
+                    item(key = "team-title") {
+                        Text(stringResource(R.string.zero_hub_agents), style = MaterialTheme.typography.titleLarge)
+                    }
+                    val teamAgents = settings.assistants.filter(Assistant::isChatAgent)
+                        .sortedByDescending { it.id == settings.primaryChatAgentId }
+                    if (teamAgents.isEmpty()) item(key = "team-empty") {
+                        Text(stringResource(R.string.zero_hub_empty_agents), color = colors.onSurfaceVariant)
+                    }
+                    items(teamAgents.chunked(2), key = { row -> "team-agents-${row.first().id}" }) { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { assistant ->
+                                TeamAgentCard(
+                                    assistant = assistant,
+                                    primary = assistant.id == settings.primaryChatAgentId,
+                                    enabledCount = enabledSchedules[assistant.id.toString()] ?: 0,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { navigator.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true } },
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    item(key = "team-groups-title") {
+                        Text(stringResource(R.string.zero_hub_groups), style = MaterialTheme.typography.titleLarge)
+                    }
+                    if (groups.isEmpty()) item(key = "team-groups-empty") {
+                        Text(stringResource(R.string.zero_hub_empty_groups), color = colors.onSurfaceVariant)
+                    }
+                    items(groups.sortedByDescending(AgentGroup::pinned), key = { "team-group-${it.id}" }) { group ->
+                        val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
+                        HubGroup {
+                            HubRow(
+                                icon = ZeroIcons.Chat,
+                                title = R.string.zero_hub_groups,
+                                titleOverride = group.name,
+                                detail = pluralStringResource(R.plurals.zero_hub_member_count, members.size, members.size),
+                                leading = { GroupAvatar(members) },
+                            ) { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } }
+                        }
                     }
                 }
                 HubTab.Me -> {
@@ -244,6 +301,8 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                         HubGroup {
                             HubRow(ZeroIcons.Puzzle, R.string.agent_hub_skills) { navigator.navigate(Screen.Skills) }
                             HubRow(ZeroIcons.Phone, R.string.agent_hub_app_automation) { navigator.navigate(Screen.SettingAccessibility) }
+                            HubRow(ZeroIcons.Clock, R.string.agent_hub_tasks) { navigator.navigate(Screen.TaskCenter) }
+                            HubRow(ZeroIcons.Pointer, R.string.agent_hub_workflows) { navigator.navigate(Screen.SettingWorkflows) }
                             HubRow(ZeroIcons.Database, R.string.agent_hub_data) { navigator.navigate(Screen.Backup) }
                             HubRow(ZeroIcons.Link, R.string.google_connectors_apps) { navigator.navigate(Screen.Extensions) }
                             HubRow(ZeroIcons.Settings, R.string.settings) { navigator.navigate(Screen.Setting) }
@@ -251,7 +310,28 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                     }
                 }
             }
-        }
+                }
+            },
+            overlayContent = {
+                ZeroLiquidBottomBar(
+                    items = listOf(
+                        ZeroLiquidNavItem(stringResource(R.string.agent_hub_chats), ZeroIcons.Chat),
+                        ZeroLiquidNavItem(stringResource(R.string.zero_hub_team), ZeroIcons.Puzzle),
+                        ZeroLiquidNavItem(stringResource(R.string.agent_hub_me), ZeroIcons.User),
+                    ),
+                    selectedIndex = tab.ordinal,
+                    onSelect = { tab = HubTab.entries[it] },
+                    searching = search,
+                    query = query,
+                    onQueryChange = { query = it },
+                    onSearchToggle = {
+                        search = !search
+                        if (search) tab = HubTab.Chats else query = ""
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp),
+                )
+            },
+        )
     }
     if (createGroup) GroupEditorSheet(settings.assistants.filter(Assistant::isChatAgent), saving = saving,
         onDismiss = { createGroup = false }, onSave = { name, ids ->
@@ -282,7 +362,6 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
             }
         },
     )
-    if (create) CreateAgentSheet(settings, saving, onDismiss = { create = false }) { launchChat(it, isNewAgent = true) }
     if (editingProfile) EditAgentProfile(
         settings.displaySetting.userNickname,
         settings.displaySetting.userAvatar,
@@ -335,37 +414,6 @@ private fun AgentContact(assistant: Assistant, name: String, recent: Conversatio
 }
 
 @Composable
-private fun HubNavigation(tab: HubTab, onSelect: (HubTab) -> Unit, onCreate: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
-        Row(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(Modifier.weight(1f).height(60.dp), shape = CircleShape, color = colors.surfaceContainer,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)) {
-                BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
-                    val cell = maxWidth / HubTab.entries.size
-                    val selection by animateDpAsState(cell * tab.ordinal, spring(stiffness = 420f), label = "hubTab")
-                    Box(Modifier.offset(x = selection).width(cell).fillMaxHeight().background(colors.surfaceVariant, CircleShape))
-                    Row(Modifier.fillMaxSize()) {
-                        HubTab.entries.forEach { entry ->
-                            val (icon, label) = when (entry) {
-                                HubTab.Chats -> ZeroIcons.Chat to R.string.agent_hub_chats
-                                HubTab.Automation -> ZeroIcons.Puzzle to R.string.agent_hub_automation
-                                HubTab.Me -> ZeroIcons.User to R.string.agent_hub_me
-                            }
-                            IconButton(onClick = { onSelect(entry) }, Modifier.weight(1f).fillMaxHeight()) {
-                                Icon(icon, stringResource(label), tint = if (tab == entry) colors.onSurface else colors.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
-            HubCircle(ZeroIcons.Add, stringResource(R.string.agent_hub_create), diameter = 60.dp, onClick = onCreate)
-        }
-    }
-}
-
-@Composable
 private fun HubCircle(icon: ImageVector, title: String, modifier: Modifier = Modifier,
     diameter: androidx.compose.ui.unit.Dp = 44.dp, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -388,10 +436,11 @@ private fun HubRow(
     title: Int,
     detail: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    titleOverride: String? = null,
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(stringResource(title)) },
+        headlineContent = { Text(titleOverride ?: stringResource(title)) },
         leadingContent = leading ?: { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         supportingContent = detail?.takeIf(String::isNotBlank)?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         trailingContent = { Icon(ZeroIcons.Next, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -400,45 +449,132 @@ private fun HubRow(
     )
 }
 
+@Composable
+private fun TeamAgentCard(
+    assistant: Assistant,
+    primary: Boolean,
+    enabledCount: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val name = agentContactName(assistant, stringResource(R.string.agent_hub_default_name))
+    val colors = MaterialTheme.colorScheme
+    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(22.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                ZeroFlowAvatar(name, assistant.avatar, Modifier.size(52.dp))
+                if (primary) {
+                    Text(
+                        stringResource(R.string.zero_hub_primary),
+                        Modifier.clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 7.dp, vertical = 3.dp),
+                        color = colors.onPrimaryContainer,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                assistant.systemPrompt.lineSequence().firstOrNull { it.isNotBlank() }
+                    ?: stringResource(R.string.zero_hub_no_instructions),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                pluralStringResource(R.plurals.zero_hub_enabled_automations, enabledCount, enabledCount),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CreateAgentSheet(settings: Settings, saving: Boolean, onDismiss: () -> Unit, onCreate: (Assistant) -> Unit) {
+private fun CreateAgentPage(
+    settings: Settings,
+    saving: Boolean,
+    snackbar: SnackbarHostState,
+    onDismiss: () -> Unit,
+    onCreate: (Assistant) -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
-    var modelId by remember { mutableStateOf<Uuid?>(null) }
+    val draftId = rememberSaveable { Uuid.random().toString() }
+    var modelId by rememberSaveable { mutableStateOf<String?>(null) }
     var avatar by remember { mutableStateOf<Avatar>(Avatar.Dummy) }
     val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = colors.surfaceContainer) {
-        Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                IconButton(onClick = onDismiss) { Icon(ZeroIcons.Close, stringResource(R.string.cancel)) }
-                Text(stringResource(R.string.agent_hub_create), style = MaterialTheme.typography.titleMedium)
-                Button(enabled = name.isNotBlank() && !saving, onClick = {
-                    onCreate(Assistant(name = name.trim(), systemPrompt = prompt.trim(), chatModelId = modelId, avatar = avatar,
-                        useAssistantAvatar = avatar != Avatar.Dummy, useGradientBackground = false))
-                }) { Text(stringResource(R.string.skill_detail_page_create)) }
-            }
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                ZeroFlowAvatar(
-                    name.ifBlank { stringResource(R.string.agent_hub_default_name) },
-                    avatar,
-                    Modifier.size(76.dp),
-                    onUpdate = { avatar = it },
-                )
-                OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), singleLine = true,
-                    shape = RoundedCornerShape(16.dp), label = { Text(stringResource(R.string.agent_hub_name)) })
-                OutlinedTextField(prompt, { prompt = it }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 6,
-                    shape = RoundedCornerShape(16.dp), label = { Text(stringResource(R.string.agent_hub_personality)) })
-                Text(stringResource(R.string.agent_hub_model), Modifier.align(Alignment.Start), style = MaterialTheme.typography.labelLarge)
-                ModelSelector(modelId, settings.providers, ModelType.CHAT, Modifier.fillMaxWidth(), allowClear = modelId != null) {
-                    modelId = it.id.takeIf { id -> settings.providers.any { provider -> provider.models.any { model -> model.id == id } } }
-                }
-                Spacer(Modifier.height(8.dp))
+    BackHandler(enabled = true) { if (!saving) onDismiss() }
+    Scaffold(
+        modifier = Modifier.fillMaxSize().imePadding(),
+        containerColor = colors.background,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(R.string.agent_hub_create), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onDismiss, enabled = !saving) {
+                        Icon(ZeroIcons.Close, stringResource(R.string.cancel))
+                    }
+                },
+                actions = {
+                    Button(
+                        enabled = name.isNotBlank() && !saving,
+                        onClick = {
+                            onCreate(Assistant(
+                                id = Uuid.parse(draftId),
+                                name = name.trim(),
+                                systemPrompt = prompt.trim(),
+                                chatModelId = modelId?.let { Uuid.parse(it) },
+                                avatar = avatar,
+                                useAssistantAvatar = avatar != Avatar.Dummy,
+                                useGradientBackground = false,
+                            ))
+                        },
+                        modifier = Modifier.padding(end = 8.dp),
+                    ) { Text(stringResource(R.string.skill_detail_page_create)) }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
+            )
+        },
+    ) { insets ->
+        Column(
+            Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            ZeroFlowAvatar(
+                name.ifBlank { stringResource(R.string.agent_hub_default_name) },
+                avatar,
+                Modifier.size(80.dp),
+                onUpdate = { avatar = it },
+            )
+            OutlinedTextField(
+                name, { name = it.take(80) }, Modifier.fillMaxWidth(), singleLine = true,
+                enabled = !saving,
+                shape = RoundedCornerShape(16.dp),
+                label = { Text(stringResource(R.string.zero_hub_required_name)) },
+                supportingText = if (name.isBlank()) ({ Text(stringResource(R.string.zero_hub_name_hint)) }) else null,
+            )
+            OutlinedTextField(
+                prompt, { prompt = it }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 6,
+                enabled = !saving,
+                shape = RoundedCornerShape(16.dp),
+                label = { Text(stringResource(R.string.agent_hub_personality)) },
+            )
+            Text(stringResource(R.string.agent_hub_model), Modifier.align(Alignment.Start), style = MaterialTheme.typography.labelLarge)
+            ModelSelector(modelId?.let { Uuid.parse(it) }, settings.providers, ModelType.CHAT, Modifier.fillMaxWidth(), allowClear = modelId != null) {
+                if (!saving) modelId = it.id.takeIf { id -> settings.providers.any { provider -> provider.models.any { model -> model.id == id } } }?.toString()
             }
         }
     }

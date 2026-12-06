@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_reply_test">測試回覆</string>
+    <string name="provider_reply_save">驗證並保存</string>
+    <string name="provider_reply_auto">自動選擇模型</string>
+    <string name="provider_reply_no_http">無 HTTP 狀態碼</string>
+    <string name="provider_reply_no_models">找不到可用的對話模型。請新增模型 ID 後再試。</string>
+    <string name="provider_reply_discovering">正在尋找對話模型…</string>
+    <string name="provider_reply_progress">正在測試回覆（%1$d/%2$d）：%3$s…</string>
+    <string name="provider_reply_success">驗證成功 · %1$s 已回覆 OK · %2$d ms</string>
+    <string name="provider_reply_copy">複製診斷資訊</string>
+    <string name="zero_setup_welcome">歡迎使用 ZeroAgent</string>
+    <string name="zero_setup_permissions">系統權限</string>
+    <string name="zero_setup_providers">設定 AI 大腦</string>
+    <string name="zero_setup_chat">和能記住重點的 Agent 對話。</string>
+    <string name="zero_setup_tools">分享檔案，安排在背景執行的任務。</string>
+    <string name="zero_setup_teams">讓多位 Agent 在同一個群組協作。</string>
+    <string name="zero_setup_notifications">排程完成時接收通知。</string>
+    <string name="zero_setup_notifications_allow">允許通知</string>
+    <string name="zero_setup_files">附加照片或檔案時，可透過 Android 選擇器挑選。</string>
+    <string name="zero_setup_pip">使用外部 App 子母畫面時再設定權限。</string>
+    <string name="zero_setup_start">開始使用</string>
+    <string name="zero_setup_continue">繼續</string>
+    <string name="zero_setup_start_chat">開始對話</string>
+    <string name="zero_setup_permissions_later">稍後再設定</string>
+    <string name="zero_setup_skip">略過</string>
+    <string name="zero_setup_unverified">尚未通過驗證</string>
+    <string name="zero_setup_error">無法完成設定，請再試一次。</string>
+    <string name="provider_reply_basics">基本設定</string>
+    <string name="provider_reply_retry">模型 %1$s 無法使用，正在切換下一個模型。</string>
+</resources>

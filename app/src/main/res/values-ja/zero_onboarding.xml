@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_setup_welcome">ZeroAgent へようこそ</string>
+    <string name="zero_setup_permissions">システム権限</string>
+    <string name="zero_setup_providers">AI モデルを接続</string>
+    <string name="zero_setup_chat">大切なことを覚えてくれるエージェントと会話できます。</string>
+    <string name="zero_setup_tools">ファイルを共有し、バックグラウンドで実行するタスクを予約できます。</string>
+    <string name="zero_setup_teams">複数のエージェントを一つの会話に集めましょう。</string>
+    <string name="zero_setup_notifications">予約したタスクの完了を通知します。</string>
+    <string name="zero_setup_notifications_allow">通知を許可</string>
+    <string name="zero_setup_files">添付する写真とファイルは Android の選択画面から選べます。</string>
+    <string name="zero_setup_pip">他のアプリを小窓で操作する権限は、機能の使用時に設定できます。</string>
+    <string name="zero_setup_start">はじめる</string>
+    <string name="zero_setup_continue">次へ</string>
+    <string name="zero_setup_start_chat">会話を始める</string>
+    <string name="zero_setup_permissions_later">あとで設定</string>
+    <string name="zero_setup_skip">スキップ</string>
+    <string name="zero_setup_unverified">未検証</string>
+    <string name="zero_setup_error">設定を完了できませんでした。もう一度お試しください。</string>
+</resources>

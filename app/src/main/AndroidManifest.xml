@@ -128,7 +128,7 @@
     <package android:name="moe.shizuku.privileged.api" />
   </queries>
 
-  <application
+  <application android:hardwareAccelerated="true"
     android:name=".ZeroAgentApp"
     android:localeConfig="@xml/locales_config"
     android:largeHeap="true"
@@ -160,12 +160,12 @@
     <meta-data
       android:name="android.game_mode_config"
       android:resource="@xml/game_mode_config" />
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.activity.SafeModeActivity"
       android:exported="false"
       android:label="@string/title_activity_safe_mode"
       android:theme="@style/Theme.ZeroAgent" />
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".RouteActivity"
       android:configChanges="keyboardHidden|orientation|screenSize|uiMode|screenLayout|smallestScreenSize|density"
       android:exported="true"
@@ -267,6 +267,54 @@
       </intent-filter>
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
     </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherDark4"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_dark4"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherDark5"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_dark5"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherLight4"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_light4"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <activity-alias
+      android:name="me.rerere.zeroagent.LauncherLight5"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/launcher_zero_light5"
+      android:targetActivity=".RouteActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
     <service
       android:name=".service.ZeroAgentTileService"
       android:exported="true"
@@ -277,7 +325,7 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.activity.ShortcutHandlerActivity"
       android:exported="true"
       android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -291,7 +339,7 @@
           android:scheme="zeroagent" />
       </intent-filter>
     </activity>
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.activity.CodexOAuthRedirectActivity"
       android:exported="true"
       android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -307,7 +355,7 @@
           android:scheme="zeroagent" />
       </intent-filter>
     </activity>
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.activity.GoogleConnectorRedirectActivity"
       android:exported="true"
       android:excludeFromRecents="true"
@@ -321,7 +369,7 @@
       </intent-filter>
     </activity>
 
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.activity.GeminiOAuthRedirectActivity"
       android:exported="true"
       android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -337,16 +385,16 @@
           android:scheme="zeroagent" />
       </intent-filter>
     </activity>
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name="com.yalantis.ucrop.UCropActivity"
       android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".data.ai.tools.local.ToolHostActivity"
       android:exported="false"
       android:excludeFromRecents="true"
       android:theme="@style/Theme.ZeroAgent.ToolHost" />
 
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.components.message.SkillDocumentActivity"
       android:exported="false"
       android:theme="@style/Theme.ZeroAgent" />
@@ -360,7 +408,7 @@
          yanked the whole ZeroAgent task to the foreground instead of floating over the app the
          user was actually in. A dedicated affinity gives the panel its own task, so it overlays
          the current app and dismissing it returns straight to it, with no task switch. -->
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.pages.quickchat.QuickChatActivity"
       android:exported="false"
       android:excludeFromRecents="true"
@@ -369,7 +417,7 @@
       android:theme="@style/Theme.ZeroAgent.QuickChat"
       android:windowSoftInputMode="adjustResize" />
 
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".ui.pages.quickchat.ZeroQuickAskActivity"
       android:exported="true"
       android:label="@string/zero_v6_quick_ask"
@@ -389,7 +437,7 @@
          Translucent + NoTitleBar so trusted-caller fires don't flash a window. The
          feature is OFF by default — even with the activity registered here, the
          dispatcher rejects every call until ExternalAutomationConfig.enabled is true. -->
-    <activity
+    <activity android:hardwareAccelerated="true"
       android:name=".automation.ExternalAutomationActivity"
       android:exported="true"
       android:excludeFromRecents="true"

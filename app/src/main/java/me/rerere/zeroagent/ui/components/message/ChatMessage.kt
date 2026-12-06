@@ -19,10 +19,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import me.rerere.zeroagent.ui.designsystem.ZeroMessageSelection
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -54,6 +58,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.drawWithContent
@@ -88,11 +95,14 @@ import me.rerere.ai.ui.UIMessageAnnotation
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyUIMessage
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.utils.copyMessageToClipboard
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.ai.transformers.DocumentReadStatus
 import me.rerere.zeroagent.data.ai.transformers.readStatus
 import me.rerere.zeroagent.data.model.Assistant
+import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.data.model.AssistantAffectScope
 import me.rerere.zeroagent.data.model.MessageNode
 import me.rerere.zeroagent.data.usage.TurnFooter
@@ -148,6 +158,8 @@ fun ChatMessage(
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
     onRerunTool: (suspend (toolCallId: String) -> me.rerere.zeroagent.service.ChatService.RerunToolResult)? = null,
     turnFooter: TurnFooter? = null,
+    joinsPreviousBubble: Boolean = false,
+    joinsNextBubble: Boolean = false,
 ) {
     // node.selectIndex can be stale (e.g. after a branch/message was removed) or the
     // node can be empty; degrade to the last message, or render nothing, instead of
@@ -155,7 +167,8 @@ fun ChatMessage(
     if (node.messages.isEmpty()) return
     val message = displayMessage
     val actionMessage = node.messages.getOrNull(node.selectIndex) ?: node.messages.last()
-    val settings = LocalSettings.current.displaySetting
+    val allSettings = LocalSettings.current
+    val settings = allSettings.displaySetting
     val textStyle = LocalTextStyle.current.copy(
         fontSize = LocalTextStyle.current.fontSize * settings.fontSizeRatio,
         lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio * settings.chatLineSpacing.coerceIn(0.9f, 1.7f),
@@ -164,6 +177,11 @@ fun ChatMessage(
     var showSelectCopySheet by remember { mutableStateOf(false) }
     val navController = LocalNavController.current
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    var showTapback by remember(actionMessage.id) { mutableStateOf(false) }
+    val tapbackPreferences = remember(context) { context.getSharedPreferences("zero_chat_reactions", android.content.Context.MODE_PRIVATE) }
+    val reactionKey = actionMessage.id.toString()
+    var reaction by remember(reactionKey) { mutableStateOf(tapbackPreferences.getString(reactionKey, null)) }
     val rewriteEnabled by remember(context) { LabPreferences.flow(context, "rewrite", "false") }
         .collectAsStateWithLifecycle(LabPreferences.get(context, "rewrite", "false"))
     val rewriteText = actionMessage.parts.filterIsInstance<UIMessagePart.Text>().singleOrNull()
@@ -181,54 +199,98 @@ fun ChatMessage(
     val sendMotion = if (message.role == MessageRole.USER) me.rerere.zeroagent.ui.designsystem.zeroSentBubbleMotion(message.id) else Modifier
     Column(
         modifier = modifier.fillMaxWidth().then(sendMotion).pointerInput(message.id) {
-            detectTapGestures(onLongPress = { showActionsSheet = true })
+            detectTapGestures(onLongPress = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                showTapback = true
+            })
         },
         horizontalAlignment = if (message.role == MessageRole.USER) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        if (!message.parts.isEmptyUIMessage()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        val isUser = message.role == MessageRole.USER
+        val isAssistant = message.role == MessageRole.ASSISTANT
+        val participant = message.conversationParticipant(allSettings.assistants, assistant)
+        val name = participant?.name?.takeIf(String::isNotBlank)
+            ?: message.authorAgentName?.takeIf(String::isNotBlank)
+            ?: stringResource(R.string.assistant_page_default_assistant)
+        val userName = settings.userNickname.ifBlank { stringResource(R.string.user_default_name) }
+        val showAvatar = !joinsNextBubble && !message.parts.isEmptyUIMessage()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            if (isAssistant) {
+                if (showAvatar) ConversationParticipantAvatar(name, participant?.avatar ?: Avatar.Dummy, Modifier.size(30.dp))
+                else Spacer(Modifier.size(30.dp))
+            }
+            Column(
+                modifier = Modifier.weight(1f, fill = false).padding(horizontal = if (isAssistant || isUser) 8.dp else 0.dp),
+                horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                ChatMessageAssistantAvatar(
-                    message = message,
-                    model = model,
-                    assistant = assistant,
-                    loading = loading,
-                    modifier = Modifier.weight(1f)
-                )
-                ChatMessageUserAvatar(
-                    message = message,
-                    avatar = settings.userAvatar,
-                    nickname = settings.userNickname,
-                    modifier = Modifier.weight(1f)
-                )
+                if (isAssistant && message.authorAgentId != null && !joinsPreviousBubble) {
+                    Text(name, style = MaterialTheme.typography.labelMedium, color = colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                ProvideTextStyle(textStyle) {
+                    MessagePartsBlock(
+                        assistant = assistant,
+                        role = message.role,
+                        parts = message.parts,
+                        joinsPreviousBubble = joinsPreviousBubble,
+                        joinsNextBubble = joinsNextBubble,
+                        annotations = message.annotations,
+                        personalMemoryUpdated = message.personalMemoryUpdated,
+                        loading = loading,
+                        generationActive = generationActive,
+                        model = model,
+                        onToolApproval = onToolApproval,
+                        onToolAnswer = onToolAnswer,
+                        onRerunTool = onRerunTool,
+                        onUserMessageClick = if (message.role == MessageRole.USER) onEdit else null,
+                    )
+
+                    message.translation?.let { translation ->
+                        CollapsibleTranslationText(
+                            content = translation,
+                            onClickCitation = {}
+                        )
+                    }
+                }
+            }
+            if (isUser) {
+                if (showAvatar) ConversationParticipantAvatar(userName, settings.userAvatar, Modifier.size(30.dp))
+                else Spacer(Modifier.size(30.dp))
             }
         }
-        ProvideTextStyle(textStyle) {
-            MessagePartsBlock(
-                assistant = assistant,
-                role = message.role,
-                parts = message.parts,
-                annotations = message.annotations,
-                personalMemoryUpdated = message.personalMemoryUpdated,
-                loading = loading,
-                generationActive = generationActive,
-                model = model,
-                onToolApproval = onToolApproval,
-                onToolAnswer = onToolAnswer,
-                onRerunTool = onRerunTool,
-                onUserMessageClick = if (message.role == MessageRole.USER) onEdit else null,
-            )
 
-            message.translation?.let { translation ->
-                CollapsibleTranslationText(
-                    content = translation,
-                    onClickCitation = {}
-                )
+        DropdownMenu(expanded = showTapback, onDismissRequest = { showTapback = false }) {
+            ZeroGlassSurface(Modifier.padding(horizontal = 8.dp)) {
+                Row(Modifier.padding(horizontal = 4.dp)) {
+                    for (emoji in ChatTapbacks) {
+                        Box(
+                            modifier = Modifier.size(44.dp)
+                                .semantics { selected = reaction == emoji }
+                                .clickable(role = Role.Button) {
+                                    reaction = emoji.takeUnless { emoji == reaction }
+                                    tapbackPreferences.edit().putString(reactionKey, reaction).apply()
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showTapback = false
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(emoji) }
+                    }
+                }
+            }
+            DropdownMenuItem(text = { Text(stringResource(R.string.chat_quote_reply)) }, onClick = { showTapback = false; onQuote() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.copy)) }, onClick = { showTapback = false; context.copyMessageToClipboard(actionMessage) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.select_and_copy)) }, onClick = { showTapback = false; showSelectCopySheet = true })
+            DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = colorScheme.error) }, onClick = { showTapback = false; onDelete() })
+        }
+        reaction?.let { emoji ->
+            ZeroGlassSurface(modifier = Modifier.padding(start = 30.dp, end = 30.dp)) {
+                Text(emoji, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
             }
         }
 
@@ -359,6 +421,8 @@ private fun MessagePartsBlock(
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
     onRerunTool: (suspend (toolCallId: String) -> me.rerere.zeroagent.service.ChatService.RerunToolResult)? = null,
     onUserMessageClick: (() -> Unit)? = null,
+    joinsPreviousBubble: Boolean = false,
+    joinsNextBubble: Boolean = false,
 ) {
     val context = LocalContext.current
     val contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
@@ -521,6 +585,9 @@ private fun MessagePartsBlock(
                             if (role == MessageRole.USER) {
                                 MessageBubbleSurface(
                                     user = true, opacity = 1f,
+                                    joinsPrevious = joinsPreviousBubble && block.index == 0,
+                                    joinsNext = joinsNextBubble && block.index == parts.lastIndex,
+                                    showTail = !joinsNextBubble && block.index == parts.lastIndex,
                                     modifier = Modifier.contentReveal(),
                                     onClick = { onUserMessageClick?.invoke() },
                                 ) {
@@ -538,6 +605,9 @@ private fun MessagePartsBlock(
                             } else {
                                 MessageBubbleSurface(
                                     user = false, opacity = 1f, generating = loading,
+                                    joinsPrevious = joinsPreviousBubble && block.index == 0,
+                                    joinsNext = joinsNextBubble && block.index == parts.lastIndex,
+                                    showTail = !joinsNextBubble && block.index == parts.lastIndex,
                                     modifier = Modifier.contentReveal(),
                                 ) {
                                     Column(modifier = Modifier.padding(8.dp)) {
@@ -790,3 +860,5 @@ private fun MessagePartsBlock(
         }
     }
 }
+
+private val ChatTapbacks = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")

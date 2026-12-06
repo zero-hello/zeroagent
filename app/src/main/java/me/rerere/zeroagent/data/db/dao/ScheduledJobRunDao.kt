@@ -5,10 +5,19 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 import me.rerere.zeroagent.data.db.entity.ScheduledJobRunEntity
 
 @Dao
 interface ScheduledJobRunDao {
+    @Query("""
+        SELECT run.startedAtMs FROM scheduled_job_runs AS run
+        JOIN scheduled_jobs AS job ON job.id = run.jobId
+        WHERE (:assistantId IS NULL OR job.assistantId = :assistantId)
+          AND run.startedAtMs >= :sinceMs AND run.startedAtMs < :untilMs
+    """)
+    fun observeStartTimes(assistantId: String?, sinceMs: Long, untilMs: Long): Flow<List<Long>>
+
     @Query("SELECT * FROM scheduled_job_runs WHERE jobId = :jobId ORDER BY startedAtMs DESC LIMIT :limit")
     suspend fun getRecent(jobId: String, limit: Int): List<ScheduledJobRunEntity>
 

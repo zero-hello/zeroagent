@@ -45,6 +45,7 @@ internal fun GoogleWorkspacePage() {
     val scope = rememberCoroutineScope()
     var legacy by rememberSaveable { mutableStateOf(false) }
     var selectedConnector by rememberSaveable { mutableStateOf<String?>(null) }
+    var configuring by rememberSaveable { mutableStateOf(false) }
     var enableRead by rememberSaveable { mutableStateOf(true) }
     var enableWrite by rememberSaveable { mutableStateOf(false) }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -55,6 +56,18 @@ internal fun GoogleWorkspacePage() {
     val mail = selectedConnector == "gmail"
     val readPermission = if (mail) GoogleConnectorPermission.READ_MAIL else GoogleConnectorPermission.READ_CALENDAR
     val writePermission = if (mail) GoogleConnectorPermission.MANAGE_MAIL else GoogleConnectorPermission.MANAGE_CALENDAR
+
+    fun openAuthorization() {
+        enableRead = true
+        enableWrite = false
+        error = null
+        configuring = true
+    }
+
+    fun backFromConnector() {
+        val hasAccounts = accounts.any { readPermission.url in it.scopes || writePermission.url in it.scopes }
+        if (configuring && hasAccounts) configuring = false else selectedConnector = null
+    }
 
     fun operation(block: suspend () -> Unit) {
         if (busy) return
@@ -76,10 +89,12 @@ internal fun GoogleWorkspacePage() {
         if (completion != null && completion?.email == null) {
             error = if (completion?.cancelled == true) R.string.google_workspace_cancelled else R.string.google_workspace_connect_failed
             registry.clearCompletion()
+        } else if (completion?.email != null) {
+            configuring = false
         }
     }
     BackHandler(legacy || selectedConnector != null) {
-        if (legacy) legacy = false else selectedConnector = null
+        if (legacy) legacy = false else backFromConnector()
     }
     if (legacy) {
         LegacyGoogleWorkspacePage(onBack = { legacy = false })
@@ -92,42 +107,64 @@ internal fun GoogleWorkspacePage() {
                 "calendar" -> "Google Calendar"
                 else -> stringResource(R.string.google_connectors_title)
             }) },
-            navigationIcon = { BackButton(onBack = if (selectedConnector != null) ({ selectedConnector = null }) else null) },
-            actions = { TextButton(onClick = { overrideId = registry.configuredClientId(); advanced = true }) {
-                Text(stringResource(R.string.google_connectors_advanced))
-            } },
+            navigationIcon = { BackButton(onBack = if (selectedConnector != null) ({ backFromConnector() }) else null) },
+            actions = {
+                if (selectedConnector == null) {
+                    TextButton(onClick = { overrideId = registry.configuredClientId(); advanced = true }) {
+                        Text(stringResource(R.string.google_connectors_advanced))
+                    }
+                }
+            },
         )
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            error?.let { ZeroInlineBanner(stringResource(it), error = true) }
-            if (selectedConnector == null) {
-                ConnectorCard("Google Gmail", stringResource(R.string.google_connectors_mail_read), accounts, GoogleConnectorPermission.READ_MAIL) {
-                    enableRead = true; enableWrite = false; error = null; selectedConnector = "gmail"
-                }
-                ConnectorCard("Google Calendar", stringResource(R.string.google_connectors_calendar_read), accounts, GoogleConnectorPermission.READ_CALENDAR) {
-                    enableRead = true; enableWrite = false; error = null; selectedConnector = "calendar"
-                }
-                TextButton(onClick = { legacy = true }) { Text(stringResource(R.string.google_connectors_other)) }
-            } else {
-                val linked = accounts.filter { readPermission.url in it.scopes || writePermission.url in it.scopes }
-                ConnectorAccountList(linked, readPermission, busy, onUnlink = { unlink = it })
-                ZeroHairlineCard(Modifier.fillMaxWidth()) {
-                    PermissionRow(stringResource(if (mail) R.string.google_connectors_mail_read else R.string.google_connectors_calendar_read),
-                        enableRead || enableWrite, !enableWrite && !busy) { enableRead = it }
-                    PermissionRow(stringResource(if (mail) R.string.google_connectors_mail_write else R.string.google_connectors_calendar_write),
-                        enableWrite, !busy) { enableWrite = it }
-                }
-                if (linked.isNotEmpty()) Text(stringResource(R.string.google_connectors_add_account), style = MaterialTheme.typography.titleMedium)
-                ZeroCapsuleButton(onClick = {
-                    operation {
-                        val permissions = buildSet {
-                            if (enableWrite) add(writePermission) else if (enableRead) add(readPermission)
-                        }
-                        CustomTabsOAuthAuthorizationLauncher.launch(context, registry.begin(permissions))
+        key(selectedConnector, configuring) {
+            Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                error?.let { ZeroInlineBanner(stringResource(it), error = true) }
+                if (selectedConnector == null) {
+                    Text(stringResource(R.string.zero_google_shared_accounts), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ConnectorCard("Google Gmail", stringResource(R.string.google_connectors_mail_read), accounts, GoogleConnectorPermission.READ_MAIL) {
+                        selectedConnector = "gmail"
+                        enableRead = true
+                        enableWrite = false
+                        configuring = false
+                        error = null
                     }
-                }, modifier = Modifier.fillMaxWidth(), enabled = !busy && (enableRead || enableWrite)) {
-                    Text(stringResource(R.string.google_connectors_authorize))
+                    ConnectorCard("Google Calendar", stringResource(R.string.google_connectors_calendar_read), accounts, GoogleConnectorPermission.READ_CALENDAR) {
+                        selectedConnector = "calendar"
+                        enableRead = true
+                        enableWrite = false
+                        configuring = false
+                        error = null
+                    }
+                    TextButton(onClick = { legacy = true }) { Text(stringResource(R.string.google_connectors_other)) }
+                } else {
+                    val linked = accounts.filter { readPermission.url in it.scopes || writePermission.url in it.scopes }
+                    if (linked.isNotEmpty() && !configuring) {
+                        ConnectorAccountList(linked, readPermission, busy, onUnlink = { unlink = it })
+                        ZeroCapsuleButton(onClick = ::openAuthorization, modifier = Modifier.fillMaxWidth(), enabled = !busy) {
+                            Icon(ZeroIcons.Add, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.google_connectors_add_account))
+                        }
+                    } else {
+                        ZeroHairlineCard(Modifier.fillMaxWidth()) {
+                            PermissionRow(stringResource(if (mail) R.string.google_connectors_mail_read else R.string.google_connectors_calendar_read),
+                                enableRead || enableWrite, !enableWrite && !busy) { enableRead = it }
+                            PermissionRow(stringResource(if (mail) R.string.google_connectors_mail_write else R.string.google_connectors_calendar_write),
+                                enableWrite, !busy) { enableWrite = it }
+                        }
+                        ZeroCapsuleButton(onClick = {
+                            operation {
+                                val permissions = buildSet {
+                                    if (enableWrite) add(writePermission) else if (enableRead) add(readPermission)
+                                }
+                                CustomTabsOAuthAuthorizationLauncher.launch(context, registry.begin(permissions))
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), enabled = !busy && (enableRead || enableWrite)) {
+                            Text(stringResource(R.string.google_connectors_authorize))
+                        }
+                    }
                 }
             }
         }

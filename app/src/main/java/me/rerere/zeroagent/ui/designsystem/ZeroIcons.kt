@@ -11,10 +11,15 @@ import androidx.compose.ui.unit.dp
 object ZeroIcons {
     private fun glyph(name: String, lines: String, dots: String = "", mirror: Boolean = false) = lazy {
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirror).apply {
+            if ('Z' in lines || 'z' in lines) addPath(
+                pathData = PathParser().parsePathString(lines).toNodes(),
+                fill = SolidColor(Color.Black),
+                fillAlpha = .24f,
+            )
             addPath(
                 pathData = PathParser().parsePathString(lines).toNodes(),
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.75f,
+                strokeLineWidth = 2.1f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             )

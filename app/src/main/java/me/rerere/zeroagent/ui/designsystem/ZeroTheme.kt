@@ -43,27 +43,37 @@ data class ZeroColors(
     val positiveStatusFill: Color,
     val negativeStatusInk: Color,
     val negativeStatusFill: Color,
+    val surfacePressed: Color,
 )
 
+internal val ZeroAccentBlue = Color(0xFF2F8CFF)
+internal val ZeroMessageBlue = Color(0xFF1A65C4)
+internal val ZeroOnAccentBlue = Color(0xFFF4F7FB)
+internal val ZeroStatusRed = Color(0xFFF25757)
+internal val ZeroAccentMint = Color(0xFF34C769)
+internal val ZeroAccentLavender = Color(0xFFA78BFA)
+
 private val light = ZeroColors(
-    Color(0xFFFAFAFA), Color(0xFFFFFFFF), Color(0xFFF4F4F4),
-    Color(0xFF111111), Color(0xFF555555), Color(0xFF696969),
-    Color(0xFFE2E2E2), Color(0xFF111111), Color(0xFF7A8B69),
-    Color(0xFFD5DDCB), Color(0xFF9E5A54), Color(0xFFF6E7E5), Color(0xFF365C40),
+    Color(0xFFECEEF2), Color(0xFFF6F7FA), Color(0xFFE3E6EC),
+    Color(0xFF1E222B), Color(0xFF5F6776), Color(0xFF606979),
+    Color(0x141E222B), Color(0xFF778293), Color(0xFF1965BF),
+    Color(0xFFD2E4F9), Color(0xFF9F2727), Color(0xFFF8DDDE), Color(0xFF246341),
     positiveStatusInk = Color(0xFF166534), positiveStatusFill = Color(0x2E16A34A),
     negativeStatusInk = Color(0xFF991B1B), negativeStatusFill = Color(0x2EDC2626),
+    surfacePressed = Color(0xFFD9DDE6),
 )
 private val dark = ZeroColors(
-    Color(0xFF0E0E0E), Color(0xFF141414), Color(0xFF1C1C1C),
-    Color(0xFFF2F2F2), Color(0xFF8E8E93), Color(0xFF85858A),
-    Color(0x1AFFFFFF), Color(0xFF707074), Color(0xFF94A682),
-    Color(0xFF4C5744), Color(0xFFC47A74), Color(0xFF342321), Color(0xFFA6C8A9),
+    Color(0xFF16181D), Color(0xFF232730), Color(0xFF2B303B),
+    Color(0xFFEAECEF), Color(0xFF9AA1AE), Color(0xFF9AA1AE),
+    Color(0x17EAECEF), Color(0xFF676E7C), Color(0xFF82B8FF),
+    Color(0xFF263D58), ZeroStatusRed, Color(0xFF45292F), Color(0xFFA6C8A9),
     positiveStatusInk = Color(0xFF4ADE80), positiveStatusFill = Color(0x2E16A34A),
     negativeStatusInk = Color(0xFFF87171), negativeStatusFill = Color(0x2EDC2626),
+    surfacePressed = Color(0xFF343A47),
 )
 
 object ZeroTheme {
-    private val palette = compositionLocalOf { light }
+    private val palette = compositionLocalOf { dark }
     internal fun paletteFor(isDark: Boolean): ZeroColors = if (isDark) dark else light
 
     val qrInk: Color get() = light.textPrimary

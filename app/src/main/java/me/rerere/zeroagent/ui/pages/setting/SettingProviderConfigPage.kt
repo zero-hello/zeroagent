@@ -122,7 +122,6 @@ import me.rerere.zeroagent.ui.pages.setting.components.LocalModelDownloadContent
 import me.rerere.zeroagent.ui.pages.setting.components.CodexProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.GeminiProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.GrokProviderConfigure
-import me.rerere.zeroagent.ui.pages.setting.components.ProviderConnectionTester
 import me.rerere.zeroagent.ui.pages.setting.components.SettingProviderBalanceOption
 import me.rerere.zeroagent.data.provider.isUsingDefaultBaseUrl
 import me.rerere.zeroagent.data.provider.resetBaseUrlToDefault
@@ -141,12 +140,17 @@ import me.rerere.zeroagent.ui.pages.setting.components.ModelPricingPage
 internal fun SettingProviderConfigPage(
     provider: ProviderSetting,
     onEdit: (ProviderSetting) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onTest: (ProviderSetting) -> Unit,
+    onSave: (ProviderSetting) -> Unit,
+    verifying: Boolean,
+    onOAuthChanged: () -> Unit,
 ) {
     if (provider is ProviderSetting.Codex) {
         CodexProviderConfigure(
             provider = provider,
             onEdit = onEdit,
+            onCredentialsChanged = onOAuthChanged,
         )
         return
     }
@@ -154,6 +158,7 @@ internal fun SettingProviderConfigPage(
         GrokProviderConfigure(
             provider = provider,
             onEdit = onEdit,
+            onCredentialsChanged = onOAuthChanged,
         )
         return
     }
@@ -161,10 +166,11 @@ internal fun SettingProviderConfigPage(
         GeminiProviderConfigure(
             provider = provider,
             onEdit = onEdit,
+            onCredentialsChanged = onOAuthChanged,
         )
         return
     }
-    var internalProvider by remember(provider) { mutableStateOf(provider) }
+    val internalProvider = provider
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -177,8 +183,9 @@ internal fun SettingProviderConfigPage(
     ) {
         ProviderConfigure(
             provider = internalProvider,
+            includeAdvanced = false,
             onEdit = {
-                internalProvider = it
+                onEdit(it)
             }
         )
 
@@ -186,7 +193,7 @@ internal fun SettingProviderConfigPage(
             SettingProviderBalanceOption(
                 provider = internalProvider,
                 balanceOption = internalProvider.balanceOption,
-                onEdit = { internalProvider = internalProvider.copyProvider(balanceOption = it) }
+                onEdit = { onEdit(internalProvider.copyProvider(balanceOption = it)) }
             )
             ProviderBalanceText(providerSetting = provider, style = MaterialTheme.typography.labelSmall)
         }
@@ -196,9 +203,9 @@ internal fun SettingProviderConfigPage(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ProviderConnectionTester(
-                internalProvider = internalProvider,
-            )
+            TextButton(enabled = !verifying, onClick = { onTest(internalProvider) }) {
+                Text(stringResource(R.string.provider_reply_test))
+            }
 
             Spacer(Modifier.weight(1f))
 
@@ -214,7 +221,7 @@ internal fun SettingProviderConfigPage(
 
             IconButton(
                 onClick = {
-                    internalProvider = internalProvider.resetBaseUrlToDefault()
+                    onEdit(internalProvider.resetBaseUrlToDefault())
                 },
                 enabled = !internalProvider.isUsingDefaultBaseUrl(),
             ) {
@@ -225,12 +232,13 @@ internal fun SettingProviderConfigPage(
             }
 
             Button(
+                enabled = !verifying && internalProvider.name.isNotBlank(),
                 onClick = {
                     val providerToSave: ProviderSetting = internalProvider
-                    onEdit(providerToSave.copyProvider(name = providerToSave.name.trim()))
+                    onSave(providerToSave.copyProvider(name = providerToSave.name.trim()))
                 }
             ) {
-                Text(stringResource(R.string.setting_provider_page_save))
+                Text(stringResource(R.string.provider_reply_save))
             }
         }
 

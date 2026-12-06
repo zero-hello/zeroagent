@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import androidx.compose.material3.IconButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -120,103 +122,123 @@ fun ImagePreviewDialog(
             val window = IntArray(2).also(view::getLocationInWindow)
             windowOffset = coordinates.boundsInWindow().topLeft + Offset((screen[0] - window[0]).toFloat(), (screen[1] - window[1]).toFloat())
         }) {
-            val paper = ZeroTheme.colors.background
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = spring.value.coerceIn(0f, 1f) * (1f - .4f * back.value) }.background(paper))
-            ImagePager(
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    if (anchor != null && size.width > 0 && size.height > 0) {
-                        val remaining = 1f - spring.value.coerceIn(0f, 1f) * (1f - .6f * back.value)
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        scaleX = 1f + (anchor.width / size.width - 1f) * remaining
-                        scaleY = 1f + (anchor.height / size.height - 1f) * remaining
-                        translationX = (anchor.left - windowOffset.x) * remaining
-                        translationY = (anchor.top - windowOffset.y) * remaining
-                    } else {
-                        scaleX = 1f - .08f * back.value
-                        scaleY = scaleX
-                        alpha = 1f - .25f * back.value
-                    }
-                }.pointerInput(state) {
-                    awaitEachGesture {
-                        val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (event.changes.count { it.pressed } > 1 || (state.zoomableViewState.value?.scale?.value ?: 1f) > 1.01f) break
-                            val change = event.changes.firstOrNull { it.id == start.id } ?: break
-                            val dx = abs(change.position.x - start.position.x)
-                            val dy = change.position.y - start.position.y
-                            if (dx > viewConfiguration.touchSlop && dx >= abs(dy) || dy < -viewConfiguration.touchSlop) break
-                            if (dy > 96.dp.toPx() && dy > dx * 1.5f) {
-                                change.consume()
-                                close()
-                                break
+            ZeroGlassHost(
+                modifier = Modifier.fillMaxSize(),
+                sampledContent = {
+                    val paper = ZeroTheme.colors.background
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = spring.value.coerceIn(0f, 1f) * (1f - .4f * back.value) }.background(paper))
+                    ImagePager(
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            if (anchor != null && size.width > 0 && size.height > 0) {
+                                val remaining = 1f - spring.value.coerceIn(0f, 1f) * (1f - .6f * back.value)
+                                transformOrigin = TransformOrigin(0f, 0f)
+                                scaleX = 1f + (anchor.width / size.width - 1f) * remaining
+                                scaleY = 1f + (anchor.height / size.height - 1f) * remaining
+                                translationX = (anchor.left - windowOffset.x) * remaining
+                                translationY = (anchor.top - windowOffset.y) * remaining
+                            } else {
+                                scaleX = 1f - .08f * back.value
+                                scaleY = scaleX
+                                alpha = 1f - .25f * back.value
                             }
-                        } while (change.pressed)
-                    }
+                        }.pointerInput(state) {
+                            awaitEachGesture {
+                                val start = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.changes.count { it.pressed } > 1 || (state.zoomableViewState.value?.scale?.value ?: 1f) > 1.01f) break
+                                    val change = event.changes.firstOrNull { it.id == start.id } ?: break
+                                    val dx = abs(change.position.x - start.position.x)
+                                    val dy = change.position.y - start.position.y
+                                    if (dx > viewConfiguration.touchSlop && dx >= abs(dy) || dy < -viewConfiguration.touchSlop) break
+                                    if (dy > 96.dp.toPx() && dy > dx * 1.5f) {
+                                        change.consume()
+                                        close()
+                                        break
+                                    }
+                                } while (change.pressed)
+                            }
+                        },
+                        detectGesture = gestures,
+                        pagerState = state,
+                        imageLoader = { index ->
+                            val painter = rememberAsyncImagePainter(images[index])
+                            return@ImagePager Pair(painter, painter.intrinsicSize)
+                        },
+                    )
                 },
-                detectGesture = gestures,
-                pagerState = state,
-                imageLoader = { index ->
-                    val painter = rememberAsyncImagePainter(images[index])
-                    return@ImagePager Pair(painter, painter.intrinsicSize)
+                overlayContent = {
+                    AnimatedVisibility(
+                        visible = controlsVisible && !closing,
+                        modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp).zIndex(1f),
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        ImagePreviewGlassControls {
+                            IconButton(onClick = close) {
+                                Icon(ZeroIcons.Close, stringResource(R.string.quick_chat_close))
+                            }
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = controlsVisible && !closing,
+                        modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp).zIndex(1f),
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        ImagePreviewGlassControls {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                IconButton(onClick = {
+                                    val image = images.getOrNull(state.currentPage) ?: return@IconButton
+                                    lifecycleOwner.lifecycleScope.launch {
+                                        try {
+                                            toaster.show(localizedResources.getString(R.string.image_preview_saving))
+                                            filesManager.saveMessageImage(context, image)
+                                            toaster.show(
+                                                message = localizedResources.getString(R.string.image_preview_saved),
+                                                type = ToastType.Success,
+                                            )
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
+                                        }
+                                    }
+                                }) {
+                                    Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
+                                }
+                                IconButton(enabled = !sharing, onClick = {
+                                    val image = images.getOrNull(state.currentPage) ?: return@IconButton
+                                    sharing = true
+                                    lifecycleOwner.lifecycleScope.launch {
+                                        try {
+                                            sharePreviewImage(context, image)
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
+                                        } finally {
+                                            sharing = false
+                                        }
+                                    }
+                                }) { Icon(ZeroIcons.Share, stringResource(R.string.share)) }
+                            }
+                        }
+                    }
                 },
             )
-
-            AnimatedVisibility(
-                visible = controlsVisible && !closing,
-                modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().zIndex(1f),
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-            Row(
-                modifier = Modifier
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconButton(
-                    onClick = {
-                        lifecycleOwner.lifecycleScope.launch {
-                            runCatching {
-                                toaster.show(localizedResources.getString(R.string.image_preview_saving))
-                                val imgUrl = images[state.currentPage]
-                                filesManager.saveMessageImage(context, imgUrl)
-                                toaster.show(
-                                    message = localizedResources.getString(R.string.image_preview_saved),
-                                    type = ToastType.Success,
-                                )
-                            }.onFailure {
-                                it.printStackTrace()
-                                toaster.show(
-                                    message = it.toString(),
-                                    type = ToastType.Error
-                                )
-                            }
-                        }
-                    }
-                ) {
-                    Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
-                }
-                IconButton(enabled = !sharing, onClick = {
-                    val source = images.getOrNull(state.currentPage) ?: return@IconButton
-                    sharing = true
-                    lifecycleOwner.lifecycleScope.launch {
-                        try {
-                            sharePreviewImage(context, source)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
-                        } finally {
-                            sharing = false
-                        }
-                    }
-                }) { Icon(ZeroIcons.Share, stringResource(R.string.share)) }
-                IconButton(onClick = close) {
-                    Icon(ZeroIcons.Close, stringResource(R.string.quick_chat_close))
-                }
-            }
-            }
         }
+    }
+}
+
+@Composable
+private fun ImagePreviewGlassControls(content: @Composable () -> Unit) {
+    ZeroGlassSurface(amountOverride = 0f) {
+        Box(Modifier.matchParentSize().background(ZeroTheme.scrim.copy(alpha = 0.35f)))
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides ZeroTheme.paletteFor(true).textPrimary,
+            content = content,
+        )
     }
 }
 

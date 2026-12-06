@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.decodeFromJsonElement
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.data.datastore.SettingsStore.Companion.DELETED_BUILTIN_PROVIDER_IDS
+import me.rerere.zeroagent.data.datastore.SettingsStore.Companion.VERIFIED_PROVIDER_MODELS
 import me.rerere.zeroagent.data.datastore.SettingsStore.Companion.VOICE_CONVERSATION
 import me.rerere.zeroagent.data.security.CredentialCipher
 import me.rerere.zeroagent.utils.JsonInstant
@@ -17,6 +18,11 @@ import me.rerere.zeroagent.utils.JsonInstant
 /** Reads the provider catalog and its legacy voice settings and writes both through the existing settings transaction. */
 internal object ProviderPrefs {
     private const val TAG = "PreferencesStore"
+
+    fun verifiedModels(preferences: Preferences): Map<Uuid, VerifiedProviderModel> =
+        preferences[VERIFIED_PROVIDER_MODELS]?.let { value ->
+            runCatching { JsonInstant.decodeFromString<Map<Uuid, VerifiedProviderModel>>(value) }.getOrDefault(emptyMap())
+        }.orEmpty()
 
     fun readVoiceAccount(preferences: Preferences, cipher: CredentialCipher): MigratedVoiceAccount = migrateLegacyVoiceAccount(
         decodeProvidersTolerant(ProviderCredentialsMigration.read(preferences, cipher) ?: "[]"),
@@ -52,6 +58,7 @@ internal object ProviderPrefs {
         } else {
             ProviderCredentialsMigration.write(preferences, JsonInstant.encodeToString(settings.providers), cipher)
         }
+        preferences[VERIFIED_PROVIDER_MODELS] = JsonInstant.encodeToString(settings.verifiedProviderModels)
         preferences[DELETED_BUILTIN_PROVIDER_IDS] = JsonInstant.encodeToString(
             settings.deletedBuiltInProviderIds.map { it.toString() }.toSet()
         )

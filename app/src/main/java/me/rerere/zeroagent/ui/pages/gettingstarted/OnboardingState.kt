@@ -30,7 +30,11 @@ internal enum class OnboardingStep {
 }
 
 internal fun restoreOnboardingStep(savedStep: String?): OnboardingStep? =
-    OnboardingStep.entries.firstOrNull { it.name == savedStep }
+    when (savedStep) {
+        "Permissions" -> OnboardingStep.Name
+        "Providers" -> OnboardingStep.Model
+        else -> OnboardingStep.entries.firstOrNull { it.name == savedStep }
+    }
 
 internal fun shouldShowOnboarding(
     initializing: Boolean,

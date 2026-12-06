@@ -57,6 +57,7 @@ import kotlin.math.roundToInt
 fun GrokProviderConfigure(
     provider: ProviderSetting.Grok,
     onEdit: (ProviderSetting.Grok) -> Unit,
+    onCredentialsChanged: () -> Unit,
 ) {
     val repository = koinInject<GrokAccountRepository>()
     val oauthManager = koinInject<GrokOAuthManager>()
@@ -72,6 +73,7 @@ fun GrokProviderConfigure(
     LaunchedEffect(oauthStatus) {
         when (val status = oauthStatus) {
             is GrokOAuthStatus.Success -> {
+                onCredentialsChanged()
                 runCatching {
                     providerManager.getProviderByType(provider).listModels(provider)
                 }.onSuccess { models ->
@@ -221,7 +223,10 @@ fun GrokProviderConfigure(
                 GrokAccountCard(
                     account = account,
                     onEnabledChange = { enabled ->
-                        scope.launch { repository.setEnabled(account.id, enabled) }
+                        scope.launch {
+                            repository.setEnabled(account.id, enabled)
+                            onCredentialsChanged()
+                        }
                     },
                     onRefresh = {
                         scope.launch {
@@ -238,6 +243,7 @@ fun GrokProviderConfigure(
                     onDelete = {
                         scope.launch {
                             repository.delete(account.id)
+                            onCredentialsChanged()
                             if (repository.accounts.value.isEmpty() && provider.enabled) {
                                 onEdit(provider.copy(enabled = false))
                             }

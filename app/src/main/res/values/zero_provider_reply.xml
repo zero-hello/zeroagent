@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_reply_test">Test reply</string>
+    <string name="provider_reply_save">Verify and save</string>
+    <string name="provider_reply_auto">Choose automatically</string>
+    <string name="provider_reply_no_http">No HTTP status</string>
+    <string name="provider_reply_no_models">No chat models available. Add a model ID and try again.</string>
+    <string name="provider_reply_discovering">Finding chat models…</string>
+    <string name="provider_reply_progress">Testing reply (%1$d/%2$d): %3$s…</string>
+    <string name="provider_reply_success">Verified · %1$s replied OK · %2$d ms</string>
+    <string name="provider_reply_copy">Copy diagnostics</string>
+    <string name="zero_setup_welcome">Welcome to ZeroAgent</string>
+    <string name="zero_setup_permissions">System permissions</string>
+    <string name="zero_setup_providers">Connect an AI model</string>
+    <string name="zero_setup_chat">Chat with an Agent that remembers what matters.</string>
+    <string name="zero_setup_tools">Share files and schedule tasks in the background.</string>
+    <string name="zero_setup_teams">Bring several Agents together in one conversation.</string>
+    <string name="zero_setup_notifications">Get notified when a scheduled task finishes.</string>
+    <string name="zero_setup_notifications_allow">Allow notifications</string>
+    <string name="zero_setup_files">Photos and files are available through the Android picker when you attach them.</string>
+    <string name="zero_setup_pip">Picture-in-picture permissions can be set when you use the feature.</string>
+    <string name="zero_setup_start">Get started</string>
+    <string name="zero_setup_continue">Continue</string>
+    <string name="zero_setup_start_chat">Start chatting</string>
+    <string name="zero_setup_permissions_later">Set up later</string>
+    <string name="zero_setup_skip">Skip</string>
+    <string name="zero_setup_unverified">Awaiting verification</string>
+    <string name="zero_setup_error">Setup could not finish. Try again.</string>
+    <string name="provider_reply_basics">Basics</string>
+    <string name="provider_reply_retry">%1$s was unavailable. Trying the next model.</string>
+</resources>

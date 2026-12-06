@@ -826,7 +826,11 @@ class ChatService(
                 val model = effectiveChatModel(settings, session.state.value)
                 val provider = model?.findProvider(settings.providers)?.takeIf { it.enabled }
                 val localized = context.zeroAgentLocalizedContext()
-                val fallback = localized.getString(R.string.chat_room_icebreaker_unavailable)
+                val firstPrimary = agent.id == me.rerere.zeroagent.data.datastore.DEFAULT_ASSISTANT_ID &&
+                    agent.id == settings.primaryChatAgentId
+                val fallback = if (firstPrimary) {
+                    localized.getString(R.string.chat_room_first_primary_greeting, agent.name)
+                } else localized.getString(R.string.chat_room_icebreaker_unavailable)
                 val greeting = if (model == null || provider == null) {
                     fallback
                 } else {
@@ -838,6 +842,7 @@ class ChatService(
                                 nickname = settings.displaySetting.userNickname,
                                 locale = localized.resources.configuration.locales[0].toLanguageTag(),
                                 localHour = java.time.LocalTime.now().hour,
+                                firstPrimary = firstPrimary,
                             )
                             val result = withContext(UsageCallContext(purpose = UsagePurpose.MAIN, conversationId = conversationId.toString())) {
                                 providerManager.getProviderByType(provider).generateText(
@@ -851,7 +856,7 @@ class ChatService(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Log.w(TAG, "Agent greeting request failed", e)
+                        Log.w(TAG, "Agent greeting request failed (${e.javaClass.simpleName})")
                         fallback
                     }
                 }

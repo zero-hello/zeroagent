@@ -240,6 +240,8 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
     }
 
     override fun onPause() {
+        refreshController.stop()
+        hdrController.stop()
         if (resumedActivity?.get() === this) resumedActivity = null
         super.onPause()
     }
@@ -338,6 +340,12 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
 
     private val okHttpClient by inject<OkHttpClient>()
     private val settingsStore by inject<SettingsStore>()
+    private val hdrController by lazy { me.rerere.zeroagent.ui.display.ZeroHdrController(window) }
+    private val refreshController by lazy {
+        me.rerere.zeroagent.ui.display.MaxRefreshRateController(window) {
+            hdrController.update(settingsStore.settingsFlow.value.displaySetting.hdrEffectsEnabled)
+        }
+    }
     private val conversationRepository by inject<ConversationRepository>()
     private var navStack: MutableList<NavKey>? = null
     private val pendingIntents = ArrayDeque<Intent>()
@@ -374,6 +382,15 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             handleIntent(intent)
         }
         setContent {
+            val displaySettings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
+            val hdrEnabled = displaySettings.displaySetting.hdrEffectsEnabled
+            androidx.compose.runtime.SideEffect {
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                    hdrController.update(hdrEnabled)
+                }
+            }
+            val settingsReadFailed by settingsStore.settingsReadFailed.collectAsStateWithLifecycle()
+            if (displaySettings.init && !settingsReadFailed) return@setContent
             ZeroAgentTheme {
                 @OptIn(coil3.annotation.ExperimentalCoilApi::class)
                 setSingletonImageLoaderFactory { context ->
@@ -414,6 +431,17 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshController.start()
+        window.decorView.post {
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                refreshController.apply()
+                hdrController.update(settingsStore.settingsFlow.value.displaySetting.hdrEffectsEnabled)
             }
         }
     }

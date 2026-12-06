@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
@@ -88,6 +89,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import me.rerere.ai.ui.UIMessage
+import me.rerere.ai.core.MessageRole
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.toJavaLocalDateTime
+import java.time.Duration
+import java.time.format.DateTimeFormatter
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
@@ -102,7 +108,6 @@ import me.rerere.zeroagent.ui.motion.ReplyWaitingDots
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
-import me.rerere.ai.core.MessageRole
 import me.rerere.zeroagent.ui.components.ui.Tooltip
 import me.rerere.zeroagent.utils.plus
 import kotlin.math.roundToInt
@@ -314,6 +319,9 @@ private fun ChatListNormal(
             }
     }
     val context = LocalContext.current
+    val groupStore = remember(context) { me.rerere.zeroagent.data.groups.AgentGroupStore.get(context) }
+    val groups by groupStore.groups.collectAsStateWithLifecycle()
+    val conversationGroup = remember(groups, conversation.id) { groups.firstOrNull { it.id == conversation.id } }
     val phase = chatRoomPhase(loading, latest?.parts.orEmpty(), latest?.role == MessageRole.ASSISTANT)
     val lastReadUserMessageId = remember(conversation.messageNodes) {
         conversation.messageNodes.lastOrNull { it.currentMessage.role == MessageRole.USER }?.currentMessage?.id
@@ -383,20 +391,35 @@ private fun ChatListNormal(
                     bottom = 32.dp + innerPadding.calculateBottomPadding(),
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                items(
+                itemsIndexed(
                     items = displayGroups,
-                    key = { it.id },
-                ) { group ->
+                    key = { _, group -> group.id },
+                    contentType = { _, group -> group.displayMessage.role },
+                ) { index, group ->
+                    val message = group.displayMessage
+                    val previous = displayGroups.getOrNull(index - 1)?.displayMessage
+                    val next = displayGroups.getOrNull(index + 1)?.displayMessage
+                    val joinsPrevious = previous?.groupsWith(message) == true
+                    val joinsNext = next?.let(message::groupsWith) == true
+                    val showsTimestamp = previous == null || elapsedChatSeconds(previous.createdAt, message.createdAt) > 900
                     val node = group.terminalNode
                     val highlighted = searchHighlight != null && group.nodes.any { it.id == searchHighlight }
                     val highlightModifier = if (highlighted) Modifier.background(
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.shapes.medium,
                     ) else Modifier
-                    Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth().then(highlightModifier)) {
+                    Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth()
+                        .padding(top = if (joinsPrevious) 3.dp else 14.dp).then(highlightModifier)) {
+                        if (showsTimestamp) {
+                            Text(
+                                text = remember(message.createdAt) { ChatTimeFormat.format(message.createdAt.toJavaLocalDateTime()) },
+                                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         ListSelectableItem(
                             key = group.id,
                             onSelectChange = {
@@ -413,6 +436,8 @@ private fun ChatListNormal(
                                 allowChatScope = allowChatScope,
                                 node = node,
                                 displayMessage = group.displayMessage,
+                                joinsPreviousBubble = joinsPrevious,
+                                joinsNextBubble = joinsNext,
                                 turnFooter = turnFooters[group.displayMessage.id.toString()],
                                 model = node.currentMessage.modelId?.let(modelById::get),
                                 assistant = assistant,
@@ -461,7 +486,7 @@ private fun ChatListNormal(
                                 stringResource(R.string.chat_room_read),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
+                                modifier = Modifier.fillMaxWidth().padding(end = 38.dp),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
                             )
                         }
@@ -479,12 +504,9 @@ private fun ChatListNormal(
 
                 if (phase != ChatRoomPhase.IDLE || showActivity) {
                     item(LoadingIndicatorKey) {
-                        val group = remember(context, conversation.id) {
-                            me.rerere.zeroagent.data.groups.AgentGroupStore.get(context).find(conversation.id)
-                        }
-                        if (group != null && loading) {
-                            val members = group.memberIds.mapNotNull { id -> settings.assistants.firstOrNull { it.id == id } }
-                            GroupWorkStatus(members, processingStatus.orEmpty().ifBlank { stringResource(R.string.chat_room_working) }, onStopPhoneOperation)
+                        if (conversationGroup != null && loading) {
+                            val members = conversationGroup.memberIds.mapNotNull { id -> settings.assistants.firstOrNull { it.id == id } }
+                            GroupWorkStatus(members, processingStatus.orEmpty().ifBlank { stringResource(R.string.chat_room_working) })
                         } else {
                             Row(
                                 modifier = Modifier.padding(8.dp),
@@ -538,7 +560,7 @@ private fun ChatListNormal(
                         )
                     }
                 }
-                if (phoneOperationActive) {
+                if (phoneOperationActive && conversationGroup == null) {
                     item(key = "agent-phone-operation") {
                         me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
                             onClick = onStopPhoneOperation, selected = true, pulse = true,
@@ -1046,3 +1068,12 @@ private fun openExternalBrowserFallback(context: android.content.Context, url: S
         android.widget.Toast.makeText(context, context.getString(R.string.doctor_could_not_open, uri.host.orEmpty()), android.widget.Toast.LENGTH_SHORT).show()
     }
 }
+
+private val ChatTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun elapsedChatSeconds(earlier: LocalDateTime, later: LocalDateTime): Long =
+    Duration.between(earlier.toJavaLocalDateTime(), later.toJavaLocalDateTime()).seconds
+
+internal fun UIMessage.groupsWith(later: UIMessage): Boolean =
+    (role == MessageRole.USER || role == MessageRole.ASSISTANT) && role == later.role &&
+        authorAgentId == later.authorAgentId && elapsedChatSeconds(createdAt, later.createdAt) in 0..120

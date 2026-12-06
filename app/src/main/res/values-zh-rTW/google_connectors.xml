@@ -17,4 +17,5 @@
     <string name="google_connectors_client_hint">此版本只能接收已註冊的 Android OAuth 用戶端回呼。清空欄位可恢復內建 Client ID。</string>
     <string name="google_connectors_callback_mismatch">此 Client ID 的回呼未在目前版本註冊。</string>
     <string name="google_connectors_unlink_account">要解除 %1$s 在此裝置的 Gmail 與行事曆連線嗎？</string>
+    <string name="zero_google_shared_accounts">連接一次後，所有 Agent 都能在對話與背景自動化中使用已授權的帳戶。</string>
 </resources>

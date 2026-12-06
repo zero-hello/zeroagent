@@ -206,7 +206,7 @@ fun UIAvatar(
                     }
 
                     is Avatar.Emoji -> {
-                        value.colorIndex?.let { Box(Modifier.fillMaxSize().background(agentAvatarColors(it).first)) }
+                        value.colorIndex?.let { Box(Modifier.fillMaxSize().background(agentEmojiBackground(it))) }
                         Text(
                             text = value.content,
                             autoSize = TextAutoSize.StepBased(

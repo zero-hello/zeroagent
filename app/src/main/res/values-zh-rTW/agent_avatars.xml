@@ -5,4 +5,8 @@
     <string name="agent_avatar_photo">相簿照片</string>
     <string name="agent_avatar_choice">角色 %1$d</string>
     <string name="agent_avatar_color">底色 %1$d</string>
+    <string name="agent_avatar_pets">萌寵夥伴</string>
+    <string name="agent_avatar_celestial">星空精靈</string>
+    <string name="agent_avatar_daily">療癒日常</string>
+    <string name="agent_avatar_trendy">潮流夥伴</string>
 </resources>

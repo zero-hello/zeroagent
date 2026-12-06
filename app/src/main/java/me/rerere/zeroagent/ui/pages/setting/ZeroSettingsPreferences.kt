@@ -42,13 +42,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.nav.BackButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.hooks.rememberColorMode
 import me.rerere.zeroagent.ui.hooks.rememberSharedPreferenceBoolean
-import me.rerere.zeroagent.ui.theme.ColorMode
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import me.rerere.zeroagent.utils.ZeroAgentLanguagePolicy
 import me.rerere.zeroagent.utils.ZeroAgentLocale
@@ -165,54 +162,6 @@ internal fun LanguageList(selected: String, onSelect: (String) -> Unit) {
             if (index != options.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = ZeroTheme.colors.borderSubtle)
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun AppearanceSheet(onClose: () -> Unit) {
-    var mode by rememberColorMode()
-    ZeroAgentModalBottomSheet(
-        onDismissRequest = onClose,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-    ) {
-        AppearanceChoices(mode) { selected ->
-            mode = selected
-            onClose()
-        }
-    }
-}
-
-@Composable
-internal fun AppearanceChoices(mode: ColorMode, onSelect: (ColorMode) -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
-        Text(
-            stringResource(R.string.zero_settings_appearance),
-            Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        Column(Modifier.selectableGroup()) {
-            ColorMode.entries.forEach { choice ->
-                val icon = when (choice) {
-                    ColorMode.SYSTEM -> ZeroIcons.Phone
-                    ColorMode.LIGHT -> ZeroIcons.Sun
-                    ColorMode.DARK -> ZeroIcons.Moon
-                }
-                PreferenceChoice(
-                    stringResource(appearanceLabel(choice)), choice == mode,
-                    leading = { Icon(icon, null, Modifier.size(22.dp), tint = ZeroTheme.colors.textSecondary) },
-                    onClick = { onSelect(choice) },
-                )
-            }
-        }
-    }
-}
-
-internal fun appearanceLabel(mode: ColorMode): Int = when (mode) {
-    ColorMode.SYSTEM -> R.string.zero_settings_theme_system
-    ColorMode.LIGHT -> R.string.zero_settings_theme_light
-    ColorMode.DARK -> R.string.zero_settings_theme_dark
 }
 
 @Composable

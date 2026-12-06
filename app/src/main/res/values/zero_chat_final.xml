@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_chat_attach_photos">Photos and library</string>
+    <string name="zero_chat_attach_files">Files</string>
+</resources>

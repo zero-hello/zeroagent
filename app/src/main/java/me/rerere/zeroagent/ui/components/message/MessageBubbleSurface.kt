@@ -8,7 +8,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.unit.LayoutDirection
+import me.rerere.zeroagent.ui.designsystem.ZeroMessageBlue
+import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
 
 /** Shared by real conversation messages and the live appearance preview. */
 @Composable
@@ -18,17 +22,36 @@ fun MessageBubbleSurface(
     generating: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    joinsPrevious: Boolean = false,
+    joinsNext: Boolean = false,
+    showTail: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = ZeroTheme.colors
-    val dark = colors.background.luminance() < 0.5f
-    val base = if (user) Color(0xFF0A84FF) else if (dark) Color(0xFF222222) else colors.surface
-    val foreground = if (user) Color.White else if (dark) Color(0xFFF5F5F5) else colors.textPrimary
+    val base = if (user) ZeroMessageBlue else colors.surfaceElevated.copy(alpha = opacity.coerceIn(0f, 1f))
+    val foreground = if (user) ZeroOnAccentBlue else colors.textPrimary
     val shape = RoundedCornerShape(
-        topStart = 20.dp, topEnd = 20.dp,
-        bottomStart = if (user) 20.dp else 6.dp,
-        bottomEnd = if (user) 6.dp else 20.dp,
+        topStart = if (!user && joinsPrevious) 5.dp else 20.dp,
+        topEnd = if (user && joinsPrevious) 5.dp else 20.dp,
+        bottomStart = if (!user && (showTail || joinsNext)) 5.dp else 20.dp,
+        bottomEnd = if (user && (showTail || joinsNext)) 5.dp else 20.dp,
     )
+    val withTail = if (showTail) modifier.drawWithCache {
+        val onRight = user == (layoutDirection == LayoutDirection.Ltr)
+        val edge = if (onRight) size.width else 0f
+        val side = if (onRight) 1f else -1f
+        val width = 8.dp.toPx()
+        val height = 12.dp.toPx()
+        val bottom = size.height
+        val tail = Path().apply {
+            moveTo(edge - side * width, bottom - height)
+            cubicTo(edge - side * width * 0.15f, bottom - height, edge - side * width * 0.5f,
+                bottom - height * 0.12f, edge + side * width * 0.7f, bottom)
+            quadraticTo(edge - side * width * 0.3f, bottom, edge - side * width, bottom - height * 0.12f)
+            close()
+        }
+        onDrawBehind { drawPath(tail, base) }
+    } else modifier
     val borderColor = androidx.compose.animation.animateColorAsState(
         targetValue = when {
             user -> Color.Transparent
@@ -37,8 +60,8 @@ fun MessageBubbleSurface(
         }, label = "Message border",
     ).value
     val border = BorderStroke(1.dp, borderColor)
-    if (onClick != null) Surface(onClick = onClick, modifier = modifier, shape = shape,
+    if (onClick != null) Surface(onClick = onClick, modifier = withTail, shape = shape,
         color = base, contentColor = foreground, border = border, content = content)
-    else Surface(modifier = modifier, shape = shape, color = base, contentColor = foreground,
+    else Surface(modifier = withTail, shape = shape, color = base, contentColor = foreground,
         border = border, content = content)
 }

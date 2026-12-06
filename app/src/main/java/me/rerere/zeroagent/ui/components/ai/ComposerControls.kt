@@ -38,6 +38,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
+import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
+import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.R
 
 /** One row owns the attachment button, editable text and current primary action. */
@@ -75,18 +79,15 @@ internal fun ComposerActionRow(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onAttach, modifier = Modifier.testTag("composer_attach")) {
-                Icon(ZeroIcons.Add, stringResource(R.string.quick_chat_segment_attachment))
-            }
-            input(Modifier.weight(1f))
-            if (loading && hasDraft) {
-                IconButton(onClick = onStop, modifier = Modifier.testTag("composer_stop")) {
-                    Icon(ZeroIcons.Close, stringResource(R.string.stop))
+            ZeroGlassSurface {
+                androidx.compose.material3.IconButton(onClick = onAttach, modifier = Modifier.testTag("composer_attach")) {
+                    Icon(ZeroIcons.Add, stringResource(R.string.quick_chat_segment_attachment))
                 }
             }
+            input(Modifier.weight(1f))
             val mode = when {
-                hasDraft -> ComposerPrimary.Send
                 loading -> ComposerPrimary.Stop
+                hasDraft -> ComposerPrimary.Send
                 onVoiceCall != null -> ComposerPrimary.Voice
                 else -> ComposerPrimary.Send
             }
@@ -100,7 +101,7 @@ internal fun ComposerActionRow(
                         Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_title))
                     }
                     ComposerPrimary.Stop -> IconButton(onClick = onStop, modifier = Modifier.testTag("composer_stop")) {
-                        Icon(ZeroIcons.Close, stringResource(R.string.stop))
+                        Icon(ZeroIcons.Stop, stringResource(R.string.stop), tint = ZeroStatusRed)
                     }
                     ComposerPrimary.Send -> {
                         val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
@@ -108,8 +109,8 @@ internal fun ComposerActionRow(
                             .combinedClickable(enabled = hasDraft, role = Role.Button, onClick = onSend, onLongClick = onLongSend),
                             contentAlignment = Alignment.Center) {
                             Surface(shape = CircleShape, modifier = Modifier.size(38.dp),
-                                color = if (hasDraft) colors.textPrimary else colors.surfaceElevated,
-                                contentColor = if (hasDraft) colors.background else colors.textMuted) {
+                                color = if (hasDraft) ZeroAccentBlue else colors.surfaceElevated,
+                                contentColor = if (hasDraft) ZeroOnAccentBlue else colors.textMuted) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(ZeroIcons.Send, stringResource(R.string.send), Modifier.size(20.dp))
                                 }

@@ -17,4 +17,5 @@
     <string name="google_connectors_client_hint">This build can only receive callbacks for the registered Android OAuth client. Clear the field to restore the bundled client ID.</string>
     <string name="google_connectors_callback_mismatch">This client ID has no registered callback in this build.</string>
     <string name="google_connectors_unlink_account">Remove %1$s from both Gmail and Calendar on this device?</string>
+    <string name="zero_google_shared_accounts">Once connected, accounts are available to your agents for chats and scheduled tasks.</string>
 </resources>

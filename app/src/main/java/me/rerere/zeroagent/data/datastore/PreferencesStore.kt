@@ -175,6 +175,7 @@ class SettingsStore internal constructor(
 
         // 提供商
         val PROVIDERS = stringPreferencesKey("providers")
+        val VERIFIED_PROVIDER_MODELS = stringPreferencesKey("verified_provider_models")
         // IDs of built-in providers the user explicitly deleted; the re-seed pass
         // skips these so deletions are sticky across app restarts.
         val DELETED_BUILTIN_PROVIDER_IDS = stringPreferencesKey("deleted_builtin_provider_ids")
@@ -394,6 +395,7 @@ class SettingsStore internal constructor(
                     }
                 } ?: emptyList(),
                 providers = oldVoice.providers,
+                verifiedProviderModels = ProviderPrefs.verifiedModels(preferences),
                 deletedBuiltInProviderIds = ProviderPrefs.deletedBuiltInProviderIds(preferences),
                 deletedBundledSkills = preferences[DELETED_BUNDLED_SKILLS]?.let { raw ->
                     runCatching { JsonInstant.decodeFromString<Set<String>>(raw) }.getOrElse {
@@ -825,6 +827,7 @@ data class Settings(
     val assistantId: Uuid = DEFAULT_ASSISTANT_ID,
     val primaryChatAgentId: Uuid? = null,
     val providers: List<ProviderSetting> = DEFAULT_PROVIDERS,
+    val verifiedProviderModels: Map<Uuid, VerifiedProviderModel> = emptyMap(),
     /**
      * IDs of built-in providers the user explicitly removed via long-press. The re-seed
      * pass on settings load skips these so deletions stick across app restarts. Without
@@ -1022,6 +1025,9 @@ data class DisplaySetting(
     val dynamicGradientBackground: Boolean = true,
     val enableVolumeKeyScroll: Boolean = false,
     val volumeKeyScrollRatio: Float = 1.0f,
+    val glassEnabled: Boolean = true,
+    val glassTranslucency: Float = 1f / 3f,
+    val hdrEffectsEnabled: Boolean = true,
 )
 
 @Serializable

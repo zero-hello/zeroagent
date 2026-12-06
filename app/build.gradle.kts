@@ -46,8 +46,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 57
-        versionName = "3.1.1"
+        versionCode = 58
+        versionName = "3.1.2"
 
         buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"$googleConnectorClientId\"")
         buildConfigField("String", "GOOGLE_OAUTH_REDIRECT_URI", "\"$googleConnectorScheme:/oauth2redirect\"")
@@ -113,6 +113,8 @@ android {
             buildConfigField("String", "VERSION_NAME", "\"${android.defaultConfig.versionName}\"")
             buildConfigField("String", "VERSION_CODE", "\"${android.defaultConfig.versionCode}\"")
             buildConfigField("String", "UPDATE_API_URL", "\"\"")
+            // Public binaries cannot protect a confidential OAuth client secret.
+            buildConfigField("String", "GEMINI_OAUTH_CLIENT_SECRET", "\"\"")
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -282,6 +284,7 @@ dependencies {
     // Compose
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
+    implementation("io.github.neoruaa.glasmio:glasmio-glass:0.1.4")
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)

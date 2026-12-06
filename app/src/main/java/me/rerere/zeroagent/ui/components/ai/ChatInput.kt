@@ -3,6 +3,7 @@ package me.rerere.zeroagent.ui.components.ai
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.BorderStroke
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback
 import me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent
 
@@ -488,46 +489,48 @@ private fun TextInputRow(
             })
         }
 
-        TextField(
-            state = state.textContent,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                .testTag("chat_input")
-                .contentReceiver(receiveContentListener)
-                .onFocusChanged {
-                    isFocused = it.isFocused
-                    onFocusChanged(it.isFocused)
+        ZeroGlassSurface(shape = RoundedCornerShape(24.dp)) {
+            TextField(
+                state = state.textContent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    .testTag("chat_input")
+                    .contentReceiver(receiveContentListener)
+                    .onFocusChanged {
+                        isFocused = it.isFocused
+                        onFocusChanged(it.isFocused)
+                    },
+                shape = MaterialTheme.shapes.largeIncreased,
+                placeholder = {
+                    if (showPlaceholder) Text(
+                        if (isFocused || !settings.displaySetting.enableHoldDictation) stringResource(R.string.chat_room_send_to, agentName)
+                        else stringResource(R.string.chat_room_voice_or_type),
+                    )
                 },
-            shape = MaterialTheme.shapes.largeIncreased,
-            placeholder = {
-                if (showPlaceholder) Text(
-                    if (isFocused || !settings.displaySetting.enableHoldDictation) stringResource(R.string.chat_room_send_to, agentName)
-                    else stringResource(R.string.chat_room_voice_or_type),
-                )
-            },
-            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = if (settings.displaySetting.sendOnEnter) ImeAction.Send else ImeAction.Default
-            ),
-            onKeyboardAction = {
-                if (settings.displaySetting.sendOnEnter && state.textContent.composition == null && !state.isEmpty()) {
-                    onSendMessage()
-                }
-            },
-            colors = TextFieldDefaults.colors().copy(
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-            ),
-            leadingIcon = if (quickMessages.isNotEmpty()) {
-                {
-                    QuickMessageButton(quickMessages = quickMessages, state = state)
-                }
-            } else null,
-        )
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = if (settings.displaySetting.sendOnEnter) ImeAction.Send else ImeAction.Default
+                ),
+                onKeyboardAction = {
+                    if (settings.displaySetting.sendOnEnter && state.textContent.composition == null && !state.isEmpty()) {
+                        onSendMessage()
+                    }
+                },
+                colors = TextFieldDefaults.colors().copy(
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                ),
+                leadingIcon = if (quickMessages.isNotEmpty()) {
+                    {
+                        QuickMessageButton(quickMessages = quickMessages, state = state)
+                    }
+                } else null,
+            )
+        }
     }
 }
 

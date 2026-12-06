@@ -7,4 +7,5 @@
     <string name="chat_room_read">Read</string>
     <string name="chat_room_icebreaker_unavailable">Set up a model or reconnect to start chatting.</string>
     <string name="chat_room_swipe_cancel">Swipe up to cancel</string>
+    <string name="chat_room_first_primary_greeting">Hi, I am %1$s. Once you connect a model, I can remember preferences, schedule tasks, read images and files, connect to Gmail and Calendar, and work with other agents. What would you like to call me?</string>
 </resources>

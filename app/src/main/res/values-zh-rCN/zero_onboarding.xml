@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_setup_welcome">欢迎使用 ZeroAgent</string>
+    <string name="zero_setup_permissions">系统权限</string>
+    <string name="zero_setup_providers">连接 AI 模型</string>
+    <string name="zero_setup_chat">与能记住重要事项的 Agent 对话。</string>
+    <string name="zero_setup_tools">分享文件，安排在后台运行的任务。</string>
+    <string name="zero_setup_teams">让多个 Agent 在同一个群组协作。</string>
+    <string name="zero_setup_notifications">在定时任务完成时接收通知。</string>
+    <string name="zero_setup_notifications_allow">允许通知</string>
+    <string name="zero_setup_files">添加附件时，可通过 Android 选择器挑选照片或文件。</string>
+    <string name="zero_setup_pip">使用外部应用画中画时再配置权限。</string>
+    <string name="zero_setup_start">开始使用</string>
+    <string name="zero_setup_continue">继续</string>
+    <string name="zero_setup_start_chat">开始对话</string>
+    <string name="zero_setup_permissions_later">稍后设置</string>
+    <string name="zero_setup_skip">跳过</string>
+    <string name="zero_setup_unverified">尚未验证</string>
+    <string name="zero_setup_error">无法完成设置，请重试。</string>
+</resources>

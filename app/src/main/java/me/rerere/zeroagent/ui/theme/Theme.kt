@@ -92,7 +92,16 @@ fun ZeroAgentTheme(
             LayoutDirection.Rtl else LayoutDirection.Ltr
     ) {
         me.rerere.zeroagent.ui.designsystem.ZeroTheme.Provide(isDark = darkTheme) {
-            CompositionLocalProvider(me.rerere.zeroagent.ui.context.LocalSettings provides settings, content = content)
+            CompositionLocalProvider(
+                me.rerere.zeroagent.ui.context.LocalSettings provides settings,
+                me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings provides
+                    me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings(
+                        enabled = settings.displaySetting.glassEnabled,
+                        amount = settings.displaySetting.glassTranslucency,
+                        hdrEnabled = settings.displaySetting.hdrEffectsEnabled,
+                    ),
+                content = content,
+            )
         }
     }
 }

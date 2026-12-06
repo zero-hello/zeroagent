@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zero_glass_clear">通透</string>
+    <string name="zero_glass_regular">平衡</string>
+    <string name="zero_glass_frosted">磨砂</string>
+    <string name="zero_glass_tinted">著色</string>
+    <string name="zero_glass_preview_calendar">行程</string>
+    <string name="zero_glass_preview_photos">相片</string>
+    <string name="zero_glass_preview_messages">訊息</string>
+    <string name="zero_glass_preview_description">捲動看看文字和色塊經過材質時的效果。</string>
+    <string name="zero_glass_preview_share">分享</string>
+    <string name="zero_glass_preview_next">分頁</string>
+    <string name="zero_glass_preview_search">搜尋</string>
+</resources>
