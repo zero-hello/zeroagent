@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zeroagent6_welcome_title">مرحبًا! كيف يمكنني مساعدتك؟</string>
-    <string name="zeroagent6_welcome_hint">اختر مهمة أو اطرح أي سؤال أدناه.</string>
-    <string name="zeroagent6_write">كتابة</string>
-    <string name="zeroagent6_code">برمجة</string>
-    <string name="zeroagent6_analyze">تحليل</string>
-    <string name="zeroagent6_plan">تخطيط</string>
-    <string name="zeroagent6_draft_write">ساعدني في كتابة مقال عن </string>
-    <string name="zeroagent6_draft_code">ساعدني في كتابة كود من أجل </string>
-    <string name="zeroagent6_draft_analyze">ساعدني في تحليل </string>
-    <string name="zeroagent6_draft_plan">ساعدني في التخطيط لـ </string>
     <string name="zeroagent6_workspace">مساحة العمل</string>
     <string name="zeroagent6_tasks">المهام</string>
     <string name="zeroagent6_working">جارٍ العمل</string>

@@ -14,6 +14,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.completeWith
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,6 +113,9 @@ import me.rerere.zeroagent.data.datastore.getContextCompactionTargetTokens
 import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.data.files.FilesManager
+import me.rerere.zeroagent.data.groups.AgentGroupRouting
+import me.rerere.zeroagent.data.groups.AgentGroupStore
+import me.rerere.zeroagent.data.groups.GroupSpeaker
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.model.ConversationCompaction
@@ -706,6 +711,32 @@ class ChatService(
         return session.generationJob
     }
 
+    /** Publish a headless result once the interactive turn has finished. */
+    internal suspend fun appendScheduledAgentReply(conversationId: Uuid, text: String) {
+        val session = getOrCreateSession(conversationId)
+        val delivered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        while (!delivered.isCompleted) {
+            var previous: Job? = null
+            val delivery = synchronized(session) {
+                previous = session.getJob()?.takeUnless { it.isCompleted }
+                if (previous != null) null else appScope.launch(start = CoroutineStart.LAZY) {
+                    ensureHydrated(conversationId)
+                    val conversation = session.state.value
+                    val message = UIMessage(role = MessageRole.ASSISTANT, parts = listOf(UIMessagePart.Text(text)))
+                    saveConversation(conversationId, conversation.copy(messageNodes = conversation.messageNodes + message.toMessageNode()))
+                    delivered.complete(Unit)
+                }.also { job ->
+                    job.invokeOnCompletion { cause ->
+                        if (cause != null) delivered.completeExceptionally(cause)
+                        dispatchNextQueuedMessage(conversationId)
+                    }
+                    session.setJob(job, cancelPrevious = false)
+                }
+            }
+            if (delivery != null) delivered.await() else previous?.join()
+        }
+    }
+
     fun getProcessingStatusFlow(conversationId: Uuid): StateFlow<String?> {
         return getOrCreateSession(conversationId).processingStatus
     }
@@ -752,6 +783,7 @@ class ChatService(
         if (conversation != null) {
             val session = getOrCreateSession(conversationId)
             if (session.state.value.messageNodes.isEmpty()) ensureHydrated(conversationId)
+            if (AgentGroupStore.get(context).find(conversationId) != null) return
             settingsStore.updateAssistant(conversation.assistantId)
             if (conversation.messageNodes.isEmpty() &&
                 AssistantResolver.byId(settingsStore.settingsFlowRaw.first(), conversation.assistantId)?.icebreakerPending == true
@@ -961,13 +993,35 @@ class ChatService(
                 // result as a synthetic assistant message — skipping the LLM entirely.
                 // Conservative: any match failure (tool throws, no result) falls back to the
                 // normal LLM path. Headless conversations and non-text messages are skipped.
-                val routedHandled = if (answer && queued.interruptedSurface == null)
+                val group = AgentGroupStore.get(context).find(conversationId)
+                val routedHandled = if (answer && group == null && queued.interruptedSurface == null)
                     tryFastPathRoute(conversationId, processedContent, withUser, assistant)
                 else false
 
                 // 开始补全 — only if router didn't handle the turn
                 if (answer && !routedHandled) {
-                    handleMessageComplete(conversationId, interruptedSurface = queued.interruptedSurface)
+                    if (group == null) {
+                        handleMessageComplete(conversationId, interruptedSurface = queued.interruptedSurface)
+                    } else {
+                        val members = group.memberIds.mapNotNull { id ->
+                            AssistantResolver.byId(settings, id)?.takeIf(Assistant::isChatAgent)
+                                ?.let { GroupSpeaker(id, it.name, it.systemPrompt) }
+                        }
+                        val selected = AgentGroupRouting.selectSpeakers(withUser.currentMessages.last().toText(), members)
+                        check(selected.isNotEmpty()) { "這個群組目前沒有可用的 Agent。" }
+                        for ((index, member) in selected.withIndex()) {
+                            currentCoroutineContext().ensureActive()
+                            handleMessageComplete(
+                                conversationId = conversationId,
+                                interruptedSurface = queued.interruptedSurface.takeIf { index == 0 },
+                                groupSpeakerId = member.id,
+                                groupSpeakerCount = selected.size - index,
+                                groupMemberNames = members.map(GroupSpeaker::name),
+                            )
+                            if (session.messageQueue.state.value.paused || session.state.value.currentMessages.lastOrNull()
+                                    ?.getTools()?.any { !it.isExecuted } == true) break
+                        }
+                    }
                 }
 
                 queued.reply?.completeWith(runCatching {
@@ -1533,6 +1587,9 @@ class ChatService(
         continuingMessageId: Uuid? = null,
         continuingModelId: Uuid? = null,
         interruptedSurface: InterruptedAgentSurface? = null,
+        groupSpeakerId: Uuid? = null,
+        groupSpeakerCount: Int = 1,
+        groupMemberNames: List<String> = emptyList(),
     ) {
         // A generation is one "turn" for read_window_tree's snapshot: within it a re-read can be
         // answered with "unchanged" or a delta, but a diff never spans two turns — so a model
@@ -1540,12 +1597,24 @@ class ChatService(
         me.rerere.zeroagent.data.ai.tools.local.TreeSnapshotCache.clear()
         val settings = settingsStore.settingsFlow.first()
         val initialConversation = getConversationFlow(conversationId).value
+        val group = AgentGroupStore.get(context).find(conversationId)
+        val speakerId = groupSpeakerId ?: initialConversation.currentMessages.lastOrNull()?.authorAgentId
+            ?: group?.memberIds?.firstOrNull()
+        val speaker = speakerId?.let { AssistantResolver.byId(settings, it) }
+        val chatAgent = speaker ?: AssistantResolver.byId(settings, initialConversation.assistantId)?.takeIf { it.isChatAgent }
+        val generationConversation = if (chatAgent == null) initialConversation else initialConversation.copy(
+            assistantId = chatAgent.id, chatModelId = chatAgent.chatModelId ?: initialConversation.chatModelId.takeIf { speaker == null },
+        )
         val model = (if (continuingModelId != null) settings.findModelById(continuingModelId)
-            else effectiveChatModel(settings, initialConversation))
+            else effectiveChatModel(settings, generationConversation))
             ?: throw IllegalStateException(context.getString(R.string.chat_select_model_first))
         // Keep durable IDs intact; the selected model owns this turn's tools and memory profile.
+        val modelProfile = settings.assistantForChatModel(model, generationConversation.assistantId)
         val assistant = me.rerere.zeroagent.data.productivity.ProjectStore.get(context)
-            .profile(initialConversation, settings.assistantForChatModel(model, initialConversation.assistantId), settings.assistants)
+            .profile(initialConversation, chatAgent?.let {
+                modelProfile.copy(id = it.id, chatModelId = model.id, isChatAgent = true,
+                    enableMemory = it.enableMemory, useGlobalMemory = false)
+            } ?: modelProfile, settings.assistants)
         // Disabling a provider can leave a selected model whose provider has enabled=false:
         // the model lookup walks every provider regardless of state, so without this gate
         // inference fires (and bills) against the "disabled" provider's API key. Surface
@@ -1565,6 +1634,11 @@ class ChatService(
         }
 
         val senderName = assistant.name
+        val previousMessageIds = initialConversation.currentMessages.mapTo(mutableSetOf()) { it.id }
+        val workStatus = getOrCreateSession(conversationId).processingStatus
+        if (group != null) workStatus.value = if (groupSpeakerCount > 1) {
+            "$senderName 和另外 ${groupSpeakerCount - 1} 位正在處理…"
+        } else "$senderName 正在處理…"
         val useExternalWebSearch = shouldUseExternalWebSearch(assistant, model)
 
         val anchorMessages = messageRange?.let { range -> initialConversation.currentMessages.take(range.endInclusive + 1) }
@@ -1719,8 +1793,14 @@ class ChatService(
                 // Read once per call so a background task gets its runtime context into the system prompt without
                 // having to plumb a parameter all the way through sendMessage. Returns null
                 // for in-app conversations that didn't register one.
-                systemAddendum = me.rerere.zeroagent.data.ai.tools
-                    .ConversationSystemAddendum.get(conversationId),
+                systemAddendum = listOfNotNull(
+                    me.rerere.zeroagent.data.ai.tools.ConversationSystemAddendum.get(conversationId),
+                    group?.let {
+                        "這是多 Agent 團隊對話。你只代表 $senderName，其他成員由系統分別發言。" +
+                            "成員：${groupMemberNames.joinToString("、")}。根據其他成員已完成的工作補足缺口，避免重覆操作或替別人發言。" +
+                            "遇到歧見或挑釁，保持平靜、體諒並專注解決問題。除非你的專屬指令要求不同語氣，請以自然溫和的方式回覆。"
+                    },
+                ).joinToString("\n\n").ifBlank { null },
                 isScopedReadApproved = scopedRead@ { tool ->
                     val grants = me.rerere.zeroagent.data.ai.tools.WorkspaceReadGrants
                     val path = grants.path(tool) ?: return@scopedRead false
@@ -1885,15 +1965,23 @@ class ChatService(
             }.collect { chunk ->
                 when (chunk) {
                     is GenerationChunk.Messages -> {
+                        val messages = if (speaker == null) chunk.messages else chunk.messages.map { message ->
+                            if (message.role == MessageRole.ASSISTANT && message.id !in previousMessageIds) {
+                                message.copy(authorAgentId = speaker.id, authorAgentName = speaker.name)
+                            } else message
+                        }
+                        if (speaker != null && messages.any { it.authorAgentId == speaker.id && it.id !in previousMessageIds && it.toText().isNotBlank() }) {
+                            workStatus.value = "$senderName 正在回覆"
+                        }
                         updateConversationState(conversationId) { current ->
                             val merged = if (compactedMessageView?.compaction != null) {
                                 ContextCompactionView.mergeGeneratedMessages(
                                     conversation = current,
                                     view = compactedMessageView,
-                                    generatedMessages = chunk.messages,
+                                    generatedMessages = messages,
                                 )
                             } else {
-                                current.updateCurrentMessages(chunk.messages)
+                                current.updateCurrentMessages(messages)
                             }
                             if (taskAnchor == null) merged else {
                                 val checkpoint = current.currentMessages.firstOrNull { it.id == taskAnchor }?.agentTaskCheckpoint
@@ -1980,6 +2068,9 @@ class ChatService(
                     continuingMessageId = continuingMessageId,
                     continuingModelId = continuingModelId,
                     interruptedSurface = interruptedSurface,
+                    groupSpeakerId = groupSpeakerId,
+                    groupSpeakerCount = groupSpeakerCount,
+                    groupMemberNames = groupMemberNames,
                 )
                 return
             }
@@ -2031,12 +2122,12 @@ class ChatService(
                 setContinueSuggestionAndPersist(conversationId)
             } else {
                 persistCurrentConversation(conversationId)
-                launchAuxJob(conversationId, AuxJobKind.SUGGESTION) {
+                if (group == null) launchAuxJob(conversationId, AuxJobKind.SUGGESTION) {
                     generateSuggestion(conversationId, finalConversation)
                 }
             }
 
-            launchAuxJob(conversationId, AuxJobKind.TITLE) {
+            if (group == null) launchAuxJob(conversationId, AuxJobKind.TITLE) {
                 generateTitle(conversationId, finalConversation)
             }
         }

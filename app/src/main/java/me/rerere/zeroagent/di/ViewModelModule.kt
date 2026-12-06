@@ -2,7 +2,6 @@ package me.rerere.zeroagent.di
 
 import me.rerere.zeroagent.ui.pages.assistant.detail.AssistantDetailVM
 import me.rerere.zeroagent.ui.pages.backup.BackupVM
-import me.rerere.zeroagent.ui.pages.chat.ChatDrawerVM
 import me.rerere.zeroagent.ui.pages.chat.ChatVM
 import me.rerere.zeroagent.ui.pages.debug.DebugVM
 import me.rerere.zeroagent.ui.pages.developer.DeveloperVM
@@ -44,7 +43,6 @@ val viewModelModule = module {
             usageLedger = get(),
         )
     }
-    viewModelOf(::ChatDrawerVM)
     viewModelOf(::SettingVM)
     viewModelOf(::DebugVM)
     viewModelOf(::DeveloperVM)

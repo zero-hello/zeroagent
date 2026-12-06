@@ -28,18 +28,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
-import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
-import java.lang.reflect.Proxy
-import kotlinx.coroutines.cancel
-import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.Screen
-import me.rerere.zeroagent.data.db.dao.ManagedFileDAO
-import me.rerere.zeroagent.data.files.FilesManager
-import me.rerere.zeroagent.data.repository.FilesRepository
 import me.rerere.zeroagent.data.usage.TurnFooter
 import me.rerere.zeroagent.data.usage.TurnUsageView
 import me.rerere.zeroagent.data.usage.UsageCallView
@@ -47,18 +40,11 @@ import me.rerere.zeroagent.data.usage.UsagePurpose
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.ui.context.LocalSettings
-import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.components.ai.ComposerPanelLayout
 import me.rerere.zeroagent.ui.components.ai.ComposerToolRow
 import me.rerere.zeroagent.ui.components.message.TurnUsageLine
 import me.rerere.zeroagent.ui.components.ui.UpdateInstallDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.hooks.useEditState
-import me.rerere.zeroagent.ui.pages.chat.DrawerFooter
-import me.rerere.zeroagent.ui.pages.chat.ZeroChatDrawerLayout
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.junit.Test
@@ -128,27 +114,6 @@ class ZeroFlowScreenshotTest {
     }
 
     @Test
-    fun drawerAtPhoneWidth() {
-        val scope = AppScope()
-        val dao = Proxy.newProxyInstance(
-            ManagedFileDAO::class.java.classLoader,
-            arrayOf(ManagedFileDAO::class.java),
-        ) { _, method, _ -> error("The drawer avatar must not access file storage: ${method.name}") } as ManagedFileDAO
-        val files = FilesManager(RuntimeEnvironment.getApplication(), FilesRepository(dao), scope)
-        startKoin { modules(module { single { files } }) }
-        try {
-            renderDrawer(dark = true, width = 290, name = "drawer-dark", verifyFooter = true)
-        } finally {
-            scope.cancel()
-            stopKoin()
-        }
-    }
-
-    @Test
-    @Config(qualifiers = "zh-rTW-w320dp-h500dp-mdpi")
-    fun drawerInCompactWindow() = renderDrawer(dark = false, width = 220, name = "drawer-light-compact")
-
-    @Test
     fun updateReadyDialog() {
         var installs = 0
         compose.setContent {
@@ -201,60 +166,6 @@ class ZeroFlowScreenshotTest {
         capture(name)
         image.performClick()
         compose.runOnIdle { check(imagePicks == 1) }
-    }
-
-    private fun renderDrawer(dark: Boolean, width: Int, name: String, verifyFooter: Boolean = false) {
-        var searches = 0
-        var destination: Screen? = null
-        val defaultSettings = Settings()
-        val userNickname = "測試使用者"
-        val drawerSettings = defaultSettings.copy(displaySetting = defaultSettings.displaySetting.copy(userNickname = userNickname))
-        compose.setContent {
-            ZeroTheme.Provide(isDark = dark) {
-                Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
-                    Box(Modifier.width(width.dp)) {
-                        ZeroChatDrawerLayout(
-                            onNewChat = {}, onSearch = { searches++ }, onHistory = {}, onShowDetails = {},
-                            footer = {
-                                if (verifyFooter) {
-                                    CompositionLocalProvider(LocalToaster provides rememberToasterState()) {
-                                        DrawerFooter(
-                                            settings = drawerSettings,
-                                            nicknameEditState = useEditState {},
-                                            onNavigate = { destination = it },
-                                            onAvatarUpdate = {},
-                                        )
-                                    }
-                                }
-                            },
-                        ) { modifier ->
-                            Column(modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                Text("旅行行程", modifier = Modifier.padding(vertical = 12.dp))
-                                Text("整理工作筆記", modifier = Modifier.padding(vertical = 12.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        val context = compose.activity
-        val search = compose.onNodeWithText(context.getString(R.string.chat_page_search_chats))
-        search.assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.chat_page_history)).assertIsDisplayed()
-        val setting = compose.onNodeWithText(context.getString(R.string.settings))
-        if (verifyFooter) {
-            compose.onNodeWithText(context.getString(R.string.embedded_terminal_title)).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.zeroagent6_tasks)).assertIsDisplayed()
-            compose.onNodeWithText(userNickname).assertIsDisplayed()
-            setting.assertIsDisplayed()
-        }
-        capture(name)
-        search.performClick()
-        if (verifyFooter) setting.performClick()
-        compose.runOnIdle {
-            check(searches == 1)
-            if (verifyFooter) check(destination == Screen.Setting)
-        }
     }
 
     private fun renderUsage(dark: Boolean, name: String) {

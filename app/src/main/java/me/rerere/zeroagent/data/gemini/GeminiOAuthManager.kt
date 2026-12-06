@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.data.gemini
 
+import me.rerere.zeroagent.BuildConfig
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -53,6 +54,10 @@ class GeminiOAuthManager(
     val status: StateFlow<GeminiOAuthStatus> = _status.asStateFlow()
 
     fun startLogin() {
+        if (CLIENT_ID.isBlank() || CLIENT_SECRET.isBlank()) {
+            _status.value = GeminiOAuthStatus.Error("OAuth credentials are not configured for this build")
+            return
+        }
         val state = randomUrlSafe(32)
         try {
             val port = ensureCallbackServer()
@@ -229,14 +234,8 @@ class GeminiOAuthManager(
         private const val TAG = "GeminiOAuthManager"
         private const val CALLBACK_PORTS_UNAVAILABLE = "OAuth callback ports are unavailable"
 
-        // Google's published Antigravity installed-app credentials, in plaintext on purpose.
-        // An installed-app OAuth client cannot hold a confidential secret: every copy of
-        // Antigravity ships these and they are recoverable from any install, which is why Google
-        // documents this client type as non-confidential. Encoding them would hide what they
-        // are from a reader without hiding anything from anyone else.
-        const val CLIENT_ID =
-            "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com"
-        const val CLIENT_SECRET = "REVOKED_CREDENTIAL"
+        val CLIENT_ID get() = BuildConfig.GEMINI_OAUTH_CLIENT_ID
+        val CLIENT_SECRET get() = BuildConfig.GEMINI_OAUTH_CLIENT_SECRET
         const val TOKEN_URL = "https://oauth2.googleapis.com/token"
         const val AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 

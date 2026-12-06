@@ -1,0 +1,20 @@
+<resources>
+    <string name="google_connectors_apps">應用程式（連接器）</string>
+    <string name="google_connectors_title">Google 連接器</string>
+    <string name="google_connectors_advanced">進階設定</string>
+    <string name="google_connectors_other">其他 Google 服務</string>
+    <string name="google_connectors_mail_read">讀取與搜尋郵件</string>
+    <string name="google_connectors_mail_write">寄信與將郵件移至垃圾桶</string>
+    <string name="google_connectors_calendar_read">讀取行事曆事件</string>
+    <string name="google_connectors_calendar_write">建立、編輯與刪除行事曆事件</string>
+    <string name="google_connectors_authorize">前往 Google 授權</string>
+    <string name="google_connectors_add_account">＋ 連接其他帳戶</string>
+    <string name="google_connectors_connected">帳戶已連線</string>
+    <string name="google_connectors_reconnect">請重新連接此帳戶</string>
+    <string name="google_connectors_manage">管理帳戶（%1$d）</string>
+    <string name="google_connectors_done">完成</string>
+    <string name="google_connectors_save">儲存</string>
+    <string name="google_connectors_client_hint">此版本只能接收已註冊的 Android OAuth 用戶端回呼。清空欄位可恢復內建 Client ID。</string>
+    <string name="google_connectors_callback_mismatch">此 Client ID 的回呼未在目前版本註冊。</string>
+    <string name="google_connectors_unlink_account">要解除 %1$s 在此裝置的 Gmail 與行事曆連線嗎？</string>
+</resources>

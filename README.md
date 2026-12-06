@@ -2,9 +2,9 @@
 
 ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模型服務，或下載相容的本機模型。支援文字聊天、附件、即時語音、記憶管理與內建終端機。
 
-**目前版本 v2.4.1 · Android 12 以上**
+**目前版本 v3.1.1 · versionCode 57 · Android 12 以上**
 
-[下載完整 APK](https://github.com/zero-hello/zeroagent/releases/latest) · [AGPL-3.0 授權](LICENSE) · [來源與第三方聲明](SOURCE_NOTICE.md)
+[下載完整 APK](https://github.com/zero-hello/zeroagent/releases/tag/v3.1.1) · [AGPL-3.0 授權](LICENSE) · [來源與第三方聲明](SOURCE_NOTICE.md)
 
 ## 開始使用
 
@@ -35,9 +35,11 @@ ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模�
 在 GitHub 選擇 **Fork**，下載你的副本。使用 JDK 21、Gradle Wrapper 和專案指定的 Android SDK。一般開發可先建置可偵錯版本。
 
 ```sh
-./gradlew :app:assembleDebug
+./gradlew :app:assembleDebug --no-daemon --max-workers=2
 ```
 
-如果使用 Git 子模組，先執行 `git submodule update --init --recursive`。發行自己的 APK 時，請使用自己的簽章，並透過 `ZEROAGENT_SIGNING_PROPERTIES` 指向倉庫外的簽章設定。不同簽章無法直接覆蓋安裝，切換前請先備份資料。
+建置前先執行 `git submodule update --init --recursive`。發行自己的 APK 時，請使用自己的簽章，並透過 `ZEROAGENT_SIGNING_PROPERTIES` 指向倉庫外的簽章設定。不同簽章無法直接覆蓋安裝，切換前請先備份資料。
+
+如需自行建置 OAuth 功能，請在未納入版控的 `local.properties` 設定自己的相容 OAuth 用戶端。Google 連接器使用 `GOOGLE_OAUTH_CLIENT_ID`，其他登入分別使用 `CODEX_OAUTH_CLIENT_ID`、`GROK_OAUTH_CLIENT_ID`、`GEMINI_OAUTH_CLIENT_ID` 與 `GEMINI_OAUTH_CLIENT_SECRET`。
 
 ZeroAgent 採 [GNU Affero General Public License v3.0](LICENSE)。第三方元件沿用各自的授權。

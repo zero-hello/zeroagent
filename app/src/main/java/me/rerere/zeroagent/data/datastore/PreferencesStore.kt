@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
+import me.rerere.zeroagent.data.security.CredentialCipher
 import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -125,10 +126,14 @@ private fun createSettingsDataStore(context: Context): DataStore<Preferences> {
     )
 }
 
-class SettingsStore(
-    context: Context,
+class SettingsStore internal constructor(
+    private val dataStore: DataStore<Preferences>,
     scope: AppScope,
+    private val providerCipher: CredentialCipher,
 ) : KoinComponent {
+    constructor(context: Context, scope: AppScope) :
+        this(context.settingsStore, scope, CredentialCipher.device)
+
     companion object {
         // 版本号
         val VERSION = intPreferencesKey("data_version")
@@ -179,6 +184,7 @@ class SettingsStore(
 
         // 助手
         val SELECT_ASSISTANT = stringPreferencesKey("select_assistant")
+        val PRIMARY_CHAT_AGENT = stringPreferencesKey("primary_chat_agent")
         val ASSISTANTS = stringPreferencesKey("assistants")
         val ASSISTANT_TAGS = stringPreferencesKey("assistant_tags")
         // 这两个字段此前只存在于 `Settings` 数据类里, 没有对应 key, 也就没进逐键读写管道:
@@ -252,6 +258,7 @@ class SettingsStore(
             dataStore: DataStore<Preferences>,
             settings: Settings,
             preserveLocalCredentials: Boolean = false,
+            providerCipher: CredentialCipher = CredentialCipher.device,
         ) {
             dataStore.edit { preferences ->
                 ProviderPrefs.writeVoice(preferences, settings)
@@ -288,11 +295,14 @@ class SettingsStore(
                 } ?: preferences.remove(CONTEXT_COMPACTION_TARGET_TOKENS_K)
                 preferences[RESPONSE_STREAM_MAX_RETRIES] = settings.responseStreamMaxRetries.coerceIn(0, 10)
 
-                ProviderPrefs.write(preferences, settings, preserveLocalCredentials)
+                ProviderPrefs.write(preferences, settings, preserveLocalCredentials, providerCipher)
                 preferences[DELETED_BUNDLED_SKILLS] = JsonInstant.encodeToString(settings.deletedBundledSkills)
 
                 preferences[ASSISTANTS] = JsonInstant.encodeToString(settings.assistants)
                 preferences[SELECT_ASSISTANT] = settings.assistantId.toString()
+                val primaryChatAgentId = settings.primaryChatAgentId
+                if (primaryChatAgentId == null) preferences.remove(PRIMARY_CHAT_AGENT)
+                else preferences[PRIMARY_CHAT_AGENT] = primaryChatAgentId.toString()
                 preferences[ASSISTANT_TAGS] = JsonInstant.encodeToString(settings.assistantTags)
                 preferences[SUB_AGENT_ARCHIVE_FOLDERS] =
                     JsonInstant.encodeToString(settings.subAgentArchiveFolders)
@@ -327,13 +337,11 @@ class SettingsStore(
         }
     }
 
-    private val dataStore = context.settingsStore
-
     // 读取失败时绝不能回退为空配置, 否则默认值会被当成用户数据写回, 覆盖全部设置
     // 偶发 IO 错误重试, 仍失败则向上抛出 ，保留原文件以供恢复
     val settingsFlowRaw = dataStore.data
         .map { preferences ->
-            val oldVoice = ProviderPrefs.readVoiceAccount(preferences)
+            val oldVoice = ProviderPrefs.readVoiceAccount(preferences, providerCipher)
             Settings(
                 favoriteModels = preferences[FAVORITE_MODELS]?.let { raw ->
                     runCatching { JsonInstant.decodeFromString<List<Uuid>>(raw) }.getOrElse {
@@ -363,6 +371,7 @@ class SettingsStore(
                 compressPrompt = preferences[COMPRESS_PROMPT] ?: DEFAULT_COMPRESS_PROMPT,
                 assistantId = preferences[SELECT_ASSISTANT]?.let { runCatching { Uuid.parse(it) }.getOrNull() }
                     ?: DEFAULT_ASSISTANT_ID,
+                primaryChatAgentId = preferences[PRIMARY_CHAT_AGENT]?.let { Uuid.parseOrNull(it) },
                 modelPersonaId = preferences[MODEL_PERSONA_ID] ?: "general",
                 enableAutoCompaction = preferences[ENABLE_AUTO_COMPACTION] == true,
                 autoCompactionThresholdMode = preferences[AUTO_COMPACTION_THRESHOLD_MODE]
@@ -663,7 +672,7 @@ class SettingsStore(
      */
     private suspend fun updateInternal(settings: Settings) {
         val normalized = settings.withModelProfiles()
-        persistSettings(dataStore, normalized)
+        persistSettings(dataStore, normalized, providerCipher = providerCipher)
         settingsFlow.value = normalized
     }
 
@@ -814,6 +823,7 @@ data class Settings(
     /** Additional attempts for Response API streams that fail before yielding content. */
     val responseStreamMaxRetries: Int = 5,
     val assistantId: Uuid = DEFAULT_ASSISTANT_ID,
+    val primaryChatAgentId: Uuid? = null,
     val providers: List<ProviderSetting> = DEFAULT_PROVIDERS,
     /**
      * IDs of built-in providers the user explicitly removed via long-press. The re-seed

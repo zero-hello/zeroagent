@@ -36,8 +36,6 @@ internal fun ConversationMenu(
     onPreview: () -> Unit,
     onTemporary: (() -> Unit)?,
     onClearDraft: () -> Unit,
-    onOpenTerminal: () -> Unit,
-    onRename: (() -> Unit)? = null,
     trigger: @Composable (onClick: () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
@@ -79,8 +77,6 @@ internal fun ConversationMenu(
     Box {
         trigger { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (onRename != null) DropdownMenuItem(text = { Text(stringResource(R.string.zero_v6_rename_chat)) }, onClick = { open = false; onRename() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.workspace_terminal_title)) }, onClick = { open = false; onOpenTerminal() })
             DropdownMenuItem(text = { Text(if (preview) "返回對話" else "瀏覽訊息") }, onClick = { open = false; onPreview() })
             if (onTemporary != null) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.temporary_chat)) }, onClick = { open = false; onTemporary() })

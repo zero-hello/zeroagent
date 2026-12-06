@@ -27,6 +27,9 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
+import me.rerere.zeroagent.data.google.GoogleConnectorAccess
+import me.rerere.zeroagent.data.google.GoogleConnectorPermission
+import me.rerere.zeroagent.data.google.selectConnectorAccount
 
 /** All hosts and paths are app owned. Model arguments can only fill documented parameters. */
 internal class GoogleServiceTools(
@@ -36,21 +39,41 @@ internal class GoogleServiceTools(
         .followRedirects(false).followSslRedirects(false)
         .retryOnConnectionFailure(false).callTimeout(30, TimeUnit.SECONDS).build(),
     private val accountIdentity: () -> String? = { null },
+    private val registry: GoogleConnectorAccess? = null,
 ) {
     /** Do not apply an outstanding tool call to an account linked during the same run. */
+    suspend fun initialize() { registry?.initialize() }
+
     fun bind(): () -> List<Tool> {
         val initialIdentity = accountIdentity()
-        return { if (initialIdentity == accountIdentity()) active() else emptyList() }
+        val initialAccounts = registry?.accounts?.value.orEmpty()
+        return { active().filter { tool ->
+            if (tool.name in connectorNames) initialAccounts == registry?.accounts?.value
+            else initialIdentity == accountIdentity()
+        } }
     }
 
-    fun active(): List<Tool> = operations.filter { enabled(it.service) }.map { spec ->
+    fun active(): List<Tool> = operations.filter { spec ->
+        val permission = spec.connectorPermission
+        if (permission == null) enabled(spec.service) else registry?.accounts?.value.orEmpty().any { it.permits(permission) }
+    }.map { spec ->
         val identity = accountIdentity()
+        val permission = spec.connectorPermission
+        val accounts = registry?.accounts?.value.orEmpty()
+        val allowedAccounts = accounts.filter { permission != null && it.permits(permission) }
+        val fields = if (permission == null) spec.fields else spec.fields + Field(
+            "account_email", "Authorized accounts: ${allowedAccounts.joinToString { it.email }}. Specify the account when multiple accounts are available.",
+            required = allowedAccounts.size > 1,
+        )
         Tool(
             name = spec.name,
             description = spec.description,
+            systemPrompt = { _, _ ->
+                if (permission == null) "" else "${spec.name} uses the ${permission.service} connector. Authorized account addresses: ${allowedAccounts.joinToString { it.email }}. When more than one eligible account exists, specify account_email and ask the user if the intended account is unclear."
+            },
             parameters = {
                 InputSchema.Obj(buildJsonObject {
-                    spec.fields.forEach { field -> put(field.name, buildJsonObject {
+                    fields.forEach { field -> put(field.name, buildJsonObject {
                         put("type", field.type)
                         put("description", field.description)
                         if (field.type == "array") {
@@ -66,28 +89,44 @@ internal class GoogleServiceTools(
                             })
                         }
                     }) }
-                }, spec.fields.filter(Field::required).map(Field::name))
+                }, fields.filter(Field::required).map(Field::name))
             },
             needsApproval = { spec.writes },
             execute = execute@{ input ->
-                if (!enabled(spec.service) || identity != accountIdentity()) return@execute failure("google_service_disabled")
+                if (permission == null && (!enabled(spec.service) || identity != accountIdentity())) return@execute failure("google_service_disabled")
+                if (permission != null && accounts != registry?.accounts?.value) return@execute failure("google_accounts_changed")
                 val args = input as? JsonObject ?: return@execute failure("invalid_arguments")
                 val request = try {
-                    spec.fields.filter(Field::required).forEach { field ->
+                    fields.filter(Field::required).forEach { field ->
                         require(args[field.name] != null) { "Missing ${field.name}" }
                     }
                     spec.request(args)
                 } catch (error: IllegalArgumentException) {
                     return@execute failure("invalid_arguments", error.message.orEmpty())
                 }
-                val token = try { accessToken(spec.service) }
+                val connectorAccount = if (permission == null) null else {
+                    val requested = args.text("account_email")
+                    if (args["account_email"] != null && requested == null) return@execute failure("invalid_arguments", "Expected an account email")
+                    selectConnectorAccount(accounts, requested, permission)
+                        ?: return@execute failure("google_account_required", "Choose an authorized account for this action.")
+                }
+                val token = try {
+                    if (permission != null && connectorAccount != null) registry?.tokenFor(connectorAccount, permission)
+                    else accessToken(spec.service)
+                }
                 catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
                 catch (_: Exception) { return@execute failure("google_authorization_required") }
                 if (token.isNullOrBlank()) return@execute failure("google_authorization_required")
-                if (!enabled(spec.service) || identity != accountIdentity()) return@execute failure("google_service_disabled")
+                if (permission == null && (!enabled(spec.service) || identity != accountIdentity())) return@execute failure("google_service_disabled")
+                if (permission != null && accounts != registry?.accounts?.value) return@execute failure("google_accounts_changed")
                 val authorized = request.newBuilder().header("Authorization", "Bearer $token").build()
                 try {
-                    client.newCall(authorized).awaitOutput(spec.decode)
+                    val output = client.newCall(authorized).awaitOutput(spec.decode)
+                    if (permission != null && connectorAccount != null && output.isAuthorizationFailure()) {
+                        val retryToken = registry?.tokenFor(connectorAccount, permission, forceRefresh = true)
+                        if (retryToken == null || accounts != registry?.accounts?.value) return@execute output
+                        client.newCall(request.newBuilder().header("Authorization", "Bearer $retryToken").build()).awaitOutput(spec.decode)
+                    } else output
                 } catch (error: IOException) {
                     failure("google_request_failed", "Check the connection or Google service status.")
                 }
@@ -96,9 +135,16 @@ internal class GoogleServiceTools(
     }
 
     companion object {
-        val names: Set<String> get() = operations.mapTo(linkedSetOf()) { it.name }
-        val writeNames: Set<String> get() = operations.filter(Operation::writes).mapTo(linkedSetOf()) { it.name }
+        val names: Set<String> get() = operations.filter { it.connectorPermission == null }.mapTo(linkedSetOf()) { it.name }
+        val connectorNames: Set<String> get() = operations.filter { it.connectorPermission != null }.mapTo(linkedSetOf()) { it.name }
+        val headlessReadNames: Set<String> get() = operations.filter { it.connectorPermission != null && !it.writes }.mapTo(linkedSetOf()) { it.name }
+        val writeNames: Set<String> get() = operations.filter { it.writes && it.connectorPermission == null }.mapTo(linkedSetOf()) { it.name }
     }
+}
+
+private fun List<UIMessagePart>.isAuthorizationFailure(): Boolean {
+    val text = (singleOrNull() as? UIMessagePart.Text)?.text ?: return false
+    return text == "{\"error\":\"google_authorization_required\"}"
 }
 
 private const val RESPONSE_LIMIT_BYTES = 96 * 1024L
@@ -154,8 +200,9 @@ private data class Operation(
     val writes: Boolean = false,
     val decode: GoogleResponseTransform = { it },
     val request: (JsonObject) -> Request,
+    val connectorPermission: GoogleConnectorPermission? = null,
 ) {
-    val name: String get() = "google_${service}_$id"
+    val name: String get() = if (connectorPermission == null) "google_${service}_$id" else "${service}_$id"
 }
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
@@ -210,7 +257,7 @@ private const val DOCS = "https://docs.googleapis.com/v1/"
 private const val SHEETS = "https://sheets.googleapis.com/v4/"
 private const val YOUTUBE = "https://www.googleapis.com/youtube/v3/"
 
-private val operations = listOf(
+private val legacyOperations = listOf(
     operation("gmail", "search", "Search the signed-in user's Gmail using Gmail search syntax.", query, page) { a ->
         endpoint(GMAIL, "messages", query = mapOf("q" to a.required("query"), "maxResults" to "25", "pageToken" to a.text("page_token"))).get().build()
     },
@@ -329,6 +376,25 @@ private val operations = listOf(
 
 private fun youtube(a: JsonObject, path: String, vararg query: Pair<String, String>): Request =
     endpoint(YOUTUBE, path, query = mapOf("part" to "snippet", "maxResults" to "25", "pageToken" to a.text("page_token"), *query)).get().build()
+
+private val operations: List<Operation> = legacyOperations + listOf(
+    operation("gmail", "list_messages", "List Gmail messages for an authorized account.", page) { args ->
+        endpoint(GMAIL, "messages", query = mapOf("maxResults" to "25", "pageToken" to args.text("page_token"))).get().build()
+    }.copy(connectorPermission = GoogleConnectorPermission.READ_MAIL),
+    operation("gmail", "trash_message", "Move a Gmail message to trash.", messageId, writes = true) { args ->
+        endpoint(GMAIL, "messages", args.required("message_id"), "trash").json("POST", buildJsonObject {})
+    }.copy(connectorPermission = GoogleConnectorPermission.MANAGE_MAIL),
+) + legacyOperations.mapNotNull { spec ->
+    when (spec.name) {
+        "google_gmail_search" -> spec.copy(id = "search_messages", connectorPermission = GoogleConnectorPermission.READ_MAIL)
+        "google_gmail_read" -> spec.copy(id = "read_message", connectorPermission = GoogleConnectorPermission.READ_MAIL)
+        "google_gmail_send" -> spec.copy(id = "send_message", connectorPermission = GoogleConnectorPermission.MANAGE_MAIL)
+        "google_calendar_events" -> spec.copy(id = "list_events", connectorPermission = GoogleConnectorPermission.READ_CALENDAR)
+        "google_calendar_create_event", "google_calendar_update_event", "google_calendar_delete_event" ->
+            spec.copy(connectorPermission = GoogleConnectorPermission.MANAGE_CALENDAR)
+        else -> null
+    }
+}
 
 private fun JsonObject.calendar() = text("calendar_id") ?: "primary"
 

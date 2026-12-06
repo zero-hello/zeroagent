@@ -479,32 +479,40 @@ private fun ChatListNormal(
 
                 if (phase != ChatRoomPhase.IDLE || showActivity) {
                     item(LoadingIndicatorKey) {
-                        Row(
-                            modifier = Modifier.padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (assistant != null) ZeroFlowAvatar(assistant.name, assistant.avatar, Modifier.size(24.dp))
-                            if (phase == ChatRoomPhase.REPLYING) {
-                                Text(
-                                    stringResource(R.string.chat_room_replying, assistant?.name.orEmpty()),
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                                ReplyWaitingDots(
-                                    label = "",
-                                    motionEnabled = motionEnabled,
-                                )
-                            } else if (phase == ChatRoomPhase.WORKING) {
-                                Text(stringResource(R.string.chat_room_working), style = MaterialTheme.typography.labelMedium)
-                            }
-                            AnimatedVisibility(
-                                visible = processingStatus != null,
+                        val group = remember(context, conversation.id) {
+                            me.rerere.zeroagent.data.groups.AgentGroupStore.get(context).find(conversation.id)
+                        }
+                        if (group != null && loading) {
+                            val members = group.memberIds.mapNotNull { id -> settings.assistants.firstOrNull { it.id == id } }
+                            GroupWorkStatus(members, processingStatus.orEmpty().ifBlank { stringResource(R.string.chat_room_working) }, onStopPhoneOperation)
+                        } else {
+                            Row(
+                                modifier = Modifier.padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(
-                                    text = processingStatus ?: "",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                if (assistant != null) ZeroFlowAvatar(assistant.name, assistant.avatar, Modifier.size(24.dp))
+                                if (phase == ChatRoomPhase.REPLYING) {
+                                    Text(
+                                        stringResource(R.string.chat_room_replying, assistant?.name.orEmpty()),
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    ReplyWaitingDots(
+                                        label = "",
+                                        motionEnabled = motionEnabled,
+                                    )
+                                } else if (phase == ChatRoomPhase.WORKING) {
+                                    Text(stringResource(R.string.chat_room_working), style = MaterialTheme.typography.labelMedium)
+                                }
+                                AnimatedVisibility(
+                                    visible = processingStatus != null,
+                                ) {
+                                    Text(
+                                        text = processingStatus ?: "",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }

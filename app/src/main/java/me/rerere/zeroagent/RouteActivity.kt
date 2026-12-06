@@ -8,6 +8,8 @@ import me.rerere.zeroagent.data.datastore.nativeVoiceSelection
 import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 import me.rerere.zeroagent.data.datastore.assistantForModel
 import me.rerere.zeroagent.data.datastore.findModelById
+import me.rerere.zeroagent.data.repository.ConversationRepository
+import me.rerere.zeroagent.data.repository.ensurePrimaryAgentChat
 
 import me.rerere.zeroagent.utils.zeroAgentLocalizedContext
 import android.annotation.SuppressLint
@@ -130,7 +132,6 @@ import me.rerere.zeroagent.ui.pages.assistant.detail.AssistantMemoryPage
 import me.rerere.zeroagent.ui.pages.assistant.detail.AssistantRequestPage
 import me.rerere.zeroagent.ui.pages.backup.BackupPage
 import me.rerere.zeroagent.ui.pages.chat.ChatPage
-import me.rerere.zeroagent.ui.pages.chat.AppDrawerHost
 import me.rerere.zeroagent.ui.pages.debug.DebugPage
 import me.rerere.zeroagent.ui.pages.developer.DeveloperPage
 import me.rerere.zeroagent.ui.pages.extensions.ExtensionsPage
@@ -337,6 +338,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
 
     private val okHttpClient by inject<OkHttpClient>()
     private val settingsStore by inject<SettingsStore>()
+    private val conversationRepository by inject<ConversationRepository>()
     private var navStack: MutableList<NavKey>? = null
     private val pendingIntents = ArrayDeque<Intent>()
     private var lockedBackStack: List<NavKey>? = null
@@ -448,6 +450,10 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             if (backStack.lastOrNull() != destination) backStack.add(destination)
             intent.removeExtra(EXTRA_OPEN_CODEX_SETTINGS)
         }
+        if (intent.getBooleanExtra(me.rerere.zeroagent.ui.activity.GoogleConnectorRedirectActivity.EXTRA_OPEN_SETTINGS, false)) {
+            if (backStack.lastOrNull() != Screen.GoogleWorkspace) backStack.add(Screen.GoogleWorkspace)
+            intent.removeExtra(me.rerere.zeroagent.ui.activity.GoogleConnectorRedirectActivity.EXTRA_OPEN_SETTINGS)
+        }
         if (intent.getBooleanExtra(EXTRA_OPEN_GEMINI_SETTINGS, false)) {
             val destination = Screen.SettingProviderDetail(DEFAULT_GEMINI_OAUTH_PROVIDER_ID.toString())
             if (backStack.lastOrNull() != destination) backStack.add(destination)
@@ -469,27 +475,24 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                 val items = (streams + clipUris).filter { it.scheme == "content" }.distinct().take(20)
                 if (sharedText.isNullOrBlank() && items.isEmpty()) null
                 else {
-                    val chat = current ?: Screen.Chat(Uuid.random().toString())
-                    val share = chat.copy(
-                        text = sharedText?.take(100_000)?.base64Encode(),
-                        files = items.map(Uri::toString),
-                        importId = Uuid.random().toString(),
-                    )
-                    incomingShares[chat.id] = incomingShares[chat.id].orEmpty() + share
-                    if (current != null) {
-                        while (backStack.lastOrNull() != chat) backStack.removeAt(backStack.lastIndex)
-                        null
-                    } else chat
+                    if (current == null) {
+                        openPrimaryAgentChat(backStack) { chat -> enqueueIncomingShare(chat, sharedText, items) }
+                        return
+                    }
+                    val chat = current
+                    enqueueIncomingShare(chat, sharedText, items)
+                    while (backStack.lastOrNull() != chat) backStack.removeAt(backStack.lastIndex)
+                    null
                 }
             }
-            "app.zeroagent.shortcut.NEW_CHAT" -> Screen.Chat(Uuid.random().toString())
+            "app.zeroagent.shortcut.NEW_CHAT" -> null.also { openPrimaryAgentChat(backStack) }
             "app.zeroagent.shortcut.TERMINAL" -> Screen.WorkspaceTerminal("android-shell")
             "app.zeroagent.shortcut.VOICE" -> Screen.NativeVoice
             Intent.ACTION_PROCESS_TEXT -> Screen.ShareHandler(
                 text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty(),
             )
             else -> when {
-                intent.getBooleanExtra("open_new_chat", false) -> Screen.Chat(Uuid.random().toString())
+                intent.getBooleanExtra("open_new_chat", false) -> null.also { openPrimaryAgentChat(backStack) }
                 intent.getBooleanExtra("open_productivity", false) -> Screen.Productivity()
                 intent.getBooleanExtra("open_visual_assist", false) -> Screen.VisualAssist
                 else -> validConversationId(intent.getStringExtra("conversationId"))?.let { id ->
@@ -506,13 +509,39 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
         }
     }
 
+    private fun enqueueIncomingShare(chat: Screen.Chat, sharedText: String?, items: List<Uri>) {
+        val share = chat.copy(
+            text = sharedText?.take(100_000)?.base64Encode(),
+            files = items.map(Uri::toString),
+            importId = Uuid.random().toString(),
+        )
+        incomingShares[chat.id] = incomingShares[chat.id].orEmpty() + share
+    }
+
+    private fun openPrimaryAgentChat(
+        backStack: MutableList<NavKey>,
+        onOpen: (Screen.Chat) -> Unit = {},
+    ) {
+        lifecycleScope.launch {
+            val settings = settingsStore.settingsFlow.first()
+            val profiles = settings.assistants.filter { it.isChatAgent }
+            val profile = profiles.firstOrNull { it.id == settings.primaryChatAgentId }
+                ?: profiles.firstOrNull()
+            val agentId = profile?.id ?: settings.assistants.firstOrNull { it.id == settings.assistantId }?.id
+            val conversation = agentId?.let { conversationRepository.ensurePrimaryAgentChat(settingsStore, it) }
+            if (navStack !== backStack) return@launch
+            val destination = conversation?.let { Screen.Chat(it.id.toString()) } ?: Screen.AgentHub
+            if (destination is Screen.Chat) onOpen(destination)
+            if (backStack.lastOrNull() != destination) backStack.add(destination)
+        }
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     fun AppRoutes() {
         val motionEnabled = me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled()
         val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
         val paneDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
-        val expandedSettings = paneDirective.maxHorizontalPartitions >= 2
         val settingsSceneStrategy = rememberListDetailSceneStrategy<NavKey>(
             directive = paneDirective,
             shouldHandleSinglePaneLayout = false,
@@ -609,9 +638,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                 LocalToaster provides toastState,
                 LocalTTSState provides tts,
             ) {
-                if (!settings.init && settings.hasConfiguredModel() && backStack.lastOrNull() is Screen.Chat) {
-                    me.rerere.zeroagent.ui.components.memory.ContextualMemoryWelcome()
-                }
                 if (!settings.init && !me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion()) {
                     me.rerere.zeroagent.ui.components.ui.AppUpdatePrompt(settings.displaySetting.updateCheckDisabledUntilEpochMillis)
                 }
@@ -623,14 +649,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                         .semantics { testTagsAsResourceId = true }
                         .background(MaterialTheme.colorScheme.background)
                 ) {
-                    AppDrawerHost(
-                        enabled = backStack.lastOrNull() is Screen.Chat ||
-                            (!expandedSettings && backStack.lastOrNull() == Screen.Setting),
-                        navigationKey = backStack.lastOrNull() to backStack.size,
-                        currentConversationId = backStack.filterIsInstance<Screen.Chat>().lastOrNull()?.id
-                            ?.let { runCatching { Uuid.parse(it) }.getOrNull() },
-                        settings = settings,
-                    ) {
                     NavDisplay(
                         backStack = backStack,
                         sceneStrategies = listOf(settingsSceneStrategy),
@@ -731,6 +749,12 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 SettingModelPage()
                             }
 
+                            entry<Screen.ChatAgentProfile>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) { key ->
+                                me.rerere.zeroagent.ui.pages.assistant.detail.ChatAgentProfilePage(key.id) {
+                                    backStack.removeLastOrNull()
+                                }
+                            }
+
                             entry<Screen.AssistantBasic> { key ->
                                 SettingModelPage()
                             }
@@ -770,7 +794,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 sceneKey = SETTINGS_SCENE,
                                 detailPlaceholder = { SettingsPanePlaceholder(R.string.adaptive_settings_choose_option) },
                             )) {
-                                SettingPage(showBackButton = expandedSettings)
+                                SettingPage(showBackButton = true)
                             }
 
                             entry<Screen.SettingHome>(metadata = settingsDetailMetadata) {
@@ -1027,7 +1051,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
 
                         }
                     )
-                    }
                     AnimatedVisibility(
                         visible = migrationState is MigrationState.Migrating,
                         enter = fadeIn(),
@@ -1141,6 +1164,9 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data class AssistantDetail(val id: String) : Screen
+
+    @Serializable
+    data class ChatAgentProfile(val id: String) : Screen
 
     @Serializable
     data class AssistantBasic(val id: String) : Screen

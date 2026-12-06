@@ -61,3 +61,14 @@ replay_pid*.log
 /.agents/
 /verification/
 /web/src/main/resources/static/
+
+# Private signing and OAuth settings and local logs
+*.p12
+*.pfx
+*.pem
+*.key
+*signing*.properties
+key.properties
+.env.*
+!.env.example
+*.log

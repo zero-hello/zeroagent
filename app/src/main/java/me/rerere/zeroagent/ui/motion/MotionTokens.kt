@@ -12,7 +12,6 @@ object MotionTokens {
     const val PageFadeMillis = 320
     const val RouteTravelMillis = 300
     const val RouteParallaxFraction = .28f
-    const val RouteBackPageOpacity = .65f
     const val RoutePredictiveBackScale = .96f
     const val ContentChangeAlpha = .76f // 明確展開／模式切換的淡入起點
     const val BackgroundFrameMillis = 33L // 上限約 30fps；背景暫停

@@ -96,6 +96,9 @@ class MemoryRepository(private val memoryDAO: MemoryDAO) {
         return newMemory
     }
 
+    suspend fun deleteOwnedMemory(assistantId: String, id: Int): Boolean =
+        memoryDAO.deleteOwnedMemory(assistantId, id) > 0
+
     suspend fun deleteMemory(id: Int) {
         memoryDAO.deleteMemory(id)
     }

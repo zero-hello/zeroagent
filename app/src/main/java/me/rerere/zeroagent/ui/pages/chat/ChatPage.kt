@@ -11,8 +11,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import android.net.Uri
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,7 +116,10 @@ import me.rerere.zeroagent.data.chat.ChatExtras
 import me.rerere.zeroagent.ui.theme.LocalDarkMode
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Conversation
+import me.rerere.zeroagent.data.groups.AgentGroupStore
+import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
+import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.service.ChatError
 import me.rerere.zeroagent.ui.components.ai.ComposerToolActions
 import me.rerere.zeroagent.ui.components.ai.ComposerToolRow
@@ -186,8 +187,6 @@ internal fun ChatPage(
     var showSubAgentMonitor by remember(id) { mutableStateOf(false) }
 
 
-    val appDrawer = LocalAppDrawer.current
-    val isBigScreen = appDrawer.isPermanent
 
     val startVoiceMode = rememberVoiceModeStarter(vm, setting)
 
@@ -243,7 +242,6 @@ internal fun ChatPage(
             onOpenSubAgentMonitor = { showSubAgentMonitor = true },
             setting = setting,
             conversation = conversation,
-            onOpenDrawer = appDrawer::open,
             navController = navController,
             vm = vm,
             chatListState = chatListState,
@@ -253,7 +251,6 @@ internal fun ChatPage(
             warmingModel = warmingModel,
             askDraft = askDraft,
             onAskDraftConsumed = onAskDraftConsumed,
-            bigScreen = isBigScreen,
             errors = errors,
             onDismissError = { vm.dismissError(it) },
             onClearAllErrors = { vm.clearAllErrors() },
@@ -305,9 +302,7 @@ private fun ChatPageContent(
     subAgentStatus: String? = null,
     onOpenSubAgentMonitor: () -> Unit = {},
     setting: Settings,
-    bigScreen: Boolean,
     conversation: Conversation,
-    onOpenDrawer: () -> Unit,
 
     navController: Navigator,
     vm: ChatVM,
@@ -328,10 +323,37 @@ private fun ChatPageContent(
     val reviewStore = remember(context, conversation.id) { PendingMessageReview(context, conversation.id) }
     val workspaceRepository: WorkspaceRepository = koinInject()
     val turnFooters by vm.turnFooters.collectAsStateWithLifecycle()
+    val groupStore = remember(context) { AgentGroupStore.get(context) }
+    val groups by groupStore.groups.collectAsStateWithLifecycle()
+    val group = groups.firstOrNull { it.id == conversation.id }
+    val members = group?.memberIds.orEmpty().mapNotNull { id -> setting.assistants.find { it.id == id } }
+    val conversationRepository: ConversationRepository = koinInject()
+    val chatService: ChatService = koinInject()
+    var showGroupInfo by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
+    var showSharedFiles by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
+    var showDeleteGroup by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
+    var savingGroup by remember(conversation.id) { mutableStateOf(false) }
+    val exitRoom: () -> Unit = {
+        if (navController.canPopBackStack()) navController.popBackStack()
+        else navController.navigate(Screen.AgentHub) { launchSingleTop = true }
+    }
+    fun changeGroup(action: suspend () -> Unit) {
+        if (savingGroup) return
+        savingGroup = true
+        scope.launch {
+            try {
+                action()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                toaster.show(error.message ?: "無法更新群組", type = com.dokar.sonner.ToastType.Error)
+            } finally {
+                savingGroup = false
+            }
+        }
+    }
     var previewMode by rememberSaveable { mutableStateOf(false) }
-    val assistant = currentChatModel?.let { setting.assistantForModel(it) } ?: setting.getCurrentAssistant()
-    val roomAgent = AssistantResolver.forConversation(setting, conversation.assistantId).assistant
-    var showAgentSettings by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
+    val assistant = AssistantResolver.forConversation(setting, conversation.assistantId).assistant
     var composerTools by remember(conversation.id) { mutableStateOf<ComposerToolActions?>(null) }
     var activeQuote by remember(conversation.id) { mutableStateOf<String?>(null) }
     var quoteFocusRequest by remember(conversation.id) { mutableIntStateOf(0) }
@@ -662,10 +684,9 @@ private fun ChatPageContent(
                 if (sentCheck) MotionIllustration(MotionArtwork.Success,
                     Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
                     description = "訊息已加入對話")
-                if (conversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty()) {
-                    if (setting.providers.any { it.isReadyForOnboarding() }) {
-                        ZeroAgentWelcome(Modifier.fillMaxSize().padding(listInset)) { inputState.setMessageText(it) }
-                    } else {
+                if (conversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
+                    setting.providers.none { it.isReadyForOnboarding() }
+                ) {
                         val cloudProviders = setting.providers.filter { it.acceptsOnboardingApiKey() }
                         ChatModelSetupCard(
                             providers = cloudProviders,
@@ -674,7 +695,6 @@ private fun ChatPageContent(
                             canOfferLocal = setting.providers.any { it is ProviderSetting.LlamaCppLocal },
                             modifier = Modifier.fillMaxSize().padding(listInset),
                         )
-                    }
                 }
                 if (vm.pendingDelete != null) {
                     me.rerere.zeroagent.ui.designsystem.ZeroToast(
@@ -806,38 +826,52 @@ private fun ChatPageContent(
                                 )
                             )
                     )
-                    ChatRoomHeader(
-                        agent = roomAgent,
-                        onBack = { if (navController.canPopBackStack()) navController.popBackStack() else if (bigScreen) navController.navigate(Screen.History) else onOpenDrawer() },
-                        onSettings = { showAgentSettings = true },
-                    )
+                    if (group == null) {
+                        ChatRoomHeader(agent = assistant, onBack = exitRoom, onSettings = {
+                            navController.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true }
+                        })
+                    } else {
+                        GroupRoomHeader(
+                            group, members, exitRoom,
+                            onInfo = { showGroupInfo = true },
+                            onPin = { changeGroup { groupStore.save(group.copy(pinned = !group.pinned)) } },
+                            onDelete = { showDeleteGroup = true },
+                        )
+                    }
                 }
             }
         }
 
-        if (showAgentSettings) {
-            ChatRoomSettings(
-                agent = roomAgent,
-                conversationId = conversation.id,
-                model = currentChatModel,
-                settings = setting,
-                warmingModel = warmingModel,
-                onModelSelect = onUpdateChatModel,
-                onDismiss = { showAgentSettings = false },
-                onEdit = {
-                    showAgentSettings = false
-                    navController.navigate(Screen.AssistantDetail(roomAgent.id.toString()))
-                },
-                onNewConversation = {
-                    showAgentSettings = false
-                    navigateToChatPage(navController)
-                },
-                onTasks = {
-                    showAgentSettings = false
-                    navController.navigate(Screen.TaskCenter)
-                },
+        if (group != null && showGroupInfo) {
+            GroupEditorSheet(
+                agents = setting.assistants.filter(Assistant::isChatAgent), group = group, saving = savingGroup,
+                onDismiss = { showGroupInfo = false },
+                onSave = { name, memberIds -> changeGroup {
+                    conversationRepository.renameConversation(group.id, name)
+                    groupStore.save(group.copy(name = name, memberIds = memberIds))
+                    showGroupInfo = false
+                } },
+                onSharedFiles = { showGroupInfo = false; showSharedFiles = true },
             )
         }
+        if (group != null && showDeleteGroup) {
+            AlertDialog(
+                onDismissRequest = { if (!savingGroup) showDeleteGroup = false },
+                title = { Text("刪除群組？") },
+                text = { Text("將刪除這個群組與群組內的對話。") },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(enabled = !savingGroup, onClick = { changeGroup {
+                        chatService.stopGeneration(group.id)
+                        conversationRepository.deleteConversation(conversation)
+                        groupStore.remove(group.id)
+                        showDeleteGroup = false
+                        exitRoom()
+                    } }) { Text("刪除", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { androidx.compose.material3.TextButton(enabled = !savingGroup, onClick = { showDeleteGroup = false }) { Text("取消") } },
+            )
+        }
+        if (showSharedFiles) ChatSharedFilesSheet(conversation) { showSharedFiles = false }
         composerTools?.let { actions ->
             ChatFilesPickerSheet(
                 conversation = conversation,
@@ -892,8 +926,6 @@ private fun ChatFilesPickerSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
-    val activity = LocalActivity.current as ComponentActivity
-    val drawerVm: ChatDrawerVM = koinViewModel(viewModelStoreOwner = activity)
     ZeroAgentFloatingToolSheet(
         sheetState = filesSheetState,
         onDismissRequest = { dismissAll() },
@@ -967,10 +999,6 @@ private fun ChatFilesPickerSheet(
                 onPreview = onPreview,
                 onTemporary = onTemporary,
                 onClearDraft = vm::clearSavedDraft,
-                onOpenTerminal = { dismissAll(); navController.navigate(Screen.WorkspaceTerminal("android-shell")) },
-                onRename = if (conversation.messageNodes.isNotEmpty()) ({
-                    dismissAll(); drawerVm.requestRenameConversation(conversation)
-                }) else null,
             ) { openMenu ->
                 ComposerToolRow(
                     icon = ZeroIcons.List,
@@ -1033,40 +1061,6 @@ internal fun ChatRoomHeader(
                 )
                 Icon(ZeroIcons.Next, null, Modifier.size(11.dp), tint = colors.textSecondary)
             }
-        }
-    }
-}
-
-@Composable
-private fun ChatRoomSettings(
-    agent: Assistant,
-    conversationId: Uuid,
-    model: Model?,
-    settings: Settings,
-    warmingModel: Boolean,
-    onModelSelect: (Model) -> Unit,
-    onDismiss: () -> Unit,
-    onEdit: () -> Unit,
-    onNewConversation: () -> Unit,
-    onTasks: () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(44.dp))
-                Text(agent.name, style = MaterialTheme.typography.titleLarge)
-            }
-            ZeroChatModelSelector(model, settings.providers, warmingModel, onModelSelect)
-            ConversationAccessControl(conversationId, modelName = model?.displayName.orEmpty())
-            TextButton(onClick = onEdit) { Text(stringResource(R.string.assistant_page_title)) }
-            TextButton(onClick = onTasks) { Text(stringResource(R.string.zeroagent_drawer_tasks)) }
-            TextButton(onClick = onNewConversation) { Text(stringResource(R.string.chat_page_new_message)) }
         }
     }
 }

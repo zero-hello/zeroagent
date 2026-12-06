@@ -72,6 +72,12 @@ object ToolApprovalDefaults {
 
         // Cron mutations (read is free; mutate asks)
         "schedule_job",
+        "update_agent_profile",
+        "save_agent_memory",
+        "delete_agent_memory",
+        "create_agent_automation",
+        "toggle_agent_automation",
+        "delete_agent_automation",
         "delete_job",
         "pause_job",
         "resume_job",
@@ -256,7 +262,7 @@ object ToolApprovalDefaults {
         "keyboard_clear",
         "keyboard_set_cursor",
         "keyboard_select_range",
-    ) + GoogleServiceTools.names
+    ) + GoogleServiceTools.names + (GoogleServiceTools.connectorNames - GoogleServiceTools.headlessReadNames)
 
     /**
      * The hard floor: tools that require a fresh confirmation on **every single call**, no

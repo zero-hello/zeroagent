@@ -340,6 +340,7 @@ class LocalTools(
     private val cameraResultBuffer: CameraResultBuffer,
     private val biometricResultBuffer: BiometricResultBuffer,
     private val scheduledJobRepository: me.rerere.zeroagent.data.repository.ScheduledJobRepository,
+    private val agentMemoryRepository: me.rerere.zeroagent.data.repository.MemoryRepository,
     private val scheduledJobRunRepository: me.rerere.zeroagent.data.repository.ScheduledJobRunRepository,
     private val cronJobScheduler: me.rerere.zeroagent.service.CronJobScheduler,
     private val settingsStore: me.rerere.zeroagent.data.datastore.SettingsStore,
@@ -1037,6 +1038,14 @@ class LocalTools(
         // P2-02 - drop the names the assistant opted out of, IN PLACE: workflow_create was
         // built above with a knownToolNamesProvider closure over this very list, so it must
         // not advertise a tool that is no longer on the surface. An empty set mutates nothing.
+        val profile = settingsStore.settingsFlow.value.assistants.firstOrNull {
+            it.isChatAgent && it.id.toString() == invocationContext.callerAssistantId
+        }
+        if (profile != null && !invocationContext.isHeadless) {
+            tools.addAll(me.rerere.zeroagent.data.ai.tools.local.agentProfileTools(
+                profile.id, settingsStore, agentMemoryRepository, scheduledJobRepository, cronJobScheduler,
+            ))
+        }
         LocalToolFilter.removeDisabled(tools, disabledToolNames)
 
         return tools.map { t ->

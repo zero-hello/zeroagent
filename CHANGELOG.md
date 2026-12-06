@@ -1,3 +1,8 @@
+# ZeroAgent v3.1.1
+
+- 新增獨立 Agent 聊天室、群組與共享檔案、背景自動化，以及 Google Gmail 與 Calendar 連接器。
+- 每個支援架構提供一份完整簽署的 APK。詳細安裝方式見 [README](README.md)。
+
 # ZeroAgent v1.9.9
 
 - 設定記憶入口在模型被清除／刪除後仍開啟保存的記憶範圍。

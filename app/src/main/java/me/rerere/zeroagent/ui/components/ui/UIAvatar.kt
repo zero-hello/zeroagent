@@ -104,17 +104,15 @@ internal fun ZeroFlowAvatar(
     modifier: Modifier = Modifier,
     onUpdate: ((Avatar) -> Unit)? = null,
 ) {
-    if (avatar == Avatar.Dummy && onUpdate == null) {
-        Surface(modifier, shape = zeroFlowAvatarShape, color = MaterialTheme.colorScheme.surfaceVariant) {
-            ZeroFlowAvatarMark()
-        }
+    if (onUpdate == null) {
+        AgentAvatarBadge(name, avatar, modifier)
     } else {
-        UIAvatar(name, avatar, modifier, onUpdate = onUpdate, useZeroFlowBadge = true)
+        EditableAgentAvatar(name, avatar, modifier, onUpdate)
     }
 }
 
 @Composable
-private fun ZeroFlowAvatarMark() {
+internal fun ZeroFlowAvatarMark() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Icon(ZeroIcons.App, contentDescription = null, modifier = Modifier.fillMaxSize(0.52f))
     }
@@ -208,6 +206,7 @@ fun UIAvatar(
                     }
 
                     is Avatar.Emoji -> {
+                        value.colorIndex?.let { Box(Modifier.fillMaxSize().background(agentAvatarColors(it).first)) }
                         Text(
                             text = value.content,
                             autoSize = TextAutoSize.StepBased(
@@ -219,6 +218,8 @@ fun UIAvatar(
                             modifier = Modifier.padding(5.dp)
                         )
                     }
+
+                    is Avatar.Character -> AgentCharacter(value.index, Modifier.fillMaxSize())
 
                     is Avatar.Dummy -> {
                         if (isZeroFlowBadge) {

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.data.grok
 
+import me.rerere.zeroagent.BuildConfig
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -41,6 +42,10 @@ class GrokOAuthManager(
     private var pollJob: Job? = null
 
     fun startLogin() {
+        if (CLIENT_ID.isBlank()) {
+            _status.value = GrokOAuthStatus.Error("OAuth credentials are not configured for this build")
+            return
+        }
         pollJob?.cancel()
         _status.value = GrokOAuthStatus.Starting
         pollJob = scope.launch {
@@ -156,7 +161,7 @@ class GrokOAuthManager(
 
     companion object {
         private const val TAG = "GrokOAuthManager"
-        const val CLIENT_ID = "b1a00492-073a-47ea-816f-4c329264a828"
+        val CLIENT_ID get() = BuildConfig.GROK_OAUTH_CLIENT_ID
         const val ISSUER = "https://auth.x.ai"
         const val DEVICE_CODE_URL = "$ISSUER/oauth2/device/code"
         const val TOKEN_URL = "$ISSUER/oauth2/token"

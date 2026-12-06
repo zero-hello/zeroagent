@@ -82,9 +82,14 @@ class ChatToolFactory(private val sources: ChatToolSources) {
                 remote.forEach { (id, name, tool) -> add(buildMcpTool(id, name, tool)) }
             }
         }
+        sources.initializeExtensionTools()
         val extensionTools = sources.bindExtensionTools()
         return {
-            val extensions = if (HeadlessConversations.isHeadless(context.conversationId)) emptyList() else extensionTools()
+            val extensions = extensionTools().filter { tool ->
+                !HeadlessConversations.isHeadless(context.conversationId) ||
+                    (HeadlessConversations.allowsScheduledConnectorReads(context.conversationId) &&
+                        tool.name in GoogleServiceTools.headlessReadNames)
+            }
             SubAgentSurface.apply(context.conversationId, tools + activatedTools() + extensions)
         }
     }

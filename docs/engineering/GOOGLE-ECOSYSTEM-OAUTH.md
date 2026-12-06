@@ -1,5 +1,15 @@
 # Google 生態的 Android OAuth 設定
 
+## 多帳號連接器
+
+「我的 → 應用程式 → Google 連接器」提供 Gmail 與 Google Calendar。每個服務先選讀取或管理權限，再由 Chrome Custom Tabs 開啟 Google 同意畫面。設定 Android OAuth 用戶端時，啟用它的自訂 URI 方案，在 Git 忽略的本機 `local.properties` 填入 `GOOGLE_OAUTH_CLIENT_ID`。若要在進階設定切換到第二個 Android 用戶端，在建置前以 `GOOGLE_OAUTH_OVERRIDE_CLIENT_ID` 登記其回呼方案。兩個用戶端都需對應安裝的套件名稱及簽章。
+
+回呼驗證 URI、一次性 state 與 PKCE。每個服務和 Google 帳號的授權各自存放，登入身分及權杖以 Android Keystore 加密。連接器只列出權杖實際具有的權限。若同一個動作有多個可用帳號，工具呼叫需帶入 `account_email`。在既有的無前景核准模式下，排程可列出與讀取已授權的資料。寄信、垃圾桶及行事曆修改仍需使用前景聊天工具及其核准流程。
+
+授權詳情可解除帳號在此裝置的 Gmail 與 Calendar 連線。如果 Google 撤銷失敗，頁面會告知使用者前往 Google 帳號管理授權。Google Cloud 未啟用 API、帳號不在測試名單、簽章不符或服務端拒絕回呼時，連線不會標示成功。
+
+## 其他 Google 服務
+
 在 ZeroAgent 開啟「設定 → 擴充服務 → Google 生態」，先選擇要使用的服務，再由 Android 的帳號選擇器和 Google 同意畫面完成授權。聊天室的「＋」與「擴充功能」會顯示目前啟用的服務數量。初次啟動時未連結任何帳號，Google 工具保持停用。
 
 ## Google Cloud 設定

@@ -99,7 +99,7 @@ internal data class GoogleLinkFlowState(
 }
 
 @Composable
-internal fun GoogleWorkspacePage() {
+internal fun LegacyGoogleWorkspacePage(onBack: () -> Unit) {
     val repository: GoogleAccountRepository = koinInject()
     val state by repository.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -215,7 +215,7 @@ internal fun GoogleWorkspacePage() {
     }
 
     ZeroAgentScaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(R.string.google_workspace_title)) }, navigationIcon = { BackButton() })
+        TopAppBar(title = { Text(stringResource(R.string.google_workspace_title)) }, navigationIcon = { BackButton(onBack = onBack) })
     }) { padding ->
         GoogleWorkspaceContent(
             state = state,

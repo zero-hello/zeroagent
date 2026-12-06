@@ -30,6 +30,8 @@ data class UIMessage(
     @Transient
     val isSynthetic: Boolean = false,
     val agentTaskCheckpoint: AgentTaskCheckpoint? = null,
+    val authorAgentId: Uuid? = null,
+    val authorAgentName: String? = null,
 ) {
     fun summaryAsText(maxLength: Int = Int.MAX_VALUE): String {
         val text = "[${role.name}]: " + parts.joinToString(separator = "\n") { part ->

@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zeroagent6_welcome_title">Hi! How can I help?</string>
-    <string name="zeroagent6_welcome_hint">Choose a task, or ask anything below.</string>
-    <string name="zeroagent6_write">Write</string>
-    <string name="zeroagent6_code">Code</string>
-    <string name="zeroagent6_analyze">Analyze</string>
-    <string name="zeroagent6_plan">Plan</string>
-    <string name="zeroagent6_draft_write">Help me write an article about </string>
-    <string name="zeroagent6_draft_code">Help me write code to </string>
-    <string name="zeroagent6_draft_analyze">Help me analyze </string>
-    <string name="zeroagent6_draft_plan">Help me plan </string>
     <string name="zeroagent6_workspace">Workspace</string>
     <string name="zeroagent6_tasks">Tasks</string>
     <string name="zeroagent6_working">Working</string>

@@ -308,6 +308,20 @@
       </intent-filter>
     </activity>
     <activity
+      android:name=".ui.activity.GoogleConnectorRedirectActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:taskAffinity="">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="${googleConnectorScheme}" />
+        <data android:scheme="${googleConnectorOverrideScheme}" />
+      </intent-filter>
+    </activity>
+
+    <activity
       android:name=".ui.activity.GeminiOAuthRedirectActivity"
       android:exported="true"
       android:theme="@android:style/Theme.Translucent.NoTitleBar">

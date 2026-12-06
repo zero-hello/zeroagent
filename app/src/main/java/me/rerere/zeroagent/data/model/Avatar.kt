@@ -8,7 +8,10 @@ sealed class Avatar {
     data object Dummy : Avatar()
 
     @Serializable
-    data class Emoji(val content: String) : Avatar()
+    data class Emoji(val content: String, val colorIndex: Int? = null) : Avatar()
+
+    @Serializable
+    data class Character(val index: Int) : Avatar()
 
     @Serializable
     data class Image(val url: String) : Avatar()

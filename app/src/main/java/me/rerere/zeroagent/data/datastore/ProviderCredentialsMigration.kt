@@ -43,13 +43,13 @@ internal class ProviderCredentialsMigration(
             PreferenceStoreV6Migration.RETIRED_PROVIDERS_ARCHIVE to RETIRED,
         )
 
-        fun read(preferences: Preferences): String? = preferences[PROVIDERS]?.let {
-            CredentialCipher.device.decrypt(it, PROVIDERS.name)
+        fun read(preferences: Preferences, cipher: CredentialCipher = CredentialCipher.device): String? = preferences[PROVIDERS]?.let {
+            cipher.decrypt(it, PROVIDERS.name)
         }
 
-        fun write(preferences: MutablePreferences, json: String) {
-            if (read(preferences) != json) {
-                preferences[PROVIDERS] = CredentialCipher.device.encrypt(json, PROVIDERS.name)
+        fun write(preferences: MutablePreferences, json: String, cipher: CredentialCipher = CredentialCipher.device) {
+            if (read(preferences, cipher) != json) {
+                preferences[PROVIDERS] = cipher.encrypt(json, PROVIDERS.name)
             }
             preferences.remove(SettingsStore.PROVIDERS)
         }

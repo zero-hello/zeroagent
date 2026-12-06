@@ -25,6 +25,18 @@ require(requestedApkAbi == null || requestedApkAbi in supportedApkAbis) {
     "zeroAgentAbi must be arm64-v8a or x86_64"
 }
 
+val localBuildProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+val googleConnectorClientId = localBuildProperties.getProperty("GOOGLE_OAUTH_CLIENT_ID", "")
+val googleConnectorOverrideId = localBuildProperties.getProperty("GOOGLE_OAUTH_OVERRIDE_CLIENT_ID", "")
+val googleClientIdPattern = Regex("[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com")
+require(listOf(googleConnectorClientId, googleConnectorOverrideId).all { it.isEmpty() || googleClientIdPattern.matches(it) })
+val googleConnectorScheme = if (googleConnectorClientId.isEmpty()) "app.zeroagent.oauth.disabled"
+    else "com.googleusercontent.apps.${googleConnectorClientId.substringBefore('.')}"
+val googleConnectorOverrideScheme = if (googleConnectorOverrideId.isEmpty()) googleConnectorScheme
+    else "com.googleusercontent.apps.${googleConnectorOverrideId.substringBefore('.')}"
+
 android {
     namespace = "me.rerere.zeroagent"
     compileSdk = 37
@@ -34,9 +46,26 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 55
-        versionName = "3.0.0"
+        versionCode = 57
+        versionName = "3.1.1"
 
+        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"$googleConnectorClientId\"")
+        buildConfigField("String", "GOOGLE_OAUTH_REDIRECT_URI", "\"$googleConnectorScheme:/oauth2redirect\"")
+        buildConfigField("String", "GOOGLE_OAUTH_OVERRIDE_CLIENT_ID", "\"$googleConnectorOverrideId\"")
+        manifestPlaceholders["googleConnectorScheme"] = googleConnectorScheme
+        manifestPlaceholders["googleConnectorOverrideScheme"] = googleConnectorOverrideScheme
+        val providerOAuthProperties = listOf(
+            "CODEX_OAUTH_CLIENT_ID",
+            "GROK_OAUTH_CLIENT_ID",
+            "GEMINI_OAUTH_CLIENT_ID",
+            "GEMINI_OAUTH_CLIENT_SECRET",
+        )
+        providerOAuthProperties.forEach { key ->
+            val value = localBuildProperties.getProperty(key, "")
+            require(value.all { it.isLetterOrDigit() || it in "-_." }) { "Invalid OAuth build setting: $key" }
+            buildConfigField("String", key, "\"$value\"")
+        }
+        requestedApkAbi?.let { ndk.abiFilters += it }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     }
@@ -46,7 +75,7 @@ android {
             // AppBundle tasks usually contain "bundle" in their name
             //noinspection WrongGradleMethod
             val isBuildingBundle = gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
-            isEnable = !isBuildingBundle
+            isEnable = !isBuildingBundle && requestedApkAbi == null
             reset()
             include(*(requestedApkAbi?.let(::listOf) ?: supportedApkAbis).toTypedArray())
             isUniversalApk = false

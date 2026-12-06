@@ -1,8 +1,23 @@
 package me.rerere.zeroagent.service
 
 import android.app.NotificationChannel
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Build
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import me.rerere.zeroagent.R
+import me.rerere.zeroagent.RouteActivity
+import me.rerere.zeroagent.data.repository.ensurePrimaryAgentChat
 import android.app.NotificationManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ImageDecoder
+import android.graphics.Paint
+import android.net.Uri
+import java.io.File
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -28,6 +43,8 @@ import me.rerere.zeroagent.data.ai.tools.LocalTools
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.db.entity.ScheduledJobEntity
 import me.rerere.zeroagent.data.db.entity.ScheduledJobRunEntity
+import me.rerere.zeroagent.data.model.Assistant
+import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.ScheduledJobRepository
@@ -179,7 +196,17 @@ class CronJobWorker(
 
         try {
             val job = repo.getById(jobId) ?: return Result.success()
-            if (!job.enabled) return Result.success()
+            if (!job.enabled && !isManual) return Result.success()
+
+            // A fresh process can start WorkManager before the first DataStore snapshot is ready.
+            // Retry only before opening a run or sending the prompt, to avoid repeating side effects.
+            val settingsReady = withTimeoutOrNull(10_000) { settingsStore.settingsFlow.first { !it.init } } != null
+            if (!settingsReady) {
+                if (runAttemptCount < 2) return Result.retry()
+                recordRun(jobId, nowMs, "failed", job.mode, null, "settings_unavailable")
+                postFailureNotification(job.id, job.name, "settings_unavailable")
+                return Result.failure()
+            }
 
             // Bounds re-check (defends against a stale enqueue surviving a job edit).
             if (boundsExpired(job, nowMs)) {
@@ -246,6 +273,8 @@ class CronJobWorker(
                     "direct" -> runDirect(job)
                     else     -> Triple("failed", "unknown_mode:${job.mode}", null)
                 }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Triple("failed", e.message ?: e.javaClass.simpleName, null)
             }
@@ -280,17 +309,18 @@ class CronJobWorker(
             // Manual fires (trigger_job_now) are bonus — they get a history row but
             // don't bump runs_so_far or lastRunAtMs (per spec Decision 13). The regular
             // schedule continues unaffected.
-            if (!isManual) {
+            val currentJob = repo.getById(job.id)
+            if (!isManual && currentJob != null) {
                 // Derive runsSoFar from the authoritative success-count query (post-update,
                 // so the final outcome is already committed) rather than incrementing the
                 // cached field — this avoids runsSoFar drift after a replay.
                 val newRunsSoFar = if (outcome == "success") runRepo.countSuccessful(job.id)
-                                   else job.runsSoFar
-                val maxReached = job.maxRuns != null && newRunsSoFar >= job.maxRuns
-                val updated = job.copy(
+                                   else currentJob.runsSoFar
+                val maxReached = currentJob.maxRuns != null && newRunsSoFar >= currentJob.maxRuns
+                val updated = currentJob.copy(
                     lastRunAtMs = nowMs,
                     runsSoFar = newRunsSoFar,
-                    enabled = if (job.scheduleType == "once" || maxReached) false else job.enabled,
+                    enabled = if (currentJob.scheduleType == "once" || maxReached) false else currentJob.enabled,
                 )
                 repo.update(updated)
                 if (updated.enabled) scheduler.schedule(updated)
@@ -328,6 +358,11 @@ class CronJobWorker(
         val assistantUuid = runCatching { Uuid.parse(job.assistantId) }.getOrNull()
             ?: return Triple("failed", "bad_assistant_id:${job.assistantId}", null)
 
+        val assistant = AssistantResolver.byId(settingsStore.settingsFlow.first(), assistantUuid)
+            ?: return Triple("failed", "assistant_not_found", null)
+        val primary = if (assistant.isChatAgent) {
+            conversationRepo.ensurePrimaryAgentChat(settingsStore, assistantUuid)
+        } else null
         val conv = Conversation.ofId(
             id = Uuid.random(),
             assistantId = assistantUuid,
@@ -335,11 +370,17 @@ class CronJobWorker(
         ).copy(title = "[Scheduled] ${job.name}")
         conversationRepo.insertConversation(conv)
         chatService.initializeConversation(conv.id)
-        HeadlessConversations.mark(conv.id)
+        HeadlessConversations.mark(conv.id, allowScheduledConnectorReads = true)
         try {
             val reply = chatService.enqueueVoiceMessage(conv.id, CRON_DELIVERY_DIRECTIVE + "\n\n" + prompt)
-            val completed = withTimeoutOrNull(15L * 60_000L) { reply.await(); true } ?: false
-            return finishRunLlm(completed, conv.id) { chatService.stopGeneration(conv.id) }
+            val result = withTimeoutOrNull(15L * 60_000L) { FinishedAgentReply(reply.await()) }
+                ?: return finishRunLlm(false, conv.id) { chatService.stopGeneration(conv.id) }
+            if (primary == null) return finishRunLlm(true, conv.id) { chatService.stopGeneration(conv.id) }
+            val response = result.text?.takeIf { it.isNotBlank() }
+                ?: return Triple("failed", "assistant_returned_no_text", primary.id)
+            chatService.appendScheduledAgentReply(primary.id, response)
+            postAgentResult(job.id, assistant, response, primary.id)
+            return Triple("success", null, primary.id)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { chatService.stopGeneration(conv.id) }
             throw cancelled
@@ -387,7 +428,7 @@ class CronJobWorker(
         convId: Uuid?,
         errorMessage: String?,
     ) {
-        // Used for the concurrent_skip early return only. doWork() is already a suspend
+        // Record early outcomes. doWork() is already a suspend
         // function on the worker's dispatcher, so this insert runs inline. No runBlocking
         // bridge needed (which would have blocked the worker thread).
         runCatching {
@@ -403,6 +444,77 @@ class CronJobWorker(
                 errorMessage = errorMessage?.take(500),
             ))
         }.onFailure { Log.w(TAG, "recordRun failed", it) }
+    }
+
+    private data class FinishedAgentReply(val text: String?)
+
+    private fun postAgentResult(jobId: String, assistant: Assistant, summary: String, conversationId: Uuid) {
+        val ctx = applicationContext
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                ctx, android.Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val manager = ctx.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(NotificationChannel(
+            CHANNEL_ID, ctx.getString(R.string.agent_profile_automations), NotificationManager.IMPORTANCE_DEFAULT,
+        ))
+        val intent = Intent(ctx, RouteActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("conversationId", conversationId.toString())
+        }
+        val openChat = PendingIntent.getActivity(ctx, conversationId.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_zeroagent)
+            .setContentTitle(assistant.name)
+            .setLargeIcon(notificationAgentAvatar(ctx, assistant))
+            .setContentText(summary.take(140))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentIntent(openChat)
+            .setAutoCancel(true)
+            .build()
+        try {
+            manager.notify("agent-automation", jobId.hashCode(), notification)
+        } catch (permissionRevoked: SecurityException) {
+            Log.i(TAG, "Notification permission changed before delivery", permissionRevoked)
+        }
+    }
+
+    private fun notificationAgentAvatar(context: Context, assistant: Assistant): Bitmap {
+        val size = 80
+        val avatar = assistant.avatar
+        if (avatar is Avatar.Image) {
+            val uri = Uri.parse(avatar.url)
+            val image = runCatching {
+                val source = when (uri.scheme) {
+                    "file" -> ImageDecoder.createSource(File(requireNotNull(uri.path)))
+                    "content" -> ImageDecoder.createSource(context.contentResolver, uri)
+                    else -> return@runCatching null
+                }
+                ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    val longestEdge = maxOf(info.size.width, info.size.height)
+                    val scale = size.toFloat() / longestEdge.coerceAtLeast(1)
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1),
+                    )
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            }.getOrNull()
+            if (image != null) return image
+        }
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40) }
+        canvas.drawRoundRect(0f, 0f, 80f, 80f, 18f, 18f, paint)
+        paint.color = Color.WHITE
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = 33f
+        val mark = (avatar as? Avatar.Emoji)?.content?.takeIf { it.isNotBlank() }
+            ?: assistant.name.takeIf { it.isNotBlank() }?.let { name -> String(Character.toChars(name.codePointAt(0))) }
+            ?: "Z"
+        canvas.drawText(mark, 40f, 40f - (paint.ascent() + paint.descent()) / 2f, paint)
+        return bitmap
     }
 
     private fun postFailureNotification(jobId: String, jobName: String, errorMessage: String) {

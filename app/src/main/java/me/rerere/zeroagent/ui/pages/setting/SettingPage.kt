@@ -23,7 +23,6 @@ import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.files.FilesManager
-import me.rerere.zeroagent.ui.pages.chat.LocalAppDrawer
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -44,7 +43,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val nav = LocalNavController.current
-    val appDrawer = LocalAppDrawer.current
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val filesManager: FilesManager = koinInject()
@@ -86,10 +84,6 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                 navigationIcon = {
                     if (showBackButton) {
                         BackButton()
-                    } else if (!appDrawer.isPermanent) {
-                        IconButton(onClick = appDrawer::open) {
-                            Icon(ZeroIcons.Menu, stringResource(R.string.menu))
-                        }
                     }
                 },
                 actions = {

@@ -61,7 +61,7 @@ Android／Kotlin／Compose、Koin、Room、DataStore。產品 Web 伺服器與�
 ## 驗證與發布
 
 - 每次修改交付都需相關測試、新建正式簽署且不可偵錯的 Release APK；arm64-v8a 與 x86_64 分開交付，核對版本、ABI、簽章、SHA-256、Manifest 及資源。
-- 一次只跑一個 Gradle。所有本機 wrapper 指令加上 `--no-daemon --max-workers=2`，沿用 `gradle.properties` 的 1536 MB heap 與 384 MB metaspace 上限。用 `-PzeroAgentAbi=arm64-v8a` 或 `-PzeroAgentAbi=x86_64` 逐一建置，上一個程序退出後再啟動下一個。啟動前確認既有程序與日誌。
+- 一次只跑一個 Gradle。所有本機 wrapper 指令加上 `--no-daemon --max-workers=2`，沿用 `gradle.properties` 的 3072 MB heap 與 384 MB metaspace 上限。用 `-PzeroAgentAbi=arm64-v8a` 或 `-PzeroAgentAbi=x86_64` 逐一建置，上一個程序退出後再啟動下一個。啟動前確認既有程序與日誌。
 - 依上方規則以純 JVM 完成 UI／UX 截圖驗收。另有裝置驗證需求時，使用既有 Android13_API33／API 33／x86_64 AVD；不得新建、wipe、覆寫 recovery snapshot 或安裝實體手機。測試前停建置，測後還原原狀態。缺少 Windows 工具或硬體時如實記錄。
 - 不使用真實 API 金鑰或付費服務進行測試；fixture、編譯與 APK 驗證不代表實帳戶、音訊、Root、GPU 或實機 UI 已驗收。
 - UI／UX 的 Visual Critic 依上方規則指派。其他多人分工僅依使用者當輪明確指示安排。主代理負責核心整合、測試、建置與發布。

@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_avatar_edit">Edit avatar</string>
+    <string name="agent_avatar_characters">Characters</string>
+    <string name="agent_avatar_emoji">Emoji</string>
+    <string name="agent_avatar_photo">Photo</string>
+    <string name="agent_avatar_choice">Character %1$d</string>
+    <string name="agent_avatar_color">Color %1$d</string>
+</resources>

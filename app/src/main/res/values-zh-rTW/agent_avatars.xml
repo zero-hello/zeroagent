@@ -1,0 +1,8 @@
+<resources>
+    <string name="agent_avatar_edit">編輯頭像</string>
+    <string name="agent_avatar_characters">原創角色</string>
+    <string name="agent_avatar_emoji">Emoji</string>
+    <string name="agent_avatar_photo">相簿照片</string>
+    <string name="agent_avatar_choice">角色 %1$d</string>
+    <string name="agent_avatar_color">底色 %1$d</string>
+</resources>

@@ -27,6 +27,7 @@ data class ChatToolContext(
 
 /** Live tool dependencies; fakes can exercise assembly without Android, storage or a server. */
 interface ChatToolSources {
+    suspend fun initializeExtensionTools() = Unit
     fun bindExtensionTools(): () -> List<Tool> = { emptyList() }
     fun publicDataTools(): List<ToolCatalogEntry> = emptyList()
     fun searchTools(settings: Settings): List<Tool>
@@ -45,10 +46,13 @@ class DefaultChatToolSources(
     private val workspaceRepository: WorkspaceRepository,
     context: android.content.Context,
     private val extensionToolBinding: () -> (() -> List<Tool>) = { { emptyList() } },
+    private val initializeExtensions: suspend () -> Unit = {},
 ) : ChatToolSources {
     private val worldBank = WorldBankTools(readCatalog = {
         context.assets.open("world_bank_indicators.tsv").bufferedReader().use { it.readLines() }
     })
+
+    override suspend fun initializeExtensionTools() = initializeExtensions()
 
     override fun bindExtensionTools(): () -> List<Tool> = extensionToolBinding()
 

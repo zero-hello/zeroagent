@@ -1,3 +1,23 @@
+# 2026-12-03 ZeroAgent 旗艦重塑
+
+- 依緊急規格停止獨立 Chromium、虛擬桌面與 ADB 實機驗收。核心修復先存入 `16cd91f92`，涵蓋 Gemini 回放簽章與回覆 ID、上下文預算和工具核准。
+- 原始碼已移除內建瀏覽器與專屬工具；保留外部 App PiP、背景搜尋、網頁內文擷取及舊對話的工具結果。引導、主導覽、設定、ZeroIcons 和聊天狀態已接入，仍待 JVM 及視覺驗收。
+- 首輪 AI JVM 測試共 424 項，3 項失敗。已補回放快照中的 `googleResponseId`，並保留慢速串流測試的順序斷言及調整等候上限，重跑結果待確認。App JVM 驗證使用單一 Gradle、x86_64、3 GB Heap 與最多 2 個 workers；完整 Release Lint 與實機測試依規格略過。
+- 第一輪 App 主程式編譯完成，測試編譯因 Room 測試的資源關閉寫法與同時落地的 Agent 設定變更中止。測試已改用 `try/finally` 關閉資料庫，整合後重新編譯中。
+- 第二輪 AI 模組的 Gemini 回放測試通過。424 項中另外三項 SSE 測試未通過，失敗集中在接收端的逐筆延遲與逾時。已改用同步訊號控制背壓並保留順序與容量斷言，待重跑。
+- 核對公開基準 `1a392c1f`、GitHub 正式版本 `v2.6.5` 與預設分支 `main`。本機 `origin` 指向上游，發布來源須從已核對的公開基準單獨組裝。
+- 第五輪 App JVM 通過 2,999 項，1 項因聊天室切換回覆動畫時等待 Compose 閒置而失敗。其他模組共通過 877 項、略過 1 項。Room 舊資料遷移與 Shizuku 回歸包含在該輪測試。
+- 第五輪有 178 張 PNG。設定首頁複驗通過。聊天室小窗遮擋訊息，底部輸入列、已讀與正在回覆需以新版畫面再驗收。完整影像與審查位於 `E:/AndroidTools/qa/zeroagent-flagship`。
+- 首份 arm64 Release 建置成功。使用既有封裝腳本校正 ZIP 位移並重新簽署，26 支原生庫的 ELF 與 ZIP 16 KB 檢查都通過。這份 APK 早於 PiP 排版修正，僅供封裝流程驗證。
+- 聊天室已保留 PiP 預覽專用空間。Roborazzi 使用正式元件驗證訊息與已讀位置，以及預覽放大、收合。第六輪完成 3,004 項，3,003 項通過。PiP 同框仍未滿足已讀可見的斷言。Roborazzi 產出 177 張，Visual Critic 核對全高建立表單、黑白徽章與底部輸入列通過，整體視覺驗收未過。第七輪聚焦複驗預覽高度及待機麥克風。
+- 候選版使用既有版號 2.6.5（54）。雙 ABI APK、最終 JVM 與視覺驗收、正式 GitHub Release 尚未完成。正式版號依專案規則由 Zero 指定。
+
+# 2026-12-02 ZeroAgent 全面重構
+
+- Phase 1：Gemini 串流和非串流保留原始簽章、空白簽章片段和模型回合順序。本機建立的搜尋與互動卡結果以背景資料送入模型。第二輪 Gemini JVM 測試 58 項通過，0 失敗。日誌為 `E:/AndroidTools/logs/zeroagent-rework-gemini-jvm-wire.log`。
+- Phase 1–2：聊天服務已接入任務 ID、工具 ID、權限等待、生成結束、停止及重啟載入。對話服務會等待工具開始記錄落盤才放行工具，涵蓋自動工具與手動核准工具。Gemini 明確拒絕舊簽章時保留可恢復中斷狀態，不再為同一份請求提供「繼續」入口。App 聚焦測試執行中，測試與 Room 回讀結果待確認。
+- 發布條件仍待達成。獨立桌面 Chromium、虛擬桌面、資源分級、統一工作區和真機／壓力驗收尚未完成。ADB 尚未列出裝置。沒有正式 APK 或新發布。
+
 # ZeroAgent v2.6.4 驗收進度
 
 - 已移除獨立工具授權頁與搜尋入口。聊天保留要求核准、代我核准、完整存取權，既有硬性限制與高影響操作授權仍生效。
@@ -311,3 +331,106 @@
 - 依新上限依次建置 arm64-v8a、x86_64 Debug APK，兩次均成功。兩份均核對 APK 內只包含指定架構的原生庫。ARM64 過程出現 metaspace 警告，最終正常退出。APK 保存在 E:\AndroidTools\qa\zeroflow-desktop\bounded-debug。
 - Release Lint 在相同上限下進入 App 分析，連續 Full GC 約占一半以上時間，已停止該次程序。後續單獨用單執行緒 G1 重試，heap 和 metaspace 上限不變。
 - Release Lint 的 G1 與獨立 worker 嘗試仍未產出報告。最後一次確認只用一個 Lint worker，仍在 App 分析期間反覆 Full GC，系統可用記憶體降至約 0.8 GiB，已停止本輪程序。建置上限保留，正式發布未執行。
+
+- 2026-12-01 已在 `zero-hello/zeroagent` 正式發布 `v2.6.5`（Release ID 463731946），公開 Latest、`main` 與 `v2.6.5` 標籤均已核對。來源提交 `1a392c1f02d3064abd4ea7efc4deae65b074f17b`。兩份 APK、校驗與交付附件的大小及 SHA-256 已向 GitHub 回讀，公開 `update.json` 的 APK 連結、大小與摘要一致。發布紀錄位於 `deliverables/v2.6.5/REMOTE_RELEASE_PUBLIC.json`。本輪沿用現有正式簽署 APK，發布時未啟動 Gradle。
+
+## 2026-12-02 整合重構
+
+- `:ai` 聚焦 JVM 測試通過 62 項，包含 Gemini 簽章與任務狀態判斷。App 聚焦測試在 `:app:compileDebugKotlin` 反覆完整回收時停止，Room、外部 payload 和工具執行接線測試尚未產出結果。
+- 獨立 Roborazzi 已輸出並審閱三張工作區方向圖，採第一案。正式瀏覽器卡片加入操作清單、16:9 預覽、預設收合的工具摘要與實測工具耗時。模型截圖限制在 1280 × 720，聊天預覽略過完全相同的畫面。正式畫面與新程式碼待驗證。
+- 獨立桌面 Chromium、虛擬桌面、完整資源調度與真機驗收尚未完成。本輪未建正式 APK 或發布。
+
+### 聚焦複驗與回收修復
+
+- 瀏覽器聚焦 JVM 的 10 項方法簽章錯誤來自測試相依檔中的舊版瀏覽器類別。隔離該類別後，原有 65 項測試通過。新增捲動位置及失敗重試驗證後，含工具執行器的聚焦套件通過 76 項。測試以 512 MB heap、單核心執行，仍以先前 App 類別產物提供其餘相依。完整 Gradle、Room 回讀及 APK 未驗證。
+- WebView 回收時，最多保存八個對話的記憶體捲動位置。再次開啟相同網址且沒有轉址時恢復，網址含查詢、片段或帳密時不保存。會話清理移除此紀錄。Windows JVM 測試驗證匹配條件，尚未實測 Android 所呈現的捲動位置。
+- 渲染程序退出時，背景 WebView 解除綁定並結束載入等待，不重播頁面動作。瀏覽器動作失敗後，在同一對話回合阻止參數相同的再執行，保留動作後重讀頁面的能力。獨立 Chromium、多分頁還原與虛擬桌面仍未完成。
+- 統一工作區第三輪以正式卡片元件渲染三張截圖。獨立 Visual Critic 判定卡片版型通過，13 項準則中有 11 項達 4 分。全聊天、全螢幕接管、串流和亮色狀態仍待驗收。
+- 已向唯一授權的 GitHub 倉庫查詢公開 Latest，仍為 v2.6.5。重構仍在驗收，尚未產出新版正式 APK 或發布。日誌為 `E:/AndroidTools/logs/zeroagent-browser-executor-jvm.log`。
+
+### 統一工作區第四輪驗收
+
+- 原 Visual Critic 檢視三張第四輪 Roborazzi 圖，13 項中 11 項達 4 分。已完成動作的耗時右齊，執行中列的狀態欄仍有偏移。保留本輪三張圖作為修正前對照。
+- 重新查詢 `zero-hello/zeroagent` 的 GitHub Release API，公開 Latest 仍為 v2.6.5。此規格重構尚未產出 APK 或發布。
+
+### 工作區第五輪與待核准、自救驗收
+
+- Visual Critic 審閱第五輪執行中、工具展開、完成三張圖。操作列的狀態與等寬耗時欄已對齊，卡片通過審查。
+- 灰燈待核准的深色及淺色卡片，以及黃燈「重新辨識頁面」執行中卡片通過獨立審查。每組有 13 項中的 11 項達 4 分。新一輪 Roborazzi 測試輸出六張圖。其中五張 SHA-256 與上一輪一致。結果在 `E:/AndroidTools/qa/zeroagent-rework/workspace-recovery-in-progress`。本機測試覆蓋卡片切換，實際核准後續跑與串流尚待裝置驗收。
+
+### 瀏覽器資料清除、資源回收與觀察預算
+
+- 永久刪除對話時先記錄待清除項目，再提交 Room 刪除。釋放該對話的 WebView、捲動紀錄和預覽，移除獨立 WebView 設定檔並防止舊工具重新開啟。啟動時只重試仍不存在的對話，保留回收桶內可恢復的會話。WebView 尚占用設定檔時先清除網站資料，下次啟動重試。實體 WebView Cookie 清理測試已放入 Android instrumentation，ADB 當前無可用裝置，尚未執行。
+- Android 移除 App 任務時，會回收所有被中斷的互動對話瀏覽器工作階段。背景排程任務不列入此回收。回收前保存 Cookie 並盡量保留可恢復的捲動位置。捲動紀錄與預覽仍是程序內資料。
+- 購物平台分類將品牌與套件不相符的 App 留在「可能相關」，由既有目錄查證後才列為確定選項。修正了測試中仿品牌名稱被誤列的情況。
+- 模型端觀察資料新增最新 DOM 上限及歷史摘要預算。100 步測試確認保留原工具順序與呼叫 ID、最新可操作元素，以及超出預算歷史的簡短回條。原始對話不被改寫。瀏覽器、工具與 Repository Kotlin 聚焦編譯及 **88 項 JVM 測試通過**，使用既有 App 類別提供其餘依賴。日誌在 `E:/AndroidTools/logs/zeroagent-browser-repository-slice.log`。Room 生成程式、裝置資料回讀和 App 完整整合仍待測。
+
+### 正式交付門檻
+
+- 目前桌面預覽的實際引擎仍為 WebView。缺少可驗證的獨立 arm64 桌面 Chromium 執行包、虛擬桌面、多分頁還原及完整三級調度。現有 PRoot 模組尚未證明可提供符合規格的 Chromium 啟動及隔離環境。E 槽目前僅約 2.13 GiB 可用，無法進行 Chromium 官方 Linux 源碼建置所需的磁碟配置。
+- ADB 查無裝置。現有 Windows `emulator.exe -version` 被系統拒絕執行。完整 `:app:compileDebugKotlin` 先前在 1536 MB 上限反覆 Full GC，已停止。本輪 Gradle 只跑獨立 JVM 截圖測試，沿用 `--no-daemon --max-workers=2` 與單一 x86_64 架構。
+- 依本輪規格，正式雙架構 APK 必須等功能、真機與壓力測試通過才建置發布。本輪未產出正式 APK，唯一授權倉庫 `zero-hello/zeroagent` 的公開 Latest 仍為 `v2.6.5`。
+
+
+### 放大檢視、瀏覽器回收與公開資訊路由複驗
+
+- 放大檢視第二輪依原 Visual Critic 意見保留頂部的關閉、複製、重整、網域、步驟和 1280px 標籤。第三輪兩張 320dp 繁中 Roborazzi 圖均通過，13 項中有 12 項達 4 分。樣本頁與按鈕均完整可見。實際頁面渲染、鍵盤避讓及接管仍待裝置驗證。截圖在 `E:/AndroidTools/qa/zeroagent-rework/workspace-viewer/`。
+- 公開資訊查詢在搜尋失敗、無可用結果或沒有搜尋工具時可讀取公開網頁。此路徑仍禁止啟動或掃描 App、執行瀏覽器寫入。新版路由與工具執行器已納入聚焦 Kotlin 編譯。
+- 捲動紀錄可跨程序保存，最多八筆。只記錄網址 SHA-256、座標及時間，略過含查詢、片段或帳密的網址。一般關閉、閒置回收和切換 App 會保存有資格的檢查點。永久刪除對話和清除瀏覽資料會移除紀錄。空會話池不再呼叫主執行緒時鐘排程。
+- 聚焦 Kotlin 編譯與 223 項 JVM 測試通過，涵蓋瀏覽器工具、捲動紀錄、回收、公開資訊路由、任務暫停、平台副作用，以及對話權限與執行前重查。網址片段帶憑證參數時進入核准流程，一般頁內錨點仍可唯讀。Kotlin 編譯器以 512 MB heap 和單一核心執行。驗證腳本隔離舊版 `BrowserToolsKt`，在 JVM 測試使用獨立時鐘替身，其他 App 相依由既有類別 JAR 提供。裝置測試原始碼有納入這次編譯，ADB 無裝置，尚未執行裝置測試。日誌為 `E:/AndroidTools/logs/zeroagent-rework-browser-continuation-slice.log`。
+- E 槽約 2 GiB 可用。既有 PRoot Shell 路徑有工作目錄與核心檔案系統掛載，未提供本案需要的瀏覽器隔離證明。獨立桌面 Chromium、虛擬桌面、多分頁恢復與真機壓測依然未完成。此前完整 App Gradle 編譯在既定記憶體上限中斷，這次未重跑。依本輪驗收規格，尚未建置正式 APK 或發布。GitHub Latest 已再核對為 `zero-hello/zeroagent` 的 `v2.6.5`。
+
+## ZeroAgent 旗艦重塑
+
+- 本節取代上文的 Chromium、虛擬桌面、多分頁與實機驗證計畫。底層修復已先存入 `16cd91f92`。採用 3072 MB heap，Gradle 單一程序及最多兩個 worker，雙架構依序建置。
+- Chromium 執行路徑、內嵌瀏覽器介面及工具已拆除。網頁資料走輕量擷取與搜尋，外部 App PiP 保留。引導、Agent 中樞、個人設定、聊天室、內建字體及 ZeroIcons 已整合至工作區。
+- 第一輪 App JVM 已完成 2,998 項，5 項失敗、8 項略過。已修正工具目錄相容性斷言、兩個擷取提示、Room 檔案重開與 Agent Hub 截圖 fixture，等待重跑。第一輪 PNG 共 170 張，位於 `E:/AndroidTools/qa/zeroagent-flagship/round1`。獨立視覺審查進行中。
+- 本輪 APK、第二輪截圖及 GitHub Release 尚未驗收。正式發布版號需由使用者依 AGENTS.md 指定，v2.6.5 已有公開發行。
+
+- AI 模組 424 項 JVM 測試通過。Workspace 與 OAuth 重跑也已通過。第三輪 App JVM 共 3,000 項，3 項失敗。第四輪聚焦測試已拍齊 Agent 清單、加號選單、建立表單和個人中樞。剩餘兩項失敗已針對原因修正。聊天室測試使用 Robolectric 放大鏡替身，Shizuku 輸出截斷測試改用 shell 內建命令。第五輪完整 App JVM 與 Roborazzi 正在執行。
+
+- 第六輪完整 App JVM 僅剩已讀位置斷言失敗。第七輪修正 PiP 同框後，聊天室聚焦測試 7 項通過，輸出 14 張截圖。依評論員檢查結果，把已讀移至白色氣泡下方、改用黑白預設頭像，並加上工具執行時間總計的截圖斷言。最後一輪完整 App JVM 正在執行。其他模組最新 XML 報告為 877 項測試通過、1 項略過。
+- 一份 arm64 中間產物已通過正式簽章、單一 ABI、16 KB ELF 及 ZIP 驗證。最新聊天室修正完成後會重建 arm64 與 x86_64 候選。只讀查詢已確認 GitHub 正式 Latest 為 v2.6.5。
+
+- 第八輪完整 App JVM 3,004 項通過，失敗與略過均為 0。與其他模組合計 3,881 項通過、1 項略過。Roborazzi 輸出 180 張 PNG，與第六輪比較有 168 張相同、9 張變更、3 張新增。獨立視覺複驗及雙 ABI 建置進行中。
+
+- 第八輪視覺複驗通過已讀位置、單色頭像與工具摘要耗時。外部 App 小窗同框仍有一處氣泡上緣裁切。已把對話內小窗內容高度上限從 144 dp 降到 120 dp，並在 JVM 加入破冰氣泡與放大鈕的間隔斷言。上一個 arm64 候選建置於編譯階段停止，第九輪 JVM 與 Roborazzi 正在驗證修正。
+
+- 第九輪 App JVM 3,004 項全數通過。Roborazzi 輸出 180 張截圖，Visual Critic 最終複驗 14 項中 12 項達 4 分，靜態視覺門檻通過。PiP fixture 的第一則破冰氣泡完整顯示，放大及收合行為已在 JVM 測試驗證。實機串流、接管手勢、鍵盤及語音未測。雙 ABI Release 候選正在依序建置。
+
+- 第九輪 arm64-v8a 與 x86_64 簽署 Release 候選皆已通過版本、單一 ABI、簽章、SHA-256、Manifest、三套內建字體以及各 26 支原生庫的 16 KB ELF／ZIP 檢查。兩份 APK 與驗收報告位於 `E:/ZeroAgent/deliverables/flagship-candidate`。沒有正式 GitHub 發行，公開 Latest 仍為 v2.6.5。
+
+## ZeroAgent v3.0.0 正式發布
+
+- `versionCode 55`，已於 `zero-hello/zeroagent` 公開發布並設為 Latest。`main` 與 `v3.0.0` 標籤均指向 `d350771e32255221b7c50880a3bb34fff9f150af`。
+- 依序重新建置並簽署 arm64-v8a 與 x86_64 APK。兩份 APK 均通過版本、單一 ABI、簽章與 16 KB 原生庫對齊驗證。GitHub 附件大小與 SHA-256 均已比對。
+- 沿用候選的 JVM 與 Roborazzi 驗收。本輪 Gradle 專注封裝，未重跑完整 JVM、Roborazzi 或 Release Lint。
+- 發行頁為 https://github.com/zero-hello/zeroagent/releases/tag/v3.0.0 。本機交付檔案位於 `E:/ZeroAgent/deliverables/v3.0.0`。
+
+### Agent 檔案與背景工作
+
+- 一位 Agent 綁定一個主聊天室，首次採用既有最近的非排程聊天室，之後沿用持久 ID。重複開啟沿用同一筆紀錄。
+- 檔案頁提供名稱、頭像、指令、記憶、背景工作、共享檔案、專屬模型和聊天室存取模式。刪除 Agent 會取消排程，保留既有對話歷史。
+- Agent 工具限定操作當前身分。工作由 WorkManager 執行，回覆排在前景對話後存入主聊天室，結果通知可直接開啟該聊天室。
+- 已補上排程格式與固定間隔測試、舊聊天室沿用測試、檔案頁及自動化頁的 Roborazzi 擷取點。等待整合建置與實際截圖審查。
+
+## ZeroAgent v3.1.0 整合驗收
+
+- 已整合新版聊天室、原創頭像、群組、共享檔案、Agent 背景工作和 Google 連接器。冷啟動桌面捷徑與外部分享沿用主要 Agent 已保存的對話 ID。
+- 首輪 Kotlin 編譯有三處錯誤，已修正 OAuth 權杖刷新參數並補齊自動化編輯字串。第二輪使用 x86_64 依序進行 JVM 測試與 Roborazzi 截圖，待結果。
+- 公開 Latest 仍是 v3.0.0。`main` 僅留 README 與 APK 發布時提供對應源碼可以並行，公開版本隱藏所有源碼則與現有 AGPL 授權衝突。遠端尚未變更。
+
+- 第四輪完整 App JVM 共 3,017 項，3,014 通過、1 項失敗、2 項略過。Roborazzi 產出 179 張圖，獨立審查確認頭像分頁、窄版名牌、帳號卡片與 PiP 同框。聚焦複驗發現共享檔案版面及 Robolectric PDF 樣本失敗。共享檔案現共用一個捲動清單，群組樣本改用固定有效 PDF，自動化頁補上 Room 排程和執行紀錄。完整複驗正在執行。
+
+### ZeroAgent v3.1.0 建置與驗證
+
+- App JVM 3,017 項。完整測試唯一失敗的共享檔案截圖案例是 Windows Robolectric 測試樣本問題。修正樣本後，聚焦群組測試 3 項通過。其他模組 877 項通過、1 項略過。
+- 從本機 `dev` 提交 `e4516983fd084295a611bd3c92f0a70904ea00f9` 依序建置 arm64-v8a 與 x86_64。兩份 APK 都通過正式簽章、單一 ABI、版本代碼 56，以及各 26 支原生庫的 ELF 與 ZIP 16 KB 檢查。略過 Release Lint 與 Release 最佳化。交付位於 `E:/ZeroAgent/deliverables/v3.1.0`。
+- 源碼完整保存在本機 `dev`，`local.properties` 已忽略且未追蹤。對應原始碼封裝取自同一建置提交，保存在交付目錄。AGPL 第 6(d) 條要求公開 APK 時提供對應源碼，仍需決定是否可將封裝放進 GitHub Release。公開 `main` 的 README 根提交已隔離準備，依規格在正式發布及下載驗證後才推送。
+- 雙 APK 與校驗資料已上傳至 GitHub `v3.1.0` 發行草稿，7 項附件的檔案大小與 SHA-256 均與本機相符。公開 Latest 仍為 v3.0.0。
+
+## ZeroAgent v3.1.1 發行修正
+
+- 版本依 app/build.gradle.kts 遞增為 3.1.1（versionCode 57），最低支援 Android 12。README 與來源聲明同步。
+- 發行建置使用單一 ABI 篩選，直接輸出完整 APK。先做 16 KB ZIP 對齊，再以原正式憑證簽署。既有 APK 靜態檢查通過，未取得裝置安裝錯誤碼，實機拒裝原因尚待確認。
+- 供應商 OAuth 用戶端設定由未追蹤的本機設定注入。公開 main 接續既有歷史，發布標籤保留完整對應原始碼。

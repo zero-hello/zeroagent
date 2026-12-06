@@ -157,6 +157,7 @@ data class Assistant(
     val icebreakerPending: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val isChatAgent: Boolean = false,
+    val primaryConversationId: Uuid? = null,
 )
 
 @Serializable

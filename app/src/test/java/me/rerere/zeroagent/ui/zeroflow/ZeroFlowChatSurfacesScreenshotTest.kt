@@ -40,6 +40,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.pebbletemplates.pebble.PebbleEngine
+import me.rerere.zeroagent.ui.components.ui.AgentCharacter
 import java.io.File
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -240,7 +241,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
             ZeroTheme.Provide(isDark = true) {
                 Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
                     ChatRoomHeader("行動研究助理", { backPressed = true }, { settingsOpened = true }) {
-                        Box(Modifier.size(44.dp).background(ZeroTheme.colors.surfaceElevated, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
+                        AgentCharacter(4, Modifier.size(44.dp))
                     }
                 }
             }
@@ -274,7 +275,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
             val request = UIMessage.user("幫我整理三個露營燈選項。")
             val working = UIMessage.assistant("我先看看現有選項。 ").copy(parts = listOf(
                 UIMessagePart.Text("我先看看現有選項。"),
-                UIMessagePart.Tool("fixture-search", "web_search", "{}", executionStartedAt = 1L),
+                UIMessagePart.Tool("fixture-search", "search_web", "{}", executionStartedAt = 1L),
             ))
             val conversation = Conversation(assistantId = agent.id, messageNodes = emptyList())
             var messages by mutableStateOf(listOf(greeting))
@@ -403,7 +404,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
             val completed = UIMessage.assistant("已整理三個選項。").copy(parts = listOf(
                 UIMessagePart.Reasoning("先找露營燈，再查規格。"),
                 UIMessagePart.Tool(
-                    "fixture-search", "web_search", "{}",
+                    "fixture-search", "search_web", "{}",
                     output = listOf(UIMessagePart.Text("三個結果")),
                     metadata = JsonObject(mapOf("zeroagent.execution_ms" to JsonPrimitive(1200))),
                     executionStartedAt = 1L,

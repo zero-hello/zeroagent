@@ -27,6 +27,11 @@ fun summariseSchedule(job: ScheduledJobEntity): String = when (job.scheduleType)
         val expr = job.cronExpression?.trim().orEmpty()
         prettyCron(expr) ?: "custom: $expr"
     }
+    "agent_interval" -> when (val hours = job.intervalSeconds?.div(3600)) {
+        null -> "interval (no duration set)"
+        1 -> "every hour"
+        else -> "every $hours hours"
+    }
     else -> job.scheduleType
 }
 

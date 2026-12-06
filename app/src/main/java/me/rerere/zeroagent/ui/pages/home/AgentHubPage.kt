@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -36,16 +37,21 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
+import me.rerere.zeroagent.data.groups.AgentGroup
+import me.rerere.zeroagent.data.groups.AgentGroupStore
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.ConversationRepository
+import me.rerere.zeroagent.data.repository.ensurePrimaryAgentChat
 import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.ui.components.ai.ModelSelector
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.pages.chat.GroupAvatar
+import me.rerere.zeroagent.ui.pages.chat.GroupEditorSheet
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import org.koin.compose.koinInject
 import java.time.ZoneId
@@ -80,25 +86,31 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
     var query by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var create by rememberSaveable { mutableStateOf(false) }
+    var createGroup by rememberSaveable { mutableStateOf(false) }
+    val groupStore = remember(context) { AgentGroupStore.get(context) }
+    val groups by groupStore.groups.collectAsStateWithLifecycle()
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    val assistantIds = settings.assistants.map(Assistant::id)
-    val recentFlow = remember(repository, assistantIds) {
-        if (assistantIds.isEmpty()) flowOf(emptyMap()) else combine(
-            assistantIds.map(repository::observeLatestConversation),
+    val assistantChats = settings.assistants.map { it.id to it.primaryConversationId }
+    val recentFlow = remember(repository, assistantChats) {
+        if (assistantChats.isEmpty()) flowOf(emptyMap()) else combine(
+            assistantChats.map { (id, preferred) -> repository.observePrimaryConversation(id, preferred) },
         ) { latest -> latest.filterNotNull().associateBy(Conversation::assistantId) }
     }
     val latest by recentFlow.collectAsStateWithLifecycle(emptyMap())
-    fun launchChat(assistant: Assistant, existing: Conversation? = null, isNewAgent: Boolean = false) {
+    fun launchChat(assistant: Assistant, isNewAgent: Boolean = false) {
         if (saving) return
         saving = true
         scope.launch {
             try {
                 if (isNewAgent) store.update {
-                    it.copy(assistants = it.assistants + assistant.copy(icebreakerPending = true, isChatAgent = true))
+                    if (it.assistants.any { profile -> profile.id == assistant.id }) it else it.copy(
+                        assistants = it.assistants + assistant.copy(icebreakerPending = true, isChatAgent = true),
+                        primaryChatAgentId = it.primaryChatAgentId ?: assistant.id,
+                    )
                 }
-                val conversation = existing ?: Conversation(assistantId = assistant.id, messageNodes = emptyList())
-                if (existing == null) repository.insertConversation(conversation)
+                val conversation = repository.ensurePrimaryAgentChat(store, assistant.id)
+
                 create = false
                 navigator.navigate(Screen.Chat(conversation.id.toString())) { launchSingleTop = true }
             } catch (e: CancellationException) {
@@ -132,12 +144,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                         HubCircle(ZeroIcons.Add, stringResource(R.string.agent_hub_create)) { menu = true }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(18.dp)) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.agent_hub_create)) }, onClick = { menu = false; create = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.agent_hub_new_chat)) }, onClick = {
-                                menu = false
-                                val active = settings.assistants.firstOrNull { it.id == settings.assistantId }
-                                    ?: settings.assistants.firstOrNull()
-                                if (active == null) create = true else launchChat(active)
-                            })
+                            DropdownMenuItem(text = { Text("建立群組聊天") }, onClick = { menu = false; createGroup = true })
                         }
                     }
                 }
@@ -163,10 +170,34 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                     val term = query.trim()
                     val agents = settings.assistants.filter { assistant ->
                         agentContactName(assistant, defaultAgentName).contains(term, ignoreCase = true)
-                    }.sortedByDescending { latest[it.id]?.updateAt }
-                    if (agents.isEmpty() && !settings.init) item(key = "empty") {
+                    }.sortedWith(compareByDescending<Assistant> { it.id == settings.primaryChatAgentId }
+                        .thenByDescending { latest[it.id]?.updateAt })
+                    val visibleGroups = groups.filter { it.name.contains(term, ignoreCase = true) }.sortedByDescending(AgentGroup::pinned)
+                    if (agents.isEmpty() && visibleGroups.isEmpty() && !settings.init) item(key = "empty") {
                         Text(stringResource(if (query.isBlank()) R.string.agent_hub_empty else R.string.agent_hub_no_results),
                             Modifier.padding(vertical = 20.dp), color = colors.onSurfaceVariant)
+                    }
+                    items(visibleGroups, key = { "group-${it.id}" }) { group ->
+                        val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
+                        val locked = ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, group.id)
+                        val summaryFlow = remember(repository, group.id, locked) {
+                            if (locked) flowOf(null) else repository.observeMessagePreview(group.id)
+                        }
+                        val summary by summaryFlow.collectAsStateWithLifecycle(null)
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable {
+                                navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true }
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            GroupAvatar(members)
+                            Column(Modifier.weight(1f)) {
+                                Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (jobs[group.id]?.isActive == true) "工作中" else summary ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (group.pinned) Icon(ZeroIcons.Pin, "已置頂", Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                        }
                     }
                     items(agents, key = { it.id.toString() }) { assistant ->
                         val recent = latest[assistant.id]
@@ -179,7 +210,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                         AgentContact(
                             assistant, agentContactName(assistant, defaultAgentName), visible,
                             preview.takeIf { visible != null }, working,
-                            onClick = { launchChat(assistant, recent) },
+                            onClick = { launchChat(assistant) },
                         )
                     }
                 }
@@ -214,6 +245,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                             HubRow(ZeroIcons.Puzzle, R.string.agent_hub_skills) { navigator.navigate(Screen.Skills) }
                             HubRow(ZeroIcons.Phone, R.string.agent_hub_app_automation) { navigator.navigate(Screen.SettingAccessibility) }
                             HubRow(ZeroIcons.Database, R.string.agent_hub_data) { navigator.navigate(Screen.Backup) }
+                            HubRow(ZeroIcons.Link, R.string.google_connectors_apps) { navigator.navigate(Screen.Extensions) }
                             HubRow(ZeroIcons.Settings, R.string.settings) { navigator.navigate(Screen.Setting) }
                         }
                     }
@@ -221,6 +253,35 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
             }
         }
     }
+    if (createGroup) GroupEditorSheet(settings.assistants.filter(Assistant::isChatAgent), saving = saving,
+        onDismiss = { createGroup = false }, onSave = { name, ids ->
+            if (!saving) {
+                saving = true
+                scope.launch {
+                    val group = AgentGroup(name = name, memberIds = ids)
+                    try {
+                        repository.insertConversation(Conversation(id = group.id, assistantId = group.id, title = name, messageNodes = emptyList()))
+                        try {
+                            groupStore.save(group)
+                        } catch (error: Exception) {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                repository.getConversationById(group.id)?.let { repository.deleteConversation(it) }
+                            }
+                            throw error
+                        }
+                        createGroup = false
+                        navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        snackbar.showSnackbar(failure)
+                    } finally {
+                        saving = false
+                    }
+                }
+            }
+        },
+    )
     if (create) CreateAgentSheet(settings, saving, onDismiss = { create = false }) { launchChat(it, isNewAgent = true) }
     if (editingProfile) EditAgentProfile(
         settings.displaySetting.userNickname,

@@ -54,7 +54,7 @@ private val light = ZeroColors(
     negativeStatusInk = Color(0xFF991B1B), negativeStatusFill = Color(0x2EDC2626),
 )
 private val dark = ZeroColors(
-    Color(0xFF000000), Color(0xFF141414), Color(0xFF1C1C1C),
+    Color(0xFF0E0E0E), Color(0xFF141414), Color(0xFF1C1C1C),
     Color(0xFFF2F2F2), Color(0xFF8E8E93), Color(0xFF85858A),
     Color(0x1AFFFFFF), Color(0xFF707074), Color(0xFF94A682),
     Color(0xFF4C5744), Color(0xFFC47A74), Color(0xFF342321), Color(0xFFA6C8A9),

@@ -152,6 +152,25 @@ class GoogleWorkspaceScreenshotTest {
         ZeroCapsuleButton(onClick = {}) { Text(stringResource(R.string.google_workspace_connect)) }
     }
 
+    @Test
+    fun multiAccountConnectorShowsConnectedAndExpiredAccounts() {
+        val permission = me.rerere.zeroagent.data.google.GoogleConnectorPermission.READ_MAIL
+        val personal = me.rerere.zeroagent.data.google.ConnectorAccount("personal@example.invalid", setOf(permission.url))
+        val work = personal.copy(email = "work@example.invalid", needsReconnect = true)
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                Column(Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Google Gmail", style = MaterialTheme.typography.headlineSmall)
+                    me.rerere.zeroagent.ui.pages.extensions.ConnectorAccountList(listOf(personal, work), permission, false) {}
+                }
+            }
+        }
+        compose.onNodeWithText(personal.email).assertIsDisplayed()
+        compose.onNodeWithText(work.email).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.google_connectors_reconnect)).assertIsDisplayed()
+        capture("google-connectors-multi-account-dark")
+    }
+
     private fun capture(name: String) {
         val directory = System.getProperty("zeroagent.screenshot.dir") ?: return
         val target = File(directory, "$name.png")

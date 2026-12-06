@@ -45,6 +45,7 @@ class SettingsPersistenceCoverageTest {
         "ocrModelId" to "ocr_model",
         "compressModelId" to "compress_model",
         "assistantId" to "select_assistant",
+        "primaryChatAgentId" to "primary_chat_agent",
         "deletedBuiltInProviderIds" to "deleted_builtin_provider_ids",
         "searchCommonOptions" to "search_common",
         "searchServiceSelected" to "search_selected",

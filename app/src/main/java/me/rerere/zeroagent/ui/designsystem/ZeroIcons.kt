@@ -76,6 +76,7 @@ object ZeroIcons {
     val Pause by glyph("Pause", "M9 5v14m6-14v14")
     val Stop by glyph("Stop", "M7 5.5h10c.8 0 1.5.7 1.5 1.5v10c0 .8-.7 1.5-1.5 1.5H7c-.8 0-1.5-.7-1.5-1.5V7c0-.8.7-1.5 1.5-1.5Z")
     val Alert by glyph("Alert", "M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0ZM12 8v4", "M12 15a.9 .9 0 1 0 0 1.8 .9 .9 0 1 0 0-1.8")
+    val Mail by glyph("Mail", "M5.5 5.5h13A2 2 0 0 1 20.5 7.5v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM4 8l6.7 5a2.2 2.2 0 0 0 2.6 0L20 8")
     val Calendar by glyph("Calendar", "M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5ZM8 3.5v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2")
     val Heart by glyph("Heart", "M12 19.5 5 13a4.7 4.7 0 0 1 0-6.8 4.8 4.8 0 0 1 7 0 4.8 4.8 0 0 1 7 0 4.7 4.7 0 0 1 0 6.8Z")
     val Pin by glyph("Pin", "M12 15.5v5M7 4h10l-1.5 5 2 3v2H6.5v-2l2-3Z")

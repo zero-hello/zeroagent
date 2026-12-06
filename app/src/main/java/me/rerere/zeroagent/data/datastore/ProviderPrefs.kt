@@ -11,14 +11,15 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.data.datastore.SettingsStore.Companion.DELETED_BUILTIN_PROVIDER_IDS
 import me.rerere.zeroagent.data.datastore.SettingsStore.Companion.VOICE_CONVERSATION
+import me.rerere.zeroagent.data.security.CredentialCipher
 import me.rerere.zeroagent.utils.JsonInstant
 
 /** Reads the provider catalog and its legacy voice settings and writes both through the existing settings transaction. */
 internal object ProviderPrefs {
     private const val TAG = "PreferencesStore"
 
-    fun readVoiceAccount(preferences: Preferences): MigratedVoiceAccount = migrateLegacyVoiceAccount(
-        decodeProvidersTolerant(ProviderCredentialsMigration.read(preferences) ?: "[]"),
+    fun readVoiceAccount(preferences: Preferences, cipher: CredentialCipher): MigratedVoiceAccount = migrateLegacyVoiceAccount(
+        decodeProvidersTolerant(ProviderCredentialsMigration.read(preferences, cipher) ?: "[]"),
         preferences[VOICE_CONVERSATION]?.let { raw -> runCatching { JsonInstant.decodeFromString<me.rerere.ai.provider.RealtimeVoiceSetting>(raw) }.getOrNull() } ?: me.rerere.ai.provider.RealtimeVoiceSetting(),
         preferences[stringPreferencesKey("asr_providers")], preferences[stringPreferencesKey("selected_asr_provider")],
     )
@@ -36,15 +37,20 @@ internal object ProviderPrefs {
         preferences[VOICE_CONVERSATION] = JsonInstant.encodeToString(settings.voiceConversation)
     }
 
-    fun write(preferences: MutablePreferences, settings: Settings, preserveLocalCredentials: Boolean) {
+    fun write(
+        preferences: MutablePreferences,
+        settings: Settings,
+        preserveLocalCredentials: Boolean,
+        cipher: CredentialCipher,
+    ) {
         if (preserveLocalCredentials) {
             val incoming = JsonInstant.parseToJsonElement(JsonInstant.encodeToString(settings.providers)) as kotlinx.serialization.json.JsonArray
-            val retained = ProviderCredentialsMigration.read(preferences)?.let {
+            val retained = ProviderCredentialsMigration.read(preferences, cipher)?.let {
                 runCatching { JsonInstant.parseToJsonElement(it) as kotlinx.serialization.json.JsonArray }.getOrNull()
             } ?: kotlinx.serialization.json.JsonArray(emptyList())
-            ProviderCredentialsMigration.write(preferences, me.rerere.zeroagent.data.sync.mergeLocalProviderCredentials(incoming, retained).toString())
+            ProviderCredentialsMigration.write(preferences, me.rerere.zeroagent.data.sync.mergeLocalProviderCredentials(incoming, retained).toString(), cipher)
         } else {
-            ProviderCredentialsMigration.write(preferences, JsonInstant.encodeToString(settings.providers))
+            ProviderCredentialsMigration.write(preferences, JsonInstant.encodeToString(settings.providers), cipher)
         }
         preferences[DELETED_BUILTIN_PROVIDER_IDS] = JsonInstant.encodeToString(
             settings.deletedBuiltInProviderIds.map { it.toString() }.toSet()

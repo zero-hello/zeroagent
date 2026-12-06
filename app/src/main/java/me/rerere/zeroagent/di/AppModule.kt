@@ -153,6 +153,7 @@ val appModule = module {
             biometricResultBuffer = get(),
             scheduledJobRepository = get(),
             scheduledJobRunRepository = get(),
+            agentMemoryRepository = get(),
             cronJobScheduler = get(),
             settingsStore = get(),
             sshHostRepository = get(),
@@ -222,6 +223,8 @@ val appModule = module {
     single { me.rerere.locallm.litert.LiteRtRuntime(get()) }
     single { me.rerere.llamacpp.LlamaCppRuntime() }
 
+    single { me.rerere.zeroagent.data.google.ConnectorRegistry(get()) }
+
     single {
         val account: me.rerere.zeroagent.data.google.GoogleAccountRepository = get()
         me.rerere.zeroagent.data.ai.tools.GoogleServiceTools(
@@ -231,6 +234,7 @@ val appModule = module {
                 catch (_: me.rerere.zeroagent.data.google.GoogleAuthorizationRequired) { null }
             },
             accountIdentity = { account.state.value.accountName },
+            registry = get<me.rerere.zeroagent.data.google.ConnectorRegistry>(),
         )
     }
 
@@ -239,6 +243,7 @@ val appModule = module {
         me.rerere.zeroagent.data.ai.tools.DefaultChatToolSources(
             localTools = get(), mcpManager = get(), skillManager = get(), workspaceRepository = get(), context = get(),
             extensionToolBinding = extensions::bind,
+            initializeExtensions = extensions::initialize,
         )
     }
     single { ChatToolFactory(get()) }

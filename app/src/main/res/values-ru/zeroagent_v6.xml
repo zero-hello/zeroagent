@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zeroagent6_welcome_title">Здравствуйте! Чем могу помочь?</string>
-    <string name="zeroagent6_welcome_hint">Выберите задачу или задайте любой вопрос ниже.</string>
-    <string name="zeroagent6_write">Написать текст</string>
-    <string name="zeroagent6_code">Написать код</string>
-    <string name="zeroagent6_analyze">Проанализировать</string>
-    <string name="zeroagent6_plan">Составить план</string>
-    <string name="zeroagent6_draft_write">Помоги написать статью на тему: </string>
-    <string name="zeroagent6_draft_code">Помоги написать код, чтобы </string>
-    <string name="zeroagent6_draft_analyze">Помоги проанализировать </string>
-    <string name="zeroagent6_draft_plan">Помоги спланировать </string>
     <string name="zeroagent6_workspace">Рабочее пространство</string>
     <string name="zeroagent6_tasks">Задачи</string>
     <string name="zeroagent6_working">В работе</string>

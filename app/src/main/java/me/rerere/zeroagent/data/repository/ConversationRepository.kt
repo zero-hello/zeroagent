@@ -81,6 +81,11 @@ class ConversationRepository(
             entity?.let { conversationEntityToConversation(it, emptyList()) }
         }
 
+    internal fun observePrimaryConversation(assistantId: Uuid, preferredId: Uuid?): Flow<Conversation?> =
+        conversationDAO.observePrimaryConversationOfAssistant(assistantId.toString(), preferredId?.toString()).map { row ->
+            row?.let { conversationEntityToConversation(it, emptyList()) }
+        }
+
     internal fun observeMessagePreview(conversationId: Uuid): Flow<String?> =
         messageNodeDAO.observeLatestMessageNodes(conversationId.toString()).map { nodes ->
             nodes.firstNotNullOfOrNull { node ->

@@ -55,6 +55,15 @@ fun ChatMessageAssistantAvatar(
     assistant: Assistant?,
     modifier: Modifier = Modifier,
 ) {
+    if (message.role == MessageRole.ASSISTANT && message.authorAgentId != null) {
+        val author = LocalSettings.current.assistants.firstOrNull { it.id == message.authorAgentId }
+        val name = author?.name ?: message.authorAgentName.orEmpty()
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ZeroFlowAvatar(name, author?.avatar ?: Avatar.Dummy, Modifier.size(28.dp))
+            Text(name, style = MaterialTheme.typography.labelLargeEmphasized, maxLines = 1)
+        }
+        return
+    }
     val settings = LocalSettings.current
     val showIcon = settings.displaySetting.showModelIcon
     val useAssistantAvatar = assistant?.useAssistantAvatar == true

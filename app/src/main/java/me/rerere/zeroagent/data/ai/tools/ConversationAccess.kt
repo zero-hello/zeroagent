@@ -54,6 +54,17 @@ object ConversationAccess {
         true
     }
 
+    internal fun setChatOnly(id: Uuid, mode: ConversationAccessMode, highRiskConfirmed: Boolean = false): Boolean = synchronized(lock) {
+        if (mode == ConversationAccessMode.FULL && !highRiskConfirmed) return false
+        if (store?.saveChatOnly(id, mode) == false) return false
+        if (mutable.value[id] != mode) {
+            ToolApprovalAllowList.clearChat(id)
+            revisions[id] = (revisions[id] ?: 0) + 1
+            mutable.update { it + (id to mode) }
+        }
+        true
+    }
+
     /** A direct chat instruction changes only this session and cannot downgrade an existing FULL grant. */
     internal fun delegateCurrentChat(id: Uuid): Boolean = synchronized(lock) {
         if (mode(id) == ConversationAccessMode.FULL) return true

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.data.codex
 
+import me.rerere.zeroagent.BuildConfig
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -47,6 +48,10 @@ class CodexOAuthManager(
     val status: StateFlow<CodexOAuthStatus> = _status.asStateFlow()
 
     fun startLogin() {
+        if (CLIENT_ID.isBlank()) {
+            _status.value = CodexOAuthStatus.Error("OAuth credentials are not configured for this build")
+            return
+        }
         val state = randomUrlSafe(32)
         try {
             val verifier = randomUrlSafe(64)
@@ -232,7 +237,7 @@ class CodexOAuthManager(
     companion object {
         private const val TAG = "CodexOAuthManager"
         private const val CALLBACK_PORTS_UNAVAILABLE = "OAuth callback ports are unavailable"
-        const val CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
+        val CLIENT_ID get() = BuildConfig.CODEX_OAUTH_CLIENT_ID
         const val TOKEN_URL = "https://auth.openai.com/oauth/token"
         const val AUTHORIZE_URL = "https://auth.openai.com/oauth/authorize"
         const val DEFAULT_SCOPES = "openid profile email offline_access"

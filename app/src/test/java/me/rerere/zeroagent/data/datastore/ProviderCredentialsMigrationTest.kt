@@ -24,14 +24,32 @@ class ProviderCredentialsMigrationTest {
     private val archiveKey = stringPreferencesKey("zeroagent_retired_providers_encrypted_v1")
     private val fixture = """[{"apiKey":"test-provider-key","models":[]}]"""
 
-    private fun testAead(): Aead {
-        AeadConfig.register()
-        val parameters: AeadParameters = AesGcmParameters.builder()
-            .setKeySizeBytes(32)
-            .setIvSizeBytes(12)
-            .setTagSizeBytes(16)
-            .build()
-        return KeysetHandle.generateNew(parameters).getPrimitive(Aead::class.java)
+    @Test
+    fun settingsFixtureCipherCanReadAndWriteEncryptedValues() {
+        val cipher = testProviderCredentialCipher()
+        val preferences = mutablePreferencesOf()
+        ProviderCredentialsMigration.write(preferences, fixture, cipher)
+        assertNotEquals(fixture, preferences[mainKey])
+        assertEquals(fixture, ProviderCredentialsMigration.read(preferences, cipher))
+    }
+
+    private fun testAead(): Aead = testProviderAead()
+
+    companion object {
+        internal fun testProviderCredentialCipher(): CredentialCipher {
+            val aead = testProviderAead()
+            return CredentialCipher({ aead }, { aead })
+        }
+
+        private fun testProviderAead(): Aead {
+            AeadConfig.register()
+            val parameters: AeadParameters = AesGcmParameters.builder()
+                .setKeySizeBytes(32)
+                .setIvSizeBytes(12)
+                .setTagSizeBytes(16)
+                .build()
+            return KeysetHandle.generateNew(parameters).getPrimitive(Aead::class.java)
+        }
     }
 
     @Test

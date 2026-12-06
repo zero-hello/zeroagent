@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zeroagent6_welcome_title">嗨！有什麼可以幫忙的？</string>
-    <string name="zeroagent6_welcome_hint">選個任務，或直接告訴我你的想法。</string>
-    <string name="zeroagent6_write">寫作</string>
-    <string name="zeroagent6_code">程式</string>
-    <string name="zeroagent6_analyze">分析</string>
-    <string name="zeroagent6_plan">規劃</string>
-    <string name="zeroagent6_draft_write">幫我寫一篇文章，主題是</string>
-    <string name="zeroagent6_draft_code">幫我寫程式，目標是</string>
-    <string name="zeroagent6_draft_analyze">幫我分析</string>
-    <string name="zeroagent6_draft_plan">幫我規劃</string>
     <string name="zeroagent6_workspace">工作區</string>
     <string name="zeroagent6_tasks">任務</string>
     <string name="zeroagent6_working">處理中</string>

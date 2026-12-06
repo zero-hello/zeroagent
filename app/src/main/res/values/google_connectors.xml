@@ -1,0 +1,20 @@
+<resources>
+    <string name="google_connectors_apps">Apps and connectors</string>
+    <string name="google_connectors_title">Google connectors</string>
+    <string name="google_connectors_advanced">Advanced settings</string>
+    <string name="google_connectors_other">Other Google services</string>
+    <string name="google_connectors_mail_read">Read and search email</string>
+    <string name="google_connectors_mail_write">Send email and move messages to trash</string>
+    <string name="google_connectors_calendar_read">Read calendar events</string>
+    <string name="google_connectors_calendar_write">Create, edit and delete calendar events</string>
+    <string name="google_connectors_authorize">Continue to Google</string>
+    <string name="google_connectors_add_account">Connect another account</string>
+    <string name="google_connectors_connected">Account connected</string>
+    <string name="google_connectors_reconnect">Reconnect this account</string>
+    <string name="google_connectors_manage">Manage accounts (%1$d)</string>
+    <string name="google_connectors_done">Done</string>
+    <string name="google_connectors_save">Save</string>
+    <string name="google_connectors_client_hint">This build can only receive callbacks for the registered Android OAuth client. Clear the field to restore the bundled client ID.</string>
+    <string name="google_connectors_callback_mismatch">This client ID has no registered callback in this build.</string>
+    <string name="google_connectors_unlink_account">Remove %1$s from both Gmail and Calendar on this device?</string>
+</resources>

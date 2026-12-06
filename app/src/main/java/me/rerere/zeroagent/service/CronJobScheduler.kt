@@ -63,6 +63,11 @@ class CronJobScheduler(
         wm.cancelUniqueWork(workNameFor(jobId))
     }
 
+    fun cancelIncludingManual(jobId: String) {
+        cancel(jobId)
+        wm.cancelUniqueWork(manualWorkNameFor(jobId))
+    }
+
     suspend fun scheduleAllEnabled() {
         repo.getEnabled().forEach { schedule(it) }
     }
@@ -84,6 +89,11 @@ class CronJobScheduler(
             if (job.endAtUnixMs != null && nowMs > job.endAtUnixMs) return null
 
             return when (job.scheduleType) {
+                "agent_interval" -> {
+                    val interval = job.intervalSeconds?.takeIf { it > 0 }?.times(1000L) ?: return null
+                    val anchor = job.lastRunAtMs ?: job.createdAtMs
+                    max(nowMs, anchor + interval)
+                }
                 "once" -> {
                     val at = job.atUnixMs ?: return null
                     if (job.lastRunAtMs != null) null else at

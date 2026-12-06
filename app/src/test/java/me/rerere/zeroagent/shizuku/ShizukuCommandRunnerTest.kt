@@ -120,7 +120,7 @@ class ShizukuCommandRunnerTest {
             // The loop stays alive until the runner destroys the shell at the deadline.
             command = "echo before; while :; do :; done; echo after",
             // Leave time for the Windows POSIX shell to start under Robolectric load.
-            timeoutMs = 1_500,
+            timeoutMs = 4_000,
             maxStdoutBytes = 8_000,
             maxStderrBytes = 8_000,
         )

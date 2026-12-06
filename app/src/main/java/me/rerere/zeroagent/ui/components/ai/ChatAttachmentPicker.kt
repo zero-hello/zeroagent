@@ -3,6 +3,7 @@ package me.rerere.zeroagent.ui.components.ai
 import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -154,7 +155,7 @@ internal fun rememberChatAttachmentPickerActions(
         }
     )
     val imagePickerLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { selectedUris ->
+        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(12)) { selectedUris ->
             val source = selectedUris.singleOrNull()
             if (source == null || setting.displaySetting.skipCropImage) {
                 enqueueAttachments(selectedUris, "image")
@@ -196,7 +197,11 @@ internal fun rememberChatAttachmentPickerActions(
 
     return ChatAttachmentPickerActions(
         onTakePicture = onTakePicture,
-        onPickImage = { if (!preparingCrop && preCropTempFile == null) imagePickerLauncher.launch("image/*") },
+        onPickImage = {
+            if (!preparingCrop && preCropTempFile == null) {
+                imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+        },
         onPickVideo = { videoPickerLauncher.launch("video/*") },
         onPickAudio = { audioPickerLauncher.launch("audio/*") },
         onPickFile = { filePickerLauncher.launch(arrayOf("*/*")) },

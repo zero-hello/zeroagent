@@ -5,6 +5,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import me.rerere.ai.ui.UIMessagePart
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -72,5 +73,42 @@ class GoogleServiceToolsTest {
             assertTrue(approved(ConversationAccessMode.FULL))
             assertFalse(approved(ConversationAccessMode.FULL, setOf(tool)))
         }
+    }
+    @Test
+    fun `Gmail and Calendar use only the specified eligible linked account`() = runTest {
+        val mail = me.rerere.zeroagent.data.google.GoogleConnectorPermission.READ_MAIL
+        val calendar = me.rerere.zeroagent.data.google.GoogleConnectorPermission.READ_CALENDAR
+        val work = me.rerere.zeroagent.data.google.ConnectorAccount("work@example.invalid", setOf(mail.url))
+        val personal = me.rerere.zeroagent.data.google.ConnectorAccount("personal@example.invalid", setOf(mail.url, calendar.url))
+        val state = kotlinx.coroutines.flow.MutableStateFlow(listOf(work, personal))
+        val access = object : me.rerere.zeroagent.data.google.GoogleConnectorAccess {
+            override val accounts = state
+            override suspend fun initialize() = Unit
+            override suspend fun tokenFor(
+                account: me.rerere.zeroagent.data.google.ConnectorAccount,
+                permission: me.rerere.zeroagent.data.google.GoogleConnectorPermission,
+                forceRefresh: Boolean,
+            ) = "fixture-${account.email}"
+        }
+        val calls = java.util.concurrent.ConcurrentLinkedQueue<okhttp3.Request>()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            calls.add(request)
+            okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+                .body("{}".toResponseBody()).build()
+        }.build()
+        val binder = GoogleServiceTools({ false }, { null }, client, registry = access).bind()
+        val gmail = binder().single { it.name == "gmail_list_messages" }
+        val events = binder().single { it.name == "calendar_list_events" }
+        assertTrue((gmail.execute(buildJsonObject {}).single() as UIMessagePart.Text).text.contains("Missing account_email"))
+        gmail.execute(buildJsonObject { put("account_email", work.email) })
+        events.execute(buildJsonObject {})
+        assertEquals(listOf("gmail.googleapis.com", "www.googleapis.com"), calls.map { it.url.host })
+        assertEquals(listOf("Bearer fixture-${work.email}", "Bearer fixture-${personal.email}"), calls.map { it.header("Authorization") })
+        state.value = listOf(personal)
+        assertTrue(binder().isEmpty())
+        assertTrue((gmail.execute(buildJsonObject { put("account_email", work.email) }).single() as UIMessagePart.Text)
+            .text.contains("google_accounts_changed"))
+        assertEquals(2, calls.size)
     }
 }
