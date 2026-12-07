@@ -37,14 +37,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentFloatingToolSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import me.rerere.zeroagent.data.lab.LabPreferences
@@ -124,7 +121,6 @@ import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.service.ChatError
-import me.rerere.zeroagent.ui.components.ai.ComposerToolRow
 import me.rerere.zeroagent.ui.components.ai.ChatAttachmentPickerActions
 import me.rerere.zeroagent.ui.components.ai.completion.*
 import me.rerere.zeroagent.Screen
@@ -354,7 +350,6 @@ private fun ChatPageContent(
     }
     var previewMode by rememberSaveable { mutableStateOf(false) }
     val assistant = AssistantResolver.forConversation(setting, conversation.assistantId).assistant
-    var showAttachments by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
     var activeQuote by remember(conversation.id) { mutableStateOf<String?>(null) }
     var quoteFocusRequest by remember(conversation.id) { mutableIntStateOf(0) }
     LaunchedEffect(askDraft, inputState.editingMessage) {
@@ -380,7 +375,6 @@ private fun ChatPageContent(
     val attachmentPickerActions = rememberChatAttachmentPickerActions(
         inputState = inputState,
         setting = setting,
-        onAttachmentAdded = { showAttachments = false },
     )
 
     var slashCompress by remember { mutableStateOf(false) }
@@ -783,15 +777,11 @@ private fun ChatPageContent(
                                 inputState.clearInput()
                                 activeQuote = null
                             },
-                            onUpdateReasoningLevel = { level ->
-                                currentChatModel?.id?.let { modelId ->
-                                    vm.updateSettings { it.withChatModelReasoning(modelId, level) }
-                                }
-                            },
                             selectedQuote = activeQuote,
                             onRemoveQuote = { activeQuote = null },
                             quoteFocusRequest = quoteFocusRequest,
-                            onMoreClick = { showAttachments = true },
+                            onPickPhotos = attachmentPickerActions.onPickImage,
+                            onPickFiles = attachmentPickerActions.onPickFile,
                         )
                     }
                     if (vm.pendingDelete != null) {
@@ -835,32 +825,6 @@ private fun ChatPageContent(
             )
         }
         if (showSharedFiles) ChatSharedFilesSheet(conversation) { showSharedFiles = false }
-        if (showAttachments) {
-            ZeroAgentFloatingToolSheet(
-                sheetState = rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                ),
-                onDismissRequest = { showAttachments = false },
-            ) {
-                ComposerToolRow(
-                    icon = ZeroIcons.Image,
-                    title = stringResource(R.string.zero_chat_attach_photos),
-                    onClick = {
-                        showAttachments = false
-                        attachmentPickerActions.onPickImage()
-                    },
-                )
-                ComposerToolRow(
-                    icon = ZeroIcons.File,
-                    title = stringResource(R.string.zero_chat_attach_files),
-                    onClick = {
-                        showAttachments = false
-                        attachmentPickerActions.onPickFile()
-                    },
-                )
-            }
-        }
     }
 }
 

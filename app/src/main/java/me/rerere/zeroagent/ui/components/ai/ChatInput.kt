@@ -1,6 +1,5 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.BorderStroke
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
@@ -23,18 +22,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,7 +39,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -51,7 +46,6 @@ import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -86,7 +80,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.dokar.sonner.ToastType
 import kotlinx.coroutines.CancellationException
@@ -98,7 +91,6 @@ import kotlinx.coroutines.flow.collectLatest
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
-import me.rerere.ai.core.ReasoningCapabilities
 import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.ui.theme.AppLayout
 import me.rerere.ai.ui.UIMessagePart
@@ -132,8 +124,6 @@ import me.rerere.zeroagent.utils.SoundEffectPlayer
 import org.koin.compose.koinInject
 import kotlin.uuid.Uuid
 
-data class ComposerToolActions(val openEditor: () -> Unit, val openReasoning: (() -> Unit)?)
-
 @Composable
 fun ChatInput(
     state: ChatInputState,
@@ -142,8 +132,8 @@ fun ChatInput(
     assistant: Assistant,
     model: Model?,
 
-    onUpdateReasoningLevel: (me.rerere.ai.core.ReasoningLevel) -> Unit,
-    onMoreClick: (ComposerToolActions) -> Unit,
+    onPickPhotos: () -> Unit,
+    onPickFiles: () -> Unit,
     selectedQuote: String? = null,
     onRemoveQuote: () -> Unit = {},
     quoteFocusRequest: Int = 0,
@@ -175,8 +165,6 @@ fun ChatInput(
     }
 
     val focusManager = LocalFocusManager.current
-
-    var isFullScreen by remember { mutableStateOf(false) }
 
     val ocrModel = settings.findModelById(settings.ocrModelId)
     val hasOcrModel = ocrModel != null && Modality.IMAGE in ocrModel.inputModalities &&
@@ -222,7 +210,6 @@ fun ChatInput(
     val dictationState = androidx.compose.runtime.rememberUpdatedState(dictation)
     val dictationGesture = Modifier.holdForDictation(dictationEnabled && state.isEmpty(), dictationState)
     val listening = dictation?.listening?.value == true
-    val showReasoning = model?.abilities?.contains(ModelAbility.REASONING) == true
     // Keep the composer multiline and stable while typing.
     val radius by androidx.compose.animation.core.animateDpAsState(
         if (state.textContent.text.lineSequence().take(2).count() > 1) 22.dp else 28.dp,
@@ -230,23 +217,12 @@ fun ChatInput(
     )
     val containerShape = RoundedCornerShape(radius)
 
-    val capabilityRevision by ReasoningCapabilities.revision.collectAsState()
-    val provider = model?.findProvider(settings.providers)
-    val reasoningOptions = remember(model, provider, capabilityRevision) { ReasoningCapabilities.forModel(model, provider) }
-    val reasoningLevel = ReasoningCapabilities.effective(
-        model,
-        provider,
-        model?.generation?.reasoningLevel ?: assistant.reasoningLevel,
-    )
-    var showReasoningPicker by remember(model?.id, provider?.id) { mutableStateOf(false) }
-    if (showReasoningPicker) ReasoningPicker(
-        reasoningLevel = reasoningLevel,
-        supportedLevels = reasoningOptions.levels,
-        capabilitiesDetected = reasoningOptions.detected,
-        modelLabel = model?.displayName,
-        onDismissRequest = { showReasoningPicker = false },
-        onUpdateReasoningLevel = onUpdateReasoningLevel,
-    )
+    fun launchAttachmentPicker(action: () -> Unit) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        feedback(ZeroFeedbackEvent.Tools)
+        action()
+    }
 
     Surface(
         color = Color.Transparent,
@@ -331,17 +307,8 @@ fun ChatInput(
                     ComposerActionRow(
                         loading = loading,
                         hasDraft = !state.isEmpty(),
-                        onAttach = {
-                            focusManager.clearFocus(force = true)
-                            keyboardController?.hide()
-                            feedback(ZeroFeedbackEvent.Tools)
-                            onMoreClick(ComposerToolActions(
-                                openEditor = { isFullScreen = true },
-                                openReasoning = if (showReasoning && reasoningOptions.levels.size > 1) {
-                                    { showReasoningPicker = true }
-                                } else null,
-                            ))
-                        },
+                        onPickPhotos = { launchAttachmentPicker(onPickPhotos) },
+                        onPickFiles = { launchAttachmentPicker(onPickFiles) },
                         onVoiceCall = onStartVoiceMode,
                         voiceModifier = dictationGesture,
                         onSend = { sendMessage() },
@@ -379,11 +346,6 @@ fun ChatInput(
         }
     }
 
-    }
-    if (isFullScreen) {
-        FullScreenEditor(state = state) {
-            isFullScreen = false
-        }
     }
 }
 
@@ -714,73 +676,6 @@ private fun QuickMessageButton(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FullScreenEditor(
-    state: ChatInputState, onDone: () -> Unit
-) {
-    BasicAlertDialog(
-        onDismissRequest = {
-            onDone()
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false, decorFitsSystemWindows = false
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .imePadding(),
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 800.dp)
-                    .fillMaxHeight(0.9f),
-                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .fillMaxSize(),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
-                                onDone()
-                            }) {
-                            Text(stringResource(R.string.chat_page_save))
-                        }
-                    }
-                    val receiveContentListener = rememberPasteLongTextAsFileListener(state)
-                                TextField(
-                        state = state.textContent,
-                        modifier = Modifier
-                            .padding(bottom = 2.dp)
-                            .fillMaxSize()
-                            .contentReceiver(receiveContentListener),
-                        shape = RoundedCornerShape(32.dp),
-                        placeholder = {
-                            Text(stringResource(R.string.chat_input_hint_1))
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                        colors = TextFieldDefaults.colors().copy(
-                            unfocusedIndicatorColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                        ),
-                    )
                 }
             }
         }

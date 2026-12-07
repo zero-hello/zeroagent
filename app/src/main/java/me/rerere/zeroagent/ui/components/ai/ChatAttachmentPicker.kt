@@ -13,7 +13,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.dokar.sonner.ToastType
 import kotlinx.coroutines.CancellationException
@@ -28,9 +27,6 @@ import me.rerere.common.android.appTempFolder
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.files.importComposerAttachment
-import me.rerere.zeroagent.ui.components.ui.permission.PermissionCamera
-import me.rerere.zeroagent.ui.components.ui.permission.PermissionManager
-import me.rerere.zeroagent.ui.components.ui.permission.rememberPermissionState
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.hooks.ChatInputState
 import me.rerere.zeroagent.utils.ImageUtils
@@ -39,10 +35,7 @@ import java.io.File
 import kotlin.uuid.Uuid
 
 internal data class ChatAttachmentPickerActions(
-    val onTakePicture: () -> Unit,
     val onPickImage: () -> Unit,
-    val onPickVideo: () -> Unit,
-    val onPickAudio: () -> Unit,
     val onPickFile: () -> Unit,
 )
 
@@ -50,7 +43,6 @@ internal data class ChatAttachmentPickerActions(
 internal fun rememberChatAttachmentPickerActions(
     inputState: ChatInputState,
     setting: Settings,
-    onAttachmentAdded: () -> Unit,
 ): ChatAttachmentPickerActions {
     val context = LocalContext.current
     val toaster = LocalToaster.current
@@ -85,62 +77,11 @@ internal fun rememberChatAttachmentPickerActions(
         issues.forEach { toaster.show(it, type = ToastType.Error) }
         if (parts.isNotEmpty()) {
             inputState.messageContent += parts
-            onAttachmentAdded()
         }
     }
 
     fun enqueueAttachments(uris: List<Uri>, expectedType: String? = null) {
         if (uris.isNotEmpty()) scope.launch { addAttachments(uris, expectedType) }
-    }
-
-    val cameraPermission = rememberPermissionState(PermissionCamera)
-    PermissionManager(permissionState = cameraPermission)
-
-    var cameraOutputUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var cameraOutputFile by rememberSaveable { mutableStateOf<File?>(null) }
-    val (_, launchCameraCrop) = useCropLauncher(
-        onCroppedImageReady = { croppedUri ->
-            addAttachments(listOf(croppedUri), "image")
-        },
-        onCleanup = {
-            cameraOutputFile?.delete()
-            cameraOutputFile = null
-            cameraOutputUri = null
-        }
-    )
-    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { captureSuccessful ->
-        if (captureSuccessful && cameraOutputUri != null) {
-            if (setting.displaySetting.skipCropImage) {
-                val uri = requireNotNull(cameraOutputUri)
-                val file = cameraOutputFile
-                cameraOutputFile = null
-                cameraOutputUri = null
-                scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    try {
-                        addAttachments(listOf(uri), "image")
-                    } finally {
-                        file?.delete()
-                    }
-                }
-            } else {
-                launchCameraCrop(cameraOutputUri!!)
-            }
-        } else {
-            cameraOutputFile?.delete()
-            cameraOutputFile = null
-            cameraOutputUri = null
-        }
-    }
-    val onTakePicture: () -> Unit = {
-        if (cameraPermission.allRequiredPermissionsGranted) {
-            cameraOutputFile = context.cacheDir.resolve("camera_${Uuid.random()}.jpg")
-            cameraOutputUri = FileProvider.getUriForFile(
-                context, "${context.packageName}.fileprovider", cameraOutputFile!!
-            )
-            cameraLauncher.launch(cameraOutputUri!!)
-        } else {
-            cameraPermission.requestPermissions()
-        }
     }
 
     var preCropTempFile by rememberSaveable { mutableStateOf<File?>(null) }
@@ -182,28 +123,17 @@ internal fun rememberChatAttachmentPickerActions(
             }
         }
 
-    val videoPickerLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { selectedUris ->
-            enqueueAttachments(selectedUris, "video")
-        }
-    val audioPickerLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { selectedUris ->
-            enqueueAttachments(selectedUris, "audio")
-        }
     val filePickerLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { selectedUris ->
             enqueueAttachments(selectedUris)
         }
 
     return ChatAttachmentPickerActions(
-        onTakePicture = onTakePicture,
         onPickImage = {
             if (!preparingCrop && preCropTempFile == null) {
                 imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
         },
-        onPickVideo = { videoPickerLauncher.launch("video/*") },
-        onPickAudio = { audioPickerLauncher.launch("audio/*") },
         onPickFile = { filePickerLauncher.launch(arrayOf("*/*")) },
     )
 }

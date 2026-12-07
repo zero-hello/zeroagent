@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +53,8 @@ import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidBottomBar
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidNavItem
 import me.rerere.zeroagent.ui.pages.chat.GroupAvatar
@@ -90,7 +92,6 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
     var search by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var showActivity by rememberSaveable { mutableStateOf(true) }
-    var menu by remember { mutableStateOf(false) }
     var create by rememberSaveable { mutableStateOf(false) }
     var createGroup by rememberSaveable { mutableStateOf(false) }
     val groupStore = remember(context) { AgentGroupStore.get(context) }
@@ -150,32 +151,29 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
         HubTab.Me -> R.string.agent_hub_me
     }
     val colors = MaterialTheme.colorScheme
+    val chatsScroll = rememberLazyListState()
+    val teamScroll = rememberLazyListState()
+    val settingsScroll = rememberLazyListState()
+    val listState = when (tab) {
+        HubTab.Chats -> chatsScroll
+        HubTab.Team -> teamScroll
+        HubTab.Me -> settingsScroll
+    }
     Scaffold(
         containerColor = colors.background,
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            Box(Modifier.statusBarsPadding().fillMaxWidth().height(64.dp).padding(horizontal = 20.dp)) {
-                Text(stringResource(if (tab == HubTab.Chats) R.string.app_name else title),
-                    Modifier.align(Alignment.CenterStart), style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold)
-                if (tab != HubTab.Me) {
-                    Box(Modifier.align(Alignment.CenterEnd)) {
-                        HubCircle(ZeroIcons.Add, stringResource(R.string.agent_hub_create)) { menu = true }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(18.dp)) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.agent_hub_create)) }, onClick = { menu = false; create = true })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.zero_hub_create_group)) }, onClick = { menu = false; createGroup = true })
-                        }
-                    }
-                }
-            }
-        },
     ) { insets ->
         ZeroGlassHost(
-            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 LazyColumn(
                     Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 92.dp),
+                    state = listState,
+                    contentPadding = PaddingValues(
+                        start = 20.dp, end = 20.dp,
+                        top = insets.calculateTopPadding() + 76.dp,
+                        bottom = insets.calculateBottomPadding() + 92.dp,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
             when (tab) {
@@ -313,6 +311,23 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                 }
             },
             overlayContent = {
+                ZeroHubTitle(
+                    title = stringResource(if (tab == HubTab.Chats) R.string.app_name else title),
+                    scroll = listState,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                ) {
+                    if (tab != HubTab.Me) {
+                        ZeroLiquidActionMenu(
+                            icon = ZeroIcons.Add,
+                            description = stringResource(R.string.agent_hub_create),
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            actions = listOf(
+                                ZeroLiquidMenuAction(stringResource(R.string.agent_hub_create), ZeroIcons.User) { create = true },
+                                ZeroLiquidMenuAction(stringResource(R.string.zero_hub_create_group), ZeroIcons.Puzzle) { createGroup = true },
+                            ),
+                        )
+                    }
+                }
                 ZeroLiquidBottomBar(
                     items = listOf(
                         ZeroLiquidNavItem(stringResource(R.string.agent_hub_chats), ZeroIcons.Chat),
@@ -410,16 +425,6 @@ private fun AgentContact(assistant: Assistant, name: String, recent: Conversatio
             }
         }
         HorizontalDivider(Modifier.padding(start = 60.dp), color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-private fun HubCircle(icon: ImageVector, title: String, modifier: Modifier = Modifier,
-    diameter: androidx.compose.ui.unit.Dp = 44.dp, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(onClick, modifier.size(diameter), shape = CircleShape, color = colors.surfaceContainer,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, title, Modifier.size(22.dp)) }
     }
 }
 

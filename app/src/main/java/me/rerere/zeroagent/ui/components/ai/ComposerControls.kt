@@ -41,7 +41,8 @@ import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.R
 
 /** One row owns the attachment button, editable text and current primary action. */
@@ -49,7 +50,8 @@ import me.rerere.zeroagent.R
 internal fun ComposerActionRow(
     loading: Boolean,
     hasDraft: Boolean,
-    onAttach: () -> Unit,
+    onPickPhotos: () -> Unit,
+    onPickFiles: () -> Unit,
     onVoiceCall: (() -> Unit)?,
     onSend: () -> Unit,
     onStop: () -> Unit,
@@ -79,11 +81,15 @@ internal fun ComposerActionRow(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ZeroGlassSurface {
-                androidx.compose.material3.IconButton(onClick = onAttach, modifier = Modifier.testTag("composer_attach")) {
-                    Icon(ZeroIcons.Add, stringResource(R.string.quick_chat_segment_attachment))
-                }
-            }
+            ZeroLiquidActionMenu(
+                icon = ZeroIcons.Add,
+                description = stringResource(R.string.quick_chat_segment_attachment),
+                anchorModifier = Modifier.testTag("composer_attach"),
+                actions = listOf(
+                    ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_photos), ZeroIcons.Image, onClick = onPickPhotos),
+                    ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_files), ZeroIcons.File, onClick = onPickFiles),
+                ),
+            )
             input(Modifier.weight(1f))
             val mode = when {
                 loading -> ComposerPrimary.Stop

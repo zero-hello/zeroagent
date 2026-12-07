@@ -318,7 +318,12 @@ private fun BoxScope.DockLens(
         alpha = (lift.value * 2.8f).coerceIn(0f, 1f)
     }
     if (LocalView.current.isHardwareAccelerated) {
-        ZeroGlassSurface(modifier, amountOverride = 0f, lensScale = expansion) {}
+        ZeroGlassSurface(
+            modifier,
+            amountOverride = 0f,
+            lensScale = expansion,
+            lensUnderlay = ZeroTheme.colors.surfaceElevated,
+        ) {}
     } else {
         Box(modifier.background(ZeroAccentBlue.copy(alpha = .16f), CircleShape))
     }

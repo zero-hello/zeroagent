@@ -170,7 +170,7 @@ class ZeroFlowGroupScreenshotTest {
                                 ChatInput(
                                     state = remember { ChatInputState().apply { appendText("也幫我標出捷運出口") } },
                                     loading = true, settings = settings, assistant = members.first(), model = null,
-                                    onUpdateReasoningLevel = {}, onMoreClick = {}, onCancelClick = { stopped = true },
+                                    onPickPhotos = {}, onPickFiles = {}, onCancelClick = { stopped = true },
                                     onSendClick = {}, onLongSendClick = {}, onUpdateChatModel = {},
                                 )
                             }

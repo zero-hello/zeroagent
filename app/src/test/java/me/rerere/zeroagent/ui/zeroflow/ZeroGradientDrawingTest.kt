@@ -3,6 +3,8 @@ package me.rerere.zeroagent.ui.zeroflow
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.RenderEffect
+import android.graphics.RuntimeShader
 import androidx.compose.foundation.Canvas as ComposeCanvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,7 @@ import me.rerere.zeroagent.ui.components.ui.AgentCharacter
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroHdrDisplayOverride
+import me.rerere.zeroagent.ui.designsystem.glass.ZERO_ADAPTIVE_LUMINANCE
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassHdrActive
@@ -38,6 +41,22 @@ class ZeroGradientDrawingTest {
 
     @Test fun hdrGlassOnHdrDisplayDrawsWithExtendedColorStops() = draw(hdr = true)
     @Test fun sdrGlassOnHdrDisplayDrawsWithStandardColorStops() = draw(hdr = false)
+
+    @Test
+    fun dockShaderCompilesAndBindsForRestingAndLiftedStates() {
+        val lens = RuntimeShader(ZERO_ADAPTIVE_LUMINANCE).apply {
+            setFloatUniform("lightSurface", 0f)
+            setFloatUniform("amount", 1f)
+            setFloatUniform("extent", 32f, 32f)
+            setFloatUniform("capturePadding", 0f)
+            setFloatUniform("dispersion", .62f)
+            setColorUniform("lensUnderlay", 0xff232730.toInt())
+        }
+        for (lift in listOf(0f, 1f)) {
+            lens.setFloatUniform("lift", lift)
+            RenderEffect.createRuntimeShaderEffect(lens, "content")
+        }
+    }
 
     private fun draw(hdr: Boolean) {
         compose.setContent {

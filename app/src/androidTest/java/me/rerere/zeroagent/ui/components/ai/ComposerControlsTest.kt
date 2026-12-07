@@ -43,7 +43,8 @@ class ComposerControlsTest {
                 ComposerActionRow(
                     loading = true,
                     hasDraft = true,
-                    onAttach = {},
+                    onPickPhotos = {},
+                    onPickFiles = {},
 
                     onVoiceCall = {},
                     onSend = {},
@@ -85,7 +86,8 @@ class ComposerControlsTest {
                     ComposerActionRow(
                         loading = true,
                         hasDraft = true,
-                        onAttach = {},
+                        onPickPhotos = {},
+                        onPickFiles = {},
 
                         onVoiceCall = {},
                         onSend = { result.value = "Next draft queued" },
@@ -110,7 +112,8 @@ class ComposerControlsTest {
                 ComposerActionRow(
                     loading = false,
                     hasDraft = false,
-                    onAttach = {},
+                    onPickPhotos = {},
+                    onPickFiles = {},
 
                     onVoiceCall = null,
                     onSend = {},
@@ -134,7 +137,8 @@ class ComposerControlsTest {
                     ComposerActionRow(
                         loading = true,
                         hasDraft = true,
-                        onAttach = {},
+                        onPickPhotos = {},
+                        onPickFiles = {},
 
                         onVoiceCall = null,
                         onSend = { result.value = "Normal send" },

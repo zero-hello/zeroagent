@@ -69,6 +69,7 @@ replay_pid*.log
 *.key
 *signing*.properties
 key.properties
+keystore.properties
 .env.*
 !.env.example
 *.log

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import io.github.neoruaa.glasmio.glass.render.asAndroidRuntimeShader
 import io.github.neoruaa.glasmio.glass.render.effects.effect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import io.github.neoruaa.glasmio.glass.render.BackdropEffectScope
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -117,6 +118,7 @@ fun ZeroGlassSurface(
     contentAlignment: Alignment = Alignment.Center,
     amountOverride: Float? = null,
     lensScale: Float = 0f,
+    lensUnderlay: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val preferences = LocalZeroGlassSettings.current
@@ -149,7 +151,7 @@ fun ZeroGlassSurface(
                         depthEffect = true,
                         chromaticAberration = lensStrength < .02f,
                     )
-                    balanceSampledLuminance(lightSurface, lensStrength)
+                    balanceSampledLuminance(lightSurface, lensStrength, lensUnderlay)
                 }.isSuccess
                 if (!applied) {
                     renderEffect = blurred
@@ -190,7 +192,11 @@ fun ZeroGlassSurface(
 // Apply the same contrast decision used by an adaptive luminance probe, directly to the
 // sampled pixels. The effect stays on the GPU and shares Glasmio's existing backdrop.
 @RequiresApi(33)
-private fun BackdropEffectScope.balanceSampledLuminance(lightSurface: Boolean, lensStrength: Float) {
+private fun BackdropEffectScope.balanceSampledLuminance(
+    lightSurface: Boolean,
+    lensStrength: Float,
+    lensUnderlay: Color?,
+) {
     val shader = obtainRuntimeShader("zero_adaptive_luminance", ZERO_ADAPTIVE_LUMINANCE)
     shader.setFloatUniform("lightSurface", if (lightSurface) 1f else 0f)
     shader.setFloatUniform("amount", 1f - .75f * lensStrength)
@@ -198,11 +204,12 @@ private fun BackdropEffectScope.balanceSampledLuminance(lightSurface: Boolean, l
     shader.setFloatUniform("capturePadding", padding)
     shader.setFloatUniform("lift", lensStrength)
     shader.setFloatUniform("dispersion", .62.dp.toPx())
+    shader.asAndroidRuntimeShader().setColorUniform("lensUnderlay", (lensUnderlay ?: Color.Transparent).toArgb())
     val correction = RenderEffect.createRuntimeShaderEffect(shader.asAndroidRuntimeShader(), "content")
     effect(correction.asComposeRenderEffect())
 }
 
-private const val ZERO_ADAPTIVE_LUMINANCE = """
+internal const val ZERO_ADAPTIVE_LUMINANCE = """
 uniform shader content;
 uniform float lightSurface;
 uniform float amount;
@@ -210,6 +217,7 @@ uniform float2 extent;
 uniform float capturePadding;
 uniform float lift;
 uniform float dispersion;
+layout(color) uniform half4 lensUnderlay;
 half4 main(float2 position) {
     float2 center = extent * 0.5 + capturePadding;
     float2 displacement = position - center;
@@ -224,6 +232,11 @@ half4 main(float2 position) {
         sampleColor.r = mix(sampleColor.r, red.r, 0.30 * min(sampleColor.a, red.a));
         sampleColor.b = mix(sampleColor.b, blue.b, 0.30 * min(sampleColor.a, blue.a));
     }
+    // On the dock, the capture contains labels over a transparent plane. Fill behind the
+    // refracted glyphs so the original, unwarped glyphs cannot show through underneath.
+    float underlayCoverage = lensUnderlay.a * smoothstep(0.0, 0.52, lift);
+    float remaining = (1.0 - sampleColor.a) * underlayCoverage;
+    sampleColor += half4(lensUnderlay.rgb * remaining, remaining);
     half alpha = sampleColor.a;
     if (alpha <= 0.001) return sampleColor;
     half3 linear = toLinearSrgb(sampleColor.rgb / alpha);

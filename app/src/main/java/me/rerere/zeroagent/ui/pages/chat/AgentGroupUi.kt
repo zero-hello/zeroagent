@@ -18,9 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,8 +34,9 @@ import me.rerere.zeroagent.data.groups.AgentGroup
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import kotlin.uuid.Uuid
 
 @Composable
@@ -119,19 +117,20 @@ internal fun GroupRoomHeader(
     onPin: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    var menu by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth()) {
         ChatRoomHeader("${group.name} (${members.size})", onBack, onInfo) {
             GroupAvatar(members)
         }
-        Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 16.dp)) {
-            ZeroIconButton(onClick = { menu = true }) { Icon(ZeroIcons.More, "群組選單") }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) {
-                DropdownMenuItem(text = { Text("群組資訊") }, onClick = { menu = false; onInfo() })
-                DropdownMenuItem(text = { Text(if (group.pinned) "取消置頂" else "置頂對話") }, onClick = { menu = false; onPin() })
-                DropdownMenuItem(text = { Text("刪除群組", color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete() })
-            }
-        }
+        ZeroLiquidActionMenu(
+            icon = ZeroIcons.More,
+            description = "群組選單",
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 16.dp),
+            actions = listOf(
+                ZeroLiquidMenuAction("群組資訊", ZeroIcons.Info, onClick = onInfo),
+                ZeroLiquidMenuAction(if (group.pinned) "取消置頂" else "置頂對話", if (group.pinned) ZeroIcons.PinOff else ZeroIcons.Pin, onClick = onPin),
+                ZeroLiquidMenuAction("刪除群組", ZeroIcons.Trash, destructive = true, onClick = onDelete),
+            ),
+        )
     }
 }
 
