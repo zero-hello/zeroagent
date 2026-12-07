@@ -1,10 +1,13 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import android.os.Build
+import android.graphics.RenderEffect
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.CircleShape
+import com.kyant.capsule.ContinuousCapsule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -22,11 +25,17 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import io.github.neoruaa.glasmio.glass.render.asAndroidRuntimeShader
+import io.github.neoruaa.glasmio.glass.render.effects.effect
+import androidx.compose.ui.graphics.luminance
+import io.github.neoruaa.glasmio.glass.render.BackdropEffectScope
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
+import io.github.neoruaa.glasmio.glass.progressiveBlurBackdrop
 import io.github.neoruaa.glasmio.glass.render.Backdrop
 import io.github.neoruaa.glasmio.glass.render.drawBackdrop
 import io.github.neoruaa.glasmio.glass.render.effects.blur
@@ -61,6 +70,21 @@ internal data class ZeroGlassSettings(
 
 internal val LocalZeroGlassSettings = staticCompositionLocalOf { ZeroGlassSettings() }
 internal val LocalZeroGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+internal val LocalZeroHdrDisplayOverride = staticCompositionLocalOf<Boolean?> { null }
+
+@Composable
+internal fun zeroGlassHdrActive(): Boolean {
+    val hdrDisplay = LocalZeroHdrDisplayOverride.current ?: (LocalView.current.display?.isHdr == true)
+    return LocalZeroGlassSettings.current.hdrEnabled && supportsZeroHdr(Build.VERSION.SDK_INT, hdrDisplay)
+}
+
+/** Fade the top of a scrolling backdrop without recording a second copy of the list. */
+@Composable
+internal fun Modifier.zeroGlassTopBlur(): Modifier {
+    val backdrop = LocalZeroGlassBackdrop.current ?: return this
+    if (Build.VERSION.SDK_INT < 33 || !LocalView.current.isHardwareAccelerated) return this
+    return progressiveBlurBackdrop(backdrop, progress = 1f, maxRadius = 20.dp)
+}
 
 /** Only content underneath the controls is recorded. Controls consume this recording as siblings. */
 @Composable
@@ -89,20 +113,23 @@ fun ZeroGlassHost(
 @Composable
 fun ZeroGlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = CircleShape,
+    shape: Shape = ContinuousCapsule,
     contentAlignment: Alignment = Alignment.Center,
     amountOverride: Float? = null,
+    lensScale: Float = 0f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val preferences = LocalZeroGlassSettings.current
     val backdrop = LocalZeroGlassBackdrop.current
     val colors = ZeroTheme.colors
     val view = LocalView.current
-    val hdr = preferences.hdrEnabled && supportsZeroHdr(Build.VERSION.SDK_INT, view.display?.isHdr == true)
+    val hdr = zeroGlassHdrActive()
     val amount = (amountOverride ?: preferences.amount).let { if (it.isFinite()) it.coerceIn(0f, 1f) else 1f / 3f }
     val sdk = Build.VERSION.SDK_INT
     val areShadersEligible = zeroGlassTier(sdk) != ZeroGlassTier.GpuBlur
-    val tint = colors.surfaceElevated.copy(alpha = .24f + .69f * amount)
+    val lensStrength = lensScale.coerceIn(0f, 1f)
+    val tint = colors.surfaceElevated.copy(alpha = (.24f + .69f * amount) * (1f - .72f * lensStrength))
+    val lightSurface = colors.surfaceElevated.luminance() > .5f
     val gpuColorMatrix = remember { ColorMatrixColorFilter(ColorMatrix().apply { setToSaturation(1.12f) }) }
     val glass = when {
         !preferences.enabled -> Modifier.background(colors.surfaceElevated, shape)
@@ -111,17 +138,18 @@ fun ZeroGlassSurface(
             backdrop = backdrop,
             shape = { shape },
             effects = {
-                blur((2f + amount * 14f).dp.toPx())
+                blur(((2f + amount * 14f) * (1f - .92f * lensStrength)).dp.toPx())
                 val blurred = renderEffect
                 val applied = areShadersEligible && runCatching {
                     padding = maxOf(padding, 16.dp.toPx())
                     vibrancy(1.15f)
                     lens(
-                        refractionHeight = 14.dp.toPx(),
-                        refractionAmount = (15f - 8f * amount).dp.toPx(),
+                        refractionHeight = (14f + 12f * lensStrength).dp.toPx(),
+                        refractionAmount = ((12f - 6f * amount) * (1f - .6f * lensStrength)).dp.toPx(),
                         depthEffect = true,
-                        chromaticAberration = true,
+                        chromaticAberration = lensStrength < .02f,
                     )
+                    balanceSampledLuminance(lightSurface, lensStrength)
                 }.isSuccess
                 if (!applied) {
                     renderEffect = blurred
@@ -137,7 +165,7 @@ fun ZeroGlassSurface(
         modifier.then(glass).clip(shape).then(if (!preferences.enabled) Modifier else Modifier.drawWithCache {
             val edge = shape.createOutline(size, layoutDirection, this)
             val brush = Brush.linearGradient(
-                listOf(highlight, colors.borderSubtle, Color.Transparent),
+                listOf(highlight, colors.borderSubtle, Color.Transparent).normalizeColorSpace(if (hdr) ColorSpaces.ExtendedSrgb else ColorSpaces.Srgb),
                 start = Offset.Zero,
                 end = Offset(size.width * .8f, size.height),
             )
@@ -158,3 +186,52 @@ fun ZeroGlassSurface(
         content = content,
     )
 }
+
+// Apply the same contrast decision used by an adaptive luminance probe, directly to the
+// sampled pixels. The effect stays on the GPU and shares Glasmio's existing backdrop.
+@RequiresApi(33)
+private fun BackdropEffectScope.balanceSampledLuminance(lightSurface: Boolean, lensStrength: Float) {
+    val shader = obtainRuntimeShader("zero_adaptive_luminance", ZERO_ADAPTIVE_LUMINANCE)
+    shader.setFloatUniform("lightSurface", if (lightSurface) 1f else 0f)
+    shader.setFloatUniform("amount", 1f - .75f * lensStrength)
+    shader.setFloatUniform("extent", size.width, size.height)
+    shader.setFloatUniform("capturePadding", padding)
+    shader.setFloatUniform("lift", lensStrength)
+    shader.setFloatUniform("dispersion", .62.dp.toPx())
+    val correction = RenderEffect.createRuntimeShaderEffect(shader.asAndroidRuntimeShader(), "content")
+    effect(correction.asComposeRenderEffect())
+}
+
+private const val ZERO_ADAPTIVE_LUMINANCE = """
+uniform shader content;
+uniform float lightSurface;
+uniform float amount;
+uniform float2 extent;
+uniform float capturePadding;
+uniform float lift;
+uniform float dispersion;
+half4 main(float2 position) {
+    float2 center = extent * 0.5 + capturePadding;
+    float2 displacement = position - center;
+    float2 normalized = displacement / max(extent * 0.5, float2(1.0));
+    float rim = smoothstep(0.60, 1.10, length(normalized));
+    float2 sampleAt = center + displacement * (1.0 - 0.20 * lift * (1.0 - rim));
+    half4 sampleColor = content.eval(sampleAt);
+    if (lift > 0.01 && rim > 0.001) {
+        float2 spread = normalize(displacement) * (rim * dispersion * lift);
+        half4 red = content.eval(sampleAt + spread);
+        half4 blue = content.eval(sampleAt - spread);
+        sampleColor.r = mix(sampleColor.r, red.r, 0.30 * min(sampleColor.a, red.a));
+        sampleColor.b = mix(sampleColor.b, blue.b, 0.30 * min(sampleColor.a, blue.a));
+    }
+    half alpha = sampleColor.a;
+    if (alpha <= 0.001) return sampleColor;
+    half3 linear = toLinearSrgb(sampleColor.rgb / alpha);
+    half luminance = dot(linear, half3(0.2126, 0.7152, 0.0722));
+    half bright = smoothstep(0.20, 0.85, luminance);
+    half dark = 1.0 - smoothstep(0.08, 0.55, luminance);
+    half3 contrasted = mix(linear * (1.0 - 0.40 * bright * amount),
+        mix(linear, half3(0.82), 0.40 * dark * amount), lightSurface);
+    return half4(fromLinearSrgb(contrasted) * alpha, alpha);
+}
+"""

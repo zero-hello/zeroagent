@@ -111,6 +111,7 @@ import me.rerere.zeroagent.ui.components.ai.ConversationAccessControl
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassTopBlur
 import androidx.compose.ui.semantics.Role
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.files.importComposerAttachment
@@ -649,11 +650,12 @@ private fun ChatPageContent(
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
+                                .zeroGlassTopBlur()
                                 .background(
                                     Brush.verticalGradient(
                                         0f to MaterialTheme.colorScheme.background,
                                         0.66f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
-                                        1f to Color.Transparent,
+                                        1f to MaterialTheme.colorScheme.background.copy(alpha = 0f),
                                     )
                                 )
                         )

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.stats
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
@@ -82,7 +83,7 @@ fun StatsCallsChart(
                         areaFill = LineCartesianLayer.AreaFill.single(
                             Fill(
                                 Brush.verticalGradient(
-                                    listOf(color.copy(alpha = 0.35f), Color.Transparent)
+                                    listOf(color.copy(alpha = 0.35f), Color.Transparent).normalizeColorSpace()
                                 )
                             )
                         ),

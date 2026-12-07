@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +43,7 @@ fun AssistantBackground(setting: Settings, modifier: Modifier) {
                             colors = listOf(
                                 backgroundColor.copy(alpha = 0.2f),
                                 backgroundColor.copy(alpha = 0.5f)
-                            )
+                            ).normalizeColorSpace()
                         )
                     )
             )

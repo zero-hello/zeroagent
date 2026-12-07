@@ -28,7 +28,7 @@ fun ZeroTopFloatingBar(
             Row(Modifier.width(48.dp), horizontalArrangement = Arrangement.End) { actions() }
         }
         Box(Modifier.fillMaxWidth().height(14.dp).background(
-            Brush.verticalGradient(listOf(background, background.copy(alpha = 0f))),
+            Brush.verticalGradient(listOf(background, background.copy(alpha = 0f)).normalizeColorSpace()),
         ))
     }
 }

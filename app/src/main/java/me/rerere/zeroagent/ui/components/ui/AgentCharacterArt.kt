@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -91,7 +92,7 @@ internal val agentEmojiColorCount = emojiTints.size
 
 internal fun agentEmojiBackground(index: Int): Brush {
     val base = Color(emojiTints[index.mod(emojiTints.size)])
-    return Brush.verticalGradient(listOf(lerp(base, softHighlight, 0.46f), base))
+    return Brush.verticalGradient(listOf(lerp(base, softHighlight, 0.46f), base).normalizeColorSpace())
 }
 
 @Composable
@@ -102,8 +103,8 @@ internal fun AgentCharacter(index: Int, modifier: Modifier = Modifier) {
         val detail = PathParser().parsePathString(art.accessory).toPath()
         val ground = Color(art.background)
         val base = Color(art.color)
-        val ambience = Brush.radialGradient(listOf(lerp(ground, softHighlight, 0.63f), ground), Offset(size.width * .32f, size.height * .23f), size.maxDimension * .85f)
-        val clay = Brush.linearGradient(listOf(lerp(base, softHighlight, .45f), base, lerp(base, faceInk, .25f)), Offset(10f, 5f), Offset(32f, 37f))
+        val ambience = Brush.radialGradient(listOf(lerp(ground, softHighlight, 0.63f), ground).normalizeColorSpace(), Offset(size.width * .32f, size.height * .23f), size.maxDimension * .85f)
+        val clay = Brush.linearGradient(listOf(lerp(base, softHighlight, .45f), base, lerp(base, faceInk, .25f)).normalizeColorSpace(), Offset(10f, 5f), Offset(32f, 37f))
         onDrawBehind {
             drawRect(ambience)
             scale(size.width / 40f, size.height / 40f, pivot = Offset.Zero) {

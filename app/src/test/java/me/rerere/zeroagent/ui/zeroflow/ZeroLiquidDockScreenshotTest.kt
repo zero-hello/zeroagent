@@ -1,0 +1,132 @@
+package me.rerere.zeroagent.ui.zeroflow
+
+import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.io.File
+import me.rerere.zeroagent.R
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroDockLensTag
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidBottomBar
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidNavItem
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [35], qualifiers = "zh-rTW-w393dp-h800dp-mdpi")
+class ZeroLiquidDockScreenshotTest {
+    private val compose = createZeroFlowComposeRule()
+    @get:Rule val rules = withZeroFlowTestActivity(compose)
+    private val selected = mutableIntStateOf(0)
+    private val searching = mutableStateOf(false)
+    private val query = mutableStateOf("")
+
+    @Test
+    fun pressLiftsBeforeMovementAndDragOnlySelectsOnRelease() {
+        setDock()
+        val first = compose.onNodeWithContentDescription("對話")
+        val last = compose.onNodeWithContentDescription("我的")
+        val lens = compose.onNodeWithTag(ZeroDockLensTag)
+        first.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(350)
+        lens.assertIsDisplayed()
+        first.assertIsSelected()
+        capture("dock-lens-pressed")
+
+        first.performTouchInput { moveTo(Offset(centerX + width * 1.65f, centerY)) }
+        compose.mainClock.advanceTimeBy(350)
+        last.assertIsNotSelected()
+        lens.assertIsDisplayed()
+        capture("dock-lens-drag-contact")
+        first.performTouchInput { up() }
+        last.assertIsSelected()
+        compose.mainClock.advanceTimeBy(700)
+        lens.assertDoesNotExist()
+    }
+
+    @Test
+    fun verticalAndCancelledGesturesLeaveCurrentTabSelected() {
+        setDock()
+        val first = compose.onNodeWithContentDescription("對話")
+        first.performTouchInput {
+            down(center)
+            moveTo(Offset(centerX, centerY - height))
+            up()
+        }
+        first.assertIsSelected()
+        first.performTouchInput {
+            down(center)
+            moveTo(Offset(centerX + width * 1.65f, centerY))
+            cancel()
+        }
+        first.assertIsSelected()
+    }
+
+    @Test
+    fun searchBallOpensAnEditableFieldAndRestoresTabsOnClose() {
+        setDock()
+        val open = compose.onNodeWithContentDescription(compose.activity.getString(R.string.accessibility_search))
+        open.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(350)
+        capture("dock-search-ball-contact")
+        open.performTouchInput { up() }
+        compose.onNode(hasSetTextAction()).performTextInput("旅行")
+        compose.runOnIdle { check(query.value == "旅行") }
+        capture("dock-search-open")
+        compose.onNodeWithContentDescription(compose.activity.getString(android.R.string.cancel)).performClick()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("對話").assertIsSelected()
+    }
+
+    private fun setDock() = compose.setContent {
+        ZeroTheme.Provide(isDark = true) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                ZeroLiquidBottomBar(
+                    items = listOf(
+                        ZeroLiquidNavItem("對話", ZeroIcons.Chat),
+                        ZeroLiquidNavItem("團隊", ZeroIcons.Puzzle),
+                        ZeroLiquidNavItem("我的", ZeroIcons.User),
+                    ),
+                    selectedIndex = selected.intValue,
+                    onSelect = { selected.intValue = it },
+                    searching = searching.value,
+                    query = query.value,
+                    onQueryChange = { query.value = it },
+                    onSearchToggle = { searching.value = !searching.value },
+                )
+            }
+        }
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun capture(name: String) {
+        val output = System.getProperty("zeroagent.screenshot.dir") ?: return
+        val target = File(output, "$name.png")
+        require(target.isAbsolute)
+        check(target.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
+        captureScreenRoboImage(target.absolutePath)
+        check(target.isFile && target.length() > 0)
+    }
+}

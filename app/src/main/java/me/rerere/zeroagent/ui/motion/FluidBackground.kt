@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.motion
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -12,10 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
@@ -59,7 +58,7 @@ private fun ShaderFluid(time: State<Float>, palette: List<Color>) {
     Canvas(Modifier.fillMaxSize()) {
         shader.setFloatUniform("resolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
         shader.setFloatUniform("time", time.value)
-        palette.forEachIndexed { index, c -> shader.setFloatUniform("c$index", c.red, c.green, c.blue, 1f) }
+        palette.forEachIndexed { index, c -> shader.setColorUniform("c$index", c.toArgb()) }
         drawRect(brush)
     }
 }
@@ -75,7 +74,7 @@ private fun CanvasFluid(time: State<Float>, palette: List<Color>) {
                 size.height * (.5f + .42f * cos(p * .71f)))
             val radius = size.maxDimension * (.60f + .10f * sin(p * .6f))
             drawCircle(Brush.radialGradient(listOf(palette[1 + index % 3].copy(alpha = .32f),
-                Color.Transparent), center, radius), radius, center)
+                Color.Transparent).normalizeColorSpace(), center, radius), radius, center)
         }
     }
 }
@@ -84,10 +83,10 @@ private fun CanvasFluid(time: State<Float>, palette: List<Color>) {
 private const val FLUID_SHADER = """
 uniform float2 resolution;
 uniform float time;
-uniform float4 c0;
-uniform float4 c1;
-uniform float4 c2;
-uniform float4 c3;
+layout(color) uniform half4 c0;
+layout(color) uniform half4 c1;
+layout(color) uniform half4 c2;
+layout(color) uniform half4 c3;
 half4 main(float2 coord) {
     float2 uv = coord / resolution;
     float t = time * 0.22;

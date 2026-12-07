@@ -2,11 +2,15 @@ package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
@@ -15,7 +19,9 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.GlassDensitySliderTag
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassStops
 import me.rerere.zeroagent.ui.pages.setting.ClearCacheDialog
 import me.rerere.zeroagent.ui.pages.setting.LanguageList
 import me.rerere.zeroagent.ui.pages.setting.SettingHomeContent
@@ -57,6 +63,41 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
     @Test fun glassPreviewClear() = captureGlassPreview(0f, "settings-glass-clear")
 
     @Test fun glassPreviewTinted() = captureGlassPreview(1f, "settings-glass-tinted")
+
+    @Test fun glassSliderPreviewsContinuouslyAndSavesFourStops() {
+        val live = mutableFloatStateOf(ZeroGlassStops[1])
+        val saved = mutableListOf<Float>()
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                ZeroGlassCustomizer(live.floatValue, { live.floatValue = it }, { saved.add(it) })
+            }
+        }
+        val slider = compose.onNodeWithTag(GlassDensitySliderTag)
+        slider.performTouchInput { down(Offset(width * .35f, centerY)) }
+        slider.performTouchInput {
+            moveTo(Offset(width * .55f, centerY))
+            moveTo(Offset(width * .73f, centerY))
+        }
+        compose.mainClock.advanceTimeBy(450)
+        compose.runOnIdle {
+            check(live.floatValue in .68f..0.83f) { "Expected a continuous preview, got ${live.floatValue}" }
+            check(saved.isEmpty())
+        }
+        capture("settings-glass-slider-pressed")
+        slider.performTouchInput { up() }
+        compose.runOnIdle { check(saved.single() == ZeroGlassStops[2]) }
+
+        for ((index, position) in listOf(.02f, .34f, .66f, .98f).withIndex()) {
+            slider.performTouchInput {
+                down(Offset(width * position, centerY))
+                up()
+            }
+            compose.runOnIdle {
+                check(live.floatValue == ZeroGlassStops[index])
+                check(saved.last() == ZeroGlassStops[index])
+            }
+        }
+    }
 
     private fun captureGlassPreview(amount: Float, screenshot: String) {
         compose.setContent {

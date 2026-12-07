@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.modifier
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -101,7 +102,7 @@ fun Modifier.shimmer(
                 val endY = (currentOffset + gradientWidth) * kotlin.math.sin(angleRad)
                 // 创建线性渐变 Brush
                 val shimmerBrush = Brush.linearGradient(
-                    colors = colors,
+                    colors = colors.normalizeColorSpace(),
                     start = Offset(startX, startY),
                     end = Offset(endX, endY),
                     tileMode = TileMode.Clamp // Clamp 模式确保渐变颜色在边缘处固定

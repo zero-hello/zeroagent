@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.material3.ButtonDefaults
 
 import android.net.Uri
@@ -441,7 +442,7 @@ private fun ProceduralAvatar(name: String, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         drawRect(
             brush = Brush.linearGradient(
-                colors = listOf(fromColor, toColor),
+                colors = listOf(fromColor, toColor).normalizeColorSpace(),
                 start = Offset(0f, 0f),
                 end = Offset(size.width, size.height)
             )

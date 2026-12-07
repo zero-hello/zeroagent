@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -9,6 +10,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassHdrActive
 import androidx.compose.ui.graphics.drawscope.Stroke
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentMint
@@ -34,6 +37,8 @@ import me.rerere.zeroagent.R
 /** Show once per cold launch, above the ready app; removal is owned by the caller. */
 @Composable
 fun ZeroAgentLaunchOverlay(onFinished: () -> Unit) {
+    val hdr = zeroGlassHdrActive()
+    val colorSpace = if (hdr) ColorSpaces.ExtendedSrgb else ColorSpaces.Srgb
     val progress = remember { Animatable(0f) }
     val finish = rememberUpdatedState(onFinished)
     val motion = remember { ValueAnimator.areAnimatorsEnabled() }
@@ -56,8 +61,9 @@ fun ZeroAgentLaunchOverlay(onFinished: () -> Unit) {
         ) {
             if (motion) Box(Modifier.size(132.dp).drawWithCache {
                 val shades = listOf(ZeroAccentBlue, ZeroAccentMint, ZeroAccentLavender)
-                val gradient = Brush.sweepGradient(shades + ZeroAccentBlue)
-                val halo = Brush.radialGradient(listOf(ZeroAccentBlue.copy(alpha = .3f), Color.Transparent))
+                val glint = if (hdr) Color(.87f, .71f, 1.34f, 1f, ColorSpaces.ExtendedSrgb) else ZeroAccentLavender
+                val gradient = Brush.sweepGradient((shades + glint + ZeroAccentBlue).normalizeColorSpace(colorSpace))
+                val halo = Brush.radialGradient(listOf(ZeroAccentBlue.copy(alpha = .3f), Color.Transparent).normalizeColorSpace(colorSpace))
                 val stroke = Stroke(3.dp.toPx())
                 onDrawBehind {
                     val t = progress.value

@@ -448,3 +448,11 @@
 - 供應商診斷的重試、成功和失敗有獨立元件截圖。整頁整合的診斷截圖與硬體拖曳折射、HDR 亮度及刷新率仍缺驗證資料。正式材質採 Glasmio 與 Android GPU 分級，三庫完整融合未達驗收。
 - 公開 Release 建置排除 Gemini OAuth client secret。Gemini API Key 與獨立 Gmail／Calendar OAuth 流程仍可配置。發布前以兩份 APK 的 DEX 實際掃描確認。
 - 最新版本資訊同步至 `app/build.gradle.kts`、`README.md`、`CHANGELOG.md`、`SOURCE_NOTICE.md`。保留舊版歷史紀錄。
+
+## ZeroAgent v3.1.3 HDR 啟動修復
+
+- 繪製玻璃邊框前，將高光、主題邊框與透明色標一起轉成相同色彩空間。支援 HDR 時保留 Extended sRGB 高光。盤點啟動畫面、角色、頁首、圖表、載入與流體背景的漸層。
+- 玻璃沿用 Glasmio backdrop，加上取樣亮度調整、連續曲率輪廓與聊天室頁首漸進模糊。底部導覽水滴與四段滑桿分別取樣分頁內容及刻度。
+- Gradle 版本由 3.1.2／58 遞增至 3.1.3／59，README、來源聲明與更新紀錄同步。
+- App JVM 完整測試 3,039 項通過，產出 195 張 Roborazzi 截圖。調低水滴色散後，15 項重點測試再次通過，涵蓋 HDR／SDR 原生繪圖、四段滑桿、導覽拖曳、搜尋和顯示策略。實機 HDR 和實體更新率仍待裝置驗證。
+- 已備份本機 `dev` 和兩個子模組，並下架 v3.1.1、v3.1.2 的公開 Release 和 tag。舊 APK 的已公開副本可能仍由第三方持有。未涵蓋的舊 DEX 另記於本機稽核紀錄。

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.gettingstarted
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -267,7 +268,7 @@ private fun Modifier.onboardingScrollFade(
 ) = drawWithCache {
     val height = 32.dp.toPx().coerceAtMost(size.height)
     val top = size.height - height
-    val fade = Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), top, size.height)
+    val fade = Brush.verticalGradient(listOf(background.copy(alpha = 0f), background).normalizeColorSpace(), top, size.height)
     onDrawWithContent {
         drawContent()
         if (canScrollForward() && height > 0f) {
