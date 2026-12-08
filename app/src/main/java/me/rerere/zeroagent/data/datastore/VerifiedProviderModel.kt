@@ -20,14 +20,15 @@ internal fun Settings.saveVerifiedProvider(
     model: Model,
     latencyMs: Long,
 ): Settings {
-    val formModels = submitted.models.map { if (it.modelId == model.modelId) model else it }
-    val withModel = if (formModels.none { it.id == model.id }) formModels + model else formModels
-    val enabled = submitted.copyProvider(enabled = true, models = withModel)
+    val selected = submitted.models.firstOrNull {
+        it.id == model.id && it.modelId == model.modelId && it.type == ModelType.CHAT
+    } ?: return this
+    val enabled = submitted.copyProvider(enabled = true)
     return copy(
         providers = if (providers.any { it.id == enabled.id }) {
             providers.map { if (it.id == enabled.id) enabled else it }
         } else providers + enabled,
-        chatModelId = model.id,
-        verifiedProviderModels = verifiedProviderModels + (enabled.id to VerifiedProviderModel(model.id, latencyMs)),
+        chatModelId = selected.id,
+        verifiedProviderModels = verifiedProviderModels + (enabled.id to VerifiedProviderModel(selected.id, latencyMs)),
     )
 }

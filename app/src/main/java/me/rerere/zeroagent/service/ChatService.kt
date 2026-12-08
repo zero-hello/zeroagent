@@ -43,6 +43,7 @@ import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
+import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.ToolApprovalState
@@ -305,6 +306,8 @@ data class ChatError(
     val conversationId: Uuid? = null,
     val timestamp: Long = System.currentTimeMillis(),
     val solution: ChatErrorSolution? = null,
+    val generationFailure: Boolean = false,
+    val diagnostic: String? = null,
 )
 
 enum class ChatErrorSolution {
@@ -496,10 +499,6 @@ class ChatService(
         }
     }
 
-    // Conversations we have already told that the selected model can't use tools. Kept so the
-    // warning below fires once per conversation instead of on every turn — see its call site.
-    private val toolUnavailableWarned = ConcurrentHashMap.newKeySet<Uuid>()
-
     // 错误状态
     private val _errors = MutableStateFlow<List<ChatError>>(emptyList())
     val errors: StateFlow<List<ChatError>> = _errors.asStateFlow()
@@ -509,9 +508,11 @@ class ChatService(
         conversationId: Uuid? = null,
         title: String? = null,
         solution: ChatErrorSolution? = null,
+        generationFailure: Boolean = false,
+        diagnostic: String? = null,
     ) {
         if (error is CancellationException) return
-        _errors.update { it + ChatError(title = title, error = error, conversationId = conversationId, solution = solution) }
+        _errors.update { it + ChatError(title = title, error = error, conversationId = conversationId, solution = solution, generationFailure = generationFailure, diagnostic = diagnostic) }
     }
 
     fun dismissError(id: Uuid) {
@@ -1595,6 +1596,7 @@ class ChatService(
         groupSpeakerId: Uuid? = null,
         groupSpeakerCount: Int = 1,
         groupMemberNames: List<String> = emptyList(),
+        withoutFunctionTools: Boolean = false,
     ) {
         // A generation is one "turn" for read_window_tree's snapshot: within it a re-read can be
         // answered with "unchanged" or a delta, but a diff never spans two turns — so a model
@@ -1610,9 +1612,18 @@ class ChatService(
         val generationConversation = if (chatAgent == null) initialConversation else initialConversation.copy(
             assistantId = chatAgent.id, chatModelId = chatAgent.chatModelId ?: initialConversation.chatModelId.takeIf { speaker == null },
         )
-        val model = (if (continuingModelId != null) settings.findModelById(continuingModelId)
+        val selectedModel = (if (continuingModelId != null) settings.findModelById(continuingModelId)
             else effectiveChatModel(settings, generationConversation))
             ?: throw IllegalStateException(context.getString(R.string.chat_select_model_first))
+        val providerForModel = selectedModel.findProvider(settings.providers)
+        val mayNegotiateTools = chatAgent != null && providerForModel is ProviderSetting.OpenAI &&
+            selectedModel.supportsCompatibleFunctionCalls()
+        val model = when {
+            withoutFunctionTools -> selectedModel.copy(abilities = selectedModel.abilities - ModelAbility.TOOL, tools = emptySet())
+            mayNegotiateTools && ModelAbility.TOOL !in selectedModel.abilities ->
+                selectedModel.copy(abilities = selectedModel.abilities + ModelAbility.TOOL)
+            else -> selectedModel
+        }
         // Keep durable IDs intact; the selected model owns this turn's tools and memory profile.
         val modelProfile = settings.assistantForChatModel(model, generationConversation.assistantId)
         val assistant = me.rerere.zeroagent.data.productivity.ProjectStore.get(context)
@@ -1652,30 +1663,6 @@ class ChatService(
         val generationResult = runCatching {
             // reset suggestions
             updateConversation(conversationId, initialConversation.copy(chatSuggestions = emptyList()))
-
-            // Tools the assistant has enabled that this model will never see. The gate lives in
-            // the provider (the `tools` array is only emitted for a model marked as supporting
-            // them), so the request goes out with no tools at all and the model has to improvise —
-            // which is how you end up with raw tool-call markup in the chat bubble and nothing
-            // pointing at the model setting three screens away. The old condition only looked at
-            // MCP servers and external web search, so an assistant whose tools are all on-device
-            // got no warning at all.
-            //
-            // Deliberately once per conversation: Assistant.localTools defaults to time_info, so
-            // nearly every assistant has something to advertise, and an unguarded warning would
-            // fire on every single turn.
-            if (!model.abilities.contains(ModelAbility.TOOL)) {
-                val advertisesTools = useExternalWebSearch ||
-                    mcpManager.getAllAvailableTools().isNotEmpty() ||
-                    assistant.localTools.isNotEmpty()
-                if (advertisesTools && toolUnavailableWarned.add(conversationId)) {
-                    addError(
-                        IllegalStateException(context.getString(R.string.tools_warning)),
-                        conversationId,
-                        title = context.getString(R.string.error_title_tool_unavailable)
-                    )
-                }
-            }
 
             // check invalid messages
             checkInvalidMessages(conversationId)
@@ -1731,7 +1718,7 @@ class ChatService(
             val continuePartial = continuingMessageId != null
             if (continuePartial && (messagesForGeneration.lastOrNull()?.id != continuingMessageId ||
                 !me.rerere.zeroagent.data.ai.canContinueFromPartial(messagesForGeneration.lastOrNull()))) return
-            val resolveTurnTools = if (continuePartial) null else try {
+            val resolveTurnTools = if (continuePartial || withoutFunctionTools) null else try {
                 chatToolFactory.createGenerationSurface(
                     context = ChatToolContext(settings, assistant, conversationId, model, conversation.workspaceCwd),
                     useExternalWebSearch = useExternalWebSearch,
@@ -2018,6 +2005,20 @@ class ChatService(
         }
 
         val generationFailure = generationResult.exceptionOrNull()
+        if (mayNegotiateTools && !withoutFunctionTools && messageRange == null && continuingMessageId == null &&
+            generationFailure.rejectsFunctionTools() &&
+            getConversationFlow(conversationId).value.currentMessages.none { reply ->
+                reply.role == MessageRole.ASSISTANT && reply.id !in previousMessageIds && reply.parts.any { part ->
+                    part is UIMessagePart.Tool || (part is UIMessagePart.Text && part.text.isNotBlank())
+                }
+            }
+        ) {
+            handleMessageComplete(conversationId, allowContextRetry = allowContextRetry,
+                excludedContext = excludedContext, groupSpeakerId = groupSpeakerId,
+                groupSpeakerCount = groupSpeakerCount, groupMemberNames = groupMemberNames,
+                withoutFunctionTools = true)
+            return
+        }
         // Screen-automation experience memory: whatever the agent just did to an app is written
         // to that app's cold-memory playbook here, by the host — the model never has to remember
         // to do it. Best-effort and no-op unless cold memory is configured.
@@ -2076,6 +2077,7 @@ class ChatService(
                     groupSpeakerId = groupSpeakerId,
                     groupSpeakerCount = groupSpeakerCount,
                     groupMemberNames = groupMemberNames,
+                    withoutFunctionTools = withoutFunctionTools,
                 )
                 return
             }
@@ -2112,10 +2114,22 @@ class ChatService(
             }
 
             it.printStackTrace()
-            addError(it, conversationId, title = context.getString(R.string.error_title_generation))
+            val diagnostic = (it as? Exception)?.let { failure ->
+                me.rerere.zeroagent.data.provider.ProviderReplyVerifier(providerManager)
+                    .diagnose(resolvedProvider, model, failure).let { info ->
+                        listOfNotNull(info.httpStatus?.let { status -> "HTTP $status" }, info.reason).joinToString(" · ")
+                    }
+            }
+            addError(it, conversationId, title = context.getString(R.string.error_title_generation),
+                generationFailure = true, diagnostic = diagnostic)
             Logging.log(TAG, "handleMessageComplete: $it")
             Logging.log(TAG, it.stackTraceToString())
         }.onSuccess {
+            val reply = getConversationFlow(conversationId).value.currentMessages.lastOrNull()
+            if (reply?.role == MessageRole.ASSISTANT && (reply.id !in previousMessageIds || reply.id == continuingMessageId) &&
+                reply.parts.any { it is UIMessagePart.Text && it.text.isNotBlank() }) {
+                _errors.update { errors -> errors.filterNot { it.conversationId == conversationId && it.generationFailure } }
+            }
             if (messageRange == null && continuingMessageId == null && assistant.enableMemory) {
                 capturePersonalMemory(conversationId, assistant)
             }

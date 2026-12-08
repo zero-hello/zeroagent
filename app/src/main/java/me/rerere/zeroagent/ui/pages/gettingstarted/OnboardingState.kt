@@ -13,25 +13,26 @@ const val GETTING_STARTED_SEEN_KEY = "getting_started_seen"
 const val ONBOARDING_COMPLETED_KEY = "onboarding_completed"
 internal const val ONBOARDING_STEP_KEY = "onboarding_step"
 
-internal enum class OnboardingStep {
-    Welcome, Name, Model, Ready;
+internal enum class OnboardingStep(val uiIndex: Int) {
+    Welcome(0), Name(1), Permissions(2), Model(3), Ready(3);
 
     fun previous(): OnboardingStep = when (this) {
         Welcome, Name -> Welcome
-        Model -> Name
+        Permissions -> Name
+        Model -> Permissions
         Ready -> Ready
     }
 
     fun next(nickname: String): OnboardingStep = when (this) {
         Welcome -> Name
-        Name -> if (nickname.isBlank()) Name else Model
+        Name -> if (nickname.isBlank()) Name else Permissions
+        Permissions -> Model
         Model, Ready -> this
     }
 }
 
 internal fun restoreOnboardingStep(savedStep: String?): OnboardingStep? =
     when (savedStep) {
-        "Permissions" -> OnboardingStep.Name
         "Providers" -> OnboardingStep.Model
         else -> OnboardingStep.entries.firstOrNull { it.name == savedStep }
     }

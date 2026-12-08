@@ -13,6 +13,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -65,20 +69,27 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val expansion = animateFloatAsState(if (expanded) 1f else 0f, spring(.76f, 410f), label = "Glass slider lens")
-    val displayValue = if (value.isFinite()) value.coerceIn(0f, 1f) else ZeroGlassStops[1]
+    val displayValue = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
     val displayed = rememberUpdatedState(displayValue)
     val preview = rememberUpdatedState(onValueChange)
     val save = rememberUpdatedState(onValueChangeFinished)
     fun commit(value: Float) {
-        val snapped = ZeroGlassStops[zeroGlassStop(value)]
-        preview.value(snapped)
-        save.value(snapped)
+        val strength = value.coerceIn(0f, 1f)
+        preview.value(strength)
+        save.value(strength)
+    }
+    // Consume only the leftover vertical motion after the preview's own scrollable.
+    val previewScrollBoundary = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = Offset(0f, available.y)
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity) = Velocity(0f, available.y)
+        }
     }
     val previewSettings = LocalZeroGlassSettings.current.copy(amount = displayValue)
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ZeroGlassHost(
-                modifier = Modifier.fillMaxWidth().height(270.dp).clip(PreviewShape),
+                modifier = Modifier.fillMaxWidth().height(400.dp).clip(PreviewShape).nestedScroll(previewScrollBoundary),
                 sampledContent = {
                     Column(
                         Modifier.fillMaxSize().background(ZeroTheme.colors.background)
@@ -118,11 +129,10 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                 },
             )
             Column(Modifier.fillMaxWidth().background(ZeroTheme.colors.surface, PreviewShape).padding(14.dp)) {
-                Text(stringResource(stopLabels[zeroGlassStop(displayValue)]), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt()), style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassDensityMarker(tinted = false)
                     val track = ZeroTheme.colors.surfacePressed
-                    val dot = ZeroTheme.colors.textSecondary
                     ZeroGlassHost(
                         modifier = Modifier.weight(1f).height(48.dp),
                         sampledContent = {
@@ -131,18 +141,14 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                 val length = (size.width - 2 * edge).coerceAtLeast(0f)
                                 val mid = size.height / 2f
                                 val halfHeight = 3.dp.toPx()
-                                val radius = 2.dp.toPx()
                                 val rtl = layoutDirection == LayoutDirection.Rtl
-                                val ticks = FloatArray(ZeroGlassStops.size) { index ->
-                                    val stop = ZeroGlassStops[index]
-                                    edge + length * (if (rtl) 1f - stop else stop)
-                                }
                                 onDrawBehind {
                                     drawRoundRect(track, Offset(edge, mid - halfHeight), Size(length, 2 * halfHeight), CornerRadius(halfHeight))
-                                    val level = displayed.value
-                                    for (index in ticks.indices) {
-                                        val color = if (ZeroGlassStops[index] <= level) ZeroAccentBlue else dot
-                                        drawCircle(color, radius, Offset(ticks[index], mid))
+                                    val progress = length * displayed.value
+                                    if (progress > 0f) {
+                                        drawRoundRect(ZeroAccentBlue.copy(alpha = .62f),
+                                            Offset(if (rtl) edge + length - progress else edge, mid - halfHeight),
+                                            Size(progress, 2 * halfHeight), CornerRadius(halfHeight))
                                     }
                                 }
                             })
@@ -151,7 +157,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                             BoxWithConstraints(
                                 Modifier.matchParentSize().testTag(GlassDensitySliderTag)
                                     .semantics {
-                                        progressBarRangeInfo = ProgressBarRangeInfo(displayValue, 0f..1f, 2)
+                                        progressBarRangeInfo = ProgressBarRangeInfo(displayValue, 0f..1f)
                                         setProgress { commit(it); true }
                                     }
                                     .onKeyEvent {
@@ -161,7 +167,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                             Key.DirectionRight -> if (rtl) -1 else 1
                                             else -> return@onKeyEvent false
                                         }
-                                        commit(ZeroGlassStops[(zeroGlassStop(displayed.value) + delta).coerceIn(0, 3)])
+                                        commit(displayed.value + delta * .01f)
                                         true
                                     }.focusable()
                                     .pointerInput(rtl, view) {
@@ -174,7 +180,6 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                                 val physical = ((x - inset) / length).coerceIn(0f, 1f)
                                                 return if (rtl) 1f - physical else physical
                                             }
-                                            var position = initial
                                             var dragging = false
                                             var completed = false
                                             expanded = true
@@ -196,8 +201,6 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                                     }
                                                     change.consume()
                                                     val next = fraction(change.position.x)
-                                                    if (zeroGlassStop(position) != zeroGlassStop(next)) view.zeroHaptic(ZeroHaptic.SelectionTick)
-                                                    position = next
                                                     preview.value(next)
                                                 }
                                             } finally {
@@ -221,9 +224,6 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                     )
                     GlassDensityMarker(tinted = true)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    stopLabels.forEach { label -> Text(stringResource(label), style = MaterialTheme.typography.labelSmall) }
-                }
             }
         }
     }
@@ -239,7 +239,7 @@ private fun GlassDensityThumb(expansion: State<Float>, modifier: Modifier) {
                 width = SliderThumbWidth * (1f + .48f * lift),
                 height = SliderThumbHeight * (1f + .22f * lift),
             ),
-            amountOverride = .65f * (1f - lift.coerceAtMost(1f)),
+            amountOverride = .55f + .45f * lift.coerceAtMost(1f),
             lensScale = lift,
         ) {}
     }
@@ -258,6 +258,5 @@ private fun GlassDensityMarker(tinted: Boolean) {
     }
 }
 
-private val stopLabels = listOf(R.string.zero_glass_clear, R.string.zero_glass_regular, R.string.zero_glass_frosted, R.string.zero_glass_tinted)
 private val previewLabels = listOf(R.string.zero_glass_preview_calendar, R.string.zero_glass_preview_photos, R.string.zero_glass_preview_messages)
 private val previewActions = listOf(R.string.zero_glass_preview_share, R.string.zero_glass_preview_next, R.string.zero_glass_preview_search)

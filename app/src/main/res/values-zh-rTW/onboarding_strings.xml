@@ -23,4 +23,10 @@
     <string name="onboarding_name_save_error">無法儲存暱稱，請再試一次。</string>
     <string name="onboarding_model_checking_connection">正在驗證模型連線…</string>
     <string name="onboarding_model_connection_error">模型未能回覆。請確認供應商連線後再試一次。</string>
+    <string name="zero_setup_profile">認識你</string>
+    <string name="zero_setup_permission_granted">已授予 ✓</string>
+    <string name="zero_setup_permission_settings">開啟系統設定</string>
+    <string name="zero_provider_select_after_probe">連線驗證成功！請勾選你要使用的模型。</string>
+    <string name="zero_glass_strength">光學強度 · %1$d%%</string>
+    <string name="zero_primary_agent_settings">預設 Agent 設定</string>
 </resources>

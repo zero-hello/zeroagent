@@ -68,7 +68,7 @@ internal class ProviderReplyVerifier(
                 discovery = diagnose(form, null, error)
                 emptyList()
             }
-            remote.filter(::canReply).ifEmpty { form.models.filter(::canReply) }
+            remote.filter(::canReply).ifEmpty { form.models.filter(::canReply) }.ifEmpty { recommendedChatModels(form) }
                 .distinctBy(Model::modelId)
                 .shuffled(random)
                 .take(3)
@@ -129,6 +129,23 @@ internal class ProviderReplyVerifier(
         private val querySecret = Regex("([?&](?:key|api[_-]?key|access_token|refresh_token)=)[^\\s&]+", RegexOption.IGNORE_CASE)
         private val bearerSecret = Regex("(Bearer\\s+)[A-Za-z0-9._~+/=-]+", RegexOption.IGNORE_CASE)
         private val controlCharacters = Regex("[\\r\\n\\p{Cc}]")
+
+        private fun recommendedChatModels(form: ProviderSetting): List<Model> {
+            val ids = when (form) {
+                is ProviderSetting.Google -> listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")
+                is ProviderSetting.Claude -> if (form.baseUrl.contains("api.anthropic.com")) listOf("claude-haiku-4-5") else emptyList()
+                is ProviderSetting.OpenAI -> when (runCatching { java.net.URI(form.baseUrl).host }.getOrNull()) {
+                    "api.openai.com" -> listOf("gpt-4.1-mini", "gpt-4o-mini")
+                    "api.deepseek.com" -> listOf("deepseek-chat")
+                    "api.x.ai" -> listOf("grok-3-mini")
+                    "api.cohere.com", "api.cohere.ai" -> listOf("command-a-03-2025", "command-r-08-2024")
+                    "openrouter.ai" -> listOf("openai/gpt-4.1-mini", "google/gemini-2.5-flash")
+                    else -> emptyList()
+                }
+                else -> emptyList()
+            }
+            return ids.map { Model(modelId = it, displayName = it) }
+        }
 
         fun canReply(model: Model): Boolean = model.modelId.isNotBlank() &&
             model.type == ModelType.CHAT && Modality.TEXT in model.inputModalities &&

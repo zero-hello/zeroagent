@@ -108,7 +108,7 @@ internal fun ZeroFlowAvatar(
     if (onUpdate == null) {
         AgentAvatarBadge(name, avatar, modifier)
     } else {
-        EditableAgentAvatar(name, avatar, modifier, onUpdate)
+        EditableAgentAvatar(name, avatar, modifier, onUpdate = onUpdate)
     }
 }
 

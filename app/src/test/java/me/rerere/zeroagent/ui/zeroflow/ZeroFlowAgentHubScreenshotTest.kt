@@ -162,7 +162,8 @@ class ZeroFlowAgentHubScreenshotTest {
         compose.onNodeWithText(text(R.string.zero_hub_show_activity)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.agent_hub_me)).performClick()
         compose.onNodeWithText("Zero").assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.agent_hub_providers)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.settings)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.agent_hub_providers)).assertDoesNotExist()
         capture("agent-hub-profile")
     }
 

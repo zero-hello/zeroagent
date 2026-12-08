@@ -6,7 +6,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -43,13 +47,10 @@ internal fun GoogleWorkspacePage() {
     val completion by registry.completion.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var legacy by rememberSaveable { mutableStateOf(false) }
     var selectedConnector by rememberSaveable { mutableStateOf<String?>(null) }
     var configuring by rememberSaveable { mutableStateOf(false) }
     var enableRead by rememberSaveable { mutableStateOf(true) }
     var enableWrite by rememberSaveable { mutableStateOf(false) }
-    var advanced by rememberSaveable { mutableStateOf(false) }
-    var overrideId by rememberSaveable { mutableStateOf("") }
     var unlink by rememberSaveable { mutableStateOf<String?>(null) }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -87,19 +88,13 @@ internal fun GoogleWorkspacePage() {
     }
     LaunchedEffect(completion) {
         if (completion != null && completion?.email == null) {
-            error = if (completion?.cancelled == true) R.string.google_workspace_cancelled else R.string.google_workspace_connect_failed
+            error = if (completion?.cancelled == true) R.string.zero_google_access_denied else R.string.google_workspace_connect_failed
             registry.clearCompletion()
         } else if (completion?.email != null) {
             configuring = false
         }
     }
-    BackHandler(legacy || selectedConnector != null) {
-        if (legacy) legacy = false else backFromConnector()
-    }
-    if (legacy) {
-        LegacyGoogleWorkspacePage(onBack = { legacy = false })
-        return
-    }
+    BackHandler(selectedConnector != null) { backFromConnector() }
     ZeroAgentScaffold(topBar = {
         TopAppBar(
             title = { Text(when (selectedConnector) {
@@ -108,13 +103,6 @@ internal fun GoogleWorkspacePage() {
                 else -> stringResource(R.string.google_connectors_title)
             }) },
             navigationIcon = { BackButton(onBack = if (selectedConnector != null) ({ backFromConnector() }) else null) },
-            actions = {
-                if (selectedConnector == null) {
-                    TextButton(onClick = { overrideId = registry.configuredClientId(); advanced = true }) {
-                        Text(stringResource(R.string.google_connectors_advanced))
-                    }
-                }
-            },
         )
     }) { padding ->
         key(selectedConnector, configuring) {
@@ -137,7 +125,6 @@ internal fun GoogleWorkspacePage() {
                         configuring = false
                         error = null
                     }
-                    TextButton(onClick = { legacy = true }) { Text(stringResource(R.string.google_connectors_other)) }
                 } else {
                     val linked = accounts.filter { readPermission.url in it.scopes || writePermission.url in it.scopes }
                     if (linked.isNotEmpty() && !configuring) {
@@ -180,23 +167,6 @@ internal fun GoogleWorkspacePage() {
             }
         }
     }
-    if (advanced) {
-        ZeroAgentAlertDialog(
-            onDismissRequest = { advanced = false },
-            title = { Text(stringResource(R.string.google_connectors_advanced)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.google_connectors_client_hint))
-                OutlinedTextField(value = overrideId, onValueChange = { overrideId = it }, label = { Text("OAuth Client ID") }, singleLine = true)
-            } },
-            confirmButton = { TextButton(onClick = {
-                operation {
-                    try { registry.setClientOverride(overrideId.trim()); advanced = false }
-                    catch (_: IllegalArgumentException) { advanced = false; error = R.string.google_connectors_callback_mismatch }
-                }
-            }, enabled = !busy) { Text(stringResource(R.string.google_connectors_save)) } },
-            dismissButton = { TextButton(onClick = { advanced = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
     unlink?.let { email ->
         ZeroAgentAlertDialog(
             onDismissRequest = { unlink = null },
@@ -213,14 +183,29 @@ internal fun GoogleWorkspacePage() {
 
 @Composable
 private fun ConnectorCard(title: String, description: String, accounts: List<ConnectorAccount>, permission: GoogleConnectorPermission, open: () -> Unit) {
+    val mail = permission.service == "gmail"
+    val colors = MaterialTheme.colorScheme
+    val count = accounts.count { it.permits(permission) }
+    val tint = if (mail) colors.error else colors.primary
     ZeroHairlineCard(Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (permission.service == "gmail") ZeroIcons.Mail else ZeroIcons.Calendar, contentDescription = null)
-            Text(title, style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth().clickable(onClick = open).padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).background(tint.copy(alpha = .15f), RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center) {
+                Icon(if (mail) ZeroIcons.Mail else ZeroIcons.Calendar, contentDescription = null, tint = tint)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Row(Modifier.background(colors.surfaceVariant, CircleShape).padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (count > 0) Box(Modifier.size(6.dp).background(me.rerere.zeroagent.ui.designsystem.ZeroAccentMint, CircleShape))
+                Text(if (count == 0) stringResource(R.string.zero_google_unlinked)
+                    else stringResource(R.string.zero_google_linked_count, count), style = MaterialTheme.typography.labelSmall)
+            }
+            Text("›", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
         }
-        Text(description, style = MaterialTheme.typography.bodyMedium)
-        val count = accounts.count { it.permits(permission) }
-        TextButton(onClick = open) { Text(stringResource(R.string.google_connectors_manage, count)) }
     }
 }
 

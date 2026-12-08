@@ -37,6 +37,12 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.Locale
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.rerere.zeroagent.data.datastore.SettingsStore
+import me.rerere.zeroagent.data.model.Assistant
+import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
+import org.koin.compose.koinInject
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,11 +59,30 @@ import me.rerere.zeroagent.utils.ZeroAgentLocale
 @Composable
 fun SettingHomePage() {
     var useLastAgent by rememberSharedPreferenceBoolean("start_on_last_agent", false)
-    SettingHomeContent(useLastAgent, onSelect = { useLastAgent = it })
+    val store = koinInject<SettingsStore>()
+    val settings by store.settingsFlow.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    SettingHomeContent(useLastAgent, onSelect = { useLastAgent = it },
+        agents = settings.assistants.filter(Assistant::isChatAgent), primary = settings.primaryChatAgentId,
+        onPrimary = { id ->
+            scope.launch {
+                store.update { current ->
+                    if (current.assistants.any { it.id == id && it.isChatAgent }) current.copy(primaryChatAgentId = id)
+                    else current
+                }
+            }
+        },
+    )
 }
 
 @Composable
-internal fun SettingHomeContent(useLastAgent: Boolean, onSelect: (Boolean) -> Unit) {
+internal fun SettingHomeContent(
+    useLastAgent: Boolean,
+    onSelect: (Boolean) -> Unit,
+    agents: List<Assistant> = emptyList(),
+    primary: Uuid? = null,
+    onPrimary: (Uuid) -> Unit = {},
+) {
     SettingsDetail(stringResource(R.string.zero_settings_home)) {
         Row(
             SettingsGroup().selectableGroup().padding(12.dp),
@@ -86,6 +111,23 @@ internal fun SettingHomeContent(useLastAgent: Boolean, onSelect: (Boolean) -> Un
                         contentAlignment = Alignment.Center,
                     ) {
                         if (selected) Icon(ZeroIcons.Check, null, Modifier.size(13.dp), tint = colors.background)
+                    }
+                }
+            }
+        }
+        if (agents.isNotEmpty()) {
+            Text(stringResource(R.string.zero_primary_agent_settings), style = MaterialTheme.typography.titleMedium)
+            Column(SettingsGroup().selectableGroup().padding(12.dp)) {
+                agents.forEach { agent ->
+                    val selected = agent.id == primary
+                    val name = agent.name.ifBlank { stringResource(R.string.app_name) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
+                        .selectable(selected, role = Role.RadioButton, onClick = { onPrimary(agent.id) })
+                        .padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        ZeroFlowAvatar(name, agent.avatar, Modifier.size(32.dp))
+                        Text(name, Modifier.weight(1f))
+                        RadioButton(selected, onClick = null)
                     }
                 }
             }

@@ -10,8 +10,8 @@ import org.junit.Test
 class VerifiedProviderModelTest {
     @Test fun `successful verification enables the submitted provider and selects the model together`() {
         val stale = ProviderSetting.OpenAI(enabled = false)
-        val fresh = stale.copy(apiKey = "fixture-key")
         val selected = Model(modelId = "fixture-chat")
+        val fresh = stale.copy(apiKey = "fixture-key", models = listOf(selected))
         val before = Settings(providers = listOf(stale))
         assertNull(before.verifiedChatModel(stale))
         val after = before.saveVerifiedProvider(fresh, selected, 55)
@@ -22,5 +22,12 @@ class VerifiedProviderModelTest {
         assertEquals(selected, after.verifiedChatModel(active))
         assertEquals(55L, after.verifiedProviderModels[active.id]?.latencyMs)
         assertNull(after.verifiedChatModel(active.copy(enabled = false)))
+    }
+
+    @Test fun `random verification cannot add or activate a model`() {
+        val provider = ProviderSetting.OpenAI(enabled = false, apiKey = "fixture-key")
+        val before = Settings(providers = listOf(provider))
+        val randomModel = Model(modelId = "catalog-only")
+        assertEquals(before, before.saveVerifiedProvider(provider, randomModel, 43))
     }
 }

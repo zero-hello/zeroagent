@@ -17,8 +17,8 @@
     <string name="zero_setup_teams">讓多位 Agent 在同一個群組協作。</string>
     <string name="zero_setup_notifications">排程完成時接收通知。</string>
     <string name="zero_setup_notifications_allow">允許通知</string>
-    <string name="zero_setup_files">附加照片或檔案時，可透過 Android 選擇器挑選。</string>
-    <string name="zero_setup_pip">使用外部 App 子母畫面時再設定權限。</string>
+    <string name="zero_setup_files">照片與檔案會透過 Android 系統選擇器挑選，無需預先授予權限。</string>
+    <string name="zero_setup_pip">允許 ZeroAgent 以懸浮視窗顯示外部 App。</string>
     <string name="zero_setup_start">開始使用</string>
     <string name="zero_setup_continue">繼續</string>
     <string name="zero_setup_start_chat">開始對話</string>

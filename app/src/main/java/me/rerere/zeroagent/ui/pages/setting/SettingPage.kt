@@ -5,7 +5,12 @@ import me.rerere.zeroagent.ui.motion.*
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +30,10 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
+import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
+import me.rerere.zeroagent.ui.designsystem.ZeroAccentLavender
+import me.rerere.zeroagent.ui.designsystem.ZeroAccentMint
+import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.runtime.saveable.rememberSaveable
 import me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion
@@ -33,7 +42,6 @@ import me.rerere.zeroagent.utils.SignedUpdateInstaller
 import me.rerere.zeroagent.utils.UiState
 import me.rerere.zeroagent.utils.UpdateChecker
 import me.rerere.zeroagent.utils.Version
-import me.rerere.zeroagent.ui.pages.gettingstarted.hasConfiguredModel
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
@@ -101,17 +109,6 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
             ),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            if (!settings.hasConfiguredModel()) item("setup") {
-                CardGroup {
-                    item(
-                        onClick = { nav.navigate(Screen.SettingProvider) { launchSingleTop = true } },
-                        leadingContent = { Icon(ZeroIcons.Brain, null) },
-                        headlineContent = { Text(stringResource(R.string.setting_page_providers)) },
-                        supportingContent = { Text(stringResource(R.string.setting_page_providers_desc)) },
-                        trailingContent = { Icon(ZeroIcons.Next, null) },
-                    )
-                }
-            }
             groups.forEach { group ->
                 item(group) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -123,7 +120,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                                     onClick = { nav.navigate(entry.route) { launchSingleTop = true } },
                                     modifier = motionModifiers.getValue(entry),
                                     stackTrailing = false,
-                                    leadingContent = { Icon(settingsEntryIcon(entry.route), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    leadingContent = { SettingsGlyph(settingsEntryIcon(entry.route)) },
                                     headlineContent = { Text(stringResource(entry.titleRes), Modifier.motionElement("title:${entry.route}")) },
                                     supportingContent = entry.descriptionRes?.let { desc -> {
                                         if (entry.route == Screen.SettingFiles) {
@@ -142,7 +139,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                 CardGroup {
                     item(
                         onClick = { cacheOpen = true },
-                        leadingContent = { Icon(ZeroIcons.Broom, null, Modifier.size(22.dp)) },
+                        leadingContent = { SettingsGlyph(ZeroIcons.Broom) },
                         headlineContent = { Text(stringResource(R.string.doctor_fix_clear_cache)) },
                         trailingContent = { CacheSize(cache.size) },
                     )
@@ -170,7 +167,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                 CardGroup {
                     item(
                         onClick = { nav.navigate(Screen.Developer) { launchSingleTop = true } },
-                        leadingContent = { Icon(ZeroIcons.Code, null) },
+                        leadingContent = { SettingsGlyph(ZeroIcons.Code) },
                         headlineContent = { Text(stringResource(R.string.accessibility_developer_options)) },
                         trailingContent = { Icon(ZeroIcons.Next, null) },
                     )
@@ -209,13 +206,31 @@ private fun ManualUpdateSetting(checker: UpdateChecker = koinInject()) {
     CardGroup {
         item(
             onClick = check.takeUnless { checking },
-            leadingContent = { Icon(ZeroIcons.Refresh, null) },
+            leadingContent = { SettingsGlyph(ZeroIcons.Refresh) },
             headlineContent = { Text(stringResource(R.string.update_manual_check)) },
             supportingContent = {
                 Text(stringResource(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             },
             trailingContent = if (checking) {{ CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }} else null,
         )
+    }
+}
+
+@Composable
+internal fun SettingsGlyph(icon: ImageVector) {
+    val colors = MaterialTheme.colorScheme
+    val accent = when (icon) {
+        ZeroIcons.Home, ZeroIcons.App, ZeroIcons.Wave, ZeroIcons.Sparkle, ZeroIcons.Brain, ZeroIcons.Chip -> ZeroAccentLavender
+        ZeroIcons.Database, ZeroIcons.Folder, ZeroIcons.Link, ZeroIcons.Puzzle, ZeroIcons.Clock, ZeroIcons.Box -> ZeroAccentMint
+        ZeroIcons.Heart, ZeroIcons.Bell, ZeroIcons.Volume, ZeroIcons.Broom -> ZeroStatusRed
+        else -> ZeroAccentBlue
+    }
+    val glyph = lerp(colors.onSurface, accent, .66f)
+    Box(
+        modifier = Modifier.size(36.dp).background(accent.copy(alpha = .18f), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp), tint = glyph)
     }
 }
 

@@ -60,7 +60,7 @@ internal fun AgentAvatarBadge(name: String, avatar: Avatar, modifier: Modifier) 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EditableAgentAvatar(name: String, avatar: Avatar, modifier: Modifier = Modifier, onUpdate: (Avatar) -> Unit) {
+internal fun EditableAgentAvatar(name: String, avatar: Avatar, modifier: Modifier = Modifier, showLabel: Boolean = false, onUpdate: (Avatar) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var emoji by rememberSaveable { mutableStateOf((avatar as? Avatar.Emoji)?.content.orEmpty()) }
@@ -92,6 +92,7 @@ internal fun EditableAgentAvatar(name: String, avatar: Avatar, modifier: Modifie
             Box(contentAlignment = Alignment.Center) { Icon(ZeroIcons.Edit, null, Modifier.size(13.dp)) }
         }
     }
+    if (showLabel) TextButton(onClick = { open = true }) { Text(editLabel) }
     if (!open) return
     ZeroAgentModalBottomSheet(
         onDismissRequest = { open = false },

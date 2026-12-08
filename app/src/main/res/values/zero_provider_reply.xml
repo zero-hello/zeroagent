@@ -17,8 +17,8 @@
     <string name="zero_setup_teams">Bring several Agents together in one conversation.</string>
     <string name="zero_setup_notifications">Get notified when a scheduled task finishes.</string>
     <string name="zero_setup_notifications_allow">Allow notifications</string>
-    <string name="zero_setup_files">Photos and files are available through the Android picker when you attach them.</string>
-    <string name="zero_setup_pip">Picture-in-picture permissions can be set when you use the feature.</string>
+    <string name="zero_setup_files">Photos and files use the Android picker. No permission is needed in advance.</string>
+    <string name="zero_setup_pip">Allow ZeroAgent to show a floating window for another app.</string>
     <string name="zero_setup_start">Get started</string>
     <string name="zero_setup_continue">Continue</string>
     <string name="zero_setup_start_chat">Start chatting</string>

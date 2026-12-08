@@ -21,7 +21,6 @@ import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.GlassDensitySliderTag
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassStops
 import me.rerere.zeroagent.ui.pages.setting.ClearCacheDialog
 import me.rerere.zeroagent.ui.pages.setting.LanguageList
 import me.rerere.zeroagent.ui.pages.setting.SettingHomeContent
@@ -44,7 +43,7 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
                 CompositionLocalProvider(LocalNavController provides Navigator(mutableListOf(Screen.AgentHub))) {
-                    SettingHomeContent(selected.value) { selected.value = it }
+                    SettingHomeContent(selected.value, onSelect = { selected.value = it })
                 }
             }
         }
@@ -64,8 +63,8 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
 
     @Test fun glassPreviewTinted() = captureGlassPreview(1f, "settings-glass-tinted")
 
-    @Test fun glassSliderPreviewsContinuouslyAndSavesFourStops() {
-        val live = mutableFloatStateOf(ZeroGlassStops[1])
+    @Test fun glassSliderPreviewsAndSavesContinuousValues() {
+        val live = mutableFloatStateOf(.35f)
         val saved = mutableListOf<Float>()
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
@@ -85,16 +84,16 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         }
         capture("settings-glass-slider-pressed")
         slider.performTouchInput { up() }
-        compose.runOnIdle { check(saved.single() == ZeroGlassStops[2]) }
+        compose.runOnIdle { check(saved.single() in .68f..0.83f); check(saved.single() == live.floatValue) }
 
-        for ((index, position) in listOf(.02f, .34f, .66f, .98f).withIndex()) {
+        for (position in listOf(.02f, .21f, .63f, .98f)) {
             slider.performTouchInput {
                 down(Offset(width * position, centerY))
                 up()
             }
             compose.runOnIdle {
-                check(live.floatValue == ZeroGlassStops[index])
-                check(saved.last() == ZeroGlassStops[index])
+                check(kotlin.math.abs(live.floatValue - position) < .09f)
+                check(saved.last() == live.floatValue)
             }
         }
     }
@@ -103,8 +102,8 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         compose.setContent {
             ZeroTheme.Provide(isDark = true) { ZeroGlassCustomizer(amount, {}, {}) }
         }
-        val current = if (amount == 0f) R.string.zero_glass_clear else R.string.zero_glass_tinted
-        compose.onAllNodes(androidx.compose.ui.test.hasText(text(current)))[0].assertIsDisplayed()
+        val label = compose.activity.getString(R.string.zero_glass_strength, (amount * 100).toInt())
+        compose.onNodeWithText(label).assertIsDisplayed()
         capture(screenshot)
     }
 

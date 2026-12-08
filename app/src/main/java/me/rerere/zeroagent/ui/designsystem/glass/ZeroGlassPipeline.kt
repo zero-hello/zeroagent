@@ -45,7 +45,6 @@ import io.github.neoruaa.glasmio.glass.render.effects.lens
 import io.github.neoruaa.glasmio.glass.render.effects.vibrancy
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.display.supportsZeroHdr
-import kotlin.math.roundToInt
 
 internal enum class ZeroGlassTier(val number: Int) {
     GpuBlur(1), Agsl(2), WideGamut(3), HdrAware(4),
@@ -58,14 +57,33 @@ internal fun zeroGlassTier(sdk: Int, shadersAvailable: Boolean = true): ZeroGlas
     else -> ZeroGlassTier.HdrAware
 }
 
-internal val ZeroGlassStops = listOf(0f, 1f / 3f, 2f / 3f, 1f)
-internal fun zeroGlassStop(value: Float): Int =
-    if (value.isFinite()) (value.coerceIn(0f, 1f) * ZeroGlassStops.lastIndex).roundToInt() else 1
+@Immutable
+internal data class ZeroGlassOptics(
+    val refractionAmount: Float,
+    val refractionHeight: Float,
+    val dispersion: Float,
+    val specular: Float,
+    val diffusion: Float,
+    val tint: Float,
+)
+
+internal fun zeroGlassOptics(value: Float): ZeroGlassOptics {
+    val strength = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
+    val depth = strength * (.6f + .4f * strength)
+    return ZeroGlassOptics(
+        refractionAmount = .25f + 9.5f * depth,
+        refractionHeight = 5f + 13f * depth,
+        dispersion = .06f + .90f * depth,
+        specular = .07f + .32f * strength,
+        diffusion = 2.7f - 1.45f * strength,
+        tint = .22f - .10f * strength,
+    )
+}
 
 @Immutable
 internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
-    val amount: Float = 1f / 3f,
+    val amount: Float = 1f,
     val hdrEnabled: Boolean = true,
 )
 
@@ -126,11 +144,11 @@ fun ZeroGlassSurface(
     val colors = ZeroTheme.colors
     val view = LocalView.current
     val hdr = zeroGlassHdrActive()
-    val amount = (amountOverride ?: preferences.amount).let { if (it.isFinite()) it.coerceIn(0f, 1f) else 1f / 3f }
+    val optics = zeroGlassOptics(amountOverride ?: preferences.amount)
     val sdk = Build.VERSION.SDK_INT
     val areShadersEligible = zeroGlassTier(sdk) != ZeroGlassTier.GpuBlur
     val lensStrength = lensScale.coerceIn(0f, 1f)
-    val tint = colors.surfaceElevated.copy(alpha = (.24f + .69f * amount) * (1f - .72f * lensStrength))
+    val tint = colors.surfaceElevated.copy(alpha = optics.tint * (1f - .72f * lensStrength))
     val lightSurface = colors.surfaceElevated.luminance() > .5f
     val gpuColorMatrix = remember { ColorMatrixColorFilter(ColorMatrix().apply { setToSaturation(1.12f) }) }
     val glass = when {
@@ -140,18 +158,18 @@ fun ZeroGlassSurface(
             backdrop = backdrop,
             shape = { shape },
             effects = {
-                blur(((2f + amount * 14f) * (1f - .92f * lensStrength)).dp.toPx())
+                blur((optics.diffusion * (1f - .87f * lensStrength)).dp.toPx())
                 val blurred = renderEffect
                 val applied = areShadersEligible && runCatching {
                     padding = maxOf(padding, 16.dp.toPx())
                     vibrancy(1.15f)
                     lens(
-                        refractionHeight = (14f + 12f * lensStrength).dp.toPx(),
-                        refractionAmount = ((12f - 6f * amount) * (1f - .6f * lensStrength)).dp.toPx(),
+                        refractionHeight = (optics.refractionHeight + 12f * lensStrength).dp.toPx(),
+                        refractionAmount = (optics.refractionAmount + 3f * lensStrength).dp.toPx(),
                         depthEffect = true,
-                        chromaticAberration = lensStrength < .02f,
+                        chromaticAberration = false,
                     )
-                    balanceSampledLuminance(lightSurface, lensStrength, lensUnderlay)
+                    balanceSampledLuminance(lightSurface, lensStrength, optics.dispersion, lensUnderlay)
                 }.isSuccess
                 if (!applied) {
                     renderEffect = blurred
@@ -161,8 +179,9 @@ fun ZeroGlassSurface(
             onDrawSurface = { drawRect(tint) },
         )
     }
-    val highlight = if (hdr) Color(1.42f, 1.34f, 1.25f, .47f, ColorSpaces.ExtendedSrgb)
-        else colors.textPrimary.copy(alpha = .20f)
+    val highlight = if (hdr) Color(1.05f + optics.specular, 1.02f + optics.specular * .8f, 1f + optics.specular * .6f,
+        .19f + optics.specular * .64f, ColorSpaces.ExtendedSrgb)
+        else colors.textPrimary.copy(alpha = .07f + optics.specular * .37f)
     Box(
         modifier.then(glass).clip(shape).then(if (!preferences.enabled) Modifier else Modifier.drawWithCache {
             val edge = shape.createOutline(size, layoutDirection, this)
@@ -195,6 +214,7 @@ fun ZeroGlassSurface(
 private fun BackdropEffectScope.balanceSampledLuminance(
     lightSurface: Boolean,
     lensStrength: Float,
+    dispersion: Float,
     lensUnderlay: Color?,
 ) {
     val shader = obtainRuntimeShader("zero_adaptive_luminance", ZERO_ADAPTIVE_LUMINANCE)
@@ -203,7 +223,7 @@ private fun BackdropEffectScope.balanceSampledLuminance(
     shader.setFloatUniform("extent", size.width, size.height)
     shader.setFloatUniform("capturePadding", padding)
     shader.setFloatUniform("lift", lensStrength)
-    shader.setFloatUniform("dispersion", .62.dp.toPx())
+    shader.setFloatUniform("dispersion", dispersion.dp.toPx())
     shader.asAndroidRuntimeShader().setColorUniform("lensUnderlay", (lensUnderlay ?: Color.Transparent).toArgb())
     val correction = RenderEffect.createRuntimeShaderEffect(shader.asAndroidRuntimeShader(), "content")
     effect(correction.asComposeRenderEffect())

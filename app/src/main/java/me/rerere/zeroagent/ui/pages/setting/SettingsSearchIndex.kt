@@ -26,7 +26,8 @@ data class SettingsSearchEntry(
 fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<SettingsSearchEntry> {
     val entries = mutableListOf(
         // Appearance & interaction
-        SettingsSearchEntry(R.string.zero_settings_home, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingHome),
+        SettingsSearchEntry(R.string.zero_settings_home, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingHome,
+            altTitles = listOf(R.string.zero_primary_agent_settings)),
         SettingsSearchEntry(R.string.agent_hub_app_icon, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLauncherIcon),
         SettingsSearchEntry(R.string.zeroagent_language, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLanguage),
         SettingsSearchEntry(
@@ -109,12 +110,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             descriptionRes = R.string.zeroagent_lab_description,
             groupRes = R.string.setting_page_group_assistant,
             route = Screen.ZeroAgentLab,
-        ),
-        SettingsSearchEntry(
-            titleRes = R.string.setting_page_extensions,
-            descriptionRes = R.string.setting_page_extensions_desc,
-            groupRes = R.string.setting_page_group_assistant,
-            route = Screen.Extensions,
         ),
         SettingsSearchEntry(
             titleRes = R.string.google_workspace_title,

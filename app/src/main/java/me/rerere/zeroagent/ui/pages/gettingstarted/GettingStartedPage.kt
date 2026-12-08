@@ -1,7 +1,20 @@
 package me.rerere.zeroagent.ui.pages.gettingstarted
 
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
+import androidx.core.app.ActivityCompat
+import androidx.compose.material3.OutlinedTextField
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import me.rerere.zeroagent.data.model.Avatar
+import me.rerere.zeroagent.ui.components.ui.EditableAgentAvatar
+import me.rerere.zeroagent.ui.hooks.readBooleanPreference
+import me.rerere.zeroagent.utils.getActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -88,18 +101,31 @@ fun GettingStartedPage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var step by rememberSaveable {
-        mutableStateOf(when (context.readStringPreference(ONBOARDING_STEP_KEY)) {
-            "Permissions", "Name" -> 1
-            "Providers", "Model", "Ready" -> 2
-            else -> 0
-        })
+        mutableStateOf(restoreOnboardingStep(context.readStringPreference(ONBOARDING_STEP_KEY))?.uiIndex ?: 0)
     }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    val permissionRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    var nickname by rememberSaveable { mutableStateOf(settings.displaySetting.userNickname) }
+    var avatar by remember(settings.displaySetting.userAvatar) { mutableStateOf(settings.displaySetting.userAvatar) }
     val notifications = context.getSystemService(android.app.NotificationManager::class.java)
+    var notificationGranted by remember { mutableStateOf(notifications?.areNotificationsEnabled() == true) }
+    var overlayGranted by remember { mutableStateOf(AndroidSettings.canDrawOverlays(context)) }
+    fun refreshPermissions() {
+        notificationGranted = notifications?.areNotificationsEnabled() == true
+        overlayGranted = AndroidSettings.canDrawOverlays(context)
+    }
+    val permissionRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refreshPermissions() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshPermissions() }
+    val appUri = Uri.fromParts("package", context.packageName, null)
+    fun openSettings(intent: Intent) {
+        try {
+            context.startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri))
+        }
+    }
     fun moveTo(destination: Int) {
-        context.writeStringPreference(ONBOARDING_STEP_KEY, listOf("Welcome", "Permissions", "Providers")[destination])
+        context.writeStringPreference(ONBOARDING_STEP_KEY, listOf("Welcome", "Name", "Permissions", "Providers")[destination])
         step = destination
     }
     fun finish(requireVerified: Boolean) {
@@ -140,8 +166,28 @@ fun GettingStartedPage() {
         settings = settings,
         saving = saving,
         failed = failed,
-        canRequestNotifications = android.os.Build.VERSION.SDK_INT >= 33 && notifications?.areNotificationsEnabled() == false,
-        onRequestNotifications = { permissionRequest.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
+        canRequestNotifications = !notificationGranted,
+        notificationGranted = notificationGranted,
+        overlayGranted = overlayGranted,
+        nickname = nickname,
+        avatar = avatar,
+        onNickname = { nickname = it.take(80) },
+        onAvatar = { avatar = it },
+        onRequestNotifications = {
+            val permission = Manifest.permission.POST_NOTIFICATIONS
+            val canPrompt = Build.VERSION.SDK_INT >= 33 && (
+                !context.readBooleanPreference("onboarding_notifications_requested", false) ||
+                    context.getActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, permission) } == true
+                )
+            if (canPrompt) {
+                context.writeBooleanPreference("onboarding_notifications_requested", true)
+                permissionRequest.launch(permission)
+            } else {
+                openSettings(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+        },
+        onOverlayPermission = { openSettings(Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, appUri)) },
         onProvider = { nav.navigate(Screen.SettingProviderDetail(it.toString())) },
         addProvider = {
             AddButton { provider ->
@@ -151,9 +197,32 @@ fun GettingStartedPage() {
                 }
             }
         },
-        onNext = { if (step < 2) moveTo(step + 1) else finish(true) },
+        onNext = {
+            when (step) {
+                1 -> if (!saving && nickname.isNotBlank()) {
+                    saving = true
+                    failed = false
+                    scope.launch {
+                        try {
+                            store.update { current -> current.copy(displaySetting = current.displaySetting.copy(
+                                userNickname = nickname.trim(), userAvatar = avatar,
+                            )) }
+                            moveTo(2)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            failed = true
+                        } finally {
+                            saving = false
+                        }
+                    }
+                }
+                3 -> finish(true)
+                else -> moveTo(step + 1)
+            }
+        },
         onSkip = { finish(false) },
-        onPermissionsLater = { moveTo(2) },
+        onPermissionsLater = { moveTo(3) },
     )
 }
 
@@ -164,6 +233,13 @@ internal fun ThreeStepOnboarding(
     saving: Boolean = false,
     failed: Boolean = false,
     canRequestNotifications: Boolean = false,
+    notificationGranted: Boolean = false,
+    overlayGranted: Boolean = false,
+    nickname: String = settings.displaySetting.userNickname,
+    avatar: Avatar = settings.displaySetting.userAvatar,
+    onNickname: (String) -> Unit = {},
+    onAvatar: (Avatar) -> Unit = {},
+    onOverlayPermission: () -> Unit = {},
     onRequestNotifications: () -> Unit = {},
     onProvider: (Uuid) -> Unit = {},
     addProvider: @Composable () -> Unit = {},
@@ -177,17 +253,18 @@ internal fun ThreeStepOnboarding(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            repeat(3) { index ->
+            repeat(4) { index ->
                 Box(Modifier.weight(1f).padding(end = 6.dp).height(4.dp).clip(CircleShape)
                     .background(if (index <= step) ZeroMessageBlue else palette.surfaceVariant))
             }
-            if (step == 2) TextButton(enabled = !saving && !settings.init, onClick = { onSkip() }) {
+            if (step == 3) TextButton(enabled = !saving && !settings.init, onClick = { onSkip() }) {
                 Text(stringResource(R.string.zero_setup_skip))
             }
         }
         val heading = when (step) {
             0 -> R.string.zero_setup_welcome
-            1 -> R.string.zero_setup_permissions
+            1 -> R.string.zero_setup_profile
+            2 -> R.string.zero_setup_permissions
             else -> R.string.zero_setup_providers
         }
         Text(stringResource(heading), style = MaterialTheme.typography.headlineLarge)
@@ -201,7 +278,21 @@ internal fun ThreeStepOnboarding(
                     SetupCard(stringResource(label))
                 }
             }
-            1 -> {
+            1 -> Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                EditableAgentAvatar(nickname, avatar, Modifier.size(84.dp), showLabel = true, onUpdate = onAvatar)
+                OutlinedTextField(
+                    value = nickname,
+                    onValueChange = onNickname,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.agent_hub_name)) },
+                    singleLine = true,
+                )
+            }
+            2 -> {
                 val scroll = rememberScrollState()
                 Column(
                     Modifier.weight(1f).onboardingScrollFade(palette.background) { scroll.canScrollForward }
@@ -213,14 +304,22 @@ internal fun ThreeStepOnboarding(
                             .background(palette.surfaceContainer).padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         Text(stringResource(R.string.zero_setup_notifications), style = MaterialTheme.typography.bodyMedium)
-                        if (canRequestNotifications) {
+                        if (notificationGranted) {
+                            PermissionGranted()
+                        } else if (canRequestNotifications) {
                             TextButton(onClick = onRequestNotifications) {
                                 Text(stringResource(R.string.zero_setup_notifications_allow))
                             }
                         }
                     }
                     SetupCard(stringResource(R.string.zero_setup_files))
-                    SetupCard(stringResource(R.string.zero_setup_pip))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(palette.surfaceContainer).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(stringResource(R.string.zero_setup_pip), style = MaterialTheme.typography.bodyMedium)
+                        if (overlayGranted) PermissionGranted() else TextButton(onClick = onOverlayPermission) {
+                            Text(stringResource(R.string.zero_setup_permission_settings))
+                        }
+                    }
                 }
             }
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -244,20 +343,34 @@ internal fun ThreeStepOnboarding(
             }
         }
         if (failed) Text(stringResource(R.string.zero_setup_error), color = palette.error)
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !saving && (step < 2 || settings.providers.any { settings.verifiedChatModel(it) != null }),
-            colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue),
-            onClick = onNext,
-        ) {
-            Text(stringResource(when (step) {
-                0 -> R.string.zero_setup_start
-                1 -> R.string.zero_setup_continue
-                else -> R.string.zero_setup_start_chat
-            }))
-        }
-        if (step == 1) TextButton(modifier = Modifier.align(Alignment.CenterHorizontally), onClick = onPermissionsLater) {
-            Text(stringResource(R.string.zero_setup_permissions_later))
+        if (step == 2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                TextButton(modifier = Modifier.weight(1f), onClick = onPermissionsLater) {
+                    Text(stringResource(R.string.zero_setup_permissions_later))
+                }
+                Button(modifier = Modifier.weight(1f), enabled = !saving, onClick = onNext,
+                    colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue)) {
+                    Text(stringResource(R.string.zero_setup_continue))
+                }
+            }
+        } else {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !saving && when (step) {
+                    1 -> nickname.isNotBlank()
+                    3 -> settings.providers.any { settings.verifiedChatModel(it) != null }
+                    else -> true
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue),
+                onClick = onNext,
+            ) {
+                Text(stringResource(when (step) {
+                    0 -> R.string.zero_setup_start
+                    1 -> R.string.zero_setup_continue
+                    else -> R.string.zero_setup_start_chat
+                }))
+            }
         }
     }
 }
@@ -266,7 +379,7 @@ private fun Modifier.onboardingScrollFade(
     background: Color,
     canScrollForward: () -> Boolean,
 ) = drawWithCache {
-    val height = 32.dp.toPx().coerceAtMost(size.height)
+    val height = 14.dp.toPx().coerceAtMost(size.height)
     val top = size.height - height
     val fade = Brush.verticalGradient(listOf(background.copy(alpha = 0f), background).normalizeColorSpace(), top, size.height)
     onDrawWithContent {
@@ -275,6 +388,12 @@ private fun Modifier.onboardingScrollFade(
             drawRect(fade, topLeft = Offset(0f, top), size = Size(size.width, height))
         }
     }
+}
+
+@Composable
+private fun PermissionGranted() {
+    Text(stringResource(R.string.zero_setup_permission_granted), color = me.rerere.zeroagent.ui.designsystem.ZeroAccentMint,
+        modifier = Modifier.padding(vertical = 8.dp))
 }
 
 @Composable

@@ -667,7 +667,13 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                 LocalTTSState provides tts,
             ) {
                 if (!settings.init && !me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion()) {
-                    me.rerere.zeroagent.ui.components.ui.AppUpdatePrompt(settings.displaySetting.updateCheckDisabledUntilEpochMillis)
+                    me.rerere.zeroagent.ui.components.ui.AppUpdatePrompt(
+                        settings.displaySetting.updateCheckDisabledUntilEpochMillis,
+                        onboarding = Screen.GettingStarted in backStack || shouldShowOnboarding(
+                            settings.init, readBooleanPreference(ONBOARDING_COMPLETED_KEY, false), gettingStartedSeen, settings.hasConfiguredModel(),
+                            restoreOnboardingStep(readStringPreference(ONBOARDING_STEP_KEY)),
+                        ),
+                    )
                 }
                 ZeroAgentToaster(state = toastState, darkTheme = LocalDarkMode.current)
                 TTSController()

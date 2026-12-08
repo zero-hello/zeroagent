@@ -100,15 +100,15 @@ fun LauncherIconPage() {
             }
             LazyVerticalGrid(columns = GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(LauncherMark.entries.filter { it.isDark == dark }, key = { it.name }) { mark ->
+                items(LauncherMark.entries, key = { it.name }) { mark ->
                     val chosen = selected == mark
                     val shape = RoundedCornerShape(18.dp)
                     Surface(shape = shape, border = BorderStroke(1.dp, if (chosen) colors.onSurface else colors.outlineVariant),
-                        color = colors.surfaceContainer, modifier = Modifier.clip(shape).selectable(chosen, role = Role.RadioButton) {
+                        color = if (dark) Color(0xFF232730) else Color(0xFFE3E6EC), modifier = Modifier.clip(shape).selectable(chosen, role = Role.RadioButton) {
                             selected = mark
                         }) {
                         Box(Modifier.aspectRatio(1f).padding(8.dp), contentAlignment = Alignment.Center) {
-                            Icon(painterResource(mark.drawable), stringResource(R.string.agent_hub_app_icon) + " ${mark.name.last()}",
+                            Icon(painterResource(mark.drawable), stringResource(R.string.agent_hub_app_icon) + " ${mark.ordinal + 1}",
                                 Modifier.fillMaxSize(.76f), tint = Color.Unspecified)
                             if (chosen) Surface(Modifier.align(Alignment.BottomEnd).size(22.dp), shape = CircleShape,
                                 color = colors.onSurface, contentColor = colors.surface) {

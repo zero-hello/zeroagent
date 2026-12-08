@@ -24,8 +24,9 @@ class GettingStartedTest {
         val name = OnboardingStep.Welcome.next("")
         assertEquals(OnboardingStep.Name, name)
         assertEquals(OnboardingStep.Name, name.next("  "))
-        assertEquals(OnboardingStep.Model, name.next("Zero"))
-        assertEquals(OnboardingStep.Name, OnboardingStep.Model.previous())
+        assertEquals(OnboardingStep.Permissions, name.next("Zero"))
+        assertEquals(OnboardingStep.Model, OnboardingStep.Permissions.next("Zero"))
+        assertEquals(OnboardingStep.Permissions, OnboardingStep.Model.previous())
         assertEquals(OnboardingStep.Ready, OnboardingStep.Ready.previous())
     }
 

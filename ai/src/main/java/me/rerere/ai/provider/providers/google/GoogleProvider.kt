@@ -178,27 +178,26 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
                 val body = response.body.string()
 
                 val bodyObject = json.parseToJsonElement(body).jsonObject
-                val models = bodyObject["models"]?.jsonArray ?: return@withContext emptyList()
+                val models = bodyObject["models"] as? JsonArray ?: return@withContext emptyList()
 
                 models.mapNotNull {
-                    val modelObject = it.jsonObject
-
-                    // 忽略非chat/embedding模型
-                    val supportedGenerationMethods =
-                        modelObject["supportedGenerationMethods"]!!.jsonArray
-                            .map { method -> method.jsonPrimitive.content }
+                    val modelObject = it as? JsonObject ?: return@mapNotNull null
+                    val modelId = (modelObject["name"] as? JsonPrimitive)?.contentOrNull
+                        ?.substringAfter("models/")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                    val supportedGenerationMethods = (modelObject["supportedGenerationMethods"] as? JsonArray)
+                        .orEmpty().mapNotNull { method -> (method as? JsonPrimitive)?.contentOrNull }
                     if ("generateContent" !in supportedGenerationMethods && "embedContent" !in supportedGenerationMethods && "predict" !in supportedGenerationMethods) {
                         return@mapNotNull null
                     }
 
                     Model(
-                        modelId = modelObject["name"]!!.jsonPrimitive.content.substringAfter("/"),
-                        displayName = modelObject["displayName"]!!.jsonPrimitive.content,
+                        modelId = modelId,
+                        displayName = (modelObject["displayName"] as? JsonPrimitive)?.contentOrNull ?: modelId,
                         type = if ("generateContent" in supportedGenerationMethods) ModelType.CHAT else if ("predict" in supportedGenerationMethods) ModelType.IMAGE else ModelType.EMBEDDING,
                     ).withCatalogCapabilities(modelObject)
                 }
             } else {
-                emptyList()
+                throw googleHttpFailure(response.code, response.body.string())
             }
         }
 

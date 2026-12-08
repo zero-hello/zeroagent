@@ -34,6 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalView
+import me.rerere.zeroagent.ui.display.ZeroHaptic
+import me.rerere.zeroagent.ui.display.zeroHaptic
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -48,14 +51,15 @@ fun ZeroCapsuleButton(
 ) {
     val colors = ZeroTheme.colors
     val source = remember { MutableInteractionSource() }
+    val view = LocalView.current
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .98f else 1f, ZeroMotion.snappy(), label = "Capsule press")
+    val scale by animateFloatAsState(if (pressed) .96f else 1f, ZeroMotion.snappy(), label = "Capsule press")
     Row(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }
             .heightIn(min = 48.dp).clip(CircleShape)
             .background(if (pressed) colors.surfaceElevated else colors.surface)
             .border(1.dp, if (pressed || selected) colors.borderStrong else colors.borderSubtle, CircleShape)
-            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() })
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -71,9 +75,10 @@ fun ZeroCapsuleButton(
 fun ZeroIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
     val colors = ZeroTheme.colors
     val source = remember { MutableInteractionSource() }
+    val view = LocalView.current
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .92f else 1f, ZeroMotion.snappy(), label = "Icon press")
-    Box(modifier.minimumInteractiveComponentSize().size(48.dp).clip(CircleShape).clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+    val scale by animateFloatAsState(if (pressed) .96f else 1f, ZeroMotion.snappy(), label = "Icon press")
+    Box(modifier.minimumInteractiveComponentSize().size(48.dp).clip(CircleShape).clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() }), contentAlignment = Alignment.Center) {
         Box(Modifier.size(38.dp).graphicsLayer { scaleX = scale; scaleY = scale }
             .background(if (pressed) colors.surfaceElevated else colors.surface, CircleShape)
             .border(1.dp, if (pressed) colors.borderStrong else colors.borderSubtle, CircleShape), contentAlignment = Alignment.Center) {
@@ -100,13 +105,14 @@ fun ZeroHairlineCard(
     val colors = ZeroTheme.colors
     val shape = MaterialTheme.shapes.large
     val interactions = remember { MutableInteractionSource() }
+    val view = LocalView.current
     val pressed by interactions.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .98f else 1f, ZeroMotion.snappy(), label = "Card press")
+    val scale by animateFloatAsState(if (pressed) .96f else 1f, ZeroMotion.snappy(), label = "Card press")
     Column(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape)
             .background(if (pressed) colors.surfaceElevated else colors.surface)
             .border(1.dp, if (pressed) colors.borderStrong else colors.borderSubtle, shape)
-            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(interactions, indication = null, role = Role.Button, onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() }),
         content = content,
     )
 }

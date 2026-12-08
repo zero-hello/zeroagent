@@ -148,7 +148,7 @@ fun ErrorCard(
                     )
                 }
                 Text(
-                    text = errorContext.localizedErrorMessage(error.error),
+                    text = error.diagnostic ?: errorContext.localizedErrorMessage(error.error),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
                     overflow = TextOverflow.Ellipsis,
@@ -184,7 +184,7 @@ fun ErrorCard(
                     scope.launch {
                         clipboard.setClipEntry(
                             ClipEntry(
-                                clipData = ClipData.newPlainText(errorTitle, error.error.message ?: errorTitle)
+                                clipData = ClipData.newPlainText(errorTitle, error.diagnostic ?: errorContext.localizedErrorMessage(error.error))
                             )
                         )
                     }

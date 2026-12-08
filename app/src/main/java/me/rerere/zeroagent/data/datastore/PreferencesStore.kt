@@ -1026,7 +1026,7 @@ data class DisplaySetting(
     val enableVolumeKeyScroll: Boolean = false,
     val volumeKeyScrollRatio: Float = 1.0f,
     val glassEnabled: Boolean = true,
-    val glassTranslucency: Float = 1f / 3f,
+    val glassTranslucency: Float = 1f,
     val hdrEffectsEnabled: Boolean = true,
 )
 

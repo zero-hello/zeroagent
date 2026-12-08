@@ -44,7 +44,7 @@ import me.rerere.zeroagent.utils.localizedErrorMessage
 import org.koin.compose.koinInject
 
 @Composable
-internal fun AppUpdatePrompt(disabledUntil: Long) {
+internal fun AppUpdatePrompt(disabledUntil: Long, onboarding: Boolean = false) {
     val checker: UpdateChecker = koinInject()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current
@@ -57,16 +57,8 @@ internal fun AppUpdatePrompt(disabledUntil: Long) {
     val preferences = remember(context) { context.getSharedPreferences("version_notice", Context.MODE_PRIVATE) }
     val navigation = LocalNavController.current
     val installedVersion = BuildConfig.VERSION_NAME
-    val lastSeen = remember(preferences) { preferences.getString("seen_version", null) }
-    val upgraded = remember(context, lastSeen, installedVersion) {
-        if (lastSeen != null) {
-            lastSeen != installedVersion
-        } else {
-            @Suppress("DEPRECATION")
-            val installation = context.packageManager.getPackageInfo(context.packageName, 0)
-            installation.lastUpdateTime > installation.firstInstallTime
-        }
-    }
+    val lastSeenCode = remember(preferences) { preferences.getInt("seen_version_code", 0) }
+    val upgraded = lastSeenCode in 1 until BuildConfig.VERSION_CODE.toInt()
     var showChanges by remember(upgraded) { mutableStateOf(upgraded) }
     var dismissedVersion by rememberSaveable { mutableStateOf<String?>(null) }
     val transfer by checker.transfer.collectAsStateWithLifecycle()
@@ -81,8 +73,11 @@ internal fun AppUpdatePrompt(disabledUntil: Long) {
             }
         }
     }
-    LaunchedEffect(preferences, lastSeen) {
-        if (lastSeen == null && !upgraded) preferences.edit().putString("seen_version", installedVersion).apply()
+    LaunchedEffect(preferences, upgraded, onboarding) {
+        if (!upgraded || onboarding) {
+            showChanges = false
+            preferences.edit().putInt("seen_version_code", BuildConfig.VERSION_CODE.toInt()).apply()
+        }
     }
     val asset = remember(info, installedVersion) {
         info?.newerDownload(installedVersion, SignedUpdateInstaller::isCompatible)
@@ -93,10 +88,10 @@ internal fun AppUpdatePrompt(disabledUntil: Long) {
     LaunchedEffect(asset, manualInfo, showUpdate, downloading) {
         if (showUpdate && asset != null && !downloading) ready = checker.isUpdateReady(context, asset)
     }
-    if (showChanges && manualInfo == null) {
+    if (!onboarding && showChanges && manualInfo == null) {
         val close = {
             showChanges = false
-            preferences.edit().putString("seen_version", installedVersion).apply()
+            preferences.edit().putInt("seen_version_code", BuildConfig.VERSION_CODE.toInt()).apply()
         }
         ZeroAgentAlertDialog(
             onDismissRequest = close,
@@ -112,7 +107,7 @@ internal fun AppUpdatePrompt(disabledUntil: Long) {
             },
             confirmButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.ok)) } },
         )
-    } else if (showUpdate && info != null && asset != null) {
+    } else if (!onboarding && showUpdate && info != null && asset != null) {
         val dismiss = {
             dismissedVersion = info.version
             checker.dismissManualUpdate(info)

@@ -68,6 +68,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -158,6 +159,10 @@ fun SettingProviderDetailPage(
     val stableProvider = provider
     val store = koinInject<SettingsStore>()
     val view = LocalView.current
+    val context = LocalContext.current
+    val toaster = LocalToaster.current
+    var modelPickerRequest by remember(id) { mutableStateOf(0) }
+    var verifiedSuggestion by remember(id) { mutableStateOf<Model?>(null) }
     var explicitModel by remember(id) { mutableStateOf<Model?>(null) }
     var verifying by remember(id) { mutableStateOf(false) }
     var credentialsRevision by remember(id) { mutableStateOf(0) }
@@ -197,6 +202,7 @@ fun SettingProviderDetailPage(
     fun verify(form: ProviderSetting, save: Boolean) {
         if (verifying) return
         val chosen = explicitModel?.let { selected -> form.models.firstOrNull { it.id == selected.id } }
+            ?: form.models.firstOrNull(ProviderReplyVerifier::canReply)
         val checkedRevision = credentialsRevision
         verifying = true
         progress = null
@@ -205,11 +211,19 @@ fun SettingProviderDetailPage(
             try {
                 val checked = verifier.verify(form, chosen) { progress = it }
                 if (checkedRevision != credentialsRevision) return@launch
-                if (save && checked is ProviderReplyVerifier.Result.Verified) {
-                    store.update { it.saveVerifiedProvider(form, checked.model, checked.latencyMs) }
-                }
                 result = checked
                 view.zeroHaptic(if (checked is ProviderReplyVerifier.Result.Verified) ZeroHaptic.Success else ZeroHaptic.Warning)
+                if (save && checked is ProviderReplyVerifier.Result.Verified) {
+                    if (chosen == null) {
+                        verifiedSuggestion = checked.model
+                        modelPickerRequest++
+                        pager.animateScrollToPage(1)
+                    } else {
+                        store.update { it.saveVerifiedProvider(form, checked.model, checked.latencyMs) }
+                        toaster.show(context.getString(R.string.provider_reply_success, checked.model.displayName, checked.latencyMs), type = ToastType.Success)
+                        if (onClose != null) onClose() else navController.popBackStack()
+                    }
+                }
             } finally {
                 verifying = false
             }
@@ -219,6 +233,9 @@ fun SettingProviderDetailPage(
         if (!verifying) {
             when {
                 edited.enabled == provider.enabled -> {
+                    if (provider.copyProvider(models = emptyList()) != edited.copyProvider(models = emptyList())) {
+                        verifiedSuggestion = null
+                    }
                     provider = edited
                     result = null
                 }
@@ -320,15 +337,16 @@ fun SettingProviderDetailPage(
                         Column {
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = explicitModel == null, onClick = { explicitModel = null },
-                                    label = { Text(stringResource(R.string.provider_reply_auto)) })
+                                if (verifiedSuggestion != null && provider.models.none(ProviderReplyVerifier::canReply)) {
+                                    Text(stringResource(R.string.zero_provider_select_after_probe), Modifier.padding(vertical = 8.dp))
+                                }
                                 provider.models.filter { ProviderReplyVerifier.canReply(it) }.forEach { model ->
                                     FilterChip(selected = explicitModel?.id == model.id, onClick = { explicitModel = model },
                                         label = { Text(model.displayName) })
                                 }
                             }
                             Box(Modifier.weight(1f)) {
-                                SettingProviderModelPage(provider = provider, onEdit = onEdit)
+                                SettingProviderModelPage(provider = provider, onEdit = onEdit, openRequest = modelPickerRequest, suggested = verifiedSuggestion)
                             }
                         }
                     }
@@ -400,11 +418,17 @@ internal fun ProviderReplyStatus(
 @Composable
 private fun SettingProviderModelPage(
     provider: ProviderSetting,
-    onEdit: (ProviderSetting) -> Unit
+    onEdit: (ProviderSetting) -> Unit,
+    openRequest: Int,
+    suggested: Model?,
 ) {
+    var handledRequest by rememberSaveable { mutableStateOf(0) }
     ModelList(
         providerSetting = provider,
-        onUpdateProvider = onEdit
+        onUpdateProvider = onEdit,
+        openPicker = openRequest > handledRequest,
+        onPickerOpened = { handledRequest = openRequest },
+        suggested = suggested,
     )
 }
 
@@ -439,13 +463,16 @@ private fun SettingProviderAdvancedPage(
 @Composable
 private fun ModelList(
     providerSetting: ProviderSetting,
-    onUpdateProvider: (ProviderSetting) -> Unit
+    onUpdateProvider: (ProviderSetting) -> Unit,
+    openPicker: Boolean = false,
+    onPickerOpened: () -> Unit = {},
+    suggested: Model? = null,
 ) {
     val context = LocalContext.current
     val providerManager = koinInject<ProviderManager>()
     val verifier = remember(providerManager) { ProviderReplyVerifier(providerManager) }
     var refreshCount by remember(providerSetting.id) { mutableStateOf(0) }
-    val catalog by produceState(ProviderModelCatalog(), providerSetting, refreshCount) {
+    val catalog by produceState(ProviderModelCatalog(), providerSetting.copyProvider(models = emptyList()), refreshCount) {
         value = ProviderModelCatalog()
         value = try {
             ProviderModelCatalog(
@@ -574,7 +601,8 @@ private fun ModelList(
                 }
             }
             AddModelButton(
-                catalog = catalog,
+                catalog = if (suggested == null || catalog.models.any { it.modelId == suggested.modelId }) catalog
+                    else catalog.copy(models = listOf(suggested) + catalog.models),
                 onReloadCatalog = { refreshCount++ },
                 selectedModels = providerSetting.models,
                 onAddModel = {
@@ -585,7 +613,9 @@ private fun ModelList(
                 },
                 expanded = expanded,
                 parentProvider = providerSetting,
-                onUpdateProvider = onUpdateProvider
+                onUpdateProvider = onUpdateProvider,
+                openPicker = openPicker,
+                onPickerOpened = onPickerOpened,
             )
         }
     }
@@ -847,7 +877,9 @@ private fun AddModelButton(
     onAddModel: (Model) -> Unit,
     onRemoveModel: (Model) -> Unit,
     parentProvider: ProviderSetting,
-    onUpdateProvider: (ProviderSetting) -> Unit
+    onUpdateProvider: (ProviderSetting) -> Unit,
+    openPicker: Boolean,
+    onPickerOpened: () -> Unit,
 ) {
     val dialogState = useEditState<Model> {
         onAddModel(it.copy(displayName = it.displayName.trim()))
@@ -862,6 +894,8 @@ private fun AddModelButton(
             catalog = catalog,
             onReload = onReloadCatalog,
             selectedModels = selectedModels,
+            openPicker = openPicker,
+            onPickerOpened = onPickerOpened,
             onModelSelected = { model ->
                 onAddModel(model.enrichCapabilities())
             },
@@ -1002,10 +1036,18 @@ internal fun ModelPicker(
     onModelSelected: (Model) -> Unit,
     onModelDeselected: (Model) -> Unit,
     onAllModelSelected: (List<Model>) -> Unit,
-    onAllModelDeselected: (List<Model>) -> Unit
+    onAllModelDeselected: (List<Model>) -> Unit,
+    openPicker: Boolean = false,
+    onPickerOpened: () -> Unit = {},
 ) {
     val models = catalog.models
-    var showModal by remember { mutableStateOf(false) }
+    var showModal by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openPicker) {
+        if (openPicker) {
+            showModal = true
+            onPickerOpened()
+        }
+    }
     if (showModal) {
         ModalBottomSheet(
             onDismissRequest = { showModal = false },

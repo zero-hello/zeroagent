@@ -52,6 +52,9 @@ import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.pages.setting.SettingsGlyph
+import me.rerere.zeroagent.ui.motion.MotionContent
+import me.rerere.zeroagent.ui.motion.sharedAxisTransition
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
@@ -166,148 +169,156 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
         ZeroGlassHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
-                LazyColumn(
-                    Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),
-                    state = listState,
-                    contentPadding = PaddingValues(
-                        start = 20.dp, end = 20.dp,
-                        top = insets.calculateTopPadding() + 76.dp,
-                        bottom = insets.calculateBottomPadding() + 92.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-            when (tab) {
-                HubTab.Chats -> {
-                    val term = query.trim()
-                    val agents = settings.assistants.filter { assistant ->
-                        agentContactName(assistant, defaultAgentName).contains(term, ignoreCase = true)
-                    }.sortedWith(compareByDescending<Assistant> { it.id == settings.primaryChatAgentId }
-                        .thenByDescending { latest[it.id]?.updateAt })
-                    val visibleGroups = groups.filter { it.name.contains(term, ignoreCase = true) }.sortedByDescending(AgentGroup::pinned)
-                    if (agents.isEmpty() && visibleGroups.isEmpty() && !settings.init) item(key = "empty") {
-                        Text(stringResource(if (query.isBlank()) R.string.agent_hub_empty else R.string.agent_hub_no_results),
-                            Modifier.padding(vertical = 20.dp), color = colors.onSurfaceVariant)
-                    }
-                    items(visibleGroups, key = { "group-${it.id}" }) { group ->
-                        val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
-                        val locked = ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, group.id)
-                        val summaryFlow = remember(repository, group.id, locked) {
-                            if (locked) flowOf(null) else repository.observeMessagePreview(group.id)
-                        }
-                        val summary by summaryFlow.collectAsStateWithLifecycle(null)
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable {
-                                navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true }
-                            }.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            GroupAvatar(members)
-                            Column(Modifier.weight(1f)) {
-                                Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(if (jobs[group.id]?.isActive == true) "工作中" else summary ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                MotionContent(
+                    targetState = tab,
+                    modifier = Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),
+                    transitionSpec = { sharedAxisTransition(targetState.ordinal > initialState.ordinal, enabled = true) },
+                    label = "Hub tabs",
+                ) { visibleTab ->
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        state = when (visibleTab) {
+                            HubTab.Chats -> chatsScroll
+                            HubTab.Team -> teamScroll
+                            HubTab.Me -> settingsScroll
+                        },
+                        contentPadding = PaddingValues(
+                            start = 20.dp, end = 20.dp,
+                            top = insets.calculateTopPadding() + 76.dp,
+                            bottom = insets.calculateBottomPadding() + 92.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        when (visibleTab) {
+                            HubTab.Chats -> {
+                                val term = query.trim()
+                                val agents = settings.assistants.distinctBy(Assistant::id).filter { assistant ->
+                                    (assistant.isChatAgent || latest[assistant.id] != null) &&
+                                        agentContactName(assistant, defaultAgentName).contains(term, ignoreCase = true)
+                                }.sortedWith(compareByDescending<Assistant> { it.id == settings.primaryChatAgentId }
+                                    .thenByDescending { latest[it.id]?.updateAt })
+                                val visibleGroups = groups.filter { it.name.contains(term, ignoreCase = true) }.sortedByDescending(AgentGroup::pinned)
+                                if (agents.isEmpty() && visibleGroups.isEmpty() && !settings.init) item(key = "empty") {
+                                    Text(stringResource(if (query.isBlank()) R.string.agent_hub_empty else R.string.agent_hub_no_results),
+                                        Modifier.padding(vertical = 20.dp), color = colors.onSurfaceVariant)
+                                }
+                                items(visibleGroups, key = { "group-${it.id}" }) { group ->
+                                    val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
+                                    val locked = ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, group.id)
+                                    val summaryFlow = remember(repository, group.id, locked) {
+                                        if (locked) flowOf(null) else repository.observeMessagePreview(group.id)
+                                    }
+                                    val summary by summaryFlow.collectAsStateWithLifecycle(null)
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable {
+                                            navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true }
+                                        }.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        GroupAvatar(members)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(if (jobs[group.id]?.isActive == true) "工作中" else summary ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        if (group.pinned) Icon(ZeroIcons.Pin, "已置頂", Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                                    }
+                                }
+                                items(agents, key = { it.id.toString() }) { assistant ->
+                                    val recent = latest[assistant.id]
+                                    val visible = recent?.takeUnless { ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, it.id) }
+                                    val previewFlow = remember(repository, visible?.id) {
+                                        visible?.let { repository.observeMessagePreview(it.id) } ?: flowOf(null)
+                                    }
+                                    val preview by previewFlow.collectAsStateWithLifecycle(null)
+                                    val working = visible?.id?.let { jobs[it]?.isActive } == true
+                                    AgentContact(
+                                        assistant, agentContactName(assistant, defaultAgentName), visible,
+                                        preview.takeIf { visible != null }, working,
+                                        onClick = { launchChat(assistant) },
+                                    )
+                                }
                             }
-                            if (group.pinned) Icon(ZeroIcons.Pin, "已置頂", Modifier.size(16.dp), tint = colors.onSurfaceVariant)
-                        }
-                    }
-                    items(agents, key = { it.id.toString() }) { assistant ->
-                        val recent = latest[assistant.id]
-                        val visible = recent?.takeUnless { ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, it.id) }
-                        val previewFlow = remember(repository, visible?.id) {
-                            visible?.let { repository.observeMessagePreview(it.id) } ?: flowOf(null)
-                        }
-                        val preview by previewFlow.collectAsStateWithLifecycle(null)
-                        val working = visible?.id?.let { jobs[it]?.isActive } == true
-                        AgentContact(
-                            assistant, agentContactName(assistant, defaultAgentName), visible,
-                            preview.takeIf { visible != null }, working,
-                            onClick = { launchChat(assistant) },
-                        )
-                    }
-                }
-                HubTab.Team -> {
-                    item(key = "team-activity") {
-                        OutlinedButton(
-                            onClick = { showActivity = !showActivity },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(if (showActivity) R.string.zero_hub_hide_activity else R.string.zero_hub_show_activity))
-                            Icon(if (showActivity) ZeroIcons.Up else ZeroIcons.Down, null, Modifier.padding(start = 6.dp))
-                        }
-                    }
-                    if (showActivity) item(key = "team-chart") { AutomationActivityChart() }
-                    item(key = "team-title") {
-                        Text(stringResource(R.string.zero_hub_agents), style = MaterialTheme.typography.titleLarge)
-                    }
-                    val teamAgents = settings.assistants.filter(Assistant::isChatAgent)
-                        .sortedByDescending { it.id == settings.primaryChatAgentId }
-                    if (teamAgents.isEmpty()) item(key = "team-empty") {
-                        Text(stringResource(R.string.zero_hub_empty_agents), color = colors.onSurfaceVariant)
-                    }
-                    items(teamAgents.chunked(2), key = { row -> "team-agents-${row.first().id}" }) { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { assistant ->
-                                TeamAgentCard(
-                                    assistant = assistant,
-                                    primary = assistant.id == settings.primaryChatAgentId,
-                                    enabledCount = enabledSchedules[assistant.id.toString()] ?: 0,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { navigator.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true } },
-                                )
+                            HubTab.Team -> {
+                                item(key = "team-activity") {
+                                    OutlinedButton(
+                                        onClick = { showActivity = !showActivity },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(stringResource(if (showActivity) R.string.zero_hub_hide_activity else R.string.zero_hub_show_activity))
+                                        Icon(if (showActivity) ZeroIcons.Up else ZeroIcons.Down, null, Modifier.padding(start = 6.dp))
+                                    }
+                                }
+                                if (showActivity) item(key = "team-chart") { AutomationActivityChart() }
+                                item(key = "team-title") {
+                                    Text(stringResource(R.string.zero_hub_agents), style = MaterialTheme.typography.titleLarge)
+                                }
+                                val teamAgents = settings.assistants.filter(Assistant::isChatAgent)
+                                    .sortedByDescending { it.id == settings.primaryChatAgentId }
+                                if (teamAgents.isEmpty()) item(key = "team-empty") {
+                                    Text(stringResource(R.string.zero_hub_empty_agents), color = colors.onSurfaceVariant)
+                                }
+                                items(teamAgents.chunked(2), key = { row -> "team-agents-${row.first().id}" }) { row ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        row.forEach { assistant ->
+                                            TeamAgentCard(
+                                                assistant = assistant,
+                                                primary = assistant.id == settings.primaryChatAgentId,
+                                                enabledCount = enabledSchedules[assistant.id.toString()] ?: 0,
+                                                modifier = Modifier.weight(1f),
+                                                onClick = { navigator.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true } },
+                                            )
+                                        }
+                                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                                item(key = "team-groups-title") {
+                                    Text(stringResource(R.string.zero_hub_groups), style = MaterialTheme.typography.titleLarge)
+                                }
+                                if (groups.isEmpty()) item(key = "team-groups-empty") {
+                                    Text(stringResource(R.string.zero_hub_empty_groups), color = colors.onSurfaceVariant)
+                                }
+                                items(groups.sortedByDescending(AgentGroup::pinned), key = { "team-group-${it.id}" }) { group ->
+                                    val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
+                                    HubGroup {
+                                        HubRow(
+                                            icon = ZeroIcons.Chat,
+                                            title = R.string.zero_hub_groups,
+                                            titleOverride = group.name,
+                                            detail = pluralStringResource(R.plurals.zero_hub_member_count, members.size, members.size),
+                                            leading = { GroupAvatar(members) },
+                                        ) { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } }
+                                    }
+                                }
                             }
-                            if (row.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    item(key = "team-groups-title") {
-                        Text(stringResource(R.string.zero_hub_groups), style = MaterialTheme.typography.titleLarge)
-                    }
-                    if (groups.isEmpty()) item(key = "team-groups-empty") {
-                        Text(stringResource(R.string.zero_hub_empty_groups), color = colors.onSurfaceVariant)
-                    }
-                    items(groups.sortedByDescending(AgentGroup::pinned), key = { "team-group-${it.id}" }) { group ->
-                        val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
-                        HubGroup {
-                            HubRow(
-                                icon = ZeroIcons.Chat,
-                                title = R.string.zero_hub_groups,
-                                titleOverride = group.name,
-                                detail = pluralStringResource(R.plurals.zero_hub_member_count, members.size, members.size),
-                                leading = { GroupAvatar(members) },
-                            ) { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } }
-                        }
-                    }
-                }
-                HubTab.Me -> {
-                    item(key = "profile") {
-                        HubGroup {
-                            val profile = settings.displaySetting
-                            HubRow(ZeroIcons.User, R.string.agent_hub_profile, detail = profile.userNickname,
-                                leading = { ZeroFlowAvatar(profile.userNickname, profile.userAvatar, Modifier.size(38.dp)) }) {
-                                editingProfile = true
+                            HubTab.Me -> {
+                                item(key = "profile") {
+                                    HubGroup {
+                                        val profile = settings.displaySetting
+                                        HubRow(ZeroIcons.User, R.string.agent_hub_profile, detail = profile.userNickname,
+                                            leading = { ZeroFlowAvatar(profile.userNickname, profile.userAvatar, Modifier.size(38.dp)) }) {
+                                            editingProfile = true
+                                        }
+                                    }
+                                }
+                                item(key = "model") {
+                                    HubGroup {
+                                        HubRow(ZeroIcons.Chip, R.string.agent_hub_local_models) { navigator.navigate(Screen.SettingModels) }
+                                    }
+                                }
+                                item(key = "options") {
+                                    HubGroup {
+                                        HubRow(ZeroIcons.Puzzle, R.string.agent_hub_skills) { navigator.navigate(Screen.Skills) }
+                                        HubRow(ZeroIcons.Phone, R.string.agent_hub_app_automation) { navigator.navigate(Screen.SettingAccessibility) }
+                                        HubRow(ZeroIcons.Clock, R.string.agent_hub_tasks) { navigator.navigate(Screen.TaskCenter) }
+                                        HubRow(ZeroIcons.Pointer, R.string.agent_hub_workflows) { navigator.navigate(Screen.SettingWorkflows) }
+                                        HubRow(ZeroIcons.Database, R.string.agent_hub_data) { navigator.navigate(Screen.Backup) }
+                                        HubRow(ZeroIcons.Settings, R.string.settings) { navigator.navigate(Screen.Setting) }
+                                    }
+                                }
                             }
                         }
                     }
-                    item(key = "model") {
-                        HubGroup {
-                            HubRow(ZeroIcons.Brain, R.string.agent_hub_providers, detail = settings.getCurrentChatModel()?.displayName) {
-                                navigator.navigate(Screen.SettingProvider)
-                            }
-                            HubRow(ZeroIcons.Chip, R.string.agent_hub_local_models) { navigator.navigate(Screen.SettingModels) }
-                        }
-                    }
-                    item(key = "options") {
-                        HubGroup {
-                            HubRow(ZeroIcons.Puzzle, R.string.agent_hub_skills) { navigator.navigate(Screen.Skills) }
-                            HubRow(ZeroIcons.Phone, R.string.agent_hub_app_automation) { navigator.navigate(Screen.SettingAccessibility) }
-                            HubRow(ZeroIcons.Clock, R.string.agent_hub_tasks) { navigator.navigate(Screen.TaskCenter) }
-                            HubRow(ZeroIcons.Pointer, R.string.agent_hub_workflows) { navigator.navigate(Screen.SettingWorkflows) }
-                            HubRow(ZeroIcons.Database, R.string.agent_hub_data) { navigator.navigate(Screen.Backup) }
-                            HubRow(ZeroIcons.Link, R.string.google_connectors_apps) { navigator.navigate(Screen.Extensions) }
-                            HubRow(ZeroIcons.Settings, R.string.settings) { navigator.navigate(Screen.Setting) }
-                        }
-                    }
-                }
-            }
                 }
             },
             overlayContent = {
@@ -446,7 +457,7 @@ private fun HubRow(
 ) {
     ListItem(
         headlineContent = { Text(titleOverride ?: stringResource(title)) },
-        leadingContent = leading ?: { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        leadingContent = leading ?: { SettingsGlyph(icon) },
         supportingContent = detail?.takeIf(String::isNotBlank)?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         trailingContent = { Icon(ZeroIcons.Next, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),

@@ -273,7 +273,7 @@ private fun ZeroDockTabs(
                             .offset { IntOffset((cell.toPx() * position.value).roundToInt(), 0) }
                             .width(cell).height(50.dp).padding(horizontal = 4.dp).graphicsLayer {
                                 alpha = 1f - lift.value.coerceIn(0f, 1f)
-                            }.background(ZeroAccentBlue.copy(alpha = .18f), CircleShape),
+                            }.background(colors.textPrimary.copy(alpha = .085f), CircleShape),
                     )
                     Row(Modifier.fillMaxSize()) {
                         items.forEachIndexed { index, item ->
@@ -320,7 +320,7 @@ private fun BoxScope.DockLens(
     if (LocalView.current.isHardwareAccelerated) {
         ZeroGlassSurface(
             modifier,
-            amountOverride = 0f,
+            amountOverride = 1f,
             lensScale = expansion,
             lensUnderlay = ZeroTheme.colors.surfaceElevated,
         ) {}

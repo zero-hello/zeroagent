@@ -96,19 +96,9 @@ internal class ConnectorRegistry(context: Context) : GoogleConnectorAccess {
 
     fun clearCompletion() { completionState.value = null }
 
-    fun configuredClientId(): String = preferences.getString("client_id_override", null) ?: BuildConfig.GOOGLE_OAUTH_CLIENT_ID
-
-    suspend fun setClientOverride(clientId: String) = locked {
-        require(clientId.isEmpty() || CLIENT_ID.matches(clientId))
-        require(clientId.isEmpty() || clientId in registeredClientIds()) {
-            "The client ID must have a registered callback in this build."
-        }
-        check(preferences.edit().putString("client_id_override", clientId.ifEmpty { null }).commit())
-    }
-
     suspend fun begin(permissions: Set<GoogleConnectorPermission>): String = locked {
         val service = permissions.map { it.service }.distinct().single()
-        val clientId = configuredClientId()
+        val clientId = BuildConfig.GOOGLE_OAUTH_CLIENT_ID
         require(CLIENT_ID.matches(clientId) && clientId in registeredClientIds())
         val state = oauth.generateState()
         val pkce = oauth.generatePkce()

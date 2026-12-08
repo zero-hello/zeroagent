@@ -267,7 +267,7 @@ fun ChatInput(
                 shape = containerShape,
                 tonalElevation = 0.dp,
                 color = colors.surface,
-                border = BorderStroke(1.dp, if (loading) colors.accentOlive else colors.borderSubtle),
+                border = BorderStroke(1.dp, colors.borderSubtle),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

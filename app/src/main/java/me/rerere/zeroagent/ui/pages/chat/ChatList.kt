@@ -100,6 +100,7 @@ import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.model.MessageNode
 import me.rerere.zeroagent.service.AgentAppDisplay
+import me.rerere.ai.ui.isEmptyUIMessage
 import me.rerere.zeroagent.service.ChatError
 import me.rerere.zeroagent.ui.components.message.ChatMessage
 import me.rerere.zeroagent.ui.components.ui.ErrorCardsDisplay
@@ -402,7 +403,7 @@ private fun ChatListNormal(
                     val previous = displayGroups.getOrNull(index - 1)?.displayMessage
                     val next = displayGroups.getOrNull(index + 1)?.displayMessage
                     val joinsPrevious = previous?.groupsWith(message) == true
-                    val joinsNext = next?.let(message::groupsWith) == true
+                    val joinsNext = next?.let { !it.parts.isEmptyUIMessage() && message.groupsWith(it) } == true
                     val showsTimestamp = previous == null || elapsedChatSeconds(previous.createdAt, message.createdAt) > 900
                     val node = group.terminalNode
                     val highlighted = searchHighlight != null && group.nodes.any { it.id == searchHighlight }
@@ -410,7 +411,7 @@ private fun ChatListNormal(
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.shapes.medium,
                     ) else Modifier
-                    Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth()
+                    Column(Modifier.animateItem().widthIn(max = AppLayout.chatWidth).fillMaxWidth()
                         .padding(top = if (joinsPrevious) 3.dp else 14.dp).then(highlightModifier)) {
                         if (showsTimestamp) {
                             Text(

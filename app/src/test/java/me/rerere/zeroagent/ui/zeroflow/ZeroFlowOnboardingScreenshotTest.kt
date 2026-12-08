@@ -1,6 +1,16 @@
 package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import com.dokar.sonner.rememberToasterState
+import me.rerere.zeroagent.AppScope
+import me.rerere.zeroagent.data.db.dao.ManagedFileDAO
+import me.rerere.zeroagent.data.files.FilesManager
+import me.rerere.zeroagent.data.repository.FilesRepository
+import me.rerere.zeroagent.ui.context.LocalToaster
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -43,17 +53,17 @@ class ZeroFlowOnboardingScreenshotTest {
     @Config(qualifiers = "zh-rTW-w320dp-h433dp-mdpi")
     fun permissionsInCompactWindow() {
         RuntimeEnvironment.setFontScale(1.3f)
-        render(step = 1)
+        render(step = 2)
         compose.onNodeWithText(text(R.string.zero_setup_permissions)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.zero_setup_permissions_later)).assertIsEnabled()
         compose.onNodeWithText(text(R.string.zero_setup_continue)).assertIsEnabled()
         capture("onboarding-permissions-compact")
-        compose.onNodeWithText(text(R.string.zero_setup_pip)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.zero_setup_permission_settings)).performScrollTo().assertIsDisplayed().assertIsEnabled()
         capture("onboarding-permissions-compact-scrolled")
     }
 
     @Test fun configuredModelRequiresVerifiedReply() {
-        render(step = 2)
+        render(step = 3)
         compose.onNodeWithText(text(R.string.zero_setup_start_chat)).assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.zero_setup_skip)).assertIsEnabled()
         compose.onNodeWithText(text(R.string.zero_setup_unverified)).assertIsDisplayed()
@@ -61,11 +71,26 @@ class ZeroFlowOnboardingScreenshotTest {
     }
 
     @Test fun verifiedModelEnablesConversation() {
-        render(step = 2, verified = true)
+        render(step = 3, verified = true)
         compose.onNodeWithText(text(R.string.zero_setup_start_chat)).assertIsEnabled()
         compose.onNodeWithText(compose.activity.getString(R.string.provider_reply_success, "Gemini Flash", 420L))
             .assertIsDisplayed()
         capture("onboarding-provider-verified")
+    }
+
+    @Test fun profileRequiresNickname() {
+        val scope = AppScope()
+        val dao = java.lang.reflect.Proxy.newProxyInstance(ManagedFileDAO::class.java.classLoader,
+            arrayOf(ManagedFileDAO::class.java)) { _, method, _ -> error("Unexpected DAO call: ${method.name}") } as ManagedFileDAO
+        startKoin { modules(module { single { FilesManager(compose.activity, FilesRepository(dao), scope) } }) }
+        try {
+            render(step = 1)
+            compose.onNodeWithText(text(R.string.zero_setup_profile)).assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.zero_setup_continue)).assertIsNotEnabled()
+            capture("onboarding-profile")
+        } finally {
+            stopKoin()
+        }
     }
 
     private fun render(step: Int, verified: Boolean = false) {
@@ -77,7 +102,9 @@ class ZeroFlowOnboardingScreenshotTest {
         )
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
-                ThreeStepOnboarding(step = step, settings = settings, canRequestNotifications = true)
+                CompositionLocalProvider(LocalToaster provides rememberToasterState()) {
+                    ThreeStepOnboarding(step = step, settings = settings, canRequestNotifications = true)
+                }
             }
         }
     }
