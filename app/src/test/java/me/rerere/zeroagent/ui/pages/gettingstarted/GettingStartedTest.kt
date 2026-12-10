@@ -20,6 +20,13 @@ class GettingStartedTest {
     private val settings = Settings(providers = listOf(provider), assistants = emptyList())
 
     @Test
+    fun `new profile starts with a character and keeps an existing avatar`() {
+        val marker = me.rerere.zeroagent.data.model.Avatar.Emoji("✦")
+        assertTrue(me.rerere.zeroagent.data.model.Avatar.Dummy.onboardingDefault() is me.rerere.zeroagent.data.model.Avatar.Character)
+        assertEquals(marker, marker.onboardingDefault())
+    }
+
+    @Test
     fun `flow starts at welcome and requires a name before selecting a model`() {
         val name = OnboardingStep.Welcome.next("")
         assertEquals(OnboardingStep.Name, name)

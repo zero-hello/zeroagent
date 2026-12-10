@@ -18,4 +18,5 @@
     <plurals name="zero_hub_enabled_automations">
         <item quantity="other">已啟用 %1$d 項自動化</item>
     </plurals>
+    <string name="zero_hub_agent_role">個人助理</string>
 </resources>

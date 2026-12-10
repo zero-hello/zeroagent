@@ -51,15 +51,15 @@ class SettingsCatalogSmokeTest {
         ActivityScenario.launch(RouteActivity::class.java).use { scenario ->
             var resources = context.resources
             scenario.onActivity { resources = it.resources }
-            await("welcome") {
+            await("conversation list") {
                 // Decline the optional first-run download through its real UI; browsing settings
                 // must not start a model download or a native voice session.
                 if (visibleText(resources.getString(R.string.memory12_title)) != null) {
                     visibleText(resources.getString(R.string.memory12_cancel))?.let(::click)
                 }
-                visibleText(resources.getString(R.string.zeroagent6_welcome_title)) != null
+                visibleText(resources.getString(R.string.agent_hub_chats)) != null
             }
-            clickDescription(resources.getString(R.string.menu))
+            clickDescription(resources.getString(R.string.agent_hub_me))
             clickText(resources.getString(R.string.settings))
             clickDescription(resources.getString(R.string.accessibility_search))
             awaitFullSearch()
@@ -73,7 +73,7 @@ class SettingsCatalogSmokeTest {
                     Screen.Log -> R.string.zeroagent6s_logs
                     Screen.SettingRoot -> R.string.zeroagent6s_root_title
                     Screen.ImageGen -> R.string.imggen_page_title
-                    Screen.GettingStarted -> R.string.onboarding_welcome
+                    Screen.GettingStarted -> R.string.zero_setup_welcome
                     is Screen.ModelMemory -> if (settings.getCurrentChatModel() == null) {
                         // ModelMemory intentionally opens model settings when no chat model exists.
                         R.string.setting_model_page_title

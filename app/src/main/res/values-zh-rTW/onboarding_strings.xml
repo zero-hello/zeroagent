@@ -27,6 +27,5 @@
     <string name="zero_setup_permission_granted">已授予 ✓</string>
     <string name="zero_setup_permission_settings">開啟系統設定</string>
     <string name="zero_provider_select_after_probe">連線驗證成功！請勾選你要使用的模型。</string>
-    <string name="zero_glass_strength">光學強度 · %1$d%%</string>
     <string name="zero_primary_agent_settings">預設 Agent 設定</string>
 </resources>

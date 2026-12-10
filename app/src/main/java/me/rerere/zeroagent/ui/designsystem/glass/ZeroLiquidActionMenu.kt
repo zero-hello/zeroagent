@@ -18,16 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.core.GlassAppearance
 import io.github.neoruaa.glasmio.core.GlassColors
 import io.github.neoruaa.glasmio.core.LocalGlassAppearance
 import io.github.neoruaa.glasmio.core.LocalGlassColors
-import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.glass.render.backdrops.emptyBackdrop
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
@@ -48,6 +43,7 @@ internal fun ZeroLiquidActionMenu(
     actions: List<ZeroLiquidMenuAction>,
     modifier: Modifier = Modifier,
     anchorModifier: Modifier = Modifier,
+    sampleAnchor: Boolean = true,
 ) {
     val settings = LocalZeroGlassSettings.current
     val backdrop = LocalZeroGlassBackdrop.current
@@ -114,15 +110,14 @@ internal fun ZeroLiquidActionMenu(
                 action?.invoke()
             },
             anchor = { open ->
-                GlassSurface(
-                    modifier = anchorModifier.size(48.dp).semantics {
-                        contentDescription = description
-                        role = Role.Button
-                    },
-                    backdrop = backdrop,
-                    shape = CircleShape,
-                    onClick = open,
-                ) { Icon(icon, null, Modifier.size(22.dp), tint = colors.textPrimary) }
+                // At a feathered header boundary, keep the anchor finish continuous.
+                CompositionLocalProvider(LocalZeroGlassBackdrop provides backdrop.takeIf { sampleAnchor }) {
+                    ZeroGlassSurface(shape = CircleShape) {
+                        IconButton(onClick = open, modifier = anchorModifier.size(48.dp)) {
+                            Icon(icon, description, Modifier.size(22.dp), tint = colors.textPrimary)
+                        }
+                    }
+                }
             },
         ) { childBackdrop, close ->
             actions.forEach { action ->

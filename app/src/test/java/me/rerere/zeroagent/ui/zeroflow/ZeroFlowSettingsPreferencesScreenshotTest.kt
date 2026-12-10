@@ -1,16 +1,24 @@
 package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
@@ -20,6 +28,7 @@ import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.Navigator
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.GlassDensitySliderTag
+import me.rerere.zeroagent.ui.designsystem.glass.GlassPreviewScrollTag
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
 import me.rerere.zeroagent.ui.pages.setting.ClearCacheDialog
 import me.rerere.zeroagent.ui.pages.setting.LanguageList
@@ -59,9 +68,28 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         capture("settings-language-list")
     }
 
-    @Test fun glassPreviewClear() = captureGlassPreview(0f, "settings-glass-clear")
+    @Test fun glassDegreeZero() = captureGlassPreview(0f, "settings-glass-degree-00")
 
-    @Test fun glassPreviewTinted() = captureGlassPreview(1f, "settings-glass-tinted")
+    @Test fun glassDegreeHalf() = captureGlassPreview(.5f, "settings-glass-degree-50")
+
+    @Test fun glassDegreeFull() = captureGlassPreview(1f, "settings-glass-degree-100")
+
+    @Test fun previewScrollDoesNotMoveSettingsEvenAtTheEnd() {
+        val outer = ScrollState(0)
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                Column(Modifier.verticalScroll(outer)) {
+                    ZeroGlassCustomizer(1f, {}, {})
+                    Spacer(Modifier.height(1200.dp))
+                }
+            }
+        }
+        val preview = compose.onNodeWithTag(GlassPreviewScrollTag)
+        repeat(12) { preview.performTouchInput { swipeUp() } }
+        compose.onNodeWithText(text(R.string.zero_glass_preview_travel)).assertIsDisplayed()
+        compose.runOnIdle { check(outer.value == 0) }
+        capture("settings-glass-preview-scrolled")
+    }
 
     @Test fun glassSliderPreviewsAndSavesContinuousValues() {
         val live = mutableFloatStateOf(.35f)
@@ -104,6 +132,9 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         }
         val label = compose.activity.getString(R.string.zero_glass_strength, (amount * 100).toInt())
         compose.onNodeWithText(label).assertIsDisplayed()
+        val preview = compose.onNodeWithTag(GlassPreviewScrollTag)
+        repeat(12) { preview.performTouchInput { swipeUp() } }
+        compose.onNodeWithText(text(R.string.zero_glass_preview_travel)).assertIsDisplayed()
         capture(screenshot)
     }
 

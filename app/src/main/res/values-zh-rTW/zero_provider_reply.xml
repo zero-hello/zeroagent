@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="provider_reply_test">測試回覆</string>
-    <string name="provider_reply_save">驗證並保存</string>
+    <string name="provider_save_failed">無法保存供應商設定。</string>
     <string name="provider_reply_auto">自動選擇模型</string>
     <string name="provider_reply_no_http">無 HTTP 狀態碼</string>
     <string name="provider_reply_no_models">找不到可用的對話模型。請新增模型 ID 後再試。</string>
@@ -12,7 +11,7 @@
     <string name="zero_setup_welcome">歡迎使用 ZeroAgent</string>
     <string name="zero_setup_permissions">系統權限</string>
     <string name="zero_setup_providers">設定 AI 大腦</string>
-    <string name="zero_setup_chat">和能記住重點的 Agent 對話。</string>
+    <string name="zero_setup_chat">記住你的偏好，下次接著聊。</string>
     <string name="zero_setup_tools">分享檔案，安排在背景執行的任務。</string>
     <string name="zero_setup_teams">讓多位 Agent 在同一個群組協作。</string>
     <string name="zero_setup_notifications">排程完成時接收通知。</string>
@@ -28,4 +27,11 @@
     <string name="zero_setup_error">無法完成設定，請再試一次。</string>
     <string name="provider_reply_basics">基本設定</string>
     <string name="provider_reply_retry">模型 %1$s 無法使用，正在切換下一個模型。</string>
+    <string name="zero_setup_welcome_description">和你的 AI 夥伴從第一句話開始。</string>
+    <string name="zero_setup_chat_title">記得重點的對話</string>
+    <string name="zero_setup_tools_title">任務與檔案</string>
+    <string name="zero_setup_teams_title">團隊一起聊</string>
+    <string name="zero_setup_random_avatar">隨機換角色</string>
+    <string name="zero_setup_microphone">語音輸入麥克風</string>
+    <string name="zero_setup_allow_permission">允許</string>
 </resources>

@@ -3,6 +3,7 @@ package me.rerere.zeroagent.data.ai.tools
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.ToolApprovalState
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.uuid.Uuid
@@ -15,6 +16,7 @@ internal class ConversationToolApproval(
     private val review: suspend (UIMessagePart.Tool) -> ToolReviewResult,
     private val canAutoApproveSimpleTool: suspend (String) -> Boolean = { false },
     private val isScopedReadApproved: suspend (UIMessagePart.Tool) -> Boolean = { false },
+    private val chatGrant: (suspend (UIMessagePart.Tool) -> Boolean)? = null,
 ) {
     private data class Receipt(val name: String, val input: String, val access: ConversationAccessSnapshot)
     private val receipts = mutableMapOf<String, Receipt>()
@@ -23,6 +25,25 @@ internal class ConversationToolApproval(
         if (tool.approvalState != ToolApprovalState.Auto || tool.isExecuted) return tool
         HardlineCommandGuard.checkTool(tool.toolName, tool.input)?.let { reason ->
             return tool.copy(approvalState = ToolApprovalState.Denied("blocked by safety floor (hardline): $reason"))
+        }
+        if (isOwnAgentProfileTool(tool.toolName) && conversationId != null && !HeadlessConversations.isHeadless(conversationId)) {
+            return tool.copy(metadata = tool.metadata?.let { JsonObject(it - TOOL_REVIEW_METADATA) })
+        }
+        val permission = chatPermission(tool.toolName)
+        val scheduledRead = conversationId != null && HeadlessConversations.allowsScheduledConnectorReads(conversationId) &&
+            tool.toolName in GoogleServiceTools.headlessReadNames
+        if (permission != null && chatGrant != null && !scheduledRead) {
+            if (conversationId == null || HeadlessConversations.isHeadless(conversationId)) {
+                return tool.copy(approvalState = ToolApprovalState.Denied("這項操作須在聊天室中授權。"))
+            }
+            if (chatApprovalTarget(tool) == null) {
+                return tool.copy(approvalState = ToolApprovalState.Denied("請先指定要操作的帳戶或 App。"))
+            }
+            if (chatGrant.invoke(tool)) return tool.copy(metadata = tool.metadata?.let { JsonObject(it - CHAT_APPROVAL_METADATA) })
+            return tool.copy(
+                approvalState = ToolApprovalState.Pending,
+                metadata = JsonObject(tool.metadata.orEmpty() + (CHAT_APPROVAL_METADATA to JsonPrimitive(permission.name))),
+            )
         }
         val access = conversationId?.let(ConversationAccess::snapshot)
         if (access?.mode == ConversationAccessMode.ASK && !HeadlessConversations.isHeadless(conversationId) &&
@@ -78,6 +99,9 @@ internal class ConversationToolApproval(
     }
 
     suspend fun recheck(tool: UIMessagePart.Tool): UIMessagePart.Tool {
+        if (tool.approvalState == ToolApprovalState.Approved && chatPermission(tool.toolName) != null && chatGrant != null) {
+            return resolve(tool.copy(approvalState = ToolApprovalState.Auto))
+        }
         if (tool.approvalState != ToolApprovalState.Auto || tool.isExecuted) return tool
         val receipt = receipts[tool.toolCallId]
         // Receipts are transient, exact-call evidence, never inferred from stored metadata.

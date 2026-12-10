@@ -157,25 +157,6 @@ class ComposerControlsTest {
         compose.onNodeWithTag("composer_stop").assertIsDisplayed().assertIsEnabled()
     }
 
-    @Test
-    fun permissionRemainsOperableWithoutAnExternalModelSelectorOnNarrowScreens() {
-        compose.setContent {
-            CompactComposer {
-                val destination = remember { mutableStateOf("Composer") }
-                ComposerPermissionRow {
-                    androidx.compose.material3.TextButton(onClick = { destination.value = "Permissions" }) {
-                        Text("Conversation access permissions")
-                    }
-                }
-                Text(destination.value)
-            }
-        }
-        compose.onNodeWithText("Conversation access permissions").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Permissions").assertIsDisplayed()
-        compose.onNodeWithTag("composer_model").assertDoesNotExist()
-        compose.onNodeWithTag("composer_reasoning").assertDoesNotExist()
-    }
-
     @Composable
     private fun CompactComposer(content: @Composable () -> Unit) {
         val density = LocalDensity.current

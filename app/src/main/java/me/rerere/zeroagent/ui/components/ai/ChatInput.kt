@@ -46,8 +46,9 @@ import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -142,7 +143,6 @@ fun ChatInput(
     onLongSendClick: () -> Unit,
     modifier: Modifier = Modifier,
     completionProviders: List<ChatCompletionProvider> = emptyList(),
-    accessControl: (@Composable () -> Unit)? = null,
     messageQueue: MessageQueueState = MessageQueueState(),
     onRemoveQueuedMessage: (Uuid) -> Unit = {},
     onBeginEditQueuedMessage: (Uuid) -> QueuedMessage? = { null },
@@ -242,10 +242,6 @@ fun ChatInput(
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Permission belongs to the conversation; it floats above the composer.
-            accessControl?.let { control ->
-                ComposerPermissionRow(control)
-            }
             MessageQueuePanel(
                 state = messageQueue,
                 onRemove = onRemoveQueuedMessage,
@@ -259,16 +255,8 @@ fun ChatInput(
                 )
             }
             if (state.messageContent.isNotEmpty()) MediaFileInputRow(state = state)
-            val colors = ZeroTheme.colors
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(containerShape),
-                shape = containerShape,
-                tonalElevation = 0.dp,
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.borderSubtle),
-            ) {
+            Box(Modifier.fillMaxWidth().graphicsLayer { clip = false }.testTag("chat_composer_tray")) {
+                ZeroGlassSurface(Modifier.matchParentSize(), shape = containerShape) {}
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -451,48 +439,45 @@ private fun TextInputRow(
             })
         }
 
-        ZeroGlassSurface(shape = RoundedCornerShape(24.dp)) {
-            TextField(
-                state = state.textContent,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-                    .testTag("chat_input")
-                    .contentReceiver(receiveContentListener)
-                    .onFocusChanged {
-                        isFocused = it.isFocused
-                        onFocusChanged(it.isFocused)
-                    },
-                shape = MaterialTheme.shapes.largeIncreased,
-                placeholder = {
-                    if (showPlaceholder) Text(
-                        if (isFocused || !settings.displaySetting.enableHoldDictation) stringResource(R.string.chat_room_send_to, agentName)
-                        else stringResource(R.string.chat_room_voice_or_type),
-                    )
+        val colors = MaterialTheme.colorScheme
+        BasicTextField(
+            state = state.textContent,
+            modifier = Modifier.fillMaxWidth()
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                .testTag("chat_input")
+                .contentReceiver(receiveContentListener)
+                .onFocusChanged {
+                    isFocused = it.isFocused
+                    onFocusChanged(it.isFocused)
                 },
-                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = if (settings.displaySetting.sendOnEnter) ImeAction.Send else ImeAction.Default
-                ),
-                onKeyboardAction = {
-                    if (settings.displaySetting.sendOnEnter && state.textContent.composition == null && !state.isEmpty()) {
-                        onSendMessage()
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.primary),
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = if (settings.displaySetting.sendOnEnter) ImeAction.Send else ImeAction.Default,
+            ),
+            onKeyboardAction = {
+                if (settings.displaySetting.sendOnEnter && state.textContent.composition == null && !state.isEmpty()) onSendMessage()
+            },
+            decorator = { innerTextField ->
+                Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 9.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    if (quickMessages.isNotEmpty()) QuickMessageButton(quickMessages = quickMessages, state = state)
+                    Box(Modifier.weight(1f)) {
+                        if (showPlaceholder && state.textContent.text.isEmpty()) {
+                            Text(
+                                if (isFocused || !settings.displaySetting.enableHoldDictation) stringResource(R.string.chat_room_send_to, agentName)
+                                else stringResource(R.string.chat_room_voice_or_type),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                        innerTextField()
                     }
-                },
-                colors = TextFieldDefaults.colors().copy(
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                ),
-                leadingIcon = if (quickMessages.isNotEmpty()) {
-                    {
-                        QuickMessageButton(quickMessages = quickMessages, state = state)
-                    }
-                } else null,
-            )
-        }
+                }
+            },
+        )
     }
 }
 

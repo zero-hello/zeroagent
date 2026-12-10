@@ -47,6 +47,13 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.ToolApprovalState
+import me.rerere.zeroagent.data.ai.tools.HeadlessConversations
+import me.rerere.zeroagent.data.ai.tools.chatPermission
+import me.rerere.zeroagent.data.ai.tools.chatApprovalKey
+import me.rerere.zeroagent.data.ai.tools.chatApprovalPrompt
+import me.rerere.zeroagent.data.ai.tools.chatApprovalTarget
+import me.rerere.zeroagent.data.ai.tools.isChatApprovalReply
+import me.rerere.zeroagent.data.ai.tools.revokedChatPermissions
 import me.rerere.zeroagent.data.ai.transformers.AgentObservationBudget
 import me.rerere.ai.ui.AgentTaskCheckpoint
 import me.rerere.ai.ui.AgentTaskPhase
@@ -911,13 +918,24 @@ class ChatService(
         return InterruptedAgentSurface.PHONE.takeIf { phoneActive || AgentAppDisplay.virtualDisplayId(id) != null }
     }
 
-    fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) {
+    fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) =
+        sendChatMessage(conversationId, content, answer, localChatInput = false)
+
+    internal fun sendLocalChatMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) =
+        sendChatMessage(conversationId, content, answer, localChatInput = true)
+
+    private fun sendChatMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean, localChatInput: Boolean) {
         if (content.isEmptyInputMessage()) return
         val session = getOrCreateSession(conversationId)
+        val reviewedChatCallId = if (localChatInput && answer) {
+            session.state.value.currentMessages.lastOrNull()?.getTools()
+                ?.firstOrNull { chatApprovalPrompt(it) != null }?.toolCallId
+        } else null
         val observedJob = session.getJob()
         val surface = activeAgentSurface(session)
         if (!answer || observedJob == null || surface == null) {
-            outgoingQueue.sendMessage(conversationId, content, answer)
+            outgoingQueue.sendMessage(conversationId, content, answer,
+                localChatInput = localChatInput, reviewedChatCallId = reviewedChatCallId)
             return
         }
         appScope.launch {
@@ -925,7 +943,9 @@ class ChatService(
                 // A second instruction can arrive while cancellation is draining journal writes.
                 // Do not cancel a new turn if the observed job has already been replaced.
                 val interrupted = stopGenerationIfCurrent(conversationId, observedJob)
-                outgoingQueue.sendMessage(conversationId, content, answer, interruptedSurface = surface.takeIf { interrupted })
+                outgoingQueue.sendMessage(conversationId, content, answer,
+                    interruptedSurface = surface.takeIf { interrupted }, localChatInput = localChatInput,
+                    reviewedChatCallId = reviewedChatCallId)
             }
         }
     }
@@ -959,19 +979,20 @@ class ChatService(
             keepAliveInBackground = answer,
         ) {
             try {
-                finishInterruptedPendingTools(conversationId)
-
                 // The chat screen can be recreated before its asynchronous initialization
                 // finishes. Load the durable conversation before taking the snapshot used for
                 // the new user message, otherwise that message can be appended to an empty
                 // in-memory session and visually replace the recovered history.
                 ensureHydrated(conversationId)
-                val currentConversation = session.state.value
-                if (queued.reply == null && currentConversation.getMessageNodeByMessageId(queued.id) != null) {
+                val loaded = session.state.value
+                if (queued.reply == null && loaded.getMessageNodeByMessageId(queued.id) != null) {
                     // Room committed before the process stopped. A manual retry must not duplicate it.
                     outgoingDrafts.removeUnsent(conversationId, queued.id)
                     return@launchGenerationJob
                 }
+                val pendingMessage = loaded.currentMessages.lastOrNull()
+                finishInterruptedPendingTools(conversationId)
+                val currentConversation = session.state.value
                 if (queued.reply == null) {
                     val journaled = withContext(Dispatchers.IO) { outgoingQueue.recordUnsent(conversationId, queued, durable = true) }
                     check(journaled) { "無法保存待送出的訊息，請確認裝置儲存空間後再重試。" }
@@ -982,13 +1003,22 @@ class ChatService(
                     ?: AssistantResolver.forConversation(settings, currentConversation.assistantId).assistant
                 val processedContent = preprocessUserInputParts(content, assistant)
 
+                val group = AgentGroupStore.get(context).find(conversationId)
+                val permissionAgentIds = group?.memberIds ?: listOf(assistant.id)
+                val permissionAgentId = if (group == null) assistant.id else {
+                    pendingMessage?.authorAgentId?.takeIf { it in permissionAgentIds }
+                }
+                val continuation = if (queued.localChatInput && answer && !HeadlessConversations.isHeadless(conversationId)) {
+                    resolveChatPermissionReply(queued, pendingMessage, permissionAgentId, permissionAgentIds)
+                } else null
+
                 // 添加消息到列表
                 val withUser = currentConversation.copy(
                     messageNodes = currentConversation.messageNodes + UIMessage(
                         id = queued.id,
                         role = MessageRole.USER,
                         parts = processedContent,
-                    ).toMessageNode(),
+                    ).toMessageNode() + listOfNotNull(continuation?.toMessageNode()),
                 )
                 saveConversation(conversationId, withUser)
                 if (queued.reply == null) outgoingDrafts.removeUnsent(conversationId, queued.id)
@@ -999,14 +1029,15 @@ class ChatService(
                 // result as a synthetic assistant message — skipping the LLM entirely.
                 // Conservative: any match failure (tool throws, no result) falls back to the
                 // normal LLM path. Headless conversations and non-text messages are skipped.
-                val group = AgentGroupStore.get(context).find(conversationId)
-                val routedHandled = if (answer && group == null && queued.interruptedSurface == null)
+                val routedHandled = if (answer && continuation == null && group == null && queued.interruptedSurface == null)
                     tryFastPathRoute(conversationId, processedContent, withUser, assistant)
                 else false
 
                 // 开始补全 — only if router didn't handle the turn
                 if (answer && !routedHandled) {
-                    if (group == null) {
+                    if (continuation != null) {
+                        handleMessageComplete(conversationId, groupSpeakerId = continuation.authorAgentId)
+                    } else if (group == null) {
                         handleMessageComplete(conversationId, interruptedSurface = queued.interruptedSurface)
                     } else {
                         val members = group.memberIds.mapNotNull { id ->
@@ -1068,6 +1099,31 @@ class ChatService(
         return job
     }
 
+    private suspend fun resolveChatPermissionReply(
+        queued: QueuedMessage,
+        pendingMessage: UIMessage?,
+        agentId: Uuid?,
+        scopedAgentIds: List<Uuid>,
+    ): UIMessage? {
+        val reply = (queued.parts.singleOrNull() as? UIMessagePart.Text)?.text ?: return null
+        val revoked = revokedChatPermissions(reply)
+        if (revoked.isNotEmpty()) {
+            toolApprovalPreferences.revokeChatPermissions(scopedAgentIds.flatMap { id -> revoked.map { "$id|${it.name}|" } }.toSet())
+            return null
+        }
+        if (agentId == null || pendingMessage == null || !isChatApprovalReply(reply)) return null
+        val tool = pendingMessage.getTools().firstOrNull { it.toolCallId == queued.reviewedChatCallId } ?: return null
+        val (permission, target) = chatApprovalPrompt(tool) ?: return null
+        if (tool.toolName in toolApprovalPreferences.currentBlacklist()) return null
+        toolApprovalPreferences.grantChatPermission(chatApprovalKey(agentId, permission, target))
+        return UIMessage(
+            role = MessageRole.ASSISTANT,
+            parts = listOf(tool.copy(toolCallId = "call_${Uuid.random().toString().replace("-", "")}", approvalState = ToolApprovalState.Approved)),
+            authorAgentId = pendingMessage.authorAgentId,
+            authorAgentName = pendingMessage.authorAgentName,
+        )
+    }
+
     /**
      * Phase 16 — fast-path router entry. Returns `true` if the router successfully handled
      * the turn (synthesised an assistant message and stored it) so the caller knows to skip
@@ -1093,7 +1149,9 @@ class ChatService(
         if (userText.isBlank()) return false
 
         val match = me.rerere.zeroagent.skills.FastPathRouter.route(userText) ?: return false
-        if (me.rerere.zeroagent.data.ai.tools.requiresExplicitSideEffectConfirmation(match.toolName)) return false
+        if (chatPermission(match.toolName) != null ||
+            me.rerere.zeroagent.data.ai.tools.requiresExplicitSideEffectConfirmation(match.toolName)
+        ) return false
 
         // Tool list construction is non-trivial on assistants with many enabled categories
         // (allocates a fresh List<Tool> each call). Defer until AFTER a router match so the
@@ -1337,7 +1395,7 @@ class ChatService(
                         val conversation = session.state.value
                         // Ignore double taps and stale approvals for completed or inactive tools.
                         if (conversation.currentMessages.none { message ->
-                                message.getTools().any { it.toolCallId == toolCallId && it.isPending }
+                                message.getTools().any { it.toolCallId == toolCallId && it.isPending && chatApprovalPrompt(it) == null }
                             }) return@afterPreviousGeneration
                         val newApprovalState = when {
                             answer != null -> ToolApprovalState.Answered(answer)
@@ -1489,6 +1547,9 @@ class ChatService(
                 val conversation = liveSession.state.value
                 val toolPart = findToolCallPart(conversation, toolCallId)
                     ?: return RerunToolResult.Failure("tool call not found")
+                if (chatPermission(toolPart.toolName) != null) {
+                    return RerunToolResult.Failure("請在對話中重新提出這項操作。")
+                }
                 if (!toolPart.isExecuted) {
                     return RerunToolResult.Failure("tool has not completed its first run yet")
                 }
@@ -1793,6 +1854,12 @@ class ChatService(
                             "遇到歧見或挑釁，保持平靜、體諒並專注解決問題。除非你的專屬指令要求不同語氣，請以自然溫和的方式回覆。"
                     },
                 ).joinToString("\n\n").ifBlank { null },
+                chatGrant = chatGrant@ { tool ->
+                    val permission = chatPermission(tool.toolName) ?: return@chatGrant false
+                    val target = chatApprovalTarget(tool) ?: return@chatGrant false
+                    tool.toolName !in toolApprovalPreferences.currentBlacklist() &&
+                        toolApprovalPreferences.hasChatGrant(chatApprovalKey(assistant.id, permission, target))
+                },
                 isScopedReadApproved = scopedRead@ { tool ->
                     val grants = me.rerere.zeroagent.data.ai.tools.WorkspaceReadGrants
                     val path = grants.path(tool) ?: return@scopedRead false

@@ -32,8 +32,9 @@ class ProviderWireVerificationTest {
                     "cohere" -> ProviderSetting.OpenAI(apiKey = "fixture-key", baseUrl = server.url("/").toString(), protocol = OpenAIProtocol.COHERE_V2)
                     else -> ProviderSetting.OpenAI(apiKey = "fixture-key", baseUrl = base)
                 }
+                val modelId = if (name == "gemini") "gemini-3.5-flash" else "chat-fixture"
                 val models = when (name) {
-                    "gemini" -> """{"models":[{"name":"models/legacy"},{"name":"models/chat-fixture","supportedGenerationMethods":["generateContent"]}]}"""
+                    "gemini" -> """{"models":[{"name":"models/legacy"},{"name":"models/$modelId","supportedGenerationMethods":["generateContent"]}]}"""
                     "cohere" -> """{"models":[{"name":"chat-fixture"}]}"""
                     else -> """{"data":[{"id":"chat-fixture"}]}"""
                 }
@@ -47,14 +48,14 @@ class ProviderWireVerificationTest {
                 server.enqueue(MockResponse.Builder().body(reply).build())
                 val result = verifier.verify(form)
                 assertTrue("$name: $result", result is ProviderReplyVerifier.Result.Verified)
-                assertEquals("chat-fixture", (result as ProviderReplyVerifier.Result.Verified).model.modelId)
+                assertEquals(modelId, (result as ProviderReplyVerifier.Result.Verified).model.modelId)
                 val discovery = requireNotNull(server.takeRequest(3, java.util.concurrent.TimeUnit.SECONDS))
                 val chat = requireNotNull(server.takeRequest(3, java.util.concurrent.TimeUnit.SECONDS))
                 assertEquals("GET", discovery.method)
                 assertTrue("$name: ${discovery.url.encodedPath}", discovery.url.encodedPath.orEmpty().contains("/models"))
                 assertEquals("POST", chat.method)
                 val expectedPath = when (name) {
-                    "gemini" -> "/models/chat-fixture:generateContent"
+                    "gemini" -> "/models/$modelId:generateContent"
                     "anthropic" -> "/messages"
                     "cohere" -> "/v2/chat"
                     else -> "/chat/completions"

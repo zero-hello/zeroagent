@@ -166,7 +166,9 @@ class ZeroFlowGroupScreenshotTest {
                                             onQuote = {}, onShare = {}, onDelete = {}, onUpdate = {})
                                     }
                                 }
-                                GroupWorkStatus(members, "協作成員 1 和另外 2 位正在處理…")
+                                Box(Modifier.padding(horizontal = 16.dp)) {
+                                    GroupWorkStatus(members, "協作成員 1 和另外 2 位正在處理…")
+                                }
                                 ChatInput(
                                     state = remember { ChatInputState().apply { appendText("也幫我標出捷運出口") } },
                                     loading = true, settings = settings, assistant = members.first(), model = null,

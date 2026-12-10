@@ -505,36 +505,38 @@ private fun ChatListNormal(
 
                 if (phase != ChatRoomPhase.IDLE || showActivity) {
                     item(LoadingIndicatorKey) {
-                        if (conversationGroup != null && loading) {
-                            val members = conversationGroup.memberIds.mapNotNull { id -> settings.assistants.firstOrNull { it.id == id } }
-                            GroupWorkStatus(members, processingStatus.orEmpty().ifBlank { stringResource(R.string.chat_room_working) })
-                        } else {
-                            Row(
-                                modifier = Modifier.padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (assistant != null) ZeroFlowAvatar(assistant.name, assistant.avatar, Modifier.size(24.dp))
-                                if (phase == ChatRoomPhase.REPLYING) {
-                                    Text(
-                                        stringResource(R.string.chat_room_replying, assistant?.name.orEmpty()),
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
-                                    ReplyWaitingDots(
-                                        label = "",
-                                        motionEnabled = motionEnabled,
-                                    )
-                                } else if (phase == ChatRoomPhase.WORKING) {
-                                    Text(stringResource(R.string.chat_room_working), style = MaterialTheme.typography.labelMedium)
-                                }
-                                AnimatedVisibility(
-                                    visible = processingStatus != null,
+                        Box(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                            if (conversationGroup != null && loading) {
+                                val members = conversationGroup.memberIds.mapNotNull { id -> settings.assistants.firstOrNull { it.id == id } }
+                                GroupWorkStatus(members, processingStatus.orEmpty().ifBlank { stringResource(R.string.chat_room_working) })
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text(
-                                        text = processingStatus ?: "",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    if (assistant != null) ZeroFlowAvatar(assistant.name, assistant.avatar, Modifier.size(24.dp))
+                                    if (phase == ChatRoomPhase.REPLYING) {
+                                        Text(
+                                            stringResource(R.string.chat_room_replying, assistant?.name.orEmpty()),
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                        ReplyWaitingDots(
+                                            label = "",
+                                            motionEnabled = motionEnabled,
+                                        )
+                                    } else if (phase == ChatRoomPhase.WORKING) {
+                                        Text(stringResource(R.string.chat_room_working), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    AnimatedVisibility(
+                                        visible = processingStatus != null,
+                                    ) {
+                                        Text(
+                                            text = processingStatus ?: "",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }

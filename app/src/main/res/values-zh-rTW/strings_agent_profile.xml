@@ -4,7 +4,7 @@
     <string name="agent_profile_instructions">指令</string>
     <string name="agent_profile_automations">自動化</string>
     <string name="agent_profile_shared_files">共享檔案</string>
-    <string name="agent_profile_model_access">模型與存取權</string>
+    <string name="agent_profile_model_access">模型設定</string>
     <string name="agent_profile_action_failed">無法完成這項操作，請再試一次。</string>
     <string name="agent_profile_primary_selected">主要 Agent</string>
     <string name="agent_profile_primary">設為主要 Agent</string>

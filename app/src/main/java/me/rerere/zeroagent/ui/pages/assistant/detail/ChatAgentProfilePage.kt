@@ -60,8 +60,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.ModelType
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.data.ai.tools.ConversationAccess
-import me.rerere.zeroagent.data.ai.tools.ConversationAccessMode
 import me.rerere.zeroagent.data.ai.tools.local.createAgentScheduledJob
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.db.entity.ScheduledJobEntity
@@ -108,7 +106,6 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
     var sharedConversation by remember(id) { mutableStateOf<Conversation?>(null) }
     var editName by rememberSaveable { mutableStateOf(false) }
     var delete by rememberSaveable { mutableStateOf(false) }
-    var fullAccess by rememberSaveable { mutableStateOf(false) }
     var createSchedule by rememberSaveable { mutableStateOf(false) }
     var editingSchedule by remember { mutableStateOf<ScheduledJobEntity?>(null) }
     var editMemory by remember { mutableStateOf<Pair<Int?, String>?>(null) }
@@ -288,20 +285,6 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                         }
                     }
                     item {
-                        val access by ConversationAccess.modes.collectAsStateWithLifecycle()
-                        val conversationId = agent.primaryConversationId ?: id
-                        val selected = access[conversationId] ?: ConversationAccess.mode(conversationId)
-                        Text(stringResource(R.string.agent_profile_access), style = MaterialTheme.typography.titleMedium)
-                        ProfileCard {
-                            ConversationAccessMode.entries.forEach { mode ->
-                                ProfileRow(ZeroIcons.Shield, stringResource(profileAccessLabel(mode)), checked = selected == mode) {
-                                    if (mode == ConversationAccessMode.FULL) fullAccess = true else act {
-                                        val chat = conversations.ensurePrimaryAgentChat(settings, id)
-                                        check(ConversationAccess.setChatOnly(chat.id, mode))
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -339,18 +322,6 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
             delete = false
         }) { Text(stringResource(R.string.agent_profile_remove), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { delete = false }) { Text(stringResource(R.string.agent_profile_cancel)) } },
-    )
-    if (fullAccess) AlertDialog(
-        onDismissRequest = { fullAccess = false }, title = { Text(stringResource(R.string.agent_profile_access_full)) },
-        text = { Text(stringResource(R.string.agent_profile_access_full_body)) },
-        confirmButton = { Button(onClick = {
-            act {
-                val chat = conversations.ensurePrimaryAgentChat(settings, id)
-                check(ConversationAccess.setChatOnly(chat.id, ConversationAccessMode.FULL, highRiskConfirmed = true))
-            }
-            fullAccess = false
-        }) { Text(stringResource(R.string.agent_profile_confirm)) } },
-        dismissButton = { TextButton(onClick = { fullAccess = false }) { Text(stringResource(R.string.agent_profile_cancel)) } },
     )
     if (createSchedule || editingSchedule != null) {
         val original = editingSchedule
@@ -500,11 +471,7 @@ private fun agentScheduleForm(job: ScheduledJobEntity?): Pair<String, String> {
     return "daily" to ""
 }
 
-private fun profileAccessLabel(mode: ConversationAccessMode): Int = when (mode) {
-    ConversationAccessMode.ASK -> R.string.agent_profile_access_ask
-    ConversationAccessMode.ASSISTED -> R.string.agent_profile_access_assisted
-    ConversationAccessMode.FULL -> R.string.agent_profile_access_full
-}
+
 
 private fun formatProfileDate(millis: Long): String = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))

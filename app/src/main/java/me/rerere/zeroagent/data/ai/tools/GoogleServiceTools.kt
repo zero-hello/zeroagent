@@ -62,14 +62,14 @@ internal class GoogleServiceTools(
         val accounts = registry?.accounts?.value.orEmpty()
         val allowedAccounts = accounts.filter { permission != null && it.permits(permission) }
         val fields = if (permission == null) spec.fields else spec.fields + Field(
-            "account_email", "Authorized accounts: ${allowedAccounts.joinToString { it.email }}. Specify the account when multiple accounts are available.",
-            required = allowedAccounts.size > 1,
+            "account_email", "Authorized accounts: ${allowedAccounts.joinToString { it.email }}. Specify the intended account.",
+            required = true,
         )
         Tool(
             name = spec.name,
             description = spec.description,
             systemPrompt = { _, _ ->
-                if (permission == null) "" else "${spec.name} uses the ${permission.service} connector. Authorized account addresses: ${allowedAccounts.joinToString { it.email }}. When more than one eligible account exists, specify account_email and ask the user if the intended account is unclear."
+                if (permission == null) "" else "${spec.name} uses the ${permission.service} connector. Authorized account addresses: ${allowedAccounts.joinToString { it.email }}. Always specify account_email. If the intended account is unclear, ask the user."
             },
             parameters = {
                 InputSchema.Obj(buildJsonObject {
@@ -97,7 +97,9 @@ internal class GoogleServiceTools(
                 if (permission != null && accounts != registry?.accounts?.value) return@execute failure("google_accounts_changed")
                 val args = input as? JsonObject ?: return@execute failure("invalid_arguments")
                 val request = try {
-                    fields.filter(Field::required).forEach { field ->
+                    fields.filter { field ->
+                        field.required && (field.name != "account_email" || allowedAccounts.size > 1)
+                    }.forEach { field ->
                         require(args[field.name] != null) { "Missing ${field.name}" }
                     }
                     spec.request(args)

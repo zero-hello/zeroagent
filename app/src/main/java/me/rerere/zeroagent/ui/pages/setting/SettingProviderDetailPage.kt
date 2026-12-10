@@ -125,7 +125,8 @@ import me.rerere.zeroagent.ui.pages.setting.components.CodexProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.GeminiProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.GrokProviderConfigure
 import me.rerere.zeroagent.data.datastore.SettingsStore
-import me.rerere.zeroagent.data.datastore.saveVerifiedProvider
+import me.rerere.zeroagent.data.datastore.saveProviderDraft
+import me.rerere.zeroagent.data.provider.ProviderDraft
 import me.rerere.zeroagent.data.provider.ProviderReplyVerifier
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -155,102 +156,67 @@ fun SettingProviderDetailPage(
     val settings by vm.settings.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
     val savedProvider = settings.providers.find { it.id == id } ?: return
-    var provider by remember(savedProvider) { mutableStateOf(savedProvider) }
-    val stableProvider = provider
+    val localDownloadState = savedProvider.takeIf {
+        it is ProviderSetting.LiteRtLocal || it is ProviderSetting.LlamaCppLocal
+    }
+    var draft by remember(id, localDownloadState) { mutableStateOf(ProviderDraft(savedProvider)) }
+    val provider = draft.provider
     val store = koinInject<SettingsStore>()
     val view = LocalView.current
     val context = LocalContext.current
     val toaster = LocalToaster.current
-    var modelPickerRequest by remember(id) { mutableStateOf(0) }
-    var verifiedSuggestion by remember(id) { mutableStateOf<Model?>(null) }
     var explicitModel by remember(id) { mutableStateOf<Model?>(null) }
     var verifying by remember(id) { mutableStateOf(false) }
+    var saving by remember(id) { mutableStateOf(false) }
     var credentialsRevision by remember(id) { mutableStateOf(0) }
     var progress by remember(id) { mutableStateOf<ProviderReplyVerifier.Progress?>(null) }
-    var result by remember(id) { mutableStateOf<ProviderReplyVerifier.Result?>(null) }
     val manager = koinInject<ProviderManager>()
     val verifier = remember(manager) { ProviderReplyVerifier(manager) }
-    val isLocal = stableProvider is ProviderSetting.LiteRtLocal || provider is ProviderSetting.LlamaCppLocal
+    val isLocal = provider is ProviderSetting.LiteRtLocal || provider is ProviderSetting.LlamaCppLocal
     val pager = rememberPagerState { if (isLocal) 4 else 3 }
     val scope = rememberCoroutineScope()
 
-    val persistWithoutEnabling = { newProvider: ProviderSetting ->
-        vm.updateSettings { current ->
-            val oldProvider = current.providers.find { it.id == newProvider.id }
-                ?: return@updateSettings current
-            val removed = oldProvider.models.map { it.id }.toSet() - newProvider.models.map { it.id }.toSet()
-            val replacement = newProvider.models.firstOrNull { it.type == ModelType.CHAT }?.id
-            val verified = current.verifiedProviderModels[newProvider.id]
-            val unchangedModel = verified != null &&
-                oldProvider.models.firstOrNull { it.id == verified.modelId }?.let { previous ->
-                    newProvider.models.any { it == previous }
-                } == true
-            val modelsOnlyChanged = newProvider.copyProvider(models = oldProvider.models) == oldProvider
-            val keepVerification = unchangedModel && modelsOnlyChanged
-            current.copy(
-                providers = current.providers.map {
-                    if (it.id == newProvider.id) newProvider.copyProvider(
-                        enabled = newProvider.enabled && oldProvider.enabled && keepVerification,
-                    ) else it
-                },
-                chatModelId = if (current.chatModelId in removed) replacement ?: Uuid.NIL else current.chatModelId,
-                verifiedProviderModels = if (keepVerification) current.verifiedProviderModels
-                    else current.verifiedProviderModels - newProvider.id,
-            )
-        }
-    }
-    fun verify(form: ProviderSetting, save: Boolean) {
-        if (verifying) return
-        val chosen = explicitModel?.let { selected -> form.models.firstOrNull { it.id == selected.id } }
-            ?: form.models.firstOrNull(ProviderReplyVerifier::canReply)
+    fun verify() {
+        if (verifying || saving) return
+        val submitted = draft
         val checkedRevision = credentialsRevision
         verifying = true
         progress = null
-        result = null
         scope.launch {
             try {
-                val checked = verifier.verify(form, chosen) { progress = it }
-                if (checkedRevision != credentialsRevision) return@launch
-                result = checked
-                view.zeroHaptic(if (checked is ProviderReplyVerifier.Result.Verified) ZeroHaptic.Success else ZeroHaptic.Warning)
-                if (save && checked is ProviderReplyVerifier.Result.Verified) {
-                    if (chosen == null) {
-                        verifiedSuggestion = checked.model
-                        modelPickerRequest++
-                        pager.animateScrollToPage(1)
-                    } else {
-                        store.update { it.saveVerifiedProvider(form, checked.model, checked.latencyMs) }
-                        toaster.show(context.getString(R.string.provider_reply_success, checked.model.displayName, checked.latencyMs), type = ToastType.Success)
-                        if (onClose != null) onClose() else navController.popBackStack()
-                    }
+                val checked = verifier.verify(submitted.provider, submitted.selectedModel(explicitModel)) {
+                    progress = it
                 }
+                if (checkedRevision != credentialsRevision) return@launch
+                draft = submitted.checked(checked)
+                view.zeroHaptic(if (checked is ProviderReplyVerifier.Result.Verified) ZeroHaptic.Success else ZeroHaptic.Warning)
             } finally {
                 verifying = false
             }
         }
     }
-    val onEdit: (ProviderSetting) -> Unit = { edited ->
-        if (!verifying) {
-            when {
-                edited.enabled == provider.enabled -> {
-                    if (provider.copyProvider(models = emptyList()) != edited.copyProvider(models = emptyList())) {
-                        verifiedSuggestion = null
-                    }
-                    provider = edited
-                    result = null
-                }
-                edited.enabled -> verify(edited, save = true)
-                else -> {
-                    provider = edited
-                    result = null
-                    vm.updateSettings { current -> current.copy(
-                        providers = current.providers.map { entry ->
-                            if (entry.id == id) entry.copyProvider(enabled = false) else entry
-                        },
-                        verifiedProviderModels = current.verifiedProviderModels - id,
-                    ) }
-                }
+    fun save() {
+        if (verifying || saving || draft.provider.name.isBlank()) return
+        val submitted = draft
+        saving = true
+        scope.launch {
+            try {
+                store.update { it.saveProviderDraft(submitted) }
+                toaster.show(context.getString(R.string.setting_provider_page_save_success), type = ToastType.Success)
+                if (onClose != null) onClose() else navController.popBackStack()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                toaster.show(context.getString(R.string.provider_save_failed), type = ToastType.Error)
+            } finally {
+                saving = false
             }
+        }
+    }
+    val onEdit: (ProviderSetting) -> Unit = { edited ->
+        if (!verifying && !saving) {
+            if (edited.enabled && !draft.provider.enabled) verify()
+            else draft = draft.edit(edited)
         }
     }
     val onDelete = {
@@ -280,10 +246,10 @@ fun SettingProviderDetailPage(
                 },
                 actions = {
                     androidx.compose.material3.Button(
-                        enabled = !verifying && provider.name.isNotBlank(),
+                        enabled = !verifying && !saving && provider.name.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue),
-                        onClick = { verify(provider.copyProvider(name = provider.name.trim()), save = true) },
-                    ) { Text(stringResource(R.string.provider_reply_save)) }
+                        onClick = ::save,
+                    ) { Text(stringResource(R.string.setting_provider_page_save)) }
                 }
             )
         },
@@ -307,22 +273,17 @@ fun SettingProviderDetailPage(
                     }
                 }
             }
-            ProviderReplyStatus(verifying, progress, result)
+            ProviderReplyStatus(verifying, progress, draft.reply)
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 when (page) {
                     0 -> {
                         SettingProviderConfigPage(
                             provider = provider,
-                            onEdit = if (stableProvider is ProviderSetting.Codex ||
-                                stableProvider is ProviderSetting.Grok || stableProvider is ProviderSetting.GeminiOAuth
-                            ) persistWithoutEnabling else onEdit,
+                            onEdit = onEdit,
                             onDelete = onDelete,
-                            onTest = { verify(it, save = false) },
-                            onSave = { verify(it, save = true) },
-                            verifying = verifying,
                             onOAuthChanged = {
                                 credentialsRevision++
-                                result = null
+                                draft = ProviderDraft(draft.provider.copyProvider(enabled = false))
                                 vm.updateSettings { current -> current.copy(
                                     providers = current.providers.map { entry ->
                                         if (entry.id == id) entry.copyProvider(enabled = false) else entry
@@ -337,7 +298,7 @@ fun SettingProviderDetailPage(
                         Column {
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (verifiedSuggestion != null && provider.models.none(ProviderReplyVerifier::canReply)) {
+                                if (draft.reply is ProviderReplyVerifier.Result.Verified && provider.models.none(ProviderReplyVerifier::canReply)) {
                                     Text(stringResource(R.string.zero_provider_select_after_probe), Modifier.padding(vertical = 8.dp))
                                 }
                                 provider.models.filter { ProviderReplyVerifier.canReply(it) }.forEach { model ->
@@ -346,7 +307,11 @@ fun SettingProviderDetailPage(
                                 }
                             }
                             Box(Modifier.weight(1f)) {
-                                SettingProviderModelPage(provider = provider, onEdit = onEdit, openRequest = modelPickerRequest, suggested = verifiedSuggestion)
+                                ModelList(
+                                    providerSetting = provider,
+                                    onUpdateProvider = onEdit,
+                                    suggested = (draft.reply as? ProviderReplyVerifier.Result.Verified)?.model,
+                                )
                             }
                         }
                     }
@@ -413,23 +378,6 @@ internal fun ProviderReplyStatus(
             }
         }
     }
-}
-
-@Composable
-private fun SettingProviderModelPage(
-    provider: ProviderSetting,
-    onEdit: (ProviderSetting) -> Unit,
-    openRequest: Int,
-    suggested: Model?,
-) {
-    var handledRequest by rememberSaveable { mutableStateOf(0) }
-    ModelList(
-        providerSetting = provider,
-        onUpdateProvider = onEdit,
-        openPicker = openRequest > handledRequest,
-        onPickerOpened = { handledRequest = openRequest },
-        suggested = suggested,
-    )
 }
 
 @Composable

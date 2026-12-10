@@ -20,4 +20,5 @@
         <item quantity="one">%1$d active automation</item>
         <item quantity="other">%1$d active automations</item>
     </plurals>
+    <string name="zero_hub_agent_role">Personal assistant</string>
 </resources>

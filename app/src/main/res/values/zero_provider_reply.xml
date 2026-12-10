@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="provider_reply_test">Test reply</string>
-    <string name="provider_reply_save">Verify and save</string>
+    <string name="provider_save_failed">Could not save provider settings.</string>
     <string name="provider_reply_auto">Choose automatically</string>
     <string name="provider_reply_no_http">No HTTP status</string>
     <string name="provider_reply_no_models">No chat models available. Add a model ID and try again.</string>
@@ -12,7 +11,7 @@
     <string name="zero_setup_welcome">Welcome to ZeroAgent</string>
     <string name="zero_setup_permissions">System permissions</string>
     <string name="zero_setup_providers">Connect an AI model</string>
-    <string name="zero_setup_chat">Chat with an Agent that remembers what matters.</string>
+    <string name="zero_setup_chat">Pick up a project where you left off.</string>
     <string name="zero_setup_tools">Share files and schedule tasks in the background.</string>
     <string name="zero_setup_teams">Bring several Agents together in one conversation.</string>
     <string name="zero_setup_notifications">Get notified when a scheduled task finishes.</string>
@@ -28,4 +27,11 @@
     <string name="zero_setup_error">Setup could not finish. Try again.</string>
     <string name="provider_reply_basics">Basics</string>
     <string name="provider_reply_retry">%1$s was unavailable. Trying the next model.</string>
+    <string name="zero_setup_welcome_description">Your own team of AI companions.</string>
+    <string name="zero_setup_chat_title">A conversation that remembers</string>
+    <string name="zero_setup_tools_title">Tasks and files</string>
+    <string name="zero_setup_teams_title">A team in one chat</string>
+    <string name="zero_setup_random_avatar">Try another character</string>
+    <string name="zero_setup_microphone">Microphone for voice input</string>
+    <string name="zero_setup_allow_permission">Allow</string>
 </resources>

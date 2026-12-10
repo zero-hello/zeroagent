@@ -5,9 +5,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -156,8 +153,6 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
     }
 
     var showResult by remember { mutableStateOf(false) }
-    var showDenySheet by remember(tool.toolCallId, tool.toolName, tool.input) { mutableStateOf(false) }
-    var showApproval by remember(tool.toolCallId, tool.toolName, tool.input) { mutableStateOf(false) }
     var expanded by remember(tool.toolCallId) { mutableStateOf(false) }
     val feedback = me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback()
     var heardStart by remember(tool.toolCallId) { mutableStateOf(false) }
@@ -172,9 +167,6 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
         }
     }
     val isPending = tool.isPending
-    LaunchedEffect(isPending) {
-        if (!isPending) { showApproval = false; showDenySheet = false }
-    }
     val isDenied = tool.approvalState is ToolApprovalState.Denied
     val review = tool.metadata?.get(me.rerere.zeroagent.data.ai.tools.TOOL_REVIEW_METADATA) as? JsonObject
     val images = tool.output.filterIsInstance<UIMessagePart.Image>()
@@ -236,7 +228,8 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                     color = if (failure || isDenied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        extra = if (isPending && onToolApproval != null) {
+        extra = if (isPending && onToolApproval != null &&
+            me.rerere.zeroagent.data.ai.tools.chatApprovalPrompt(tool) == null) {
             {
                 // Per-row in-flight flag to debounce double-taps. Without this, two rapid
                 // clicks on Approve fire handleToolApproval twice — the second cancel()s
@@ -244,20 +237,12 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                 // and can race the persisted state mutation. Keyed on toolCallId so a
                 // recomposition for a different tool doesn't carry the flag.
                 var inFlight by remember(tool.toolCallId, tool.toolName, tool.input) { mutableStateOf(false) }
-                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { showApproval = true }, enabled = !inFlight,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.tool_approval_review)) }
-                if (showApproval) ModalBottomSheet(onDismissRequest = { showApproval = false },
-                    sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
-                        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(renderer.title(context), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.tool_approval_hint), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { showApproval = false; showResult = true }) {
-                            Text(stringResource(R.string.tool_approval_details))
-                        }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.tool_approval_hint), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { showResult = true }) {
+                        Text(stringResource(R.string.tool_approval_details))
+                    }
                     ToolReviewSummary(tool)
                     // schedule_job is the one approval that AUTHORISES future autonomous
                     // execution, not just one tool. Surface the consequence here so the
@@ -347,7 +332,6 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                             shapes = ButtonDefaults.shapes(), onClick = {
                                 if (inFlight) return@FilledTonalButton
                                 inFlight = true
-                                showApproval = false
                                 onToolApproval(
                                     tool.toolCallId, true, "",
                                     me.rerere.zeroagent.service.ChatService.ApprovalScope.Once,
@@ -368,8 +352,12 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                         TextButton(
                             shapes = ButtonDefaults.shapes(), onClick = {
                                 if (inFlight) return@TextButton
-                                showApproval = false
-                                showDenySheet = true
+                                inFlight = true
+                                onToolApproval(
+                                    tool.toolCallId, false, "",
+                                    me.rerere.zeroagent.service.ChatService.ApprovalScope.Once,
+                                    tool.toolName,
+                                )
                             },
                             enabled = !inFlight,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -382,8 +370,6 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.chat_message_tool_deny))
                         }
-                    }
-                }
                     }
                 }
             }
@@ -435,20 +421,6 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
         },
     )
 
-    if (showDenySheet && onToolApproval != null) {
-        ToolDenyReasonSheet(
-            onDismiss = { showDenySheet = false },
-            onConfirm = { reason ->
-                showDenySheet = false
-                onToolApproval(
-                    tool.toolCallId, false, reason,
-                    me.rerere.zeroagent.service.ChatService.ApprovalScope.Once,
-                    tool.toolName,
-                )
-            }
-        )
-    }
-
     if (showResult) {
         ModalBottomSheet(
             sheetState = rememberBottomSheetState(
@@ -466,7 +438,8 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                     // never while a generation is in flight for this message - rerunTool
                     // itself refuses that case, but hiding the button keeps a click from
                     // spinning up just to be told no.
-                    if (tool.isExecuted && !generationActive && onRerunTool != null) {
+                    if (tool.isExecuted && !generationActive && onRerunTool != null &&
+                        me.rerere.zeroagent.data.ai.tools.chatPermission(tool.toolName) == null) {
                         val rerunScope = rememberCoroutineScope()
                         val toaster = LocalToaster.current
                         // "context" in this scope is the ToolUIContext passed to renderer.Preview
@@ -774,28 +747,6 @@ private data class AskUserQuestion(
     val options: List<String>,
     val selectionType: String = "text", // "text" | "single" | "multi"
 )
-
-@Composable
-private fun ToolDenyReasonSheet(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var reason by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
-            .navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(R.string.chat_message_tool_deny_dialog_title), style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(value = reason, onValueChange = { reason = it },
-                label = { Text(stringResource(R.string.chat_message_tool_deny_dialog_hint)) },
-                modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
-            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { onConfirm(reason) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.chat_message_tool_deny))
-            }
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        }
-    }
-}
 
 /** Informational evidence only; persisted metadata is never an execution grant. */
 @Composable

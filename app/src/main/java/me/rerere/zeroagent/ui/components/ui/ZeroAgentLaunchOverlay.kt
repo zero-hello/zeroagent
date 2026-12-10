@@ -32,26 +32,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import me.rerere.zeroagent.R
 
 /** Show once per cold launch, above the ready app; removal is owned by the caller. */
 @Composable
-fun ZeroAgentLaunchOverlay(onFinished: () -> Unit) {
+fun ZeroAgentLaunchOverlay(ready: Boolean = true, onFinished: () -> Unit) {
     val hdr = zeroGlassHdrActive()
     val colorSpace = if (hdr) ColorSpaces.ExtendedSrgb else ColorSpaces.Srgb
     val progress = remember { Animatable(0f) }
+    val fade = remember { Animatable(1f) }
     val finish = rememberUpdatedState(onFinished)
     val motion = remember { ValueAnimator.areAnimatorsEnabled() }
     LaunchedEffect(Unit) {
         progress.animateTo(1f, tween(if (motion) 700 else 250, easing = FastOutSlowInEasing))
+    }
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow { progress.value }.first { it >= 1f }
+        fade.animateTo(0f, tween(if (motion) 160 else 0))
         finish.value()
     }
     Surface(Modifier.fillMaxSize().graphicsLayer {
-        alpha = if (motion) ((1f - progress.value) / .25f).coerceIn(0f, 1f) else 1f - progress.value
+        alpha = fade.value
     }, color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().graphicsLayer {
-                alpha = (progress.value / .35f).coerceIn(0f, 1f)
+                alpha = 1f
                 scaleX = .94f + .06f * progress.value
                 scaleY = scaleX
                 translationY = (1f - progress.value) * 12.dp.toPx()
@@ -67,7 +74,7 @@ fun ZeroAgentLaunchOverlay(onFinished: () -> Unit) {
                 val stroke = Stroke(3.dp.toPx())
                 onDrawBehind {
                     val t = progress.value
-                    drawCircle(halo, radius = size.minDimension * .49f, alpha = t)
+                    drawCircle(halo, radius = size.minDimension * .49f, alpha = .45f + .55f * t)
                     val spread = 1f - ((t / .62f).coerceIn(0f, 1f))
                     val radius = size.minDimension * spread * .36f
                     shades.forEachIndexed { index, tint ->

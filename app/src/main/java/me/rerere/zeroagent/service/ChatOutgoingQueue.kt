@@ -77,12 +77,17 @@ internal class ChatOutgoingQueue(
         content: List<UIMessagePart>,
         answer: Boolean = true,
         interruptedSurface: InterruptedAgentSurface? = null,
+        localChatInput: Boolean = false,
+        reviewedChatCallId: String? = null,
     ) {
         if (content.isEmptyInputMessage()) return
         val session = openSession(conversationId)
         synchronized(session) {
             if (session.messageQueue.state.value.messages.isEmpty()) session.messageQueue.resume()
-            val message = QueuedMessage(parts = content.toList(), answer = answer)
+            val message = QueuedMessage(
+                parts = content.toList(), answer = answer,
+                localChatInput = localChatInput, reviewedChatCallId = reviewedChatCallId,
+            )
             if (!recordUnsent(conversationId, message, durable = true)) {
                 session.messageQueue.recoverFailedSend(message)
                 addError(IllegalStateException("尚未送出，且裝置無法保存這則訊息。請先保留文字，再重新開啟應用程式。"), conversationId)
@@ -94,6 +99,8 @@ internal class ChatOutgoingQueue(
                 messageId = message.id,
                 prioritize = interruptedSurface != null,
                 interruptedSurface = interruptedSurface,
+                localChatInput = localChatInput,
+                reviewedChatCallId = reviewedChatCallId,
             )
             if (interruptedSurface != null) session.messageQueue.resume()
             dispatchNextQueuedMessage(conversationId)

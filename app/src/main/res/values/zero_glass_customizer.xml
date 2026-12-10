@@ -11,4 +11,15 @@
     <string name="zero_glass_preview_share">Share</string>
     <string name="zero_glass_preview_next">Pages</string>
     <string name="zero_glass_preview_search">Search</string>
+    <string name="zero_glass_preview_city">City lights</string>
+    <string name="zero_glass_preview_garden">Courtyard garden</string>
+    <string name="zero_glass_preview_reading">Reading list</string>
+    <string name="zero_glass_preview_ocean">By the ocean</string>
+    <string name="zero_glass_preview_weekend">Weekend plans</string>
+    <string name="zero_glass_preview_notes">Field notes</string>
+    <string name="zero_glass_preview_stars">Night sky</string>
+    <string name="zero_glass_preview_collection">Color collection</string>
+    <string name="zero_glass_preview_travel">Travel journal</string>
+    <string name="zero_glass_preview_chat">Meet you at the station.</string>
+    <string name="zero_glass_strength">Degree · %1$d%%</string>
 </resources>

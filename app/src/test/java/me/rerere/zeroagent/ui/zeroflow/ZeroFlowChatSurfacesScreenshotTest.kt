@@ -389,7 +389,11 @@ class ZeroFlowChatSurfacesScreenshotTest {
                     messages = listOf(greeting, request)
                 }
                 compose.mainClock.advanceTimeBy(500)
-                compose.onNodeWithText(compose.activity.getString(R.string.chat_room_replying, agent.name)).assertIsDisplayed()
+                val replyBounds = compose.onNodeWithText(compose.activity.getString(R.string.chat_room_replying, agent.name))
+                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                check(kotlin.math.abs(replyBounds.left - greetingBounds.left) <= 20f) {
+                    "Reply status should start beside its avatar near the message column: $replyBounds vs $greetingBounds"
+                }
                 capture("chat-room-agent-replying")
             } finally {
                 compose.runOnUiThread {

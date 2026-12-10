@@ -24,6 +24,7 @@ import me.rerere.zeroagent.ui.designsystem.glass.ZERO_ADAPTIVE_LUMINANCE
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassHdrActive
+import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassOptics
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import org.junit.Rule
 import org.junit.Test
@@ -50,12 +51,23 @@ class ZeroGradientDrawingTest {
             setFloatUniform("extent", 32f, 32f)
             setFloatUniform("capturePadding", 0f)
             setFloatUniform("dispersion", .62f)
-            setColorUniform("lensUnderlay", 0xff232730.toInt())
+            setFloatUniform("specular", .55f)
         }
         for (lift in listOf(0f, 1f)) {
             lens.setFloatUniform("lift", lift)
             RenderEffect.createRuntimeShaderEffect(lens, "content")
         }
+    }
+
+    @Test
+    fun degreeMovesEveryOpticalParameterAcrossTheFullRange() {
+        val (min, half, max) = listOf(0f, .5f, 1f).map(::zeroGlassOptics)
+        check(min.refractionAmount < half.refractionAmount && half.refractionAmount < max.refractionAmount)
+        check(min.refractionHeight < half.refractionHeight && half.refractionHeight < max.refractionHeight)
+        check(min.dispersion < half.dispersion && half.dispersion < max.dispersion)
+        check(min.specular < half.specular && half.specular < max.specular)
+        check(min.diffusion > half.diffusion && half.diffusion > max.diffusion)
+        check(max.tint < .1f)
     }
 
     private fun draw(hdr: Boolean) {

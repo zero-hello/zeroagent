@@ -19,6 +19,8 @@ data class QueuedMessage(
     // Optional in-memory observer; null result means the queued message was withdrawn.
     val reply: CompletableDeferred<String?>? = null,
     val interruptedSurface: InterruptedAgentSurface? = null,
+    val localChatInput: Boolean = false,
+    val reviewedChatCallId: String? = null,
 )
 
 data class MessageQueueState(
@@ -52,6 +54,8 @@ class MessageQueue {
         messageId: Uuid = Uuid.random(),
         prioritize: Boolean = false,
         interruptedSurface: InterruptedAgentSurface? = null,
+        localChatInput: Boolean = false,
+        reviewedChatCallId: String? = null,
     ) {
         if (parts.isEmptyInputMessage()) {
             reply?.complete(null)
@@ -64,6 +68,8 @@ class MessageQueue {
             answer = answer,
             reply = reply,
             interruptedSurface = interruptedSurface,
+            localChatInput = localChatInput,
+            reviewedChatCallId = reviewedChatCallId,
         )
         val messages = if (prioritize) listOf(message) + current.messages else current.messages + message
         mutableState.value = current.copy(messages = messages)

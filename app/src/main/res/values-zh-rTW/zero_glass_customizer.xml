@@ -11,4 +11,15 @@
     <string name="zero_glass_preview_share">分享</string>
     <string name="zero_glass_preview_next">分頁</string>
     <string name="zero_glass_preview_search">搜尋</string>
+    <string name="zero_glass_preview_city">城市燈火</string>
+    <string name="zero_glass_preview_garden">庭院花園</string>
+    <string name="zero_glass_preview_reading">閱讀清單</string>
+    <string name="zero_glass_preview_ocean">海邊午後</string>
+    <string name="zero_glass_preview_weekend">週末計畫</string>
+    <string name="zero_glass_preview_notes">隨手筆記</string>
+    <string name="zero_glass_preview_stars">夜空星圖</string>
+    <string name="zero_glass_preview_collection">色彩收藏</string>
+    <string name="zero_glass_preview_travel">旅行手記</string>
+    <string name="zero_glass_preview_chat">車站見，路上小心。</string>
+    <string name="zero_glass_strength">程度 · %1$d%%</string>
 </resources>

@@ -9,7 +9,6 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import android.os.Build
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.RadioButton
@@ -25,7 +24,6 @@ import me.rerere.zeroagent.ui.hooks.rememberColorMode
 import me.rerere.zeroagent.ui.theme.ColorMode
 import org.koin.androidx.compose.koinViewModel
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.R
@@ -48,7 +46,6 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     val sdk = Build.VERSION.SDK_INT
     val supportsHdr = supportsZeroHdr(sdk, display?.isHdr == true)
     val appearance = rememberZeroAppearance()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
         topBar = {
@@ -59,11 +56,9 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                 navigationIcon = {
                     BackButton()
                 },
-                scrollBehavior = scrollBehavior,
                 colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor
     ) { contentPadding ->
         LazyColumn(

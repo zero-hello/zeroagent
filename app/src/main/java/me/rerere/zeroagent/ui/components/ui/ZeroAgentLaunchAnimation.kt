@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 
 /** The app initializes underneath; restoring an Activity never restarts the animation. */
 @Composable
-fun ZeroAgentLaunchAnimation(enabled: Boolean) {
+fun ZeroAgentLaunchAnimation(enabled: Boolean, ready: Boolean = true) {
     var visible by rememberSaveable { mutableStateOf(enabled) }
-    if (visible) ZeroAgentLaunchOverlay(onFinished = { visible = false })
+    if (visible || !ready) ZeroAgentLaunchOverlay(ready = ready, onFinished = { visible = false })
 }

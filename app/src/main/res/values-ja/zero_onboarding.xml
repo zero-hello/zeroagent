@@ -17,4 +17,11 @@
     <string name="zero_setup_skip">スキップ</string>
     <string name="zero_setup_unverified">未検証</string>
     <string name="zero_setup_error">設定を完了できませんでした。もう一度お試しください。</string>
+    <string name="zero_setup_welcome_description">AI の仲間と、最初のひと言から。</string>
+    <string name="zero_setup_chat_title">覚えてくれる会話</string>
+    <string name="zero_setup_tools_title">タスクとファイル</string>
+    <string name="zero_setup_teams_title">チームで会話</string>
+    <string name="zero_setup_random_avatar">別のキャラクターにする</string>
+    <string name="zero_setup_microphone">音声入力のマイク</string>
+    <string name="zero_setup_allow_permission">許可する</string>
 </resources>

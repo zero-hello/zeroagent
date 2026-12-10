@@ -104,7 +104,6 @@ import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 import me.rerere.zeroagent.data.datastore.assistantForModel
 import me.rerere.zeroagent.data.ai.AssistantResolver
-import me.rerere.zeroagent.ui.components.ai.ConversationAccessControl
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost

@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -57,10 +58,15 @@ private val PreviewShape = RoundedCornerShape(26.dp)
 private val PreviewBlue = Color(0xFF425EAB)
 private val PreviewTeal = Color(0xFF266B72)
 private val PreviewLilac = Color(0xFF7C5AA0)
+private val PreviewRust = Color(0xFFA24B42)
+private val PreviewGold = Color(0xFF91612C)
+private val PreviewPink = Color(0xFF924568)
+private val PreviewPalette = listOf(PreviewBlue, PreviewTeal, PreviewLilac, PreviewRust, PreviewGold, PreviewPink)
 private val PreviewInk = Color(0xFFF4F7FB)
 private val SliderThumbWidth = 26.dp
 private val SliderThumbHeight = 24.dp
 internal const val GlassDensitySliderTag = "zero-glass-density-slider"
+internal const val GlassPreviewScrollTag = "zero-glass-preview-scroll"
 
 @Composable
 fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueChangeFinished: (Float) -> Unit) {
@@ -89,27 +95,17 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ZeroGlassHost(
-                modifier = Modifier.fillMaxWidth().height(400.dp).clip(PreviewShape).nestedScroll(previewScrollBoundary),
+                modifier = Modifier.fillMaxWidth().height(368.dp).clip(PreviewShape).nestedScroll(previewScrollBoundary),
                 sampledContent = {
                     Column(
                         Modifier.fillMaxSize().background(ZeroTheme.colors.background)
-                            .verticalScroll(rememberScrollState()).padding(14.dp),
+                            .testTag(GlassPreviewScrollTag).verticalScroll(rememberScrollState()).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Spacer(Modifier.height(56.dp))
-                        repeat(3) { index ->
-                            val secondary = if (index % 2 == 0) PreviewTeal else PreviewLilac
-                            Column(
-                                Modifier.fillMaxWidth().height(112.dp)
-                                    .background(Brush.horizontalGradient(listOf(PreviewBlue, secondary).normalizeColorSpace()), PreviewShape)
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                            ) {
-                                Text(stringResource(previewLabels[(index + activeAction) % previewLabels.size]),
-                                    style = MaterialTheme.typography.titleLarge, color = PreviewInk)
-                                Text(stringResource(R.string.zero_glass_preview_description),
-                                    style = MaterialTheme.typography.bodySmall, color = PreviewInk)
-                            }
+                        previewLabels.forEachIndexed { index, _ ->
+                            val pageIndex = (index + activeAction) % previewLabels.size
+                            GlassPreviewBlock(pageIndex)
                         }
                     }
                 },
@@ -136,7 +132,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                     ZeroGlassHost(
                         modifier = Modifier.weight(1f).height(48.dp),
                         sampledContent = {
-                            Box(Modifier.matchParentSize().drawWithCache {
+                            Box(Modifier.matchParentSize().background(ZeroTheme.colors.surface).drawWithCache {
                                 val edge = SliderThumbWidth.toPx() / 2f
                                 val length = (size.width - 2 * edge).coerceAtLeast(0f)
                                 val mid = size.height / 2f
@@ -241,6 +237,7 @@ private fun GlassDensityThumb(expansion: State<Float>, modifier: Modifier) {
             ),
             amountOverride = .55f + .45f * lift.coerceAtMost(1f),
             lensScale = lift,
+            clearLens = lift > .05f,
         ) {}
     }
 }
@@ -258,5 +255,65 @@ private fun GlassDensityMarker(tinted: Boolean) {
     }
 }
 
-private val previewLabels = listOf(R.string.zero_glass_preview_calendar, R.string.zero_glass_preview_photos, R.string.zero_glass_preview_messages)
+@Composable
+private fun GlassPreviewBlock(index: Int) {
+    val start = PreviewPalette[index % PreviewPalette.size]
+    val end = PreviewPalette[(index + 2) % PreviewPalette.size]
+    val accent = PreviewInk.copy(alpha = .37f)
+    val variant = index % 4
+    val brush = remember(start, end) { Brush.horizontalGradient(listOf(start, end).normalizeColorSpace()) }
+    val height = when (variant) {
+        0 -> 116.dp
+        1 -> 92.dp
+        2 -> 140.dp
+        else -> 84.dp
+    }
+    Box(Modifier.fillMaxWidth()) {
+        val alignment = if (variant == 3) Alignment.CenterEnd else Alignment.CenterStart
+        Column(
+            Modifier.align(alignment)
+                .fillMaxWidth(if (variant == 3) .8f else 1f)
+                .height(height).clip(PreviewShape).background(brush)
+                .drawWithCache {
+                    val hairline = Stroke(1.4.dp.toPx())
+                    val corner = CornerRadius(16.dp.toPx())
+                    val margin = 16.dp.toPx()
+                    onDrawBehind {
+                        when (variant) {
+                            0 -> {
+                                val center = Offset(size.width - margin * 1.4f, margin * .8f)
+                                repeat(4) { ring -> drawCircle(accent, margin * (1.3f + ring), center, style = hairline) }
+                            }
+                            1 -> {
+                                val step = 10.dp.toPx()
+                                repeat(11) { stripe ->
+                                    val x = size.width * .73f + stripe * step
+                                    drawLine(accent, Offset(x, 0f), Offset(x - size.height * .35f, size.height), hairline.width)
+                                }
+                            }
+                            2 -> {
+                                drawRoundRect(accent, Offset(size.width * .67f, margin),
+                                    Size(size.width * .26f, size.height * .59f), corner)
+                                drawRoundRect(accent, Offset(size.width * .75f, margin * 2f),
+                                    Size(size.width * .26f, size.height * .62f), corner, style = hairline)
+                            }
+                        }
+                    }
+                }.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            Text(stringResource(previewLabels[index]), color = PreviewInk,
+                style = if (variant == 1) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
+            val detail = if (variant == 3) R.string.zero_glass_preview_chat else R.string.zero_glass_preview_description
+            Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = PreviewInk)
+        }
+    }
+}
+
+private val previewLabels = listOf(
+    R.string.zero_glass_preview_calendar, R.string.zero_glass_preview_photos, R.string.zero_glass_preview_city,
+    R.string.zero_glass_preview_messages, R.string.zero_glass_preview_garden, R.string.zero_glass_preview_reading,
+    R.string.zero_glass_preview_ocean, R.string.zero_glass_preview_weekend, R.string.zero_glass_preview_notes,
+    R.string.zero_glass_preview_stars, R.string.zero_glass_preview_collection, R.string.zero_glass_preview_travel,
+)
 private val previewActions = listOf(R.string.zero_glass_preview_share, R.string.zero_glass_preview_next, R.string.zero_glass_preview_search)

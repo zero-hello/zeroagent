@@ -1,6 +1,7 @@
 package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableIntStateOf
@@ -8,10 +9,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -24,6 +28,7 @@ import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroDockLensTag
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidBottomBar
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidNavItem
 import org.junit.Rule
@@ -49,9 +54,12 @@ class ZeroLiquidDockScreenshotTest {
         val first = compose.onNodeWithContentDescription("對話")
         val last = compose.onNodeWithContentDescription("我的")
         val lens = compose.onNodeWithTag(ZeroDockLensTag)
+        val idleBounds = first.getUnclippedBoundsInRoot()
         first.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(350)
         lens.assertIsDisplayed()
+        val liftedBounds = lens.getUnclippedBoundsInRoot()
+        check(liftedBounds.top < idleBounds.top && liftedBounds.bottom > idleBounds.bottom)
         first.assertIsSelected()
         capture("dock-lens-pressed")
 
@@ -85,12 +93,17 @@ class ZeroLiquidDockScreenshotTest {
     }
 
     @Test
-    fun searchBallOpensAnEditableFieldAndRestoresTabsOnClose() {
+    fun searchSharesTabBoundsAndRestoresTabsOnClose() {
         setDock()
         val open = compose.onNodeWithContentDescription(compose.activity.getString(R.string.accessibility_search))
+        val tabBounds = compose.onNodeWithContentDescription("我的").getUnclippedBoundsInRoot()
+        val searchBounds = open.getUnclippedBoundsInRoot()
+        check(tabBounds.right == searchBounds.left)
+        check(tabBounds.top == searchBounds.top && tabBounds.bottom == searchBounds.bottom)
+        capture("dock-search-integrated")
         open.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(350)
-        capture("dock-search-ball-contact")
+        capture("dock-search-lens-pressed")
         open.performTouchInput { up() }
         compose.onNode(hasSetTextAction()).performTextInput("旅行")
         compose.runOnIdle { check(query.value == "旅行") }
@@ -102,21 +115,30 @@ class ZeroLiquidDockScreenshotTest {
 
     private fun setDock() = compose.setContent {
         ZeroTheme.Provide(isDark = true) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                ZeroLiquidBottomBar(
-                    items = listOf(
-                        ZeroLiquidNavItem("對話", ZeroIcons.Chat),
-                        ZeroLiquidNavItem("團隊", ZeroIcons.Puzzle),
-                        ZeroLiquidNavItem("我的", ZeroIcons.User),
-                    ),
-                    selectedIndex = selected.intValue,
-                    onSelect = { selected.intValue = it },
-                    searching = searching.value,
-                    query = query.value,
-                    onQueryChange = { query.value = it },
-                    onSearchToggle = { searching.value = !searching.value },
-                )
-            }
+            ZeroGlassHost(
+                modifier = Modifier.fillMaxSize(),
+                sampledContent = {
+                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                        listOf(Color(0xFF25364F), Color(0xFF9E5B73), Color(0xFF36554F)),
+                    )))
+                },
+                overlayContent = {
+                    ZeroLiquidBottomBar(
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        items = listOf(
+                            ZeroLiquidNavItem("對話", ZeroIcons.Chat),
+                            ZeroLiquidNavItem("團隊", ZeroIcons.Puzzle),
+                            ZeroLiquidNavItem("我的", ZeroIcons.User),
+                        ),
+                        selectedIndex = selected.intValue,
+                        onSelect = { selected.intValue = it },
+                        searching = searching.value,
+                        query = query.value,
+                        onQueryChange = { query.value = it },
+                        onSearchToggle = { searching.value = !searching.value },
+                    )
+                },
+            )
         }
     }
 

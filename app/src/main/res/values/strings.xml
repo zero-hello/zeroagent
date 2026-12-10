@@ -2776,7 +2776,6 @@
     <string name="zero_setup_permission_granted">Allowed ✓</string>
     <string name="zero_setup_permission_settings">Open settings</string>
     <string name="zero_provider_select_after_probe">Connection verified. Select the models you want to use.</string>
-    <string name="zero_glass_strength">Optical strength · %1$d%%</string>
     <string name="zero_google_unlinked">Not connected</string>
     <string name="zero_google_linked_count">%1$d connected</string>
     <string name="zero_google_access_denied">Google did not grant access. Try again with the intended account. If the app is in testing, ask the project owner to add your account as a test user.</string>

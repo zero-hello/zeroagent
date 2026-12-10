@@ -17,4 +17,11 @@
     <string name="zero_setup_skip">跳过</string>
     <string name="zero_setup_unverified">尚未验证</string>
     <string name="zero_setup_error">无法完成设置，请重试。</string>
+    <string name="zero_setup_welcome_description">和你的 AI 伙伴从第一句话开始。</string>
+    <string name="zero_setup_chat_title">记得重点的对话</string>
+    <string name="zero_setup_tools_title">任务与文件</string>
+    <string name="zero_setup_teams_title">团队一起聊</string>
+    <string name="zero_setup_random_avatar">随机换角色</string>
+    <string name="zero_setup_microphone">语音输入麦克风</string>
+    <string name="zero_setup_allow_permission">允许</string>
 </resources>

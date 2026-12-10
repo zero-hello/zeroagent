@@ -168,6 +168,7 @@ class GenerationLoop(
         interruptedSurface: InterruptedAgentSurface? = null,
         canAutoApproveSimpleTool: suspend (String) -> Boolean = { false },
         resolveTurnTools: (() -> List<Tool>)? = null,
+        chatGrant: (suspend (UIMessagePart.Tool) -> Boolean)? = null,
     ): Flow<GenerationChunk> {
       val runControl = AgentRunControl(onPause = onUserPause, onManualControlChanged = onManualControlChanged)
       return flow<GenerationChunk> {
@@ -325,6 +326,7 @@ class GenerationLoop(
                 isToolAutoApproved = isToolAutoApproved,
                 canReview = canReviewTool,
                 isScopedReadApproved = isScopedReadApproved,
+                chatGrant = chatGrant,
                 canAutoApproveSimpleTool = canAutoApproveSimpleTool,
                 review = { tool ->
                     processingStatus.value = context.zeroAgentLocalizedContext().getString(
@@ -626,7 +628,7 @@ class GenerationLoop(
                 val last = messages.last()
                 messages = messages.dropLast(1) + last.copy(parts = last.parts.map { part ->
                     if (part is UIMessagePart.Tool) resolvedTools.find { it.toolCallId == part.toolCallId } ?: part else part
-                })
+                } + listOfNotNull(me.rerere.zeroagent.data.ai.tools.chatApprovalQuestion(resolvedTools)))
                 emit(GenerationChunk.Messages(messages))
             }
             val waitingForApproval = resolvedTools.any { it.isPending }
@@ -693,7 +695,10 @@ class GenerationLoop(
                     )
                 } else null
             } else null
-            messages = messages.dropLast(1) + lastMessage.copy(parts = updatedParts + listOfNotNull(choiceCard))
+            val freshApprovalQuestion = if (waitingForFreshApproval) {
+                me.rerere.zeroagent.data.ai.tools.chatApprovalQuestion(executedTools)
+            } else null
+            messages = messages.dropLast(1) + lastMessage.copy(parts = updatedParts + listOfNotNull(choiceCard, freshApprovalQuestion))
             emit(
                 GenerationChunk.Messages(
                     messages.transforms(

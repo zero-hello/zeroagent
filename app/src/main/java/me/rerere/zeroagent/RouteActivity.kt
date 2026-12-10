@@ -390,7 +390,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                 }
             }
             val settingsReadFailed by settingsStore.settingsReadFailed.collectAsStateWithLifecycle()
-            if (displaySettings.init && !settingsReadFailed) return@setContent
+            val ready = !displaySettings.init || settingsReadFailed
             ZeroAgentTheme {
                 @OptIn(coil3.annotation.ExperimentalCoilApi::class)
                 setSingletonImageLoaderFactory { context ->
@@ -411,13 +411,17 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                         .build()
                 }
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                    val requireUnlock = me.rerere.zeroagent.ui.components.ui.rememberPrivacyLock()
-                    val routeState = rememberSaveableStateHolder()
-                    me.rerere.zeroagent.ui.components.ui.ChatPrivacyGate(requireUnlock, "application") {
-                        routeState.SaveableStateProvider("routes") { AppRoutes() }
-                        me.rerere.zeroagent.ui.components.ui.ZeroAgentLaunchAnimation(enabled = savedInstanceState == null)
+                    if (ready) {
+                        val requireUnlock = me.rerere.zeroagent.ui.components.ui.rememberPrivacyLock()
+                        val routeState = rememberSaveableStateHolder()
+                        me.rerere.zeroagent.ui.components.ui.ChatPrivacyGate(requireUnlock, "application") {
+                            routeState.SaveableStateProvider("routes") { AppRoutes() }
+                        }
                     }
-                    if (agentInPictureInPicture) {
+                    me.rerere.zeroagent.ui.components.ui.ZeroAgentLaunchAnimation(
+                        enabled = savedInstanceState == null, ready = ready,
+                    )
+                    if (agentInPictureInPicture && ready) {
                         Box(
                             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
                             contentAlignment = Alignment.Center,

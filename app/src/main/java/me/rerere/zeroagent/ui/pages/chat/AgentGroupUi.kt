@@ -137,12 +137,13 @@ internal fun GroupRoomHeader(
 @Composable
 internal fun GroupWorkStatus(members: List<Assistant>, status: String) {
     val speaker = members.sortedByDescending { it.name.length }.firstOrNull { status.startsWith("${it.name} ") }
+        ?: members.firstOrNull()
     Row(
-        Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (speaker != null) ZeroFlowAvatar(speaker.name, speaker.avatar, Modifier.size(26.dp))
+        if (speaker != null) ZeroFlowAvatar(speaker.name, speaker.avatar, Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {
             Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

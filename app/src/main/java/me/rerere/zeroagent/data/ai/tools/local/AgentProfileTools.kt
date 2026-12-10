@@ -17,6 +17,7 @@ import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.data.datastore.SettingsStore
+import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.data.db.entity.ScheduledJobEntity
 import me.rerere.zeroagent.data.repository.MemoryRepository
 import me.rerere.zeroagent.data.repository.ScheduledJobRepository
@@ -29,18 +30,24 @@ internal fun agentProfileTools(
     jobs: ScheduledJobRepository,
     scheduler: CronJobScheduler,
 ): List<Tool> = listOf(
-    agentTool("update_agent_profile", "Update your own name or instructions only at the user's request.",
-        mapOf("name" to "string", "instructions" to "string"), emptyList()) { input ->
+    agentTool("update_agent_profile", "Update your own name, instructions, or character avatar only at the user's request. " +
+        "avatar_character is the zero-based character number, 0 to 23.",
+        mapOf("name" to "string", "instructions" to "string", "avatar_character" to "integer"), emptyList()) { input ->
         val name = input.string("name")?.trim()
         val instructions = input.string("instructions")
-        require(name != null || instructions != null) { "Provide a name or instructions." }
+        val character = (input["avatar_character"] as? JsonPrimitive)?.intOrNull
+        require("avatar_character" !in input || (character != null && character in 0..23)) { "Avatar character must be an integer from 0 to 23." }
+        require(name != null || instructions != null || character != null) { "Provide a name, instructions, or avatar character." }
         require(name == null || (name.isNotBlank() && name.length <= 80)) { "Name must contain 1–80 characters." }
         require(instructions == null || instructions.length <= 12_000) { "Instructions exceed 12,000 characters." }
         settings.update { current ->
             require(current.assistants.any { it.id == id && it.isChatAgent }) { "Agent no longer exists." }
             current.copy(assistants = current.assistants.map { agent ->
-                if (agent.id == id) agent.copy(name = name ?: agent.name, systemPrompt = instructions ?: agent.systemPrompt)
-                else agent
+                if (agent.id == id) agent.copy(
+                    name = name ?: agent.name,
+                    systemPrompt = instructions ?: agent.systemPrompt,
+                    avatar = character?.let { Avatar.Character(it) } ?: agent.avatar,
+                ) else agent
             })
         }
         buildJsonObject { name?.let { put("name", it) }; put("updated", true) }

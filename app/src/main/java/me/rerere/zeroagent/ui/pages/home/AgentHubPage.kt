@@ -332,6 +332,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                             icon = ZeroIcons.Add,
                             description = stringResource(R.string.agent_hub_create),
                             modifier = Modifier.align(Alignment.CenterEnd),
+                            sampleAnchor = false,
                             actions = listOf(
                                 ZeroLiquidMenuAction(stringResource(R.string.agent_hub_create), ZeroIcons.User) { create = true },
                                 ZeroLiquidMenuAction(stringResource(R.string.zero_hub_create_group), ZeroIcons.Puzzle) { createGroup = true },
@@ -495,8 +496,7 @@ private fun TeamAgentCard(
             }
             Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                assistant.systemPrompt.lineSequence().firstOrNull { it.isNotBlank() }
-                    ?: stringResource(R.string.zero_hub_no_instructions),
+                stringResource(R.string.zero_hub_agent_role),
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 minLines = 2,

@@ -3,14 +3,16 @@ package me.rerere.zeroagent.ui.zeroflow
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -18,9 +20,10 @@ import java.io.File
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.data.ai.tools.ConversationAccessMode
+import me.rerere.zeroagent.data.ai.tools.CHAT_APPROVAL_METADATA
+import me.rerere.zeroagent.data.ai.tools.ChatPermission
+import me.rerere.zeroagent.data.ai.tools.chatApprovalQuestion
 import me.rerere.zeroagent.service.ChatService
-import me.rerere.zeroagent.ui.components.ai.ConversationAccessPicker
 import me.rerere.zeroagent.ui.components.message.ChatMessageToolStep
 import me.rerere.zeroagent.ui.components.ui.ChainOfThought
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
@@ -40,7 +43,7 @@ class ZeroFlowToolApprovalScreenshotTest {
     @get:Rule val rules = withZeroFlowTestActivity(compose)
 
     @Test
-    fun pendingReadToolShowsReviewAndSendsOneTimeApproval() {
+    fun otherPendingToolShowsInlineOneTimeApproval() {
         val tool = UIMessagePart.Tool(
             toolCallId = "screenshot-tool-call",
             toolName = "fixture_read_notes",
@@ -62,13 +65,10 @@ class ZeroFlowToolApprovalScreenshotTest {
                 }
             }
         }
-        val review = compose.onNodeWithText(compose.activity.getString(R.string.tool_approval_review))
-        review.assertIsDisplayed()
-        capture("chat-tool-approval-pending-dark")
-        review.performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.tool_approval_review)).assertDoesNotExist()
         val approve = compose.onNodeWithText(compose.activity.getString(R.string.chat_message_tool_approve))
-        approve.performScrollTo().assertIsDisplayed()
-        capture("chat-tool-approval-review-dark")
+        approve.assertIsDisplayed()
+        capture("chat-tool-approval-inline-dark")
         approve.performClick()
         compose.runOnIdle {
             assertEquals(Approval(tool.toolCallId, true, "", ChatService.ApprovalScope.Once, tool.toolName), approval)
@@ -76,21 +76,28 @@ class ZeroFlowToolApprovalScreenshotTest {
     }
 
     @Test
-    fun accessPickerShowsThreeModes() {
+    fun gmailApprovalAsksInChatAndOmitsReviewControls() {
+        val tool = UIMessagePart.Tool(
+            toolCallId = "gmail-approval-fixture",
+            toolName = "gmail_list_messages",
+            input = """{"account_email":"zero@example.test"}""",
+            approvalState = ToolApprovalState.Pending,
+            metadata = buildJsonObject { put(CHAT_APPROVAL_METADATA, ChatPermission.GmailRead.name) },
+        )
+        val question = checkNotNull(chatApprovalQuestion(listOf(tool))).text
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
-                Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
-                    ConversationAccessPicker(
-                        mode = ConversationAccessMode.ASK,
-                        modelName = "Manrope",
-                        onModeSelected = {},
-                        onDismiss = {},
-                    )
+                Column(Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(16.dp)) {
+                    ChainOfThought(steps = listOf(tool), forceExpanded = true) { step ->
+                        ChatMessageToolStep(tool = step, onToolApproval = { _, _, _, _, _ -> error("Unexpected approval") })
+                    }
+                    Text(question.trim())
                 }
             }
         }
-        compose.onNodeWithTag("access_options").assertIsDisplayed()
-        capture("conversation-access-modes-dark")
+        compose.onNodeWithText(question.trim()).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.chat_message_tool_approve)).assertDoesNotExist()
+        capture("chat-tool-approval-gmail-conversation-dark")
     }
 
     @OptIn(ExperimentalRoborazziApi::class)

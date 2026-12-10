@@ -19,6 +19,7 @@ plugins {
 // master pushes and pull requests keep it as the release gate. `./gradlew lint`
 // runs the full report locally.
 val skipLintVital = providers.gradleProperty("skipLintVital").isPresent
+val signAlignedApkExternally = providers.gradleProperty("zeroAgentExternalSigning").isPresent
 val supportedApkAbis = listOf("arm64-v8a", "x86_64")
 val requestedApkAbi = providers.gradleProperty("zeroAgentAbi").orNull
 require(requestedApkAbi == null || requestedApkAbi in supportedApkAbis) {
@@ -46,8 +47,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 61
-        versionName = "3.1.5"
+        versionCode = 62
+        versionName = "3.1.6"
 
         buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"$googleConnectorClientId\"")
         buildConfigField("String", "GOOGLE_OAUTH_REDIRECT_URI", "\"$googleConnectorScheme:/oauth2redirect\"")
@@ -98,7 +99,7 @@ android {
                 storePassword = signingProperties.getProperty("storePassword")
                 keyAlias = signingProperties.getProperty("keyAlias")
                 keyPassword = signingProperties.getProperty("keyPassword")
-            } else if (gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
+            } else if (!signAlignedApkExternally && gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
                 error("ZeroAgent release signing properties are required; refusing an unsigned release")
             }
         }
@@ -106,7 +107,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (!signAlignedApkExternally) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = !providers.gradleProperty("zeroAgentSkipReleaseOptimization").map(String::toBoolean).getOrElse(false)
             }

@@ -128,7 +128,7 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
 
     private fun buildUrl(providerSetting: ProviderSetting.Google, path: String): HttpUrl {
         return if (!providerSetting.vertexAI) {
-            "${providerSetting.baseUrl}/$path".toHttpUrl()
+            "${providerSetting.baseUrl.trim().trimEnd('/')}/$path".toHttpUrl()
         } else if (providerSetting.useServiceAccount) {
             "https://aiplatform.googleapis.com/v1/projects/${providerSetting.projectId}/locations/${providerSetting.location}/$path".toHttpUrl()
         } else {
@@ -164,41 +164,47 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
 
     override suspend fun listModels(providerSetting: ProviderSetting.Google): List<Model> =
         withContext(Dispatchers.IO) {
-            val url = buildUrl(providerSetting = providerSetting, path = "models?pageSize=100")
-            val request = transformRequest(
+            val url = buildUrl(providerSetting = providerSetting, path = "models").newBuilder()
+                .addQueryParameter("pageSize", "100").build()
+            // A page token belongs to the same catalog and credential as its first request.
+            val initial = transformRequest(
                 providerSetting = providerSetting,
-                request = Request.Builder()
-                    .url(url)
-                    .headers(providerSetting.mergeCustomHeaders())
-                    .get()
-                    .build()
+                request = Request.Builder().url(url).headers(providerSetting.mergeCustomHeaders()).get().build(),
             )
-            val response = client.newCall(request).await()
-            if (response.isSuccessful) {
-                val body = response.body.string()
-
-                val bodyObject = json.parseToJsonElement(body).jsonObject
-                val models = bodyObject["models"] as? JsonArray ?: return@withContext emptyList()
-
-                models.mapNotNull {
-                    val modelObject = it as? JsonObject ?: return@mapNotNull null
-                    val modelId = (modelObject["name"] as? JsonPrimitive)?.contentOrNull
+            val models = mutableListOf<Model>()
+            val pageTokens = mutableSetOf<String>()
+            var pageToken: String? = null
+            do {
+                val request = pageToken?.let { token ->
+                    initial.newBuilder().url(initial.url.newBuilder().addQueryParameter("pageToken", token).build()).build()
+                } ?: initial
+                val page = client.newCall(request).await().use { response ->
+                    val body = response.body.string()
+                    if (!response.isSuccessful) throw googleHttpFailure(response.code, body)
+                    json.parseToJsonElement(body).jsonObject
+                }
+                models += (page["models"] as? JsonArray).orEmpty().mapNotNull { item ->
+                    val model = item as? JsonObject ?: return@mapNotNull null
+                    val modelId = (model["name"] as? JsonPrimitive)?.contentOrNull
                         ?.substringAfter("models/")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-                    val supportedGenerationMethods = (modelObject["supportedGenerationMethods"] as? JsonArray)
-                        .orEmpty().mapNotNull { method -> (method as? JsonPrimitive)?.contentOrNull }
-                    if ("generateContent" !in supportedGenerationMethods && "embedContent" !in supportedGenerationMethods && "predict" !in supportedGenerationMethods) {
-                        return@mapNotNull null
+                    val methods = (model["supportedGenerationMethods"] as? JsonArray).orEmpty()
+                        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    val type = when {
+                        "generateContent" in methods -> ModelType.CHAT
+                        "predict" in methods -> ModelType.IMAGE
+                        "embedContent" in methods -> ModelType.EMBEDDING
+                        else -> return@mapNotNull null
                     }
-
                     Model(
                         modelId = modelId,
-                        displayName = (modelObject["displayName"] as? JsonPrimitive)?.contentOrNull ?: modelId,
-                        type = if ("generateContent" in supportedGenerationMethods) ModelType.CHAT else if ("predict" in supportedGenerationMethods) ModelType.IMAGE else ModelType.EMBEDDING,
-                    ).withCatalogCapabilities(modelObject)
+                        displayName = (model["displayName"] as? JsonPrimitive)?.contentOrNull ?: modelId,
+                        type = type,
+                    ).withCatalogCapabilities(model)
                 }
-            } else {
-                throw googleHttpFailure(response.code, response.body.string())
-            }
+                pageToken = (page["nextPageToken"] as? JsonPrimitive)?.contentOrNull
+                    ?.takeIf { it.isNotBlank() && pageTokens.add(it) }
+            } while (pageToken != null)
+            models.distinctBy(Model::modelId)
         }
 
     override suspend fun generateText(

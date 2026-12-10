@@ -141,9 +141,6 @@ internal fun SettingProviderConfigPage(
     provider: ProviderSetting,
     onEdit: (ProviderSetting) -> Unit,
     onDelete: () -> Unit,
-    onTest: (ProviderSetting) -> Unit,
-    onSave: (ProviderSetting) -> Unit,
-    verifying: Boolean,
     onOAuthChanged: () -> Unit,
 ) {
     if (provider is ProviderSetting.Codex) {
@@ -203,10 +200,6 @@ internal fun SettingProviderConfigPage(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(enabled = !verifying, onClick = { onTest(internalProvider) }) {
-                Text(stringResource(R.string.provider_reply_test))
-            }
-
             Spacer(Modifier.weight(1f))
 
             if (!internalProvider.builtIn) {
@@ -231,15 +224,7 @@ internal fun SettingProviderConfigPage(
                 )
             }
 
-            Button(
-                enabled = !verifying && internalProvider.name.isNotBlank(),
-                onClick = {
-                    val providerToSave: ProviderSetting = internalProvider
-                    onSave(providerToSave.copyProvider(name = providerToSave.name.trim()))
-                }
-            ) {
-                Text(stringResource(R.string.provider_reply_save))
-            }
+
         }
 
 
