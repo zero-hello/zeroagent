@@ -117,7 +117,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                     view.zeroHaptic(ZeroHaptic.SoftImpact)
                                     activeAction = (activeAction + index + 1) % previewLabels.size
                                 }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = ZeroTheme.colors.textPrimary)
                                 }
                             }
                         }
@@ -125,7 +125,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                 },
             )
             Column(Modifier.fillMaxWidth().background(ZeroTheme.colors.surface, PreviewShape).padding(14.dp)) {
-                Text(stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt()), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt()), style = MaterialTheme.typography.titleMedium, color = ZeroTheme.colors.textPrimary)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassDensityMarker(tinted = false)
                     val track = ZeroTheme.colors.surfacePressed

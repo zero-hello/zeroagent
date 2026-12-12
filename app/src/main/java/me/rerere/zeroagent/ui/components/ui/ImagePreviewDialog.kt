@@ -233,7 +233,7 @@ fun ImagePreviewDialog(
 
 @Composable
 private fun ImagePreviewGlassControls(content: @Composable () -> Unit) {
-    ZeroGlassSurface(amountOverride = 0f) {
+    ZeroGlassSurface() {
         Box(Modifier.matchParentSize().background(ZeroTheme.scrim.copy(alpha = 0.35f)))
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides ZeroTheme.paletteFor(true).textPrimary,

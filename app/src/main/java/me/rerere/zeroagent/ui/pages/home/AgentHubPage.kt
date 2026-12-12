@@ -169,6 +169,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
         ZeroGlassHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
+                Box(Modifier.matchParentSize().background(colors.background))
                 MotionContent(
                     targetState = tab,
                     modifier = Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),

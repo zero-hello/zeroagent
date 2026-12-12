@@ -45,7 +45,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
@@ -55,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -95,6 +95,7 @@ import kotlinx.datetime.toJavaLocalDateTime
 import java.time.Duration
 import java.time.format.DateTimeFormatter
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.model.Conversation
@@ -372,6 +373,20 @@ private fun ChatListNormal(
             }
         }
 
+        val captureProgress = LocalScrollCaptureInProgress.current
+        val terminalMessageKey = displayGroups.lastOrNull()?.id
+        val awayFromLatest by remember(state, terminalMessageKey) {
+            derivedStateOf {
+                val layout = state.layoutInfo
+                val terminal = layout.visibleItemsInfo.firstOrNull { it.key == terminalMessageKey }
+                shouldShowJumpToLatest(
+                    state.canScrollForward,
+                    terminal?.let { it.offset + it.size - (layout.viewportEndOffset - layout.afterContentPadding) },
+                    terminal?.size,
+                )
+            }
+        }
+        val showJump = !captureProgress && !selecting && !followLatest && awayFromLatest && (loading || !isRecentScroll)
         Column(Modifier.fillMaxSize()) {
             val topPadding = innerPadding.calculateTopPadding()
             if (appPreview != null) {
@@ -389,7 +404,7 @@ private fun ChatListNormal(
                 state = state,
                 contentPadding = PaddingValues(16.dp) + PaddingValues(
                     top = if (appPreview == null) topPadding else 0.dp,
-                    bottom = 32.dp + innerPadding.calculateBottomPadding(),
+                    bottom = if (showJump) 8.dp else 32.dp + innerPadding.calculateBottomPadding(),
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -581,6 +596,32 @@ private fun ChatListNormal(
                 }
             }
 
+            if (showJump) {
+                Box(
+                    Modifier.fillMaxWidth().padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
+                    ZeroGlassSurface(castShadow = true) {
+                        Row(
+                            Modifier.clickable {
+                                scope.launch {
+                                    val lastItem = state.layoutInfo.totalItemsCount - 1
+                                    if (lastItem >= 0) {
+                                        if (motionEnabled) state.animateScrollToItem(lastItem) else state.scrollToItem(lastItem)
+                                        followLatest = true
+                                    }
+                                }
+                            }.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(ZeroIcons.Down, contentDescription = null, tint = colors.textPrimary)
+                            Text("回到最新回覆", color = colors.textPrimary)
+                        }
+                    }
+                }
+            }
         }
         if (appPreview != null && appViewerVisible) {
             AgentAppViewer(appPreview, { appViewerVisible = false }, onAppInstruction)
@@ -679,7 +720,6 @@ private fun ChatListNormal(
                     .map { it.currentMessage }
             )
 
-            val captureProgress = LocalScrollCaptureInProgress.current
 
             // 消息快速跳转
             MessageJumper(
@@ -688,24 +728,6 @@ private fun ChatListNormal(
                 scope = scope,
                 state = state
             )
-
-            if (!captureProgress && !selecting && !followLatest && state.canScrollForward && (loading || !isRecentScroll)) {
-                FilledTonalButton(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
-                    onClick = {
-                        scope.launch {
-                            val lastItem = state.layoutInfo.totalItemsCount - 1
-                            if (lastItem >= 0) {
-                                if (motionEnabled) state.animateScrollToItem(lastItem) else state.scrollToItem(lastItem)
-                                followLatest = true
-                            }
-                        }
-                    },
-                ) {
-                    Icon(ZeroIcons.Down, contentDescription = null)
-                    Text("回到最新回覆")
-                }
-            }
 
             // Suggestion
             if (conversation.chatSuggestions.isNotEmpty() && !captureProgress) {
@@ -1080,3 +1102,6 @@ private fun elapsedChatSeconds(earlier: LocalDateTime, later: LocalDateTime): Lo
 internal fun UIMessage.groupsWith(later: UIMessage): Boolean =
     (role == MessageRole.USER || role == MessageRole.ASSISTANT) && role == later.role &&
         authorAgentId == later.authorAgentId && elapsedChatSeconds(createdAt, later.createdAt) in 0..120
+
+internal fun shouldShowJumpToLatest(canScrollForward: Boolean, terminalMessageOverflowPx: Int?, terminalMessageHeightPx: Int?): Boolean =
+    canScrollForward && (terminalMessageOverflowPx == null || terminalMessageOverflowPx >= (terminalMessageHeightPx ?: 1))

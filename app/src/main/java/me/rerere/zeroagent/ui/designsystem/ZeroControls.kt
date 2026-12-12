@@ -17,6 +17,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -129,7 +133,6 @@ fun ZeroAnimatedSwitch(
     val colors = ZeroTheme.colors
     val feedback = rememberZeroFeedback()
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
-    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     val position by animateFloatAsState(if (checked) 1f else 0f, ZeroMotion.bouncy(), label = "Switch position")
     val press by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (press) 1.19f else 1f, ZeroMotion.snappy(), label = "Switch thumb")
@@ -145,15 +148,26 @@ fun ZeroAnimatedSwitch(
             }),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(44.dp, 24.dp).graphicsLayer { alpha = if (enabled) 1f else .5f }
-            .background(colors.surfaceElevated, CircleShape)
-            .border(1.dp, if (checked) colors.borderStrong else colors.borderSubtle, CircleShape)) {
-            Box(Modifier.align(Alignment.CenterStart).size(16.dp).graphicsLayer {
-                translationX = (4.dp.toPx() + 20.dp.toPx() * position.coerceIn(-.05f, 1.05f)) *
-                    if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) -1 else 1
-                scaleX = scale
-            }.background(if (checked) colors.accentOlive else colors.textMuted, CircleShape))
-        }
+        ZeroGlassHost(
+            modifier = Modifier.size(44.dp, 24.dp).graphicsLayer { alpha = if (enabled) 1f else .5f },
+            combineWithParent = true,
+            sampledContent = {
+                Box(Modifier.matchParentSize().background(colors.surfaceElevated, CircleShape)
+                    .border(1.dp, if (checked) colors.borderStrong else colors.borderSubtle, CircleShape))
+            },
+            overlayContent = {
+                val lift = ((scale - 1f) / .19f).coerceIn(0f, 1f)
+                ZeroGlassSurface(
+                    modifier = Modifier.align(Alignment.CenterStart).offset {
+                        IntOffset((4.dp.toPx() + 20.dp.toPx() * position.coerceIn(-.05f, 1.05f)).roundToInt(), 0)
+                    }.size(16.dp + 2.dp * lift),
+                    lensScale = lift,
+                    clearLens = lift > .02f,
+                ) {
+                    Box(Modifier.size(10.dp).background(if (checked) colors.accentOlive else colors.textMuted, CircleShape))
+                }
+            },
+        )
     }
 }
 

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -22,12 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -40,13 +41,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.neoruaa.glasmio.glass.render.drawPlainBackdrop
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.display.ZeroHaptic
 import me.rerere.zeroagent.ui.display.zeroHaptic
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -58,6 +59,13 @@ internal const val ZeroDockLensTag = "zero-dock-lens"
 
 private val CapsuleHeight = 60.dp
 private val DockHeight = 82.dp
+private val DockSettle = spring<Float>(dampingRatio = .62f, stiffness = 360f)
+
+internal fun zeroDockJellySpeed(velocityDpPerSecond: Float): Float =
+    if (velocityDpPerSecond.isFinite()) (velocityDpPerSecond / 2_000f).coerceIn(-1f, 1f) else 0f
+
+internal fun zeroDockJellyWidth(speed: Float) = 1f + .18f * abs(speed)
+internal fun zeroDockJellyHeight(speed: Float) = 1f - .12f * abs(speed)
 
 @Composable
 fun ZeroLiquidBottomBar(
@@ -77,7 +85,7 @@ fun ZeroLiquidBottomBar(
     val closeLabel = stringResource(android.R.string.cancel)
     val searchLabel = stringResource(R.string.agent_hub_search)
     val searchDescription = stringResource(R.string.accessibility_search)
-    val dockItems = remember(items, searchLabel) { items + ZeroLiquidNavItem(searchLabel, ZeroIcons.Search) }
+    val dockItems = remember(items, searchDescription) { items + ZeroLiquidNavItem(searchDescription, ZeroIcons.Search) }
     val morph = animateFloatAsState(if (searching) 1f else 0f, spring(.84f, 360f), label = "Dock search morph")
     val activate: (Int) -> Unit = { index ->
         if (index == items.size) onSearchToggle() else onSelect(index)
@@ -104,11 +112,13 @@ fun ZeroLiquidBottomBar(
                         }
                     },
                 )
-                IconButton(onClick = {
-                    view.zeroHaptic(ZeroHaptic.SoftImpact)
-                    onSearchToggle()
-                }, enabled = searching) {
-                    Icon(ZeroIcons.Close, closeLabel, tint = colors.textPrimary)
+                ZeroGlassSurface(Modifier.size(46.dp), shape = CircleShape) {
+                    IconButton(onClick = {
+                        view.zeroHaptic(ZeroHaptic.SoftImpact)
+                        onSearchToggle()
+                    }, enabled = searching) {
+                        Icon(ZeroIcons.Close, closeLabel, tint = colors.textPrimary)
+                    }
                 }
             }
         }
@@ -128,7 +138,6 @@ private fun ZeroDockTabs(
     val interactive = !searching
     val colors = ZeroTheme.colors
     val glassEnabled = LocalZeroGlassSettings.current.enabled
-    val pageBackdrop = LocalZeroGlassBackdrop.current
     val view = LocalView.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val direction = if (isRtl) -1f else 1f
@@ -136,10 +145,19 @@ private fun ZeroDockTabs(
     val selected = selectedIndex.coerceIn(0, items.lastIndex - 1)
     var pressedIndex by remember { mutableIntStateOf(-1) }
     var fingerPosition by remember { mutableFloatStateOf(Float.NaN) }
-    val target = if (fingerPosition.isFinite()) fingerPosition else selected.toFloat()
-    val position = animateFloatAsState(target, spring(.82f, 660f), label = "Dock lens position")
-    val lift = animateFloatAsState(if (glassEnabled && pressedIndex >= 0) 1f else 0f,
-        spring(.72f, 620f), label = "Dock lens lift")
+    val dragging = pressedIndex >= 0
+    val target = fingerPosition.takeIf(Float::isFinite) ?: selected.toFloat()
+    val position = animateFloatAsState(target, spring(.62f, if (dragging) 1_060f else 360f), label = "Dock lens position")
+    val lift = animateFloatAsState(if (glassEnabled && dragging) 1f else 0f, DockSettle, label = "Dock lens lift")
+    var lastMotionTime by remember { mutableLongStateOf(0L) }
+    var velocity by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(dragging, velocity != 0f) {
+        while (dragging && velocity != 0f) {
+            val untilRelaxed = 80L - (SystemClock.uptimeMillis() - lastMotionTime)
+            if (untilRelaxed > 0L) delay(untilRelaxed) else velocity = 0f
+        }
+    }
+    val jelly = animateFloatAsState(velocity, DockSettle, label = "Dock lens jelly")
     // The child buttons still own taps. The parent claims horizontal drags only after touch slop.
     val touch = Modifier.pointerInput(items.size, isRtl, interactive) {
         if (!interactive) return@pointerInput
@@ -149,6 +167,7 @@ private fun ZeroDockTabs(
             val cell = width / items.size
             fun logicalX(x: Float) = if (isRtl) width - x else x
             fun index(x: Float) = floor(logicalX(x) / cell).toInt().coerceIn(items.indices)
+            val velocityTracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
             var dragging = false
             var candidate = index(down.position.x)
             pressedIndex = candidate
@@ -165,6 +184,7 @@ private fun ZeroDockTabs(
                         }
                         break
                     }
+                    velocityTracker.addPosition(change.uptimeMillis, change.position)
                     val displacement = change.position - down.position
                     if (!dragging) {
                         if (abs(displacement.y) > viewConfiguration.touchSlop &&
@@ -173,36 +193,34 @@ private fun ZeroDockTabs(
                         dragging = true
                     }
                     change.consume()
+                    lastMotionTime = SystemClock.uptimeMillis()
+                    velocity = zeroDockJellySpeed(velocityTracker.calculateVelocity().x / density)
                     val x = logicalX(change.position.x)
                     val next = index(change.position.x)
                     if (candidate != next) view.zeroHaptic(ZeroHaptic.SelectionTick)
                     candidate = next
                     pressedIndex = next
-                    fingerPosition = (x / cell - .5f).coerceIn(-.06f, items.lastIndex + .16f)
+                    val finger = (x / cell - .5f).coerceIn(-.06f, items.lastIndex + .16f)
+                    // Keep glyphs out of the optical rim as the lens travels between tabs.
+                    val anchor = candidate.toFloat()
+                    fingerPosition = anchor + .45f * (finger - anchor)
                 }
             } finally {
                 pressedIndex = -1
                 fingerPosition = Float.NaN
+                velocity = 0f
             }
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cell = maxWidth / items.size
+        // The glass shell samples the page on its own. The draggable lens uses the same
+        // page recording plus the sharp tab labels, so the shell blur is never sampled twice.
+        ZeroGlassSurface(Modifier.align(Alignment.Center).fillMaxWidth().height(CapsuleHeight), castShadow = true) {}
         ZeroGlassHost(
             modifier = Modifier.fillMaxSize(),
+            combineWithParent = true,
             sampledContent = {
-                // Reuse the page recording as a full dock-sized plane. The lens samples this plane
-                // with the capsule and glyphs composited on top, including outside the capsule rim.
-                if (pageBackdrop != null && view.isHardwareAccelerated) {
-                    Box(
-                        Modifier.matchParentSize().background(colors.background).drawPlainBackdrop(
-                            backdrop = pageBackdrop,
-                            shape = { RectangleShape },
-                            effects = {},
-                        ),
-                    )
-                }
-                ZeroGlassSurface(Modifier.align(Alignment.Center).fillMaxWidth().height(CapsuleHeight)) {}
                 AnimatedVisibility(
                     visible = !searching,
                     enter = fadeIn(spring(1f, 480f)),
@@ -226,8 +244,7 @@ private fun ZeroDockTabs(
                         )
                         Row(Modifier.fillMaxSize()) {
                             items.forEachIndexed { index, item ->
-                                val tint = if (index == (pressedIndex.takeIf { it >= 0 } ?: selected)) colors.accentOlive
-                                else colors.textPrimary
+                                val tint = if (!dragging && index == selected) colors.accentOlive else colors.textPrimary
                                 val description = if (index == items.lastIndex) searchDescription else item.label
                                 Column(
                                     Modifier.weight(1f).fillMaxHeight().then(if (!interactive) Modifier else
@@ -255,7 +272,7 @@ private fun ZeroDockTabs(
                 ) { searchContent() }
             },
             overlayContent = {
-                if (!searching) DockLens(cell, position, lift)
+                if (!searching) DockLens(cell, items.size, position, lift, jelly)
             },
         )
     }
@@ -264,17 +281,25 @@ private fun ZeroDockTabs(
 @Composable
 private fun BoxScope.DockLens(
     cell: Dp,
+    cellCount: Int,
     position: State<Float>,
     lift: State<Float>,
+    jelly: State<Float>,
 ) {
     val expansion = lift.value.coerceIn(0f, 1.06f)
     if (expansion <= .005f) return
-    // Layout coordinates, rather than an outer scale transform, locate the live sample beneath the lens.
-    val width = cell * (.92f + .18f * expansion)
+    val speed = jelly.value.coerceIn(-1f, 1f)
+    val width = cell * (.91f + .17f * expansion) * zeroDockJellyWidth(speed)
+    val height = (50.dp + 28.dp * expansion) * zeroDockJellyHeight(speed)
     val modifier = Modifier.align(Alignment.CenterStart).offset {
-        IntOffset((cell.toPx() * position.value + (cell - width).toPx() * .5f).roundToInt(), 0)
-    }.width(width).height(50.dp + 26.dp * expansion).testTag(ZeroDockLensTag).graphicsLayer {
-        alpha = (lift.value * 2.8f).coerceIn(0f, 1f)
+        val center = cell.toPx() * (position.value + .5f)
+        val half = width.toPx() * .5f
+        val overhang = 12.dp.toPx()
+        IntOffset((center - half).coerceIn(-overhang, cell.toPx() * cellCount - width.toPx() + overhang).roundToInt(), 0)
+    }.width(width).height(height).testTag(ZeroDockLensTag).graphicsLayer {
+        alpha = (lift.value * 3.8f).coerceIn(0f, 1f)
+        rotationZ = speed * 3f
+        clip = false
     }
     ZeroGlassSurface(modifier, lensScale = expansion, clearLens = true) {}
 }

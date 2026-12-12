@@ -1,7 +1,5 @@
 package me.rerere.zeroagent.ui.designsystem
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
@@ -85,12 +83,9 @@ object ZeroTheme {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun Provide(isDark: Boolean, content: @Composable () -> Unit) {
-        val target = paletteFor(isDark)
-        val background = animateColorAsState(target.background, tween(220), label = "Zero background").value
-        val surface = animateColorAsState(target.surface, tween(220), label = "Zero surface").value
-        val elevated = animateColorAsState(target.surfaceElevated, tween(220), label = "Zero elevated").value
-        val border = animateColorAsState(target.borderSubtle, tween(220), label = "Zero border").value
-        val colors = target.copy(background = background, surface = surface, surfaceElevated = elevated, borderSubtle = border)
+        // Change the foreground and its surface together; interpolating only the surface
+        // temporarily places dark ink on a dark surface when switching to the light theme.
+        val colors = paletteFor(isDark)
         val scheme = remember(colors, isDark) { colors.asMaterialColors(isDark) }
         val appearance = rememberZeroAppearance()
         PreloadZeroFeedback(appearance.soundEnabled)

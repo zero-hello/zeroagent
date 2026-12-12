@@ -2,7 +2,11 @@ package me.rerere.zeroagent.ui.designsystem.glass
 
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import android.os.Build
+import android.graphics.BlendMode
+import android.graphics.ColorMatrix as AndroidColorMatrix
+import android.graphics.ColorMatrixColorFilter as AndroidColorMatrixColorFilter
 import android.graphics.RenderEffect
+import android.graphics.Shader
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,7 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,18 +34,19 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import io.github.neoruaa.glasmio.glass.render.asAndroidRuntimeShader
 import io.github.neoruaa.glasmio.glass.render.effects.effect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import io.github.neoruaa.glasmio.glass.render.BackdropEffectScope
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
+import io.github.neoruaa.glasmio.glass.rememberSharedGlassBackdrop
 import io.github.neoruaa.glasmio.glass.progressiveBlurBackdrop
 import io.github.neoruaa.glasmio.glass.render.Backdrop
 import io.github.neoruaa.glasmio.glass.render.drawPlainBackdrop
 import io.github.neoruaa.glasmio.glass.render.effects.blur
 import io.github.neoruaa.glasmio.glass.render.effects.colorFilter
-import io.github.neoruaa.glasmio.glass.render.effects.lens
 import io.github.neoruaa.glasmio.glass.render.effects.vibrancy
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.display.supportsZeroHdr
@@ -71,12 +76,12 @@ internal fun zeroGlassOptics(value: Float): ZeroGlassOptics {
     val strength = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
     val depth = strength * (.6f + .4f * strength)
     return ZeroGlassOptics(
-        refractionAmount = .15f + 17f * depth,
-        refractionHeight = 2f + 20f * depth,
-        dispersion = .04f + 1.35f * depth,
-        specular = .02f + .55f * strength,
-        diffusion = 3.6f - 3.15f * strength,
-        tint = .16f - .08f * strength,
+        refractionAmount = .15f + 18f * depth,
+        refractionHeight = 2f + 14f * depth,
+        dispersion = .04f + 2.2f * depth,
+        specular = .025f + .72f * strength,
+        diffusion = .35f + 11.65f * depth,
+        tint = .07f - .045f * strength,
     )
 }
 
@@ -109,6 +114,7 @@ internal fun Modifier.zeroGlassTopBlur(): Modifier {
 @Composable
 fun ZeroGlassHost(
     modifier: Modifier = Modifier,
+    combineWithParent: Boolean = false,
     sampledContent: @Composable BoxScope.() -> Unit,
     overlayContent: @Composable BoxScope.() -> Unit,
 ) {
@@ -119,12 +125,14 @@ fun ZeroGlassHost(
         }
         return
     }
+    val parent = LocalZeroGlassBackdrop.current
     GlasmioBackdropHost(
         sampledContentClipped = true,
         modifier = modifier,
         sampledContent = { sampledContent() },
         overlayContent = { backdrop ->
-            CompositionLocalProvider(LocalZeroGlassBackdrop provides backdrop) { overlayContent() }
+            val sample = if (combineWithParent && parent != null) rememberSharedGlassBackdrop(parent, backdrop) else backdrop
+            CompositionLocalProvider(LocalZeroGlassBackdrop provides sample) { overlayContent() }
         },
     )
 }
@@ -137,6 +145,7 @@ fun ZeroGlassSurface(
     amountOverride: Float? = null,
     lensScale: Float = 0f,
     clearLens: Boolean = false,
+    castShadow: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val preferences = LocalZeroGlassSettings.current
@@ -153,32 +162,35 @@ fun ZeroGlassSurface(
     val canSample = backdrop != null && view.isHardwareAccelerated
     val gpuColorMatrix = remember { ColorMatrixColorFilter(ColorMatrix().apply { setToSaturation(1.12f) }) }
     val glass = when {
-        !preferences.enabled -> Modifier.background(colors.surfaceElevated, shape)
+        !preferences.enabled -> if (clearLens) Modifier else Modifier.background(colors.surfaceElevated, shape)
         !canSample -> if (clearLens) Modifier else {
-            Modifier.background(colors.surfaceElevated.copy(alpha = .64f + optics.tint), shape)
+            Modifier.background(colors.surfaceElevated.copy(alpha = .48f + optics.tint), shape)
         }
         else -> Modifier.drawPlainBackdrop(
             backdrop = checkNotNull(backdrop),
             shape = { shape },
             effects = {
-                if (!clearLens || !areShadersEligible) {
-                    blur((optics.diffusion * (1f - .87f * lensStrength)).dp.toPx())
-                }
+                if (!clearLens) blur(optics.diffusion.dp.toPx())
                 val blurred = renderEffect
                 val applied = areShadersEligible && runCatching {
-                    padding = maxOf(padding, 22.dp.toPx())
+                    padding = maxOf(padding, 24.dp.toPx())
+                    renderEffect = null
                     if (!clearLens) {
-                        vibrancy(1.04f + optics.specular * .25f)
-                        lens(
-                            refractionHeight = (optics.refractionHeight + 12f * lensStrength).dp.toPx(),
-                            refractionAmount = (optics.refractionAmount + 3f * lensStrength).dp.toPx(),
-                            depthEffect = true,
-                            chromaticAberration = false,
-                        )
+                        val radius = optics.diffusion.dp.toPx()
+                        val opacity = .16f + optics.specular * .16f
+                        val translucent = AndroidColorMatrixColorFilter(AndroidColorMatrix().apply { setScale(1f, 1f, 1f, opacity) })
+                        val soft = RenderEffect.createColorFilterEffect(translucent,
+                            RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
+                        val sharp = RenderEffect.createOffsetEffect(0f, 0f)
+                        effect(RenderEffect.createBlendModeEffect(sharp, soft, BlendMode.SRC_OVER).asComposeRenderEffect())
+                        vibrancy(1.03f + optics.specular * .18f)
                     }
-                    balanceSampledLuminance(
-                        lightSurface, lensStrength, optics.dispersion, optics.specular, clearLens,
-                    )
+                    val radius = when (val outline = shape.createOutline(size, layoutDirection, this)) {
+                        is Outline.Rounded -> outline.roundRect.topLeftCornerRadius.x
+                        is Outline.Rectangle -> 0f
+                        is Outline.Generic -> size.minDimension * .5f
+                    }
+                    applyGlassLens(lightSurface, lensStrength, optics, clearLens, radius)
                 }.isSuccess
                 if (!applied) {
                     renderEffect = blurred
@@ -191,8 +203,16 @@ fun ZeroGlassSurface(
     val highlight = if (hdr) Color(1.05f + optics.specular, 1.02f + optics.specular * .8f, 1f + optics.specular * .6f,
         .19f + optics.specular * .64f, ColorSpaces.ExtendedSrgb)
         else colors.textPrimary.copy(alpha = .045f + optics.specular * .66f)
+    val shadow = if (castShadow && preferences.enabled) Modifier.shadow(
+        elevation = 3.dp, shape = shape, clip = false,
+        ambientColor = colors.textPrimary.copy(alpha = .12f),
+        spotColor = colors.textPrimary.copy(alpha = .19f),
+    ) else Modifier
     Box(
-        modifier.then(glass).clip(shape).then(if (!preferences.enabled) Modifier else Modifier.drawWithCache {
+        modifier.then(shadow).graphicsLayer {
+            this.shape = shape
+            clip = true
+        }.then(glass).then(if (!preferences.enabled || (clearLens && canSample && areShadersEligible)) Modifier else Modifier.drawWithCache {
             val edge = shape.createOutline(size, layoutDirection, this)
             val brush = Brush.linearGradient(
                 listOf(highlight, colors.borderSubtle, Color.Transparent).normalizeColorSpace(if (hdr) ColorSpaces.ExtendedSrgb else ColorSpaces.Srgb),
@@ -220,65 +240,96 @@ fun ZeroGlassSurface(
 // Apply the same contrast decision used by an adaptive luminance probe, directly to the
 // sampled pixels. The effect stays on the GPU and shares Glasmio's existing backdrop.
 @RequiresApi(33)
-private fun BackdropEffectScope.balanceSampledLuminance(
+private fun BackdropEffectScope.applyGlassLens(
     lightSurface: Boolean,
     lensStrength: Float,
-    dispersion: Float,
-    specular: Float,
+    optics: ZeroGlassOptics,
     clearLens: Boolean,
+    cornerRadius: Float,
 ) {
-    val shader = obtainRuntimeShader("zero_adaptive_luminance", ZERO_ADAPTIVE_LUMINANCE)
+    val shader = obtainRuntimeShader("zero_crystal_lens", ZERO_ADAPTIVE_LUMINANCE)
     shader.setFloatUniform("lightSurface", if (lightSurface) 1f else 0f)
-    shader.setFloatUniform("amount", if (clearLens) 0f else .55f + specular * .4f)
+    shader.setFloatUniform("adaptation", if (clearLens) 0f else .28f)
     shader.setFloatUniform("extent", size.width, size.height)
+    shader.setFloatUniform("cornerRadius", cornerRadius)
     shader.setFloatUniform("capturePadding", padding)
-    shader.setFloatUniform("lift", lensStrength)
-    shader.setFloatUniform("dispersion", dispersion.dp.toPx())
-    shader.setFloatUniform("specular", specular)
-    val correction = RenderEffect.createRuntimeShaderEffect(shader.asAndroidRuntimeShader(), "content")
-    effect(correction.asComposeRenderEffect())
+    shader.setFloatUniform("clearLens", if (clearLens) 1f else 0f)
+    shader.setFloatUniform("magnification", if (clearLens) 1f + .15f * lensStrength else 1f)
+    shader.setFloatUniform("wall", (if (clearLens) 8f else optics.refractionHeight).dp.toPx())
+    shader.setFloatUniform("refraction", (if (clearLens) 4.25f * lensStrength else optics.refractionAmount).dp.toPx())
+    shader.setFloatUniform("dispersion", (if (clearLens) .95f * lensStrength else optics.dispersion).dp.toPx())
+    shader.setFloatUniform("specular", if (clearLens) .78f * lensStrength else optics.specular)
+    shader.setFloatUniform("pixel", 1.dp.toPx())
+    effect(RenderEffect.createRuntimeShaderEffect(shader.asAndroidRuntimeShader(), "content").asComposeRenderEffect())
 }
 
 internal const val ZERO_ADAPTIVE_LUMINANCE = """
 uniform shader content;
 uniform float lightSurface;
-uniform float amount;
+uniform float adaptation;
 uniform float2 extent;
+uniform float cornerRadius;
 uniform float capturePadding;
-uniform float lift;
+uniform float magnification;
+uniform float clearLens;
+uniform float wall;
+uniform float refraction;
 uniform float dispersion;
 uniform float specular;
+uniform float pixel;
+
+float sdRoundedBox(float2 position, float2 halfExtent, float radius) {
+    float2 q = abs(position) - halfExtent + radius;
+    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
+}
+
 half4 main(float2 position) {
     float2 center = extent * 0.5 + capturePadding;
-    float2 displacement = position - center;
-    float2 halfExtent = max(extent * 0.5, float2(1.0));
-    float2 normalized = displacement / halfExtent;
-    float radius = min(halfExtent.x, halfExtent.y);
-    float2 rounded = abs(displacement) - (halfExtent - float2(radius));
-    float signedDistance = length(max(rounded, float2(0.0))) + min(max(rounded.x, rounded.y), 0.0) - radius;
-    float rim = smoothstep(-0.34, 0.02, signedDistance / radius);
-    float magnification = lift * mix(0.08, 0.15, specular);
-    float2 sampleAt = center + displacement * (1.0 - magnification * (1.0 - rim));
-    half4 sampleColor = content.eval(sampleAt);
+    float2 p = position - center;
+    float2 bounds = max(extent * 0.5, float2(1.0));
+    float radius = clamp(cornerRadius, 0.0, min(bounds.x, bounds.y));
+    float distance = sdRoundedBox(p, bounds, radius);
+    float mask = 1.0 - smoothstep(-1.0, 0.0, distance);
+    if (mask <= 0.0) return half4(0.0);
+
+    float2 q = abs(p) - (bounds - radius);
+    float2 core = max(q, float2(0.0)) * sign(p);
+    float2 n = length(core) > 0.001 ? normalize(core)
+        : (q.x > q.y ? float2(sign(p.x), 0.0) : float2(0.0, sign(p.y)));
+    float rim = 1.0 - smoothstep(0.0, max(1.0, wall), -distance);
+    float radial = clamp(length(p / bounds), 0.0, 1.0);
+    float sphere = sqrt(max(0.0, 1.0 - radial * radial));
+    // A magnifier keeps its full power in the center and returns to unit sampling
+    // at the glass edge. This prevents a second, pinched copy of a passing glyph.
+    float opticalPower = mix(0.58 + 0.42 * sphere, (1.0 - rim) * (0.78 + 0.22 * sphere), clearLens);
+    float2 sampleAt = center + p / mix(1.0, magnification, opticalPower);
+    sampleAt -= n * refraction * rim * rim * mix(1.0, 0.18, clearLens);
+    half4 color = content.eval(sampleAt);
+    if (color.a <= 0.001) return color * half(mask);
+
     if (rim > 0.001) {
-        float2 spread = displacement / max(length(displacement), 1.0) * (rim * dispersion);
-        half4 red = content.eval(sampleAt + spread);
-        half4 blue = content.eval(sampleAt - spread);
-        sampleColor.r = mix(sampleColor.r, red.r, 0.58 * min(sampleColor.a, red.a));
-        sampleColor.b = mix(sampleColor.b, blue.b, 0.58 * min(sampleColor.a, blue.a));
-        float rimLight = smoothstep(0.25, 0.98, rim) * specular;
-        float edgeAngle = clamp(dot(normalized, float2(0.36, -0.64)) + 0.34, 0.0, 1.0);
-        half3 reflection = mix(half3(0.64, 0.47, 0.94), half3(0.55, 0.92, 0.89), edgeAngle);
-        sampleColor.rgb = mix(sampleColor.rgb, reflection * sampleColor.a, rimLight * edgeAngle * 0.24);
+        float2 shift = n * (dispersion * rim * rim);
+        half4 red = content.eval(sampleAt + shift);
+        half4 blue = content.eval(sampleAt - shift);
+        color.r = mix(color.r, red.r, 0.80 * min(color.a, red.a));
+        color.b = mix(color.b, blue.b, 0.80 * min(color.a, blue.a));
     }
-    half alpha = sampleColor.a;
-    if (alpha <= 0.001) return sampleColor;
-    half3 linear = toLinearSrgb(sampleColor.rgb / alpha);
+    half3 linear = toLinearSrgb(color.rgb / color.a);
     half luminance = dot(linear, half3(0.2126, 0.7152, 0.0722));
-    half bright = smoothstep(0.20, 0.85, luminance);
-    half dark = 1.0 - smoothstep(0.08, 0.55, luminance);
-    half3 contrasted = mix(linear * (1.0 - 0.40 * bright * amount),
-        mix(linear, half3(0.82), 0.40 * dark * amount), lightSurface);
-    return half4(fromLinearSrgb(contrasted) * alpha, alpha);
+    half bright = smoothstep(0.22, 0.87, luminance);
+    half dark = 1.0 - smoothstep(0.08, 0.60, luminance);
+    linear = mix(linear * (1.0 - 0.37 * bright * adaptation),
+        mix(linear, half3(0.85), 0.66 * dark * adaptation), lightSurface);
+
+    float light = dot(n, float2(-0.55, -0.83));
+    float outer = exp(-abs(distance + 1.10 * pixel) / (0.92 * pixel));
+    float inner = exp(-abs(distance + 3.3 * pixel) / (1.3 * pixel));
+    float key = pow(max(light, 0.0), 2.5) * outer;
+    float bounce = pow(max(-light, 0.0), 1.55) * inner;
+    float bend = clamp(n.x * 0.5 + 0.5, 0.0, 1.0);
+    half3 spectral = mix(half3(0.30, 0.80, 0.88), half3(0.79, 0.42, 0.82), bend);
+    linear += specular * (half3(0.98, 0.94, 0.84) * (0.65 * key + 0.16 * bounce)
+        + spectral * (0.22 * rim * rim * inner));
+    return half4(fromLinearSrgb(linear) * color.a, color.a) * half(mask);
 }
 """

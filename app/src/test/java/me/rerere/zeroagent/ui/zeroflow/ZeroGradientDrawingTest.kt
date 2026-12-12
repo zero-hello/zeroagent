@@ -47,14 +47,19 @@ class ZeroGradientDrawingTest {
     fun dockShaderCompilesAndBindsForRestingAndLiftedStates() {
         val lens = RuntimeShader(ZERO_ADAPTIVE_LUMINANCE).apply {
             setFloatUniform("lightSurface", 0f)
-            setFloatUniform("amount", 1f)
+            setFloatUniform("adaptation", 1f)
             setFloatUniform("extent", 32f, 32f)
             setFloatUniform("capturePadding", 0f)
+                setFloatUniform("cornerRadius", 16f)
+                setFloatUniform("wall", 8f)
+                setFloatUniform("clearLens", 1f)
+                setFloatUniform("refraction", 6f)
+                setFloatUniform("pixel", 1f)
             setFloatUniform("dispersion", .62f)
             setFloatUniform("specular", .55f)
         }
         for (lift in listOf(0f, 1f)) {
-            lens.setFloatUniform("lift", lift)
+            lens.setFloatUniform("magnification", 1f + .15f * lift)
             RenderEffect.createRuntimeShaderEffect(lens, "content")
         }
     }
@@ -66,7 +71,7 @@ class ZeroGradientDrawingTest {
         check(min.refractionHeight < half.refractionHeight && half.refractionHeight < max.refractionHeight)
         check(min.dispersion < half.dispersion && half.dispersion < max.dispersion)
         check(min.specular < half.specular && half.specular < max.specular)
-        check(min.diffusion > half.diffusion && half.diffusion > max.diffusion)
+        check(min.diffusion < half.diffusion && half.diffusion < max.diffusion)
         check(max.tint < .1f)
     }
 

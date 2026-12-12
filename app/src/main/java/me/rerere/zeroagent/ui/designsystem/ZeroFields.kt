@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -180,9 +181,11 @@ fun ZeroProgressIndicator(
 @Composable
 fun ZeroToast(data: SnackbarData, modifier: Modifier = Modifier) {
     val c = ZeroTheme.colors
-    Snackbar(data, modifier.border(1.dp, c.borderSubtle, CircleShape), shape = CircleShape,
-        containerColor = c.surface, contentColor = c.textPrimary, actionColor = c.textPrimary,
-        actionContentColor = c.textPrimary, dismissActionContentColor = c.textSecondary)
+    ZeroGlassSurface(modifier, castShadow = true) {
+        Snackbar(data, shape = CircleShape, containerColor = Color.Transparent,
+            contentColor = c.textPrimary, actionColor = c.textPrimary,
+            actionContentColor = c.textPrimary, dismissActionContentColor = c.textSecondary)
+    }
 }
 
 @Composable
@@ -208,8 +211,7 @@ fun ZeroToast(
     content: @Composable () -> Unit,
 ) {
     val colors = ZeroTheme.colors
-    Surface(modifier, shape = CircleShape, color = colors.surface, contentColor = colors.textPrimary,
-        border = BorderStroke(1.dp, colors.borderSubtle), shadowElevation = 2.dp) {
+    ZeroGlassSurface(modifier, castShadow = true) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val dot = when (tone) {

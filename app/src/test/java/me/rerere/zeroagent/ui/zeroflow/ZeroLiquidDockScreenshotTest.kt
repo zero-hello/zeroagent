@@ -8,9 +8,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -120,7 +122,19 @@ class ZeroLiquidDockScreenshotTest {
                 sampledContent = {
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(
                         listOf(Color(0xFF25364F), Color(0xFF9E5B73), Color(0xFF36554F)),
-                    )))
+                    )).drawBehind {
+                        val gap = 58.dp.toPx()
+                        val height = 106.dp.toPx()
+                        for (index in 0..(size.width / gap).toInt()) {
+                            val x = gap * index
+                            drawLine(
+                                color = if (index % 2 == 0) Color(0xFF62BFBB) else Color(0xFFCE93AE),
+                                start = Offset(x, size.height),
+                                end = Offset(x + 40.dp.toPx(), size.height - height),
+                                strokeWidth = 5.dp.toPx(),
+                            )
+                        }
+                    })
                 },
                 overlayContent = {
                     ZeroLiquidBottomBar(

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
@@ -30,7 +31,7 @@ import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.designsystem.rememberZeroAppearance
-import me.rerere.zeroagent.ui.theme.CustomColors
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.utils.plus
 
 @Composable
@@ -47,19 +48,24 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     val supportsHdr = supportsZeroHdr(sdk, display?.isHdr == true)
     val appearance = rememberZeroAppearance()
 
+    val colors = ZeroTheme.colors
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
                 title = {
-                    Text(stringResource(R.string.zero_appearance_glass))
+                    Text(stringResource(R.string.zero_appearance_glass), color = colors.textPrimary)
                 },
                 navigationIcon = {
                     BackButton()
                 },
-                colors = CustomColors.topBarColors
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.background,
+                    titleContentColor = colors.textPrimary,
+                    navigationIconContentColor = colors.textPrimary,
+                )
             )
         },
-        containerColor = CustomColors.topBarColors.containerColor
+        containerColor = colors.background
     ) { contentPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
