@@ -70,17 +70,22 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         capture("settings-language-list")
     }
 
+    @Config(qualifiers = "zh-rTW-w393dp-h800dp-xxhdpi")
     @Test fun glassDegreeZero() = captureGlassPreview(0f, "settings-glass-degree-00")
 
+    @Config(qualifiers = "zh-rTW-w393dp-h800dp-xxhdpi")
     @Test fun glassDegreeHalf() = captureGlassPreview(.5f, "settings-glass-degree-50")
 
+    @Config(qualifiers = "zh-rTW-w393dp-h800dp-xxhdpi")
     @Test fun glassDegreeFull() = captureGlassPreview(1f, "settings-glass-degree-100")
 
+    @Config(qualifiers = "zh-rTW-w393dp-h800dp-xxhdpi")
     @Test fun previewScrollDoesNotMoveSettingsEvenAtTheEnd() {
-        val outer = ScrollState(0)
+        val outer = ScrollState(93)
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
                 Column(Modifier.verticalScroll(outer)) {
+                    Spacer(Modifier.height(96.dp))
                     ZeroGlassCustomizer(1f, {}, {})
                     Spacer(Modifier.height(1200.dp))
                 }
@@ -88,16 +93,17 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         }
         val preview = compose.onNodeWithTag(GlassPreviewScrollTag)
         preview.performTouchInput { swipe(Offset(centerX, 42f), Offset(centerX, height * .9f)) }
-        compose.runOnIdle { check(outer.value == 0) }
+        compose.runOnIdle { check(outer.value == 93) { "Outer scroll moved to "+outer.value } }
         repeat(8) { preview.performTouchInput { swipeUp() } }
         compose.onNodeWithText(text(R.string.zero_glass_preview_travel)).assertIsDisplayed()
-        compose.runOnIdle { check(outer.value == 0) }
+        compose.runOnIdle { check(outer.value == 93) { "Outer scroll moved to "+outer.value } }
         repeat(8) { preview.performTouchInput { swipeDown() } }
-        compose.runOnIdle { check(outer.value == 0) }
+        compose.runOnIdle { check(outer.value == 93) { "Outer scroll moved to "+outer.value } }
         preview.performTouchInput { swipe(Offset(centerX, 55f), Offset(centerX, 1f)) }
-        compose.runOnIdle { check(outer.value == 0) }
+        compose.runOnIdle { check(outer.value == 93) { "Outer scroll moved to "+outer.value } }
     }
 
+    @Config(qualifiers = "zh-rTW-w393dp-h800dp-xxhdpi")
     @Test fun glassSliderPreviewsAndSavesContinuousValues() {
         val live = mutableFloatStateOf(.35f)
         val saved = mutableListOf<Float>()
@@ -137,6 +143,7 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         compose.setContent {
             ZeroTheme.Provide(isDark = true) { ZeroGlassCustomizer(amount, {}, {}) }
         }
+        check(compose.activity.resources.displayMetrics.density == 3f)
         val label = compose.activity.getString(R.string.zero_glass_strength, (amount * 100).toInt())
         compose.onNodeWithText(label).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.zero_glass_preview_calendar)).assertIsDisplayed()

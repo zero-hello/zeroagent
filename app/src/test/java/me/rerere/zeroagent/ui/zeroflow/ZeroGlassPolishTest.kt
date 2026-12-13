@@ -30,7 +30,8 @@ class ZeroGlassPolishTest {
             val d = step / 100f
             for (role in GlassRole.entries) {
                 val optics = zeroGlassOptics(d, role, 1f)
-                assertEquals(1.33f + .19f * d, optics.index, .0001f)
+                assertEquals(d, optics.degree, 0f)
+                if (role.material == GlassMaterial.Clear) assertTrue(optics.tint <= .04f)
                 assertTrue(optics.dispersion in 0f..0.14f)
                 assertTrue(optics.tint in 0f..0.06f)
                 if (role.zoom > 1f) {
@@ -54,7 +55,7 @@ class ZeroGlassPolishTest {
         assertEquals(0f, samples.first(), 0f)
         assertEquals(3f, samples.last(), 0f)
         assertTrue(samples.zipWithNext().all { (x,y) -> x <= y })
-        assertTrue(kotlin.math.abs(me.rerere.zeroagent.ui.designsystem.glass.dockPosition(1.65f,3) - 2f) < .09f)
+        assertEquals(1.65f, me.rerere.zeroagent.ui.designsystem.glass.dockPosition(1.65f, 3), 0f)
     }
 
     @Test fun velocityResponseIsTimeBasedAndConservesVolume() {

@@ -49,7 +49,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -256,80 +255,82 @@ fun ChatInput(
                 )
             }
             if (state.messageContent.isNotEmpty()) MediaFileInputRow(state = state)
-            Box(Modifier.fillMaxWidth().graphicsLayer { clip = false }.testTag("chat_composer_tray")) {
-                ZeroGlassSurface(Modifier.matchParentSize(), shape = containerShape, role = GlassRole.Composer) {}
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("chat_composer_tray"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (mediaWarning.isNotEmpty()) {
+                    Text(
+                        "目前的模型無法讀取：${mediaWarning.joinToString("、") { it.displayName() }}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (!state.isEmpty() && model != null && !ChatModelPreflight.toolsAvailable(model) &&
+                    (assistant.localTools.isNotEmpty() || assistant.mcpServers.isNotEmpty() || assistant.workspaceId != null)
                 ) {
-                    if (mediaWarning.isNotEmpty()) {
-                        Text(
-                            "目前的模型無法讀取：${mediaWarning.joinToString("、") { it.displayName() }}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    if (!state.isEmpty() && model != null && !ChatModelPreflight.toolsAvailable(model) &&
-                        (assistant.localTools.isNotEmpty() || assistant.mcpServers.isNotEmpty() || assistant.workspaceId != null)
-                    ) {
-                        Text(
-                            "這個模型可以回覆文字，但無法使用助理工具。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    val quickPrompts = settings.getQuickMessagesOfAssistant(assistant)
-                    if (quickPrompts.isNotEmpty() && !state.isEditing()) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            quickPrompts.forEach { prompt ->
-                                androidx.compose.material3.AssistChip(
-                                    onClick = {
-                                        state.setMessageText(prompt.content)
-                                        if (settings.displaySetting.quickPromptAutoSend && !loading) sendMessage()
-                                    },
-                                    label = { Text(prompt.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                )
-                            }
-                        }
-                    }
-                    ComposerActionRow(
-                        loading = loading,
-                        hasDraft = !state.isEmpty(),
-                        onPickPhotos = { launchAttachmentPicker(onPickPhotos) },
-                        onPickFiles = { launchAttachmentPicker(onPickFiles) },
-                        onVoiceCall = onStartVoiceMode,
-                        voiceModifier = dictationGesture,
-                        onSend = { sendMessage() },
-                        onStop = onCancelClick,
-                        onModelOptions = null,
-                        onLongSend = { sendMessageWithoutAnswer() },
-                    ) { fieldModifier ->
-                        Box(fieldModifier.then(dictationGesture), contentAlignment = Alignment.CenterStart) {
-                            TextInputRow(
-                                state = state,
-                                completionProviders = completionProviders,
-                                focusRequester = composerFocus,
-                                agentName = assistant.name,
-                                onSendMessage = { sendMessage() },
-                                modifier = Modifier,
-                                showPlaceholder = !listening,
+                    Text(
+                        "這個模型可以回覆文字，但無法使用助理工具。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val quickPrompts = settings.getQuickMessagesOfAssistant(assistant)
+                if (quickPrompts.isNotEmpty() && !state.isEditing()) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        quickPrompts.forEach { prompt ->
+                            androidx.compose.material3.AssistChip(
+                                onClick = {
+                                    state.setMessageText(prompt.content)
+                                    if (settings.displaySetting.quickPromptAutoSend && !loading) sendMessage()
+                                },
+                                label = { Text(prompt.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             )
-                            if (listening && dictation != null) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    DictationWaveform(dictation.level)
-                                    Text(stringResource(R.string.chat_room_swipe_cancel), style = MaterialTheme.typography.labelMedium)
-                                }
+                        }
+                    }
+                }
+                ComposerActionRow(
+                    loading = loading,
+                    hasDraft = !state.isEmpty(),
+                    onPickPhotos = { launchAttachmentPicker(onPickPhotos) },
+                    onPickFiles = { launchAttachmentPicker(onPickFiles) },
+                    onVoiceCall = onStartVoiceMode,
+                    voiceModifier = dictationGesture,
+                    onSend = { sendMessage() },
+                    onStop = onCancelClick,
+                    onModelOptions = null,
+                    onLongSend = { sendMessageWithoutAnswer() },
+                ) { fieldModifier ->
+                    Box(fieldModifier.then(dictationGesture), contentAlignment = Alignment.CenterStart) {
+                        ZeroGlassSurface(
+                            Modifier.matchParentSize(),
+                            shape = containerShape,
+                            role = GlassRole.Composer,
+                        ) {}
+                        TextInputRow(
+                            state = state,
+                            completionProviders = completionProviders,
+                            focusRequester = composerFocus,
+                            agentName = assistant.name,
+                            onSendMessage = { sendMessage() },
+                            modifier = Modifier,
+                            showPlaceholder = !listening,
+                        )
+                        if (listening && dictation != null) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                DictationWaveform(dictation.level)
+                                Text(stringResource(R.string.chat_room_swipe_cancel), style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
-                    if (loading) {
-                        KeepScreenOn()
-                    }
+                }
+                if (loading) {
+                    KeepScreenOn()
                 }
             }
         }

@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.components.ai
 
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 
@@ -8,37 +11,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.zIndex
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
-import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
+import me.rerere.zeroagent.ui.designsystem.ZeroMotion
 import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.R
@@ -78,7 +76,10 @@ internal fun ComposerActionRow(
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             ZeroLiquidActionMenu(
                 icon = ZeroIcons.Add,
                 description = stringResource(R.string.quick_chat_segment_attachment),
@@ -97,50 +98,66 @@ internal fun ComposerActionRow(
                 onVoiceCall != null -> ComposerPrimary.Voice
                 else -> ComposerPrimary.Send
             }
-            androidx.compose.animation.AnimatedContent(targetState = mode, label = "Composer action", modifier = Modifier.zIndex(10f),
-                transitionSpec = {
-                    androidx.compose.animation.fadeIn(me.rerere.zeroagent.ui.designsystem.ZeroMotion.snappy()) togetherWith
-                        androidx.compose.animation.fadeOut(me.rerere.zeroagent.ui.designsystem.ZeroMotion.fluid())
-                }) { current ->
-                when (current) {
-                    ComposerPrimary.Voice -> GlassComposerAction(
-                        ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_title), MaterialTheme.colorScheme.onSurface,
-                        modifier = voiceModifier.testTag("composer_voice"), onClick = { onVoiceCall?.invoke() },
-                    )
-                    ComposerPrimary.Stop -> GlassComposerAction(
-                        ZeroIcons.Stop, stringResource(R.string.stop), ZeroStatusRed,
-                        modifier = Modifier.testTag("composer_stop"), onClick = onStop,
-                    )
-                    ComposerPrimary.Send -> GlassComposerAction(
-                        ZeroIcons.Send, stringResource(R.string.send),
-                        if (hasDraft) ZeroAccentBlue else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("composer_send"), enabled = hasDraft, onClick = onSend, onLongClick = onLongSend,
-                    )
-                }
-            }
+            GlassComposerAction(mode, hasDraft, voiceModifier, onVoiceCall, onStop, onSend, onLongSend)
         }
     }
 }
 
 @Composable
 private fun GlassComposerAction(
-    icon: ImageVector,
-    label: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null,
+    mode: ComposerPrimary,
+    hasDraft: Boolean,
+    voiceModifier: Modifier,
+    onVoiceCall: (() -> Unit)?,
+    onStop: () -> Unit,
+    onSend: () -> Unit,
+    onLongSend: (() -> Unit)?,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    Box(modifier.size(48.dp).combinedClickable(
-        enabled = enabled, role = Role.Button, interactionSource = interaction, indication = null,
-        onClick = onClick, onLongClick = onLongClick,
-    ), contentAlignment = Alignment.Center) {
-        ZeroGlassSurface(Modifier.size(42.dp), shape = CircleShape, role = GlassRole.Button) {
-            Icon(icon, label, Modifier.size(20.dp), tint = tint)
+    val description = stringResource(mode.label)
+    val gesture = if (mode == ComposerPrimary.Voice) voiceModifier else Modifier
+    val onClick: () -> Unit = when (mode) {
+        ComposerPrimary.Voice -> { { onVoiceCall?.invoke() } }
+        ComposerPrimary.Stop -> onStop
+        ComposerPrimary.Send -> onSend
+    }
+    Box(
+        Modifier.zIndex(10f).then(gesture).size(48.dp).testTag(mode.tag)
+            .semantics { contentDescription = description }
+            .combinedClickable(
+                enabled = mode != ComposerPrimary.Send || hasDraft,
+                role = Role.Button,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongSend.takeIf { mode == ComposerPrimary.Send },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        ZeroGlassSurface(Modifier.size(48.dp), shape = CircleShape, role = GlassRole.Button) {
+            AnimatedContent(
+                targetState = mode,
+                label = "Composer action icon",
+                transitionSpec = { fadeIn(ZeroMotion.snappy()) togetherWith fadeOut(ZeroMotion.fluid()) },
+            ) { current ->
+                val icon = when (current) {
+                    ComposerPrimary.Voice -> ZeroIcons.Mic
+                    ComposerPrimary.Stop -> ZeroIcons.Stop
+                    ComposerPrimary.Send -> ZeroIcons.Send
+                }
+                val tint = when (current) {
+                    ComposerPrimary.Voice -> ZeroTheme.colors.textPrimary
+                    ComposerPrimary.Stop -> ZeroStatusRed
+                    ComposerPrimary.Send -> if (hasDraft) ZeroAccentBlue else ZeroTheme.colors.textSecondary
+                }
+                Icon(icon, null, Modifier.size(20.dp), tint = tint)
+            }
         }
     }
 }
 
-private enum class ComposerPrimary { Voice, Send, Stop }
+private enum class ComposerPrimary(val label: Int, val tag: String) {
+    Voice(R.string.zeroagent_voice_title, "composer_voice"),
+    Send(R.string.send, "composer_send"),
+    Stop(R.string.stop, "composer_stop"),
+}

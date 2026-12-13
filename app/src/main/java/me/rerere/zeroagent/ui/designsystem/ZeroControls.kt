@@ -1,7 +1,10 @@
 package me.rerere.zeroagent.ui.designsystem
 
+import android.os.Build
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -21,10 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroControlLayer
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.ui.platform.LocalDensity
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.lerp
@@ -51,6 +55,7 @@ import me.rerere.zeroagent.ui.display.ZeroHaptic
 import me.rerere.zeroagent.ui.display.zeroHaptic
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 @Composable
 fun ZeroCapsuleButton(
@@ -141,32 +146,68 @@ fun ZeroAnimatedSwitch(
     val colors = ZeroTheme.colors
     val feedback = rememberZeroFeedback()
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
-    var drag by remember { mutableFloatStateOf(Float.NaN) }
-    val travel = with(LocalDensity.current) { 20.dp.toPx() }
+    var dragging by remember { mutableStateOf(false) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val direction = if (rtl) -1f else 1f
+    val glass = LocalZeroGlassSettings.current.enabled
+    val nativeThumb = glass && Build.VERSION.SDK_INT >= 33 && LocalView.current.isHardwareAccelerated
+    val update by rememberUpdatedState(onCheckedChange)
+    val currentChecked by rememberUpdatedState(checked)
     val target = if (checked) 1f else 0f
-    val position by animateFloatAsState(if (drag.isFinite()) drag else target,
-        androidx.compose.animation.core.spring(.72f, 600f), label = "Switch position")
-    val x = position.coerceIn(0f, 1f)
+    val position = remember { mutableFloatStateOf(target) }
+    LaunchedEffect(dragging, target) {
+        if (!dragging) animate(position.floatValue, target, animationSpec = spring(.72f, 600f)) { value, _ ->
+            if (!dragging) position.floatValue = value
+        }
+    }
+    val x = position.floatValue.coerceIn(0f, 1f)
     val pressed by interaction.collectIsPressedAsState()
-    val lift = if (pressed || drag.isFinite()) 1f else 4f * x * (1f - x)
-    val draggable = rememberDraggableState { delta ->
-        drag = ((if (drag.isFinite()) drag else x) + delta / travel).coerceIn(0f, 1f)
+    val lift by animateFloatAsState(
+        if (!glass) 0f else if (pressed || dragging) 1f else 4f * x * (1f - x),
+        spring(.72f, 600f), label = "Switch thumb lift",
+    )
+    val dragThumb = Modifier.pointerInput(enabled, rtl) {
+        if (!enabled) return@pointerInput
+        val travel = 20.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val initial = position.floatValue.coerceIn(0f, 1f)
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.isConsumed || event.changes.any { it.id != down.id && it.pressed }) break
+                    val delta = change.position - down.position
+                    if (!change.pressed) {
+                        if (dragging) {
+                            change.consume()
+                            val next = initial + direction * delta.x / travel >= .5f
+                            if (next != currentChecked) {
+                                feedback(ZeroFeedbackEvent.Toggle)
+                                update?.invoke(next)
+                            }
+                        }
+                        break
+                    }
+                    if (!dragging) {
+                        if (abs(delta.y) > viewConfiguration.touchSlop && abs(delta.y) > abs(delta.x)) break
+                        if (abs(delta.x) < viewConfiguration.touchSlop) continue
+                        dragging = true
+                    }
+                    change.consume()
+                    position.floatValue = (initial + direction * delta.x / travel).coerceIn(0f, 1f)
+                }
+            } finally {
+                dragging = false
+            }
+        }
     }
     Box(
         modifier.sizeIn(minWidth = touchTarget, minHeight = touchTarget)
-            .then(if (onCheckedChange != null) Modifier.toggleable(checked, interaction, null, enabled, Role.Switch) {
+            .then(if (onCheckedChange != null) dragThumb.toggleable(checked, interaction, null, enabled, Role.Switch) {
                 feedback(ZeroFeedbackEvent.Toggle)
                 onCheckedChange(it)
-            }.draggable(draggable, Orientation.Horizontal, enabled = enabled,
-                reverseDirection = LocalLayoutDirection.current == LayoutDirection.Rtl,
-                onDragStarted = { drag = x }, onDragStopped = {
-                    val next = drag >= .5f
-                    drag = Float.NaN
-                    if (checked != next) {
-                        feedback(ZeroFeedbackEvent.Toggle)
-                        onCheckedChange(next)
-                    }
-                }) else Modifier.semantics {
+            } else Modifier.semantics {
                 role = Role.Switch
                 toggleableState = ToggleableState(checked)
                 if (!enabled) disabled()
@@ -179,14 +220,20 @@ fun ZeroAnimatedSwitch(
                 Box(Modifier.matchParentSize().background(lerp(colors.surfacePressed, colors.accentOlive, x), CircleShape))
             },
             overlayContent = {
-                val diameter = 18.dp + 5.dp * lift
+                val diameter = 18.dp + 5.dp * lift.coerceIn(0f, 1f)
+                val center = 12.dp + 20.dp * x
                 ZeroGlassSurface(
                     modifier = Modifier.align(Alignment.CenterStart).offset {
-                        IntOffset((12.dp.toPx() + travel * x - diameter.toPx() / 2).roundToInt(), 0)
-                    }.size(diameter), lensScale = lift, role = GlassRole.Thumb,
+                        IntOffset((center.toPx() - diameter.roundToPx() / 2f).roundToInt(), 0)
+                    }.size(diameter).graphicsLayer {
+                        val left = center.toPx() - size.width / 2f
+                        translationX = direction * (left - left.roundToInt())
+                    }, lensScale = lift.coerceIn(0f, 1f), role = GlassRole.SwitchThumb,
                 ) {
-                    Box(Modifier.matchParentSize().background(
-                        lerp(colors.textPrimary, colors.background, x).copy(alpha = .96f * (1f - lift)), CircleShape))
+                    if (!nativeThumb) {
+                        Box(Modifier.matchParentSize().background(
+                            lerp(colors.textPrimary, colors.background, x).copy(alpha = .96f * (1f - lift.coerceIn(0f, 1f))), CircleShape))
+                    }
                 }
             },
         )

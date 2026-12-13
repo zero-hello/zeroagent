@@ -5,8 +5,8 @@
 ## 玻璃與圖層
 
 - ZeroGlassPipeline.kt 的 ZeroGlassHost 在同一轉場父層內建立內容與浮動控制兩個兄弟節點。Glasmio 的 layerBackdrop 使用 reuseContent，顯示時重播錄製。來源子樹拿不到頁面的 LocalZeroGlassBackdrop。清單持有的浮動操作由 ZeroForeground 移到前景。
-- 文字容器使用 Regular。RenderEffect 先用 CLAMP 高斯預模糊，AGSL 的取樣只讀濾波結果。控制軌透鏡走 Clear，保持原尺寸和零模糊。透明邊角使用距離場覆蓋率及預乘 Alpha。Android 12 不載入 RuntimeShader。
-- ZeroLiquidBottomBar.kt 以速度調節形狀，ZeroLiquidActionMenu.kt 維護同頁選單的錨點、淡出和收合。ZeroGlassCustomizer.kt 的 400dp 視窗攔截剩餘垂直捲動和慣性。
+- ZeroGlassPipeline.kt 以 Glasmio 的 drawBackdrop、nativeControlGlass 及 nativeControlLens 合成材質。Regular 容器先做高斯預模糊，經 KyantVibrancy.kt 補償飽和度，再由 glass/vendor/GlasmioLens.kt 執行邊緣折射。光學長度在 inPixels 以消費端所在圖層密度換算。Android 12 僅使用 RenderEffect。
+- ZeroLiquidBottomBar.kt 將底欄、標籤錄製及拖曳透鏡分開。水滴透過 exportedBackdrop 取得已濾波的底欄，原尺寸標籤作為 liftedContent 傳入，水滴中心直接跟隨實際觸控，放開才提交分頁。ZeroLiquidActionMenu.kt 在 80ms 淡出內容後才改變幾何。ZeroGlassCustomizer.kt 將 400dp 預覽與按鈕放在同一手勢範圍，攔截剩餘的垂直位移和慣性。清透預覽的模糊半徑為 4–4.5 dp，文字預覽則為 4–14 dp。
 
 ## 共用元件
 

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import android.os.Build
 import androidx.compose.foundation.shape.CircleShape
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.animation.core.animateFloatAsState
@@ -32,7 +33,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +41,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -101,7 +103,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ZeroGlassHost(
-                modifier = Modifier.fillMaxWidth().height(400.dp).clip(PreviewShape).clipToBounds()
+                modifier = Modifier.fillMaxWidth().height(400.dp).clip(PreviewShape)
                     .testTag(GlassPreviewScrollTag).nestedScroll(previewScrollBoundary)
                     .scrollable(previewList, Orientation.Vertical, reverseDirection = true),
                 sampledContent = {
@@ -109,12 +111,10 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                         modifier = Modifier.fillMaxSize().background(ZeroTheme.colors.background),
                         state = previewList,
                         userScrollEnabled = false, // one gesture owner above both the list and the floating buttons
-                        contentPadding = PaddingValues(bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(previewLabels.size) { index ->
                             val pageIndex = (index + activeAction) % previewLabels.size
-                            GlassPreviewBlock(pageIndex)
+                            GlassPreviewBlock(pageIndex, first = index == 0)
                         }
                     }
                 },
@@ -220,9 +220,14 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                 GlassDensityThumb(
                                     expansion = expansion,
                                     modifier = Modifier.align(Alignment.CenterStart).offset {
-                                        val fraction = displayed.value
                                         val travel = (trackWidth.toPx() - SliderThumbWidth.toPx()).coerceAtLeast(0f)
-                                        androidx.compose.ui.unit.IntOffset((travel * fraction).roundToInt(), 0)
+                                        val left = travel * displayed.value +
+                                            (SliderThumbWidth.toPx() - SliderThumbWidth.roundToPx()) * .5f
+                                        androidx.compose.ui.unit.IntOffset(left.roundToInt(), 0)
+                                    }.graphicsLayer {
+                                        val travel = (trackWidth.toPx() - SliderThumbWidth.toPx()).coerceAtLeast(0f)
+                                        val left = travel * displayed.value + (SliderThumbWidth.toPx() - size.width) * .5f
+                                        translationX = (if (rtl) -1f else 1f) * (left - left.roundToInt())
                                     },
                                 )
                             }
@@ -238,6 +243,8 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
 @Composable
 private fun GlassDensityThumb(expansion: State<Float>, modifier: Modifier) {
     val lift = expansion.value.coerceIn(0f, 1.08f)
+    val nativeThumb = LocalZeroGlassSettings.current.enabled &&
+        Build.VERSION.SDK_INT >= 33 && LocalView.current.isHardwareAccelerated
     // Keep the slider measurement stable while the lens uses its expanded local bounds for sampling.
     Box(modifier.size(SliderThumbWidth, SliderThumbHeight), contentAlignment = Alignment.Center) {
         ZeroGlassSurface(
@@ -248,9 +255,11 @@ private fun GlassDensityThumb(expansion: State<Float>, modifier: Modifier) {
             lensScale = lift,
             role = GlassRole.Thumb,
         ) {
-            val ink = ZeroTheme.colors.textPrimary
-            Box(Modifier.matchParentSize().background(ink.copy(
-                alpha = .58f * (1f - lift.coerceAtMost(1f))), CircleShape))
+            if (!nativeThumb) {
+                val ink = ZeroTheme.colors.textPrimary
+                Box(Modifier.matchParentSize().background(ink.copy(
+                    alpha = .58f * (1f - lift.coerceAtMost(1f))), CircleShape))
+            }
         }
     }
 }
@@ -269,7 +278,7 @@ private fun GlassDensityMarker(tinted: Boolean) {
 }
 
 @Composable
-private fun GlassPreviewBlock(index: Int) {
+private fun GlassPreviewBlock(index: Int, first: Boolean) {
     val start = PreviewPalette[index % PreviewPalette.size]
     val end = PreviewPalette[(index + 2) % PreviewPalette.size]
     val accent = PreviewInk.copy(alpha = .37f)
@@ -281,29 +290,27 @@ private fun GlassPreviewBlock(index: Int) {
         2 -> 140.dp
         else -> 84.dp
     }
-    Box(Modifier.fillMaxWidth()) {
+    Box(Modifier.fillMaxWidth().background(brush)) {
         val alignment = if (variant == 3) Alignment.CenterEnd else Alignment.CenterStart
         Column(
             Modifier.align(alignment)
                 .fillMaxWidth(if (variant == 3) .8f else 1f)
-                .height(height).clip(PreviewShape).background(brush)
+                .height(if (first) maxOf(height, 148.dp) else height).clipToBounds()
                 .drawWithCache {
                     val hairline = Stroke(1.4.dp.toPx())
                     val corner = CornerRadius(16.dp.toPx())
                     val margin = 16.dp.toPx()
                     onDrawBehind {
+                        // Keep edges behind the toolbar even when a section boundary passes it.
+                        val pitch = 26.dp.toPx()
+                        for (i in -1..(size.width / pitch).toInt() + 6) {
+                            val x = i * pitch
+                            val ink = if (i % 2 == 0) Color(0xFF55E1D4) else Color(0xFFFFAC89)
+                            drawLine(ink.copy(alpha = if (first) .65f else .26f), Offset(x, 0f),
+                                Offset(x - size.height * .57f, size.height), pitch * .37f)
+                        }
                         when (variant) {
                             0 -> {
-                                // Vary the spatial frequency under all three lenses, including at rest.
-                                if (index == 0) {
-                                    val pitch = 18.dp.toPx()
-                                    for (i in -1..(size.width / pitch).toInt() + 4) {
-                                        val x = i * pitch
-                                        val ink = if (i % 2 == 0) Color(0xFF55E1D4) else Color(0xFFFFAC89)
-                                        drawLine(ink.copy(alpha = .45f), Offset(x, 0f),
-                                            Offset(x - pitch * 2.6f, margin * 4.6f), pitch * .48f)
-                                    }
-                                }
                                 val center = Offset(size.width - margin * 1.4f, margin * .8f)
                                 repeat(4) { ring -> drawCircle(accent, margin * (1.3f + ring), center, style = hairline) }
                             }
@@ -322,7 +329,7 @@ private fun GlassPreviewBlock(index: Int) {
                             }
                         }
                     }
-                }.padding(horizontal = 16.dp).padding(top = if (index == 0) 58.dp else 0.dp),
+                }.padding(horizontal = 16.dp).padding(top = if (first) 58.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             Text(stringResource(previewLabels[index]), color = PreviewInk,

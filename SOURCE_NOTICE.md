@@ -4,7 +4,7 @@ ZeroAgent 由 Zero 維護。本產品修改自既有 AGPL-3.0 原始碼，匯入
 
 原始著作權聲明與第三方授權仍保留在各自的來源檔和授權文件中。LICENSE 是未修改的 GNU AGPL 第 3 版原文。產品名稱與維護者資訊不代表原始著作權轉移，也不宣稱 Zero 是所有原始程式碼的作者。此文件不主張另有書面授權或權利轉讓協議。
 
-目前產品版本為 ZeroAgent v3.1.8（versionCode 64）。第三方依賴的下載座標與舊資料辨識碼可能保留原有識別字，以確保可重現建置與資料相容；它們不是 ZeroAgent 的產品品牌或官方雲端服務。
+目前產品版本為 ZeroAgent v3.1.10（versionCode 66）。第三方依賴的下載座標與舊資料辨識碼可能保留原有識別字，以確保可重現建置與資料相容；它們不是 ZeroAgent 的產品品牌或官方雲端服務。
 
 ## 產品功能與第三方邊界
 
@@ -38,7 +38,7 @@ motion_empty、motion_success、motion_selection 是本次為專案建立的原�
 
 ## 高級材質
 
-- Glasmio Glass 與 UI 0.1.4（含 Glasmio Core 與 Icons）：<https://github.com/NEORUAA/Glasmio>，Apache-2.0。授權原文保存在 APK 的 assets/third-party/glasmio/LICENSE。
-- Glasmio 的 LayerBackdrop 延續 AndroidLiquidGlass（<https://github.com/Kyant0/AndroidLiquidGlass>）的來源矩陣與合成架構。ZeroAgent 參考 LiquidBottomTabs，透過 Glasmio 錄製及組合來源，使用自有的透鏡、色散及飽和度計算。
-- PrismalAGSL（<https://github.com/styropyr0/PrismalAGSL>）提供 RenderEffect 串接與亮度補償的設計參考。
-- LiquidGlass（<https://github.com/Abdullajon1881/LiquidGlass>，Apache-2.0）提供單次錄製、形狀融合、按壓與抖動的設計參考。ZeroAgent 的 AGSL 在本專案實作。
+- Glasmio 0.1.4（<https://github.com/NEORUAA/Glasmio>，Apache-2.0）提供 LayerBackdrop、drawBackdrop、原生材質與控制項透鏡。最高解析度取樣、圓角形狀覆蓋與標籤獨立取樣皆透過這些元件完成。另從 `4e40d2b5a7a8208653ff3920432d6e471f72fdc7` 移植 `Lens.kt`、`GlassSdf.kt` 與 `NativeGlassRefraction.kt` 的光學程式至 `glass/vendor`，調整套件名稱、互動參數和色散強度。原文隨 APK 收錄於 `assets/third-party/glasmio/LICENSE`。
+- AndroidLiquidGlass（<https://github.com/Kyant0/AndroidLiquidGlass>，Apache-2.0）提供 Glasmio 內含的 LayerBackdrop、drawBackdrop、blur 與效果節點。另從 `28df770f7a7b4e5aec58b3a27e4e242c72739625` 的 `effects/ColorFilter.kt` 移植 Vibrancy 色彩矩陣至 `KyantVibrancy.kt`，供預模糊後提鮮並依程度連續調節。原文位於 `assets/third-party/androidliquidglass/LICENSE`。
+- PrismalAGSL（<https://github.com/styropyr0/PrismalAGSL>，MIT）在 `a5d466c64b8b3195b083b6ef5630a27dcf9b3794` 的 `rect_refraction_dispersion.agsl` 與 `PrismalAdaptiveLuminance.kt` 提供色散角落權重和 Rec.709 係數。移植至 `SupplementalGlassFunctions.kt`，以已預濾的 GPU 取樣計算亮度權重。原文位於 `assets/third-party/prismalagsl/LICENSE`。
+- LiquidGlass（<https://github.com/Abdullajon1881/LiquidGlass>，Apache-2.0）在 `72ad05c49628ea2270116b2943629cd81c0cc496` 的 `LiquidGlassShaders.kt` 提供平滑聯集、按壓位移和雜訊抖動。移植至 `SupplementalGlassFunctions.kt`，將按壓衰減改成尺寸相對，並縮小雜訊以保留透明細節。原文位於 `assets/third-party/liquidglass/LICENSE`。

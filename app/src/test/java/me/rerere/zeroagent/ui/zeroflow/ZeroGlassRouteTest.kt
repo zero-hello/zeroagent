@@ -48,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = Application::class, sdk = [35], qualifiers = "zh-rTW-w393dp-h800dp-mdpi")
+@Config(application = Application::class, sdk = [35], qualifiers = "zh-rTW-w393dp-h800dp-xxhdpi")
 class ZeroGlassRouteTest {
     private val compose = createZeroFlowComposeRule()
     @get:Rule val rules = withZeroFlowTestActivity(compose)
@@ -76,9 +76,10 @@ class ZeroGlassRouteTest {
                     me.rerere.zeroagent.ui.pages.chat.ChatComposerFade(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(116.dp))
                     Box(Modifier.align(Alignment.BottomCenter).padding(12.dp).onGloballyPositioned { tray = it }) {
-                        ZeroGlassSurface(Modifier.matchParentSize(), role = GlassRole.Composer) {}
-                        ComposerActionRow(false, false, {}, {}, {}, {}, {}, null, modifier = Modifier.padding(6.dp)) {
-                            Text("長按說話，輕觸輸入", modifier = it, color = ZeroTheme.colors.textPrimary)
+                        ComposerActionRow(false, false, {}, {}, {}, {}, {}, null, modifier = Modifier) { slot ->
+                            ZeroGlassSurface(slot.height(48.dp), role = GlassRole.Composer) {
+                                Text("長按說話，輕觸輸入", color = ZeroTheme.colors.textPrimary)
+                            }
                         }
                     }
                 })
@@ -97,6 +98,7 @@ class ZeroGlassRouteTest {
         for (dx in listOf(47.25f, 116.625f, 0f)) {
             compose.runOnIdle { translation.value = dx }
             compose.waitForIdle()
+            if (dx == 116.625f) capture("chat-swipe")
             compose.runOnIdle { check(relative().zip(baseline).all { (a, b) -> (a - b).getDistance() < .5f }) }
         }
     }

@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -642,7 +641,7 @@ private fun ChatPageContent(
                             .fillMaxWidth()
                             .onSizeChanged { topBarHeightPx = it.height },
                     ) {
-                        ChatHeaderFade(Modifier.matchParentSize())
+                        ChatHeaderFade(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(28.dp))
                         if (group == null) {
                             ChatRoomHeader(agent = assistant, onBack = exitRoom, onSettings = {
                                 navController.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true }
@@ -657,7 +656,7 @@ private fun ChatPageContent(
                         }
                     }
                     val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
-                    ChatComposerFade(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(composerHeight + 32.dp))
+                    ChatComposerFade(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp))
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { composerHeightPx = it.height }) {
                         if (subAgentStatus != null) {
                             androidx.compose.material3.TextButton(onClick = onOpenSubAgentMonitor) {
@@ -823,7 +822,7 @@ private fun ChatPageContent(
 internal fun ChatComposerFade(modifier: Modifier) {
     // Only feather the visible transcript. Glass still samples the unmodified list below.
     val paper = ZeroTheme.colors.background
-    val stops = listOf(paper.copy(alpha = 0f), paper.copy(alpha = .74f), paper.copy(alpha = .94f))
+    val stops = listOf(paper.copy(alpha = 0f), paper.copy(alpha = .06f), paper.copy(alpha = .22f))
         .normalizeColorSpace()
     Box(modifier.background(Brush.verticalGradient(0f to stops[0], .33f to stops[1], 1f to stops[2])))
 }
@@ -831,7 +830,7 @@ internal fun ChatComposerFade(modifier: Modifier) {
 @Composable
 internal fun ChatHeaderFade(modifier: Modifier) {
     val background = ZeroTheme.colors.background
-    val stops = listOf(background, background.copy(alpha = .86f), background.copy(alpha = 0f))
+    val stops = listOf(background.copy(alpha = .26f), background.copy(alpha = .08f), background.copy(alpha = 0f))
         .normalizeColorSpace()
     Box(modifier.background(Brush.verticalGradient(0f to stops[0], .67f to stops[1], 1f to stops[2])))
 }
@@ -856,19 +855,22 @@ internal fun ChatRoomHeader(
         Modifier.fillMaxWidth().statusBarsPadding()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp),
     ) {
-        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.align(Alignment.TopStart), role = GlassRole.Header) {
+        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(
+            Modifier.align(Alignment.TopStart), shape = CircleShape, role = GlassRole.Header,
+        ) {
             androidx.compose.material3.IconButton(onClick = onBack) {
-                Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(20.dp))
+                Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(20.dp), tint = colors.textPrimary)
             }
         }
         Column(
             Modifier.align(Alignment.TopCenter).padding(horizontal = 56.dp).widthIn(max = 240.dp)
-                .clip(RoundedCornerShape(18.dp)).pressScale(interactions)
+                .pressScale(interactions)
                 .clickable(interactions, indication = null, role = Role.Button, onClick = onSettings),
+            verticalArrangement = Arrangement.spacedBy((-7).dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             avatar()
-            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.offset(y = (-7).dp), role = GlassRole.Header) {
+            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(role = GlassRole.Header) {
                 Row(
                     Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
