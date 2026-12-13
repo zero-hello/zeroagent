@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.material3.IconButtonDefaults
 
 import me.rerere.zeroagent.ui.motion.*
@@ -107,7 +108,6 @@ import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
-import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassTopBlur
 import androidx.compose.ui.semantics.Role
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.files.importComposerAttachment
@@ -511,21 +511,6 @@ private fun ChatPageContent(
                 sampledContent = {
                     Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background))
                     AssistantBackground(setting = setting, modifier = Modifier)
-                    if (sentCheck) MotionIllustration(MotionArtwork.Success,
-                        Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
-                        description = "訊息已加入對話")
-                    if (conversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
-                        setting.providers.none { it.isReadyForOnboarding() }
-                    ) {
-                            val cloudProviders = setting.providers.filter { it.acceptsOnboardingApiKey() }
-                            ChatModelSetupCard(
-                                providers = cloudProviders,
-                                onProviderClick = { navController.navigate(Screen.SettingProviderDetail(it.id.toString())) },
-                                onAllProvidersClick = { navController.navigate(Screen.SettingProvider) },
-                                canOfferLocal = setting.providers.any { it is ProviderSetting.LlamaCppLocal },
-                                modifier = Modifier.fillMaxSize().padding(listInset),
-                            )
-                    }
                     CompositionLocalProvider(
                         me.rerere.zeroagent.ui.designsystem.LocalSelectedTextAsk provides { selected ->
                             if (!inputState.isEditing()) {
@@ -633,25 +618,29 @@ private fun ChatPageContent(
                     }
                 },
                 overlayContent = {
-                    // Fade + title bar, drawn over the list: content dissolves as it slides under the
+                    if (sentCheck) MotionIllustration(MotionArtwork.Success,
+                        Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
+                        description = "訊息已加入對話")
+                    if (conversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
+                        setting.providers.none { it.isReadyForOnboarding() }
+                    ) {
+                            val cloudProviders = setting.providers.filter { it.acceptsOnboardingApiKey() }
+                            ChatModelSetupCard(
+                                providers = cloudProviders,
+                                onProviderClick = { navController.navigate(Screen.SettingProviderDetail(it.id.toString())) },
+                                onAllProvidersClick = { navController.navigate(Screen.SettingProvider) },
+                                canOfferLocal = setting.providers.any { it is ProviderSetting.LlamaCppLocal },
+                                modifier = Modifier.fillMaxSize().padding(listInset),
+                            )
+                    }
+                    // Keep transient status, controls and title out of the recorded message source.
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
                             .onSizeChanged { topBarHeightPx = it.height },
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .zeroGlassTopBlur()
-                                .background(
-                                    Brush.verticalGradient(
-                                        0f to MaterialTheme.colorScheme.background,
-                                        0.66f to MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
-                                        1f to MaterialTheme.colorScheme.background.copy(alpha = 0f),
-                                    )
-                                )
-                        )
+                        ChatHeaderFade(Modifier.matchParentSize())
                         if (group == null) {
                             ChatRoomHeader(agent = assistant, onBack = exitRoom, onSettings = {
                                 navController.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true }
@@ -828,6 +817,14 @@ private fun ChatPageContent(
 }
 
 @Composable
+internal fun ChatHeaderFade(modifier: Modifier) {
+    val background = ZeroTheme.colors.background
+    val stops = listOf(background, background.copy(alpha = .86f), background.copy(alpha = 0f))
+        .normalizeColorSpace()
+    Box(modifier.background(Brush.verticalGradient(0f to stops[0], .67f to stops[1], 1f to stops[2])))
+}
+
+@Composable
 internal fun ChatRoomHeader(agent: Assistant, onBack: () -> Unit, onSettings: () -> Unit) {
     ChatRoomHeader(agent.name, onBack, onSettings) {
         ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
@@ -847,7 +844,7 @@ internal fun ChatRoomHeader(
         Modifier.fillMaxWidth().statusBarsPadding()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp),
     ) {
-        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.align(Alignment.TopStart)) {
+        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.align(Alignment.TopStart), overText = true) {
             androidx.compose.material3.IconButton(onClick = onBack) {
                 Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(20.dp))
             }
@@ -859,7 +856,7 @@ internal fun ChatRoomHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             avatar()
-            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.offset(y = (-7).dp)) {
+            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(modifier = Modifier.offset(y = (-7).dp), overText = true) {
                 Row(
                     Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),

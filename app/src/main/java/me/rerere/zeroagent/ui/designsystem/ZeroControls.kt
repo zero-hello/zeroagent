@@ -19,7 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroControlLayer
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.lerp
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -133,38 +140,58 @@ fun ZeroAnimatedSwitch(
     val colors = ZeroTheme.colors
     val feedback = rememberZeroFeedback()
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
-    val position by animateFloatAsState(if (checked) 1f else 0f, ZeroMotion.bouncy(), label = "Switch position")
-    val press by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (press) 1.19f else 1f, ZeroMotion.snappy(), label = "Switch thumb")
+    var drag by remember { mutableFloatStateOf(Float.NaN) }
+    val travel = with(LocalDensity.current) { 20.dp.toPx() }
+    val target = if (checked) 1f else 0f
+    val position by animateFloatAsState(if (drag.isFinite()) drag else target,
+        ZeroMotion.snappy(), label = "Switch position")
+    val x = position.coerceIn(0f, 1f)
+    val pressed by interaction.collectIsPressedAsState()
+    val lift = if (pressed || drag.isFinite()) 1f else 4f * x * (1f - x)
+    val draggable = rememberDraggableState { delta ->
+        drag = ((if (drag.isFinite()) drag else x) + delta / travel).coerceIn(0f, 1f)
+    }
     Box(
         modifier.sizeIn(minWidth = touchTarget, minHeight = touchTarget)
             .then(if (onCheckedChange != null) Modifier.toggleable(checked, interaction, null, enabled, Role.Switch) {
                 feedback(ZeroFeedbackEvent.Toggle)
                 onCheckedChange(it)
-            } else Modifier.semantics {
+            }.draggable(draggable, Orientation.Horizontal, enabled = enabled,
+                reverseDirection = LocalLayoutDirection.current == LayoutDirection.Rtl,
+                onDragStarted = { drag = x }, onDragStopped = {
+                    val next = drag >= .5f
+                    drag = Float.NaN
+                    if (checked != next) {
+                        feedback(ZeroFeedbackEvent.Toggle)
+                        onCheckedChange(next)
+                    }
+                }) else Modifier.semantics {
                 role = Role.Switch
                 toggleableState = ToggleableState(checked)
                 if (!enabled) disabled()
             }),
         contentAlignment = Alignment.Center,
     ) {
-        ZeroGlassHost(
+        ZeroControlLayer(
             modifier = Modifier.size(44.dp, 24.dp).graphicsLayer { alpha = if (enabled) 1f else .5f },
-            combineWithParent = true,
             sampledContent = {
-                Box(Modifier.matchParentSize().background(colors.surfaceElevated, CircleShape)
-                    .border(1.dp, if (checked) colors.borderStrong else colors.borderSubtle, CircleShape))
+                Box(Modifier.matchParentSize().background(lerp(colors.surfacePressed, colors.accentOlive, x), CircleShape))
             },
             overlayContent = {
-                val lift = ((scale - 1f) / .19f).coerceIn(0f, 1f)
+                val diameter = 18.dp + 5.dp * lift
                 ZeroGlassSurface(
                     modifier = Modifier.align(Alignment.CenterStart).offset {
-                        IntOffset((4.dp.toPx() + 20.dp.toPx() * position.coerceIn(-.05f, 1.05f)).roundToInt(), 0)
-                    }.size(16.dp + 2.dp * lift),
-                    lensScale = lift,
-                    clearLens = lift > .02f,
+                        IntOffset((12.dp.toPx() + travel * x - diameter.toPx() / 2).roundToInt(), 0)
+                    }.size(diameter), lensScale = lift, clearLens = true,
                 ) {
-                    Box(Modifier.size(10.dp).background(if (checked) colors.accentOlive else colors.textMuted, CircleShape))
+                    Box(Modifier.matchParentSize().drawWithCache {
+                        val glint = androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(colors.textPrimary.copy(alpha = .74f * lift), Color.Transparent,
+                                colors.textPrimary.copy(alpha = .57f * lift)).normalizeColorSpace(),
+                        )
+                        onDrawBehind { drawCircle(glint, radius = size.minDimension * .45f, style = Stroke(1.dp.toPx())) }
+                    }.background(
+                        lerp(colors.textPrimary, colors.background, x).copy(alpha = .96f - .92f * lift), CircleShape))
                 }
             },
         )

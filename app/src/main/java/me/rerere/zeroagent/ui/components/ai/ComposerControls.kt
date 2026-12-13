@@ -143,7 +143,7 @@ private fun GlassComposerAction(
         onClick = onClick, onLongClick = onLongClick,
     ), contentAlignment = Alignment.Center) {
         ZeroGlassSurface(Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale; clip = false },
-            shape = CircleShape, lensScale = if (pressed) .55f else 0f) {
+            shape = CircleShape, overText = true, lensScale = if (pressed) .55f else 0f) {
             Icon(icon, label, Modifier.size(20.dp), tint = tint)
         }
     }

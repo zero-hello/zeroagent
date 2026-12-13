@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.zeroflow
 
+import me.rerere.zeroagent.ui.pages.home.hubPreviewText
+import me.rerere.zeroagent.ui.designsystem.glass.glassMagnification
 import androidx.compose.ui.graphics.luminance
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassTier
@@ -14,9 +16,17 @@ import org.junit.Test
 class ZeroGlassPolishTest {
     @Test fun jellyReactsToSpeedInBothDirectionsAndCapsTheDeformation() {
         assertEquals(1f, zeroDockJellyWidth(zeroDockJellySpeed(Float.NaN)), .001f)
-        assertEquals(1.09f, zeroDockJellyWidth(zeroDockJellySpeed(1_000f)), .001f)
-        assertEquals(1.18f, zeroDockJellyWidth(zeroDockJellySpeed(5_000f)), .001f)
-        assertEquals(.88f, zeroDockJellyHeight(zeroDockJellySpeed(-5_000f)), .001f)
+        assertEquals(1.06f, zeroDockJellyWidth(zeroDockJellySpeed(1_000f)), .001f)
+        assertEquals(1.12f, zeroDockJellyWidth(zeroDockJellySpeed(5_000f)), .001f)
+        assertEquals(.90f, zeroDockJellyHeight(zeroDockJellySpeed(-5_000f)), .001f)
+    }
+
+    @Test fun readablePreviewKeepsCodeAndEmoji() {
+        assertEquals("原來我們都叫 Zero ! 😊", hubPreviewText("原來我們都叫 **Zero** ! 😊"))
+        assertEquals("Zero OK 測試 foo_bar_baz", hubPreviewText("## __Zero__ \n`OK` *測試* foo_bar_baz"))
+        assertEquals("連結", hubPreviewText("[連結](https://example.org)"))
+        assertEquals(1.1f, glassMagnification(2f), .0001f)
+        assertEquals(1f, glassMagnification(-1f), .0001f)
     }
 
     @Test fun lightInkMeetsMinimumContrastOnSettingsSurfaces() {

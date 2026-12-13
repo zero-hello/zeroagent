@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.zeroflow
 
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipe
 import android.app.Application
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
@@ -85,10 +87,15 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
             }
         }
         val preview = compose.onNodeWithTag(GlassPreviewScrollTag)
-        repeat(12) { preview.performTouchInput { swipeUp() } }
+        preview.performTouchInput { swipe(Offset(centerX, 42f), Offset(centerX, height * .9f)) }
+        compose.runOnIdle { check(outer.value == 0) }
+        repeat(8) { preview.performTouchInput { swipeUp() } }
         compose.onNodeWithText(text(R.string.zero_glass_preview_travel)).assertIsDisplayed()
         compose.runOnIdle { check(outer.value == 0) }
-        capture("settings-glass-preview-scrolled")
+        repeat(8) { preview.performTouchInput { swipeDown() } }
+        compose.runOnIdle { check(outer.value == 0) }
+        preview.performTouchInput { swipe(Offset(centerX, 55f), Offset(centerX, 1f)) }
+        compose.runOnIdle { check(outer.value == 0) }
     }
 
     @Test fun glassSliderPreviewsAndSavesContinuousValues() {
@@ -132,9 +139,7 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         }
         val label = compose.activity.getString(R.string.zero_glass_strength, (amount * 100).toInt())
         compose.onNodeWithText(label).assertIsDisplayed()
-        val preview = compose.onNodeWithTag(GlassPreviewScrollTag)
-        repeat(12) { preview.performTouchInput { swipeUp() } }
-        compose.onNodeWithText(text(R.string.zero_glass_preview_travel)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.zero_glass_preview_calendar)).assertIsDisplayed()
         capture(screenshot)
     }
 

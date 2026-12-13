@@ -53,8 +53,11 @@ import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.pages.setting.SettingsGlyph
-import me.rerere.zeroagent.ui.motion.MotionContent
-import me.rerere.zeroagent.ui.motion.sharedAxisTransition
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
@@ -170,14 +173,18 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                MotionContent(
+                AnimatedContent(
                     targetState = tab,
                     modifier = Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),
-                    transitionSpec = { sharedAxisTransition(targetState.ordinal > initialState.ordinal, enabled = true) },
+                    transitionSpec = {
+                        val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                        slideInHorizontally(tween(240)) { it * direction } togetherWith
+                            slideOutHorizontally(tween(240)) { -it * direction }
+                    },
                     label = "Hub tabs",
                 ) { visibleTab ->
                     LazyColumn(
-                        Modifier.fillMaxSize(),
+                        Modifier.fillMaxSize().background(colors.background),
                         state = when (visibleTab) {
                             HubTab.Chats -> chatsScroll
                             HubTab.Team -> teamScroll
@@ -220,7 +227,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                                         GroupAvatar(members)
                                         Column(Modifier.weight(1f)) {
                                             Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(if (jobs[group.id]?.isActive == true) "工作中" else summary ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(if (jobs[group.id]?.isActive == true) "工作中" else remember(summary) { summary?.let(::hubPreviewText) } ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         if (group.pinned) Icon(ZeroIcons.Pin, "已置頂", Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                                     }
@@ -333,7 +340,6 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                             icon = ZeroIcons.Add,
                             description = stringResource(R.string.agent_hub_create),
                             modifier = Modifier.align(Alignment.CenterEnd),
-                            sampleAnchor = false,
                             actions = listOf(
                                 ZeroLiquidMenuAction(stringResource(R.string.agent_hub_create), ZeroIcons.User) { create = true },
                                 ZeroLiquidMenuAction(stringResource(R.string.zero_hub_create_group), ZeroIcons.Puzzle) { createGroup = true },
@@ -432,7 +438,7 @@ private fun AgentContact(assistant: Assistant, name: String, recent: Conversatio
                 }
                 val subtitle = if (working) stringResource(R.string.agent_hub_working) else
                     preview ?: recent?.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.agent_hub_new_chat)
-                Text(subtitle,
+                Text(remember(subtitle) { hubPreviewText(subtitle) },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

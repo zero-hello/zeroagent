@@ -57,11 +57,13 @@ class ZeroLiquidDockScreenshotTest {
         val last = compose.onNodeWithContentDescription("我的")
         val lens = compose.onNodeWithTag(ZeroDockLensTag)
         val idleBounds = first.getUnclippedBoundsInRoot()
+        capture("dock-idle")
         first.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(350)
         lens.assertIsDisplayed()
         val liftedBounds = lens.getUnclippedBoundsInRoot()
-        check(liftedBounds.top < idleBounds.top && liftedBounds.bottom > idleBounds.bottom)
+        check((liftedBounds.bottom - liftedBounds.top) in 68.dp..72.dp)
+        check(liftedBounds.left >= idleBounds.left && (liftedBounds.right - liftedBounds.left) <= (idleBounds.right - idleBounds.left) * 1.12f + 3.dp)
         first.assertIsSelected()
         capture("dock-lens-pressed")
 

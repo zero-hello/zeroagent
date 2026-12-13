@@ -1,0 +1,152 @@
+package me.rerere.zeroagent.ui.zeroflow
+
+import android.app.Application
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
+import me.rerere.zeroagent.ui.designsystem.ZeroAnimatedSwitch
+import me.rerere.zeroagent.ui.pages.chat.ChatRoomHeader
+import me.rerere.zeroagent.ui.components.ai.ComposerActionRow
+import me.rerere.zeroagent.ui.components.ui.AgentCharacter
+import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.io.File
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [35], qualifiers = "zh-rTW-w393dp-h800dp-mdpi")
+class ZeroGlassRouteTest {
+    private val compose = createZeroFlowComposeRule()
+    @get:Rule val rules = withZeroFlowTestActivity(compose)
+
+    @Test fun movingRouteKeepsSourceAndControlsAligned() {
+        val translation = mutableStateOf(0f)
+        lateinit var source: LayoutCoordinates
+        lateinit var header: LayoutCoordinates
+        lateinit var tray: LayoutCoordinates
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                ZeroGlassHost(Modifier.fillMaxSize().graphicsLayer { translationX = translation.value }, sampledContent = {
+                    LazyColumn(Modifier.fillMaxSize().background(ZeroTheme.colors.background).testTag("messages")
+                        .onGloballyPositioned { source = it }) {
+                        items(35) { i ->
+                            Text("第 $i 則訊息   停在這裡，看看後面的文字。", color = ZeroTheme.colors.textPrimary,
+                                modifier = Modifier.padding(8.dp).background(ZeroTheme.colors.surfaceElevated).padding(14.dp))
+                        }
+                    }
+                }, overlayContent = {
+                    Box(Modifier.onGloballyPositioned { header = it }) {
+                        me.rerere.zeroagent.ui.pages.chat.ChatHeaderFade(Modifier.matchParentSize())
+                        ChatRoomHeader("Zero", {}, {}) { AgentCharacter(4, Modifier.size(44.dp)) }
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter).padding(12.dp).onGloballyPositioned { tray = it }) {
+                        ZeroGlassSurface(Modifier.matchParentSize(), overText = true) {}
+                        ComposerActionRow(false, false, {}, {}, {}, {}, {}, null, modifier = Modifier.padding(6.dp)) {
+                            Text("長按說話，輕觸輸入", modifier = it, color = ZeroTheme.colors.textPrimary)
+                        }
+                    }
+                })
+            }
+        }
+        fun relative() = listOf(header, tray).map { source.localPositionOf(it, Offset.Zero) }
+        val baseline = compose.runOnIdle { relative() }
+        compose.onNodeWithTag("messages").performTouchInput { swipeUp() }
+        capture("chat-scrolled")
+        for (dx in listOf(47.25f, 116.625f, 0f)) {
+            compose.runOnIdle { translation.value = dx }
+            compose.waitForIdle()
+            compose.runOnIdle { check(relative().zip(baseline).all { (a, b) -> (a - b).getDistance() < .5f }) }
+        }
+    }
+
+    @Test fun pageMenuFadesAndDispatchesOnce() {
+        var calls = 0
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = {
+                    Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(24.dp)) {
+                        Text("Zero　原來我們都叫 Zero！", Modifier.padding(top = 64.dp), color = ZeroTheme.colors.textPrimary)
+                    }
+                }, overlayContent = {
+                    ZeroLiquidActionMenu(ZeroIcons.Add, "開啟選單", listOf(
+                        ZeroLiquidMenuAction("建立 Agent", ZeroIcons.User) { calls++ },
+                        ZeroLiquidMenuAction("建立群組團隊", ZeroIcons.Puzzle) { calls++ },
+                    ), Modifier.align(Alignment.TopEnd).padding(16.dp))
+                })
+            }
+        }
+        compose.onNodeWithContentDescription("開啟選單").performClick()
+        compose.mainClock.advanceTimeBy(650)
+        compose.onNodeWithText("建立 Agent").assertIsDisplayed()
+        capture("menu-open")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("建立 Agent").performClick()
+        compose.mainClock.advanceTimeBy(155)
+        capture("menu-closing")
+        compose.mainClock.advanceTimeBy(500)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("zero-menu").assertDoesNotExist()
+        compose.runOnIdle { check(calls == 1) }
+    }
+
+    @Test fun thumbUsesOneTrackForTapAndDrag() {
+        val checked = mutableStateOf(false)
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                Row(Modifier.fillMaxWidth().background(ZeroTheme.colors.surface).padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("互動音效", Modifier.weight(1f), color = ZeroTheme.colors.textPrimary)
+                    ZeroAnimatedSwitch(checked.value, { checked.value = it }, Modifier.testTag("sound"))
+                }
+            }
+        }
+        val toggle = compose.onNodeWithTag("sound")
+        toggle.performClick().assertIsOn()
+        toggle.performTouchInput { down(Offset(width - 5f, centerY)); moveTo(Offset(6f, centerY), 120) }
+        compose.mainClock.advanceTimeBy(160)
+        capture("switch-drag")
+        toggle.performTouchInput { up() }
+        toggle.assertIsOff()
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun capture(name: String) {
+        val output = System.getProperty("zeroagent.screenshot.dir") ?: return
+        val target = File(output, "$name.png")
+        require(target.isAbsolute)
+        check(target.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
+        captureScreenRoboImage(target.absolutePath)
+        check(target.isFile && target.length() > 0)
+    }
+}

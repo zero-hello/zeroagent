@@ -49,17 +49,12 @@ class ZeroGradientDrawingTest {
             setFloatUniform("lightSurface", 0f)
             setFloatUniform("adaptation", 1f)
             setFloatUniform("extent", 32f, 32f)
-            setFloatUniform("capturePadding", 0f)
                 setFloatUniform("cornerRadius", 16f)
-                setFloatUniform("wall", 8f)
-                setFloatUniform("clearLens", 1f)
-                setFloatUniform("refraction", 6f)
                 setFloatUniform("pixel", 1f)
-            setFloatUniform("dispersion", .62f)
             setFloatUniform("specular", .55f)
         }
         for (lift in listOf(0f, 1f)) {
-            lens.setFloatUniform("magnification", 1f + .15f * lift)
+            lens.setFloatUniform("magnification", me.rerere.zeroagent.ui.designsystem.glass.glassMagnification(lift))
             RenderEffect.createRuntimeShaderEffect(lens, "content")
         }
     }

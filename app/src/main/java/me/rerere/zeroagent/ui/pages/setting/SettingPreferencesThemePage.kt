@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,104 +50,106 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     val appearance = rememberZeroAppearance()
 
     val colors = ZeroTheme.colors
-    Scaffold(
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(R.string.zero_appearance_glass), color = colors.textPrimary)
-                },
-                navigationIcon = {
-                    BackButton()
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.background,
-                    titleContentColor = colors.textPrimary,
-                    navigationIconContentColor = colors.textPrimary,
+    CompositionLocalProvider(LocalZeroGlassSettings provides LocalZeroGlassSettings.current.copy(amount = liveAmount)) {
+        Scaffold(
+            topBar = {
+                LargeFlexibleTopAppBar(
+                    title = {
+                        Text(stringResource(R.string.zero_appearance_glass), color = colors.textPrimary)
+                    },
+                    navigationIcon = {
+                        BackButton()
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = colors.background,
+                        titleContentColor = colors.textPrimary,
+                        navigationIconContentColor = colors.textPrimary,
+                    )
                 )
-            )
-        },
-        containerColor = colors.background
-    ) { contentPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding + PaddingValues(8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item("material-preview") {
-                androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 8.dp)) {
-                    ZeroGlassCustomizer(
-                        value = liveAmount,
-                        onValueChange = { liveAmount = it },
-                        onValueChangeFinished = { amount ->
-                            vm.updateSettings { current ->
-                                current.copy(displaySetting = current.displaySetting.copy(glassTranslucency = amount))
-                            }
-                        },
-                    )
-                }
-            }
-            item("appearance-preferences") {
-                CardGroup(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                ) {
-                    item(
-                        headlineContent = { Text(stringResource(R.string.zero_material_enabled)) },
-                        supportingContent = {
-                            Text(stringResource(R.string.zero_material_display_status, zeroGlassTier(sdk).number, display?.refreshRate ?: 0f))
-                        },
-                        trailingContent = {
-                            Switch(checked = displaySettings.glassEnabled, onCheckedChange = { enabled ->
+            },
+            containerColor = colors.background
+        ) { contentPadding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = contentPadding + PaddingValues(8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item("material-preview") {
+                    androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 8.dp)) {
+                        ZeroGlassCustomizer(
+                            value = liveAmount,
+                            onValueChange = { liveAmount = it },
+                            onValueChangeFinished = { amount ->
                                 vm.updateSettings { current ->
-                                    current.copy(displaySetting = current.displaySetting.copy(glassEnabled = enabled))
+                                    current.copy(displaySetting = current.displaySetting.copy(glassTranslucency = amount))
                                 }
-                            })
-                        },
-                    )
-                    item(
-                        headlineContent = { Text(stringResource(R.string.zero_hdr_effects)) },
-                        supportingContent = {
-                            val ratio = if (supportsHdr && sdk >= 34) display?.hdrSdrRatio else null
-                            Text(if (ratio == null) stringResource(R.string.zero_hdr_unavailable)
-                                else stringResource(R.string.zero_hdr_display_ratio, ratio))
-                        },
-                        trailingContent = {
-                            Switch(checked = displaySettings.hdrEffectsEnabled, onCheckedChange = { enabled ->
-                                vm.updateSettings { current ->
-                                    current.copy(displaySetting = current.displaySetting.copy(hdrEffectsEnabled = enabled))
-                                }
-                            })
-                        },
-                    )
-                    item(
-                        headlineContent = { Text(stringResource(R.string.zero_v6_sound)) },
-                        trailingContent = {
-                            Switch(
-                                checked = appearance.soundEnabled,
-                                onCheckedChange = appearance::updateSoundPreference,
-                            )
-                        },
-                    )
-                }
-            }
-            item("theme") {
-                CardGroup(
-                    modifier = Modifier.padding(horizontal = 8.dp).selectableGroup(),
-                    title = { Text(stringResource(R.string.setting_page_preferences_theme)) },
-                ) {
-                    listOf(ColorMode.DARK to R.string.zero_slate_dusk, ColorMode.LIGHT to R.string.zero_mist_light).forEach { (mode, label) ->
-                        item(
-                            headlineContent = { Text(stringResource(label)) },
-                            trailingContent = { RadioButton(selected = colorMode == mode, onClick = { colorMode = mode }) },
+                            },
                         )
                     }
                 }
-            }
-            item("launcher-icon") {
-                CardGroup(modifier = Modifier.padding(horizontal = 8.dp)) {
-                    item(
-                        headlineContent = { Text(stringResource(R.string.agent_hub_app_icon)) },
-                        onClick = { nav.navigate(Screen.SettingLauncherIcon) { launchSingleTop = true } },
-                    )
+                item("appearance-preferences") {
+                    CardGroup(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    ) {
+                        item(
+                            headlineContent = { Text(stringResource(R.string.zero_material_enabled)) },
+                            supportingContent = {
+                                Text(stringResource(R.string.zero_material_display_status, zeroGlassTier(sdk).number, display?.refreshRate ?: 0f))
+                            },
+                            trailingContent = {
+                                Switch(checked = displaySettings.glassEnabled, onCheckedChange = { enabled ->
+                                    vm.updateSettings { current ->
+                                        current.copy(displaySetting = current.displaySetting.copy(glassEnabled = enabled))
+                                    }
+                                })
+                            },
+                        )
+                        item(
+                            headlineContent = { Text(stringResource(R.string.zero_hdr_effects)) },
+                            supportingContent = {
+                                val ratio = if (supportsHdr && sdk >= 34) display?.hdrSdrRatio else null
+                                Text(if (ratio == null) stringResource(R.string.zero_hdr_unavailable)
+                                    else stringResource(R.string.zero_hdr_display_ratio, ratio))
+                            },
+                            trailingContent = {
+                                Switch(checked = displaySettings.hdrEffectsEnabled, onCheckedChange = { enabled ->
+                                    vm.updateSettings { current ->
+                                        current.copy(displaySetting = current.displaySetting.copy(hdrEffectsEnabled = enabled))
+                                    }
+                                })
+                            },
+                        )
+                        item(
+                            headlineContent = { Text(stringResource(R.string.zero_v6_sound)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = appearance.soundEnabled,
+                                    onCheckedChange = appearance::updateSoundPreference,
+                                )
+                            },
+                        )
+                    }
+                }
+                item("theme") {
+                    CardGroup(
+                        modifier = Modifier.padding(horizontal = 8.dp).selectableGroup(),
+                        title = { Text(stringResource(R.string.setting_page_preferences_theme)) },
+                    ) {
+                        listOf(ColorMode.DARK to R.string.zero_slate_dusk, ColorMode.LIGHT to R.string.zero_mist_light).forEach { (mode, label) ->
+                            item(
+                                headlineContent = { Text(stringResource(label)) },
+                                trailingContent = { RadioButton(selected = colorMode == mode, onClick = { colorMode = mode }) },
+                            )
+                        }
+                    }
+                }
+                item("launcher-icon") {
+                    CardGroup(modifier = Modifier.padding(horizontal = 8.dp)) {
+                        item(
+                            headlineContent = { Text(stringResource(R.string.agent_hub_app_icon)) },
+                            onClick = { nav.navigate(Screen.SettingLauncherIcon) { launchSingleTop = true } },
+                        )
+                    }
                 }
             }
         }

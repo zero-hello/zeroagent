@@ -30,17 +30,12 @@ class ZeroGlassHardwareTest {
                 setFloatUniform("lightSurface", 0f)
                 setFloatUniform("adaptation", 0f)
                 setFloatUniform("extent", 96f, 96f)
-                setFloatUniform("capturePadding", 0f)
                 setFloatUniform("cornerRadius", 48f)
-                setFloatUniform("wall", 8f)
-                setFloatUniform("clearLens", 1f)
-                setFloatUniform("refraction", 6f)
                 setFloatUniform("pixel", 1f)
-                setFloatUniform("dispersion", 1.39f)
                 setFloatUniform("specular", .57f)
             }
             fun render(lift: Float): Bitmap {
-                lens.setFloatUniform("magnification", 1f + .15f * lift)
+                lens.setFloatUniform("magnification", me.rerere.zeroagent.ui.designsystem.glass.glassMagnification(lift))
                 val picture = Picture()
                 picture.beginRecording(96, 96)
                     .drawRect(0f, 0f, 96f, 96f, Paint().apply { shader = lens })

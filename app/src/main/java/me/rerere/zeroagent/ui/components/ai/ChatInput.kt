@@ -256,7 +256,7 @@ fun ChatInput(
             }
             if (state.messageContent.isNotEmpty()) MediaFileInputRow(state = state)
             Box(Modifier.fillMaxWidth().graphicsLayer { clip = false }.testTag("chat_composer_tray")) {
-                ZeroGlassSurface(Modifier.matchParentSize(), shape = containerShape) {}
+                ZeroGlassSurface(Modifier.matchParentSize(), shape = containerShape, overText = true) {}
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)

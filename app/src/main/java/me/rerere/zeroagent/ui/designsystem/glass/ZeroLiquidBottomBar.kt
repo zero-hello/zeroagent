@@ -64,8 +64,8 @@ private val DockSettle = spring<Float>(dampingRatio = .62f, stiffness = 360f)
 internal fun zeroDockJellySpeed(velocityDpPerSecond: Float): Float =
     if (velocityDpPerSecond.isFinite()) (velocityDpPerSecond / 2_000f).coerceIn(-1f, 1f) else 0f
 
-internal fun zeroDockJellyWidth(speed: Float) = 1f + .18f * abs(speed)
-internal fun zeroDockJellyHeight(speed: Float) = 1f - .12f * abs(speed)
+internal fun zeroDockJellyWidth(speed: Float) = 1f + .12f * abs(speed.coerceIn(-1f, 1f))
+internal fun zeroDockJellyHeight(speed: Float) = 1f - .10f * abs(speed.coerceIn(-1f, 1f))
 
 @Composable
 fun ZeroLiquidBottomBar(
@@ -200,10 +200,9 @@ private fun ZeroDockTabs(
                     if (candidate != next) view.zeroHaptic(ZeroHaptic.SelectionTick)
                     candidate = next
                     pressedIndex = next
-                    val finger = (x / cell - .5f).coerceIn(-.06f, items.lastIndex + .16f)
-                    // Keep glyphs out of the optical rim as the lens travels between tabs.
-                    val anchor = candidate.toFloat()
-                    fingerPosition = anchor + .45f * (finger - anchor)
+                    val raw = (x / cell - .5f).coerceIn(0f, items.lastIndex.toFloat())
+                    // Smooth attraction toward glyph centers, continuous across cell boundaries.
+                    fingerPosition = raw - .145f * kotlin.math.sin(raw * 2f * kotlin.math.PI.toFloat())
                 }
             } finally {
                 pressedIndex = -1
@@ -214,13 +213,11 @@ private fun ZeroDockTabs(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cell = maxWidth / items.size
-        // The glass shell samples the page on its own. The draggable lens uses the same
-        // page recording plus the sharp tab labels, so the shell blur is never sampled twice.
-        ZeroGlassSurface(Modifier.align(Alignment.Center).fillMaxWidth().height(CapsuleHeight), castShadow = true) {}
-        ZeroGlassHost(
+        ZeroControlLayer(
             modifier = Modifier.fillMaxSize(),
-            combineWithParent = true,
+            includePage = true,
             sampledContent = {
+                ZeroGlassSurface(Modifier.align(Alignment.Center).fillMaxWidth().height(CapsuleHeight)) {}
                 AnimatedVisibility(
                     visible = !searching,
                     enter = fadeIn(spring(1f, 480f)),
@@ -237,14 +234,14 @@ private fun ZeroDockTabs(
                     ) {
                         Box(
                             Modifier.align(Alignment.CenterStart)
-                                .offset { IntOffset((cell.toPx() * position.value).roundToInt(), 0) }
-                                .width(cell).height(50.dp).padding(horizontal = 4.dp).graphicsLayer {
+                                .offset { IntOffset((cell.toPx() * position.value.coerceIn(0f, items.lastIndex.toFloat())).roundToInt(), 0) }
+                                .width(cell).height(52.dp).padding(horizontal = 4.dp).graphicsLayer {
                                     alpha = 1f - lift.value.coerceIn(0f, 1f)
                                 }.background(colors.textPrimary.copy(alpha = .085f), CircleShape),
                         )
                         Row(Modifier.fillMaxSize()) {
                             items.forEachIndexed { index, item ->
-                                val tint = if (!dragging && index == selected) colors.accentOlive else colors.textPrimary
+                                val tint = if (index == (if (dragging) pressedIndex else selected)) colors.accentOlive else colors.textPrimary
                                 val description = if (index == items.lastIndex) searchDescription else item.label
                                 Column(
                                     Modifier.weight(1f).fillMaxHeight().then(if (!interactive) Modifier else
@@ -286,19 +283,17 @@ private fun BoxScope.DockLens(
     lift: State<Float>,
     jelly: State<Float>,
 ) {
-    val expansion = lift.value.coerceIn(0f, 1.06f)
+    val expansion = lift.value.coerceIn(0f, 1f)
     if (expansion <= .005f) return
     val speed = jelly.value.coerceIn(-1f, 1f)
-    val width = cell * (.91f + .17f * expansion) * zeroDockJellyWidth(speed)
-    val height = (50.dp + 28.dp * expansion) * zeroDockJellyHeight(speed)
+    val width = ((cell - 8.dp) + 10.dp * expansion) * zeroDockJellyWidth(speed)
+    val height = (52.dp + 18.dp * expansion) * zeroDockJellyHeight(speed)
     val modifier = Modifier.align(Alignment.CenterStart).offset {
         val center = cell.toPx() * (position.value + .5f)
         val half = width.toPx() * .5f
-        val overhang = 12.dp.toPx()
-        IntOffset((center - half).coerceIn(-overhang, cell.toPx() * cellCount - width.toPx() + overhang).roundToInt(), 0)
+        IntOffset((center - half).coerceIn(0f, (cell.toPx() * cellCount - width.toPx()).coerceAtLeast(0f)).roundToInt(), 0)
     }.width(width).height(height).testTag(ZeroDockLensTag).graphicsLayer {
         alpha = (lift.value * 3.8f).coerceIn(0f, 1f)
-        rotationZ = speed * 3f
         clip = false
     }
     ZeroGlassSurface(modifier, lensScale = expansion, clearLens = true) {}
