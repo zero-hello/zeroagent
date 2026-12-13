@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import kotlin.math.roundToInt
 
@@ -37,16 +40,37 @@ internal class ZeroLiquidMenuAction(
 
 internal val LocalZeroMenuHost = staticCompositionLocalOf<ZeroMenuHost?> { null }
 
+internal const val MenuRevealThreshold = .35f
+internal const val MenuRevealMillis = 120
+internal const val MenuDismissMillis = 80
 internal class ZeroMenuHost {
     private var anchor by mutableStateOf<LayoutCoordinates?>(null)
     private var actions = emptyList<ZeroLiquidMenuAction>()
 
-    fun show(at: LayoutCoordinates, entries: List<ZeroLiquidMenuAction>) {
+    private var pointInAnchor: Offset? = null
+    private var reactions: List<String> = emptyList()
+    private var selectedReaction: String? = null
+    private var react: ((String) -> Unit)? = null
+
+    fun show(at: LayoutCoordinates, entries: List<ZeroLiquidMenuAction>, point: Offset? = null,
+             emojis: List<String> = emptyList(), selected: String? = null, onReact: ((String) -> Unit)? = null) {
+        if (!at.isAttached || anchor != null) return
+        pointInAnchor = point
+        reactions = emojis
+        selectedReaction = selected
+        react = onReact
         actions = entries
         anchor = at
     }
 
-    fun detach(at: LayoutCoordinates?) { if (anchor === at) anchor = null }
+    fun detach(at: LayoutCoordinates?) {
+        if (anchor === at) {
+            anchor = null
+            actions = emptyList()
+            react = null
+            reactions = emptyList()
+        }
+    }
 
     @Composable
     fun Overlay() {
@@ -62,43 +86,56 @@ internal class ZeroMenuHost {
         BackHandler { closing = true }
         LaunchedEffect(closing) {
             if (closing) {
-                opacity.animateTo(0f, tween(80))
+                opacity.animateTo(0f, tween(MenuDismissMillis))
                 scale.animateTo(.22f, tween(115, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
-                anchor = null
+                detach(target)
                 pending?.invoke()
             } else {
                 launch { scale.animateTo(1f, spring(.81f, 460f)) }
-                opacity.animateTo(1f, tween(105, delayMillis = 100))
+                snapshotFlow { (scale.value - .22f) / .78f }.first { it >= MenuRevealThreshold }
+                opacity.animateTo(1f, tween(MenuRevealMillis))
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize().zIndex(50f).onGloballyPositioned { host ->
             if (target.isAttached) {
-                val center = host.localPositionOf(target, Offset(target.size.width / 2f, target.size.height / 2f))
+                val center = host.localPositionOf(target, pointInAnchor ?: Offset(target.size.width / 2f, target.size.height / 2f))
                 left = center.x < host.size.width / 2f
                 bottom = center.y > host.size.height / 2f
                 origin = center
             }
         }.pointerInput(Unit) { detectTapGestures { closing = true } }) {
             val point = origin ?: return@BoxWithConstraints
-            val width = minOf(maxWidth, 238.dp)
-            val height = 12.dp + 52.dp * actions.size
-            val bounds = constraints
+            val width = minOf(maxWidth, if (reactions.isEmpty()) 238.dp else 296.dp)
+            val height = minOf(maxHeight, 12.dp + 52.dp * actions.size + if (reactions.isEmpty()) 0.dp else 48.dp)
+            val w = with(androidx.compose.ui.platform.LocalDensity.current) { width.toPx() }
+            val h = with(androidx.compose.ui.platform.LocalDensity.current) { height.toPx() }
+            val x = (point.x - if (left) 0f else w).coerceIn(0f, (constraints.maxWidth - w).coerceAtLeast(0f))
+            val y = (point.y - if (bottom) h else 0f).coerceIn(0f, (constraints.maxHeight - h).coerceAtLeast(0f))
+            val pivot = TransformOrigin(((point.x-x)/w).coerceIn(0f,1f), ((point.y-y)/h).coerceIn(0f,1f))
             ZeroGlassSurface(
                 Modifier.absoluteOffset {
-                    val x = point.x - if (left) 0f else width.toPx()
-                    val y = point.y - if (bottom) height.toPx() else 0f
-                    IntOffset(x.roundToInt().coerceIn(0, (bounds.maxWidth - width.roundToPx()).coerceAtLeast(0)),
-                        y.roundToInt().coerceIn(0, (bounds.maxHeight - height.roundToPx()).coerceAtLeast(0)))
+                    IntOffset(x.roundToInt(), y.roundToInt())
                 }.width(width).height(height).testTag("zero-menu").graphicsLayer {
-                    transformOrigin = TransformOrigin(if (left) 0f else 1f, if (bottom) 1f else 0f)
+                    transformOrigin = pivot
                     scaleX = scale.value
                     scaleY = scale.value
                     alpha = ((scale.value - .22f) * 3f).coerceIn(0f, 1f)
                 },
                 shape = RoundedCornerShape(22.dp + 32.dp * (1f - scale.value.coerceIn(0f, 1f))),
-                overText = true,
+                role = GlassRole.Menu, morph = scale.value, anchor = pivot,
             ) {
                 Column(Modifier.fillMaxWidth().graphicsLayer { alpha = opacity.value }) {
+                    if (closing && opacity.value == 0f) return@Column
+                    if (reactions.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                        reactions.forEach { emoji ->
+                            Box(Modifier.weight(1f).height(48.dp).semantics { selected = emoji == selectedReaction }
+                                .clickable(enabled = !closing) {
+                                    val callback = react
+                                    pending = { callback?.invoke(emoji) }
+                                    closing = true
+                                }, contentAlignment = Alignment.Center) { Text(emoji) }
+                        }
+                    }
                     actions.forEach { entry ->
                         val ink = if (entry.destructive) colors.destructive else colors.textPrimary
                         Row(Modifier.fillMaxWidth().height(52.dp).clickable(enabled = !closing) {
@@ -123,13 +160,14 @@ internal fun ZeroLiquidActionMenu(
     actions: List<ZeroLiquidMenuAction>,
     modifier: Modifier = Modifier,
     anchorModifier: Modifier = Modifier,
+    buttonRole: GlassRole = GlassRole.Header,
 ) {
     val host = LocalZeroMenuHost.current
     var at by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var standalone by remember { mutableStateOf(false) }
     DisposableEffect(host) { onDispose { host?.detach(at) } }
     Box(modifier.onGloballyPositioned { at = it }) {
-        ZeroGlassSurface(shape = CircleShape, overText = true) {
+        ZeroGlassSurface(shape = CircleShape, role = buttonRole) {
             IconButton(onClick = {
                 if (host == null) standalone = true else at?.let { host.show(it, actions) }
             }, modifier = anchorModifier.size(48.dp)) {

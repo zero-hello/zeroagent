@@ -39,5 +39,6 @@ motion_empty、motion_success、motion_selection 是本次為專案建立的原�
 ## 高級材質
 
 - Glasmio Glass 與 UI 0.1.4（含 Glasmio Core 與 Icons）：<https://github.com/NEORUAA/Glasmio>，Apache-2.0。授權原文保存在 APK 的 assets/third-party/glasmio/LICENSE。
-- Glasmio 的 backdrop 與透鏡管線承接 AndroidLiquidGlass（<https://github.com/Kyant0/AndroidLiquidGlass>）的模糊、色彩鮮明度與深度折射。ZeroAgent 透過 Glasmio 套用這些效果。
-- 玻璃亮度補償參考 PrismalAGSL（<https://github.com/styropyr0/PrismalAGSL>）的自適應亮度設計。ZeroAgent 在同一 GPU 取樣層中實作逐像素補償。
+- Glasmio 的 LayerBackdrop 延續 AndroidLiquidGlass（<https://github.com/Kyant0/AndroidLiquidGlass>）的來源矩陣與合成架構。ZeroAgent 參考 LiquidBottomTabs，透過 Glasmio 錄製及組合來源，使用自有的透鏡、色散及飽和度計算。
+- PrismalAGSL（<https://github.com/styropyr0/PrismalAGSL>）提供 RenderEffect 串接與亮度補償的設計參考。
+- LiquidGlass（<https://github.com/Abdullajon1881/LiquidGlass>，Apache-2.0）提供單次錄製、形狀融合、按壓與抖動的設計參考。ZeroAgent 的 AGSL 在本專案實作。

@@ -42,7 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import io.github.neoruaa.glasmio.core.GlassColors
 import io.github.neoruaa.glasmio.core.LocalGlassColors
-import io.github.neoruaa.glasmio.glass.render.backdrops.emptyBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
+import androidx.compose.foundation.layout.Box
 import io.github.neoruaa.glasmio.ui.GlasmioEditableText
 import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionLabels
@@ -207,23 +209,27 @@ private fun GlassMessageSelectionField(
         destructive = theme.negativeStatusInk,
     )
     CompositionLocalProvider(LocalGlassColors provides glassColors) {
-        GlasmioTextSelectionHost(
-            modifier = modifier,
-            labels = GlasmioTextSelectionLabels(
-                copy = stringResource(android.R.string.copy),
-                selectAll = stringResource(android.R.string.selectAll),
-                more = stringResource(R.string.more_options),
-            ),
-            backdrop = emptyBackdrop(),
-        ) {
-            GlasmioEditableText(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.fillMaxSize().background(theme.surface).padding(horizontal = 8.dp),
-                readOnly = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = theme.textPrimary),
-                singleLine = false,
-            )
+        val selectionSource = rememberLayerBackdrop()
+        Box(modifier) {
+            Box(Modifier.matchParentSize().layerBackdrop(selectionSource, reuseContent = true).background(theme.surface))
+            GlasmioTextSelectionHost(
+                modifier = Modifier.fillMaxSize(),
+                labels = GlasmioTextSelectionLabels(
+                    copy = stringResource(android.R.string.copy),
+                    selectAll = stringResource(android.R.string.selectAll),
+                    more = stringResource(R.string.more_options),
+                ),
+                backdrop = selectionSource,
+            ) {
+                GlasmioEditableText(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.fillMaxSize().background(theme.surface).padding(horizontal = 8.dp),
+                    readOnly = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = theme.textPrimary),
+                    singleLine = false,
+                )
+            }
         }
     }
 }

@@ -20,7 +20,10 @@ import me.rerere.zeroagent.ui.components.ui.AgentCharacter
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroHdrDisplayOverride
-import me.rerere.zeroagent.ui.designsystem.glass.ZERO_ADAPTIVE_LUMINANCE
+import me.rerere.zeroagent.ui.designsystem.glass.ZERO_GLASS_AGSL
+import me.rerere.zeroagent.ui.designsystem.glass.bindZeroOptics
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import androidx.compose.ui.geometry.Size
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassHdrActive
@@ -45,18 +48,54 @@ class ZeroGradientDrawingTest {
 
     @Test
     fun dockShaderCompilesAndBindsForRestingAndLiftedStates() {
-        val lens = RuntimeShader(ZERO_ADAPTIVE_LUMINANCE).apply {
-            setFloatUniform("lightSurface", 0f)
-            setFloatUniform("adaptation", 1f)
-            setFloatUniform("extent", 32f, 32f)
-                setFloatUniform("cornerRadius", 16f)
-                setFloatUniform("pixel", 1f)
-            setFloatUniform("specular", .55f)
+        val lens = RuntimeShader(ZERO_GLASS_AGSL)
+        for (role in GlassRole.entries) for (lift in listOf(0f, 1f)) {
+            val params = zeroGlassOptics(lift, role, lift)
+            lens.bindZeroOptics(Size(96f, 48f), 1f, 24f, role, params, false, lift > 0f)
+            val effect = RenderEffect.createRuntimeShaderEffect(lens, "content")
+            if (params.diffusion > 0f) RenderEffect.createChainEffect(effect, RenderEffect.createBlurEffect(
+                params.diffusion, params.diffusion, android.graphics.Shader.TileMode.CLAMP))
         }
-        for (lift in listOf(0f, 1f)) {
-            lens.setFloatUniform("magnification", me.rerere.zeroagent.ui.designsystem.glass.glassMagnification(lift))
-            RenderEffect.createRuntimeShaderEffect(lens, "content")
-        }
+    }
+
+    @Test fun shaderRendersClearCornersUndistortedCenterAndMagnifiedDetail() {
+        val source = Bitmap.createBitmap(120, 80, Bitmap.Config.ARGB_8888)
+        val result = Bitmap.createBitmap(120, 80, Bitmap.Config.ARGB_8888)
+        try {
+            source.eraseColor(0xff232323.toInt())
+            Canvas(source).drawRect(34f, 0f, 85f, 80f, android.graphics.Paint().apply { color = 0xffdddddd.toInt() })
+            val runtime = RuntimeShader(ZERO_GLASS_AGSL)
+            val clamp = android.graphics.Shader.TileMode.CLAMP
+            runtime.setInputShader("content", android.graphics.BitmapShader(source, clamp, clamp))
+            val ink = android.graphics.Paint().apply { shader = runtime }
+            fun render(role: GlassRole, d: Float, lift: Float) {
+                result.eraseColor(0)
+                runtime.bindZeroOptics(Size(120f, 80f), 1f, 40f, role, zeroGlassOptics(d,role,lift), false, false)
+                ink.shader = runtime
+                // Robolectric native graphics uses Skia's raster backend. Allow the runtime
+                // effect only for this offscreen test canvas. This is not an HWUI benchmark.
+                val canvas = Canvas(result)
+                Canvas::class.java.getMethod("setHwFeaturesInSwModeEnabled", Boolean::class.javaPrimitiveType)
+                    .invoke(canvas, true)
+                canvas.drawRect(0f, 0f, 120f, 80f, ink)
+                check(result.getPixel(1, 1) == 0 && result.getPixel(118, 78) == 0)
+                check(android.graphics.Color.alpha(result.getPixel(60, 40)) == 255)
+            }
+            render(GlassRole.DockLens, 1f, 0f)
+            val original = android.graphics.Color.red(result.getPixel(32, 40))
+            render(GlassRole.DockLens, 1f, 1f)
+            check(android.graphics.Color.red(result.getPixel(32, 40)) > original + 40)
+            check(kotlin.math.abs(android.graphics.Color.red(result.getPixel(60, 40))-221) <= 2)
+            render(GlassRole.Composer, 1f, 1f)
+            check(android.graphics.Color.red(result.getPixel(32,40)) < 55)
+            val matte = (0..2).map { step ->
+                render(GlassRole.Preview, step * .5f, 0f)
+                (0 until 12).sumOf { y -> (8 until 112).sumOf { x -> android.graphics.Color.red(result.getPixel(x,y)) } }
+            }
+            check(matte.distinct().size == 3)
+            render(GlassRole.Menu, .5f, 0f)
+            render(GlassRole.Thumb, 1f, 1f)
+        } finally { result.recycle(); source.recycle() }
     }
 
     @Test

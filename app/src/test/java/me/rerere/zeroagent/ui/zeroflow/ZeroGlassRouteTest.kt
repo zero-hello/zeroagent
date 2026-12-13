@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.zeroflow
 
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroForeground
 import android.app.Application
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,7 +60,7 @@ class ZeroGlassRouteTest {
         lateinit var tray: LayoutCoordinates
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
-                ZeroGlassHost(Modifier.fillMaxSize().graphicsLayer { translationX = translation.value }, sampledContent = {
+                ZeroGlassHost(Modifier.fillMaxSize().graphicsLayer { translationX = translation.value; scaleX = 1f - translation.value / 1800f; scaleY = scaleX }, sampledContent = {
                     LazyColumn(Modifier.fillMaxSize().background(ZeroTheme.colors.background).testTag("messages")
                         .onGloballyPositioned { source = it }) {
                         items(35) { i ->
@@ -70,8 +73,10 @@ class ZeroGlassRouteTest {
                         me.rerere.zeroagent.ui.pages.chat.ChatHeaderFade(Modifier.matchParentSize())
                         ChatRoomHeader("Zero", {}, {}) { AgentCharacter(4, Modifier.size(44.dp)) }
                     }
+                    me.rerere.zeroagent.ui.pages.chat.ChatComposerFade(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(116.dp))
                     Box(Modifier.align(Alignment.BottomCenter).padding(12.dp).onGloballyPositioned { tray = it }) {
-                        ZeroGlassSurface(Modifier.matchParentSize(), overText = true) {}
+                        ZeroGlassSurface(Modifier.matchParentSize(), role = GlassRole.Composer) {}
                         ComposerActionRow(false, false, {}, {}, {}, {}, {}, null, modifier = Modifier.padding(6.dp)) {
                             Text("長按說話，輕觸輸入", modifier = it, color = ZeroTheme.colors.textPrimary)
                         }
@@ -79,7 +84,13 @@ class ZeroGlassRouteTest {
                 })
             }
         }
-        fun relative() = listOf(header, tray).map { source.localPositionOf(it, Offset.Zero) }
+        fun relative() = listOf(header, tray).map { node ->
+            val matrix = androidx.compose.ui.graphics.Matrix()
+            node.transformFrom(source, matrix)
+            val delta = node.localPositionOf(source, Offset.Zero)
+            check((matrix.map(Offset.Zero) - delta).getDistance() < .5f)
+            delta
+        }
         val baseline = compose.runOnIdle { relative() }
         compose.onNodeWithTag("messages").performTouchInput { swipeUp() }
         capture("chat-scrolled")
@@ -88,6 +99,22 @@ class ZeroGlassRouteTest {
             compose.waitForIdle()
             compose.runOnIdle { check(relative().zip(baseline).all { (a, b) -> (a - b).getDistance() < .5f }) }
         }
+    }
+
+    @Test fun sourceAndPromotedControlsCannotSampleEachOther() {
+        var foregroundDraws = 0
+        compose.setContent {
+            ZeroTheme.Provide(isDark = true) {
+                ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = {
+                    check(LocalZeroGlassBackdrop.current == null)
+                    ZeroForeground {
+                        check(LocalZeroGlassBackdrop.current != null)
+                        androidx.compose.runtime.SideEffect { foregroundDraws++ }
+                    }
+                }, overlayContent = { check(LocalZeroGlassBackdrop.current != null) })
+            }
+        }
+        compose.runOnIdle { check(foregroundDraws > 0) }
     }
 
     @Test fun pageMenuFadesAndDispatchesOnce() {
@@ -112,7 +139,10 @@ class ZeroGlassRouteTest {
         capture("menu-open")
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("建立 Agent").performClick()
-        compose.mainClock.advanceTimeBy(155)
+        compose.mainClock.advanceTimeBy(64)
+        compose.onNodeWithTag("zero-menu").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(96)
+        compose.onNodeWithText("建立 Agent").assertDoesNotExist()
         capture("menu-closing")
         compose.mainClock.advanceTimeBy(500)
         compose.mainClock.autoAdvance = true

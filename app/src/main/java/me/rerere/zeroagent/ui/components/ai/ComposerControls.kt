@@ -1,17 +1,14 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.zIndex
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
@@ -86,6 +83,7 @@ internal fun ComposerActionRow(
                 icon = ZeroIcons.Add,
                 description = stringResource(R.string.quick_chat_segment_attachment),
                 modifier = Modifier.zIndex(10f),
+                buttonRole = GlassRole.Button,
                 anchorModifier = Modifier.testTag("composer_attach"),
                 actions = listOf(
                     ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_photos), ZeroIcons.Image, onClick = onPickPhotos),
@@ -135,15 +133,11 @@ private fun GlassComposerAction(
     onLongClick: (() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 1.09f else 1f,
-        me.rerere.zeroagent.ui.designsystem.ZeroMotion.snappy(), label = "Composer button press")
     Box(modifier.size(48.dp).combinedClickable(
         enabled = enabled, role = Role.Button, interactionSource = interaction, indication = null,
         onClick = onClick, onLongClick = onLongClick,
     ), contentAlignment = Alignment.Center) {
-        ZeroGlassSurface(Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale; clip = false },
-            shape = CircleShape, overText = true, lensScale = if (pressed) .55f else 0f) {
+        ZeroGlassSurface(Modifier.size(42.dp), shape = CircleShape, role = GlassRole.Button) {
             Icon(icon, label, Modifier.size(20.dp), tint = tint)
         }
     }

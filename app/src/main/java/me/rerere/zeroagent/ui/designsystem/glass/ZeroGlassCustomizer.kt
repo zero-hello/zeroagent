@@ -75,10 +75,11 @@ internal const val GlassPreviewScrollTag = "zero-glass-preview-scroll"
 @Composable
 fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueChangeFinished: (Float) -> Unit) {
     var activeAction by remember { mutableIntStateOf(0) }
+    var previewRegular by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val expansion = animateFloatAsState(if (expanded) 1f else 0f, spring(.76f, 410f), label = "Glass slider lens")
+    val expansion = animateFloatAsState(if (expanded) 1f else 0f, if (expanded) spring(.72f, 600f) else spring(.62f, 360f), label = "Glass slider lens")
     val displayValue = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
     val displayed = rememberUpdatedState(displayValue)
     val preview = rememberUpdatedState(onValueChange)
@@ -120,10 +121,11 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                 overlayContent = {
                     Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         previewActions.forEachIndexed { index, label ->
-                            ZeroGlassSurface(Modifier.weight(1f)) {
+                            ZeroGlassSurface(Modifier.weight(1f), role = if (previewRegular) GlassRole.PreviewRegular else GlassRole.Preview) {
                                 IconButton(onClick = {
                                     view.zeroHaptic(ZeroHaptic.SoftImpact)
-                                    activeAction = (activeAction + index + 1) % previewLabels.size
+                                    if (index == 1) previewRegular = !previewRegular
+                                    else activeAction = (activeAction + index + 1) % previewLabels.size
                                 }, modifier = Modifier.fillMaxWidth()) {
                                     Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = ZeroTheme.colors.textPrimary)
                                 }
@@ -243,16 +245,11 @@ private fun GlassDensityThumb(expansion: State<Float>, modifier: Modifier) {
                 width = SliderThumbWidth * (1f + .32f * lift),
                 height = SliderThumbHeight * (1f + .22f * lift),
             ),
-            amountOverride = maxOf(.55f, LocalZeroGlassSettings.current.amount),
             lensScale = lift,
-            clearLens = true,
+            role = GlassRole.Thumb,
         ) {
             val ink = ZeroTheme.colors.textPrimary
-            Box(Modifier.matchParentSize().drawWithCache {
-                val glint = Brush.linearGradient(listOf(ink.copy(alpha = .76f * lift), Color.Transparent,
-                    ink.copy(alpha = .53f * lift)).normalizeColorSpace())
-                onDrawBehind { drawRoundRect(glint, cornerRadius = CornerRadius(size.height / 2), style = Stroke(1.6.dp.toPx())) }
-            }.background(ink.copy(
+            Box(Modifier.matchParentSize().background(ink.copy(
                 alpha = .58f * (1f - lift.coerceAtMost(1f))), CircleShape))
         }
     }

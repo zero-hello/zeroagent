@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.foundation.BorderStroke
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
@@ -256,7 +257,7 @@ fun ChatInput(
             }
             if (state.messageContent.isNotEmpty()) MediaFileInputRow(state = state)
             Box(Modifier.fillMaxWidth().graphicsLayer { clip = false }.testTag("chat_composer_tray")) {
-                ZeroGlassSurface(Modifier.matchParentSize(), shape = containerShape, overText = true) {}
+                ZeroGlassSurface(Modifier.matchParentSize(), shape = containerShape, role = GlassRole.Composer) {}
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)

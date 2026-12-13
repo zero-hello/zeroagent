@@ -25,14 +25,10 @@ class ZeroGlassHardwareTest {
                 drawColor(0xff27467b.toInt())
                 drawRect(24f, 14f, 38f, 82f, Paint().apply { color = 0xfff3d185.toInt() })
             }
-            val lens = RuntimeShader(ZERO_ADAPTIVE_LUMINANCE).apply {
+            val lens = RuntimeShader(ZERO_GLASS_AGSL).apply {
                 setInputShader("content", BitmapShader(content, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
-                setFloatUniform("lightSurface", 0f)
-                setFloatUniform("adaptation", 0f)
-                setFloatUniform("extent", 96f, 96f)
-                setFloatUniform("cornerRadius", 48f)
-                setFloatUniform("pixel", 1f)
-                setFloatUniform("specular", .57f)
+                bindZeroOptics(androidx.compose.ui.geometry.Size(96f, 96f), 1f, 48f, GlassRole.DockLens,
+                    zeroGlassOptics(1f, GlassRole.DockLens, 1f), false, false)
             }
             fun render(lift: Float): Bitmap {
                 lens.setFloatUniform("magnification", me.rerere.zeroagent.ui.designsystem.glass.glassMagnification(lift))

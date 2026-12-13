@@ -34,8 +34,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import me.rerere.zeroagent.ui.designsystem.ZeroMessageSelection
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -95,7 +98,6 @@ import me.rerere.ai.ui.UIMessageAnnotation
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyUIMessage
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.utils.copyMessageToClipboard
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
@@ -178,7 +180,9 @@ fun ChatMessage(
     val navController = LocalNavController.current
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    var showTapback by remember(actionMessage.id) { mutableStateOf(false) }
+    val menus = LocalZeroMenuHost.current
+    var tapbackTarget by remember(actionMessage.id) { mutableStateOf<LayoutCoordinates?>(null) }
+    DisposableEffect(menus, actionMessage.id) { onDispose { menus?.detach(tapbackTarget) } }
     val tapbackPreferences = remember(context) { context.getSharedPreferences("zero_chat_reactions", android.content.Context.MODE_PRIVATE) }
     val reactionKey = actionMessage.id.toString()
     var reaction by remember(reactionKey) { mutableStateOf(tapbackPreferences.getString(reactionKey, null)) }
@@ -197,11 +201,23 @@ fun ChatMessage(
     } else null
     val colorScheme = MaterialTheme.colorScheme
     val sendMotion = if (message.role == MessageRole.USER) me.rerere.zeroagent.ui.designsystem.zeroSentBubbleMotion(message.id) else Modifier
+    val tapbackEntries = rememberUpdatedState(listOf(
+        ZeroLiquidMenuAction(stringResource(R.string.chat_quote_reply), ZeroIcons.Chat) { onQuote() },
+        ZeroLiquidMenuAction(stringResource(R.string.copy), ZeroIcons.Copy) { context.copyMessageToClipboard(actionMessage) },
+        ZeroLiquidMenuAction(stringResource(R.string.select_and_copy), ZeroIcons.Text) { showSelectCopySheet = true },
+        ZeroLiquidMenuAction(stringResource(R.string.delete), ZeroIcons.Trash, destructive = true) { onDelete() },
+    ))
     Column(
-        modifier = modifier.fillMaxWidth().then(sendMotion).pointerInput(message.id) {
+        modifier = modifier.fillMaxWidth().then(sendMotion).onPlaced { tapbackTarget = it }.pointerInput(actionMessage.id, menus) {
             detectTapGestures(onLongPress = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                showTapback = true
+                val target = tapbackTarget
+                if (target == null || menus == null) showActionsSheet = true
+                else menus.show(target, tapbackEntries.value, it, ChatTapbacks, reaction) { emoji ->
+                    reaction = emoji.takeUnless { emoji == reaction }
+                    tapbackPreferences.edit().putString(reactionKey, reaction).apply()
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
             })
         },
         horizontalAlignment = if (message.role == MessageRole.USER) Alignment.End else Alignment.Start,
@@ -265,33 +281,8 @@ fun ChatMessage(
             }
         }
 
-        DropdownMenu(expanded = showTapback, onDismissRequest = { showTapback = false }) {
-            ZeroGlassSurface(Modifier.padding(horizontal = 8.dp)) {
-                Row(Modifier.padding(horizontal = 4.dp)) {
-                    for (emoji in ChatTapbacks) {
-                        Box(
-                            modifier = Modifier.size(44.dp)
-                                .semantics { selected = reaction == emoji }
-                                .clickable(role = Role.Button) {
-                                    reaction = emoji.takeUnless { emoji == reaction }
-                                    tapbackPreferences.edit().putString(reactionKey, reaction).apply()
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showTapback = false
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) { Text(emoji) }
-                    }
-                }
-            }
-            DropdownMenuItem(text = { Text(stringResource(R.string.chat_quote_reply)) }, onClick = { showTapback = false; onQuote() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.copy)) }, onClick = { showTapback = false; context.copyMessageToClipboard(actionMessage) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.select_and_copy)) }, onClick = { showTapback = false; showSelectCopySheet = true })
-            DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = colorScheme.error) }, onClick = { showTapback = false; onDelete() })
-        }
         reaction?.let { emoji ->
-            ZeroGlassSurface(modifier = Modifier.padding(start = 30.dp, end = 30.dp)) {
-                Text(emoji, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
-            }
+            Text(emoji, modifier = Modifier.padding(horizontal = 36.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
         }
 
         val showActions = if (lastMessage) {

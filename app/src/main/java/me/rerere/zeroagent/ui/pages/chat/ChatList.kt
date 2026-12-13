@@ -96,6 +96,7 @@ import java.time.Duration
 import java.time.format.DateTimeFormatter
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroForeground
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.model.Conversation
@@ -596,9 +597,11 @@ private fun ChatListNormal(
                 }
             }
 
+        }
+        ZeroForeground {
             if (showJump) {
                 Box(
-                    Modifier.fillMaxWidth().padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
@@ -622,120 +625,120 @@ private fun ChatListNormal(
                     }
                 }
             }
-        }
-        if (appPreview != null && appViewerVisible) {
-            AgentAppViewer(appPreview, { appViewerVisible = false }, onAppInstruction)
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            // 错误消息卡片
-            ErrorCardsDisplay(
-                errors = errors,
-                onDismissError = onDismissError,
-                onClearAllErrors = onClearAllErrors,
+            if (appPreview != null && appViewerVisible) {
+                AgentAppViewer(appPreview, { appViewerVisible = false }, onAppInstruction)
+            }
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .zIndex(5f)
-            )
-
-            // 完成选择
-            AnimatedVisibility(
-                visible = selecting,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = -(48).dp),
-                enter = slideInVertically(
-                    initialOffsetY = { it * 2 },
-                ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it * 2 },
-                ),
+                    .fillMaxSize()
+                    .padding(innerPadding),
             ) {
-                HorizontalFloatingToolbar(
-                    expanded = true,
+                // 错误消息卡片
+                ErrorCardsDisplay(
+                    errors = errors,
+                    onDismissError = onDismissError,
+                    onClearAllErrors = onClearAllErrors,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .zIndex(5f)
+                )
+
+                // 完成选择
+                AnimatedVisibility(
+                    visible = selecting,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset(y = -(48).dp),
+                    enter = slideInVertically(
+                        initialOffsetY = { it * 2 },
+                    ),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it * 2 },
+                    ),
                 ) {
-                    Tooltip(
-                        tooltip = {
-                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_clear_selection))
-                        }
+                    HorizontalFloatingToolbar(
+                        expanded = true,
                     ) {
-                        IconButton(
-                            onClick = {
-                                selecting = false
-                                selectedItems.clear()
+                        Tooltip(
+                            tooltip = {
+                                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_clear_selection))
                             }
                         ) {
-                            Icon(ZeroIcons.Close, null)
-                        }
-                    }
-                    Tooltip(
-                        tooltip = {
-                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_select_all))
-                        }
-                    ) {
-                        IconButton(
-                            onClick = {
-                                if (selectedItems.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    selecting = false
                                     selectedItems.clear()
-                                } else {
-                                    selectedItems.addAll(conversation.messageNodes.map { it.id })
                                 }
+                            ) {
+                                Icon(ZeroIcons.Close, null)
+                            }
+                        }
+                        Tooltip(
+                            tooltip = {
+                                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_select_all))
                             }
                         ) {
-                            Icon(ZeroIcons.Pointer, null)
-                        }
-                    }
-                    Tooltip(
-                        tooltip = {
-                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_confirm))
-                        }
-                    ) {
-                        FilledIconButton(
-                            shapes = IconButtonDefaults.shapes(), onClick = {
-                                selecting = false
-                                val messages = conversation.messageNodes.filter { it.id in selectedItems }
-                                if (messages.isNotEmpty()) {
-                                    showExportSheet = true
+                            IconButton(
+                                onClick = {
+                                    if (selectedItems.isNotEmpty()) {
+                                        selectedItems.clear()
+                                    } else {
+                                        selectedItems.addAll(conversation.messageNodes.map { it.id })
+                                    }
                                 }
+                            ) {
+                                Icon(ZeroIcons.Pointer, null)
+                            }
+                        }
+                        Tooltip(
+                            tooltip = {
+                                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_confirm))
                             }
                         ) {
-                            Icon(ZeroIcons.Check, null)
+                            FilledIconButton(
+                                shapes = IconButtonDefaults.shapes(), onClick = {
+                                    selecting = false
+                                    val messages = conversation.messageNodes.filter { it.id in selectedItems }
+                                    if (messages.isNotEmpty()) {
+                                        showExportSheet = true
+                                    }
+                                }
+                            ) {
+                                Icon(ZeroIcons.Check, null)
+                            }
                         }
                     }
                 }
-            }
 
-            // 导出对话框
-            ChatExportSheet(
-                visible = showExportSheet,
-                onDismissRequest = {
-                    showExportSheet = false
-                    selectedItems.clear()
-                },
-                conversation = conversation,
-                selectedMessages = conversation.messageNodes.filter { it.id in selectedItems }
-                    .map { it.currentMessage }
-            )
-
-
-            // 消息快速跳转
-            MessageJumper(
-                show = isRecentScroll && !state.isScrollInProgress && settings.displaySetting.showMessageJumper && !captureProgress,
-                onLeft = settings.displaySetting.messageJumperOnLeft,
-                scope = scope,
-                state = state
-            )
-
-            // Suggestion
-            if (conversation.chatSuggestions.isNotEmpty() && !captureProgress) {
-                ChatSuggestionsRow(
+                // 导出对话框
+                ChatExportSheet(
+                    visible = showExportSheet,
+                    onDismissRequest = {
+                        showExportSheet = false
+                        selectedItems.clear()
+                    },
                     conversation = conversation,
-                    onClickSuggestion = onClickSuggestion,
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    selectedMessages = conversation.messageNodes.filter { it.id in selectedItems }
+                        .map { it.currentMessage }
                 )
+
+
+                // 消息快速跳转
+                MessageJumper(
+                    show = isRecentScroll && !state.isScrollInProgress && settings.displaySetting.showMessageJumper && !captureProgress,
+                    onLeft = settings.displaySetting.messageJumperOnLeft,
+                    scope = scope,
+                    state = state
+                )
+
+                // Suggestion
+                if (conversation.chatSuggestions.isNotEmpty() && !captureProgress) {
+                    ChatSuggestionsRow(
+                        conversation = conversation,
+                        onClickSuggestion = onClickSuggestion,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
             }
         }
     }

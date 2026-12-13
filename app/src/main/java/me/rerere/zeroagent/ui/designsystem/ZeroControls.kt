@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.designsystem
 
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -144,7 +145,7 @@ fun ZeroAnimatedSwitch(
     val travel = with(LocalDensity.current) { 20.dp.toPx() }
     val target = if (checked) 1f else 0f
     val position by animateFloatAsState(if (drag.isFinite()) drag else target,
-        ZeroMotion.snappy(), label = "Switch position")
+        androidx.compose.animation.core.spring(.72f, 600f), label = "Switch position")
     val x = position.coerceIn(0f, 1f)
     val pressed by interaction.collectIsPressedAsState()
     val lift = if (pressed || drag.isFinite()) 1f else 4f * x * (1f - x)
@@ -182,16 +183,10 @@ fun ZeroAnimatedSwitch(
                 ZeroGlassSurface(
                     modifier = Modifier.align(Alignment.CenterStart).offset {
                         IntOffset((12.dp.toPx() + travel * x - diameter.toPx() / 2).roundToInt(), 0)
-                    }.size(diameter), lensScale = lift, clearLens = true,
+                    }.size(diameter), lensScale = lift, role = GlassRole.Thumb,
                 ) {
-                    Box(Modifier.matchParentSize().drawWithCache {
-                        val glint = androidx.compose.ui.graphics.Brush.linearGradient(
-                            listOf(colors.textPrimary.copy(alpha = .74f * lift), Color.Transparent,
-                                colors.textPrimary.copy(alpha = .57f * lift)).normalizeColorSpace(),
-                        )
-                        onDrawBehind { drawCircle(glint, radius = size.minDimension * .45f, style = Stroke(1.dp.toPx())) }
-                    }.background(
-                        lerp(colors.textPrimary, colors.background, x).copy(alpha = .96f - .92f * lift), CircleShape))
+                    Box(Modifier.matchParentSize().background(
+                        lerp(colors.textPrimary, colors.background, x).copy(alpha = .96f * (1f - lift)), CircleShape))
                 }
             },
         )

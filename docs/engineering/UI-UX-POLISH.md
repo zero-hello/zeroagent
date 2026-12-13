@@ -1,7 +1,12 @@
 # 共用介面與無障礙版型
 
-使用現有 Jetpack Compose 與 Material 3 Expressive。色彩、字體、形狀與動態由
-`ZeroAgentTheme` 統一提供；不以玻璃、模糊或透明疊層建立產品風格。
+使用 Jetpack Compose 與 Material 3 Expressive。色彩、字體與動態由 ZeroTheme 統一提供。
+
+## 玻璃與圖層
+
+- ZeroGlassPipeline.kt 的 ZeroGlassHost 在同一轉場父層內建立內容與浮動控制兩個兄弟節點。Glasmio 的 layerBackdrop 使用 reuseContent，顯示時重播錄製。來源子樹拿不到頁面的 LocalZeroGlassBackdrop。清單持有的浮動操作由 ZeroForeground 移到前景。
+- 文字容器使用 Regular。RenderEffect 先用 CLAMP 高斯預模糊，AGSL 的取樣只讀濾波結果。控制軌透鏡走 Clear，保持原尺寸和零模糊。透明邊角使用距離場覆蓋率及預乘 Alpha。Android 12 不載入 RuntimeShader。
+- ZeroLiquidBottomBar.kt 以速度調節形狀，ZeroLiquidActionMenu.kt 維護同頁選單的錨點、淡出和收合。ZeroGlassCustomizer.kt 的 400dp 視窗攔截剩餘垂直捲動和慣性。
 
 ## 共用元件
 
@@ -10,7 +15,7 @@
 | `CardGroup` | 設定分組，外側 28dp 圓角；窄螢幕或大字體時將控制項移到說明下方。 |
 | `ExpressiveDivider` | 設定列、選項、選單與內容區的分隔。預設 1dp、完整 `outline` 語意色、左右 16dp 縮排，隨明暗主題切換。 |
 | `SettingsActionCard` | 圖示、標題及說明放在內容卡；按鈕放在卡外的獨立操作列，空間不足時換行。內容以讀屏群組呈現，狀態可選擇禮貌播報，按鈕保留自己的名稱與焦點。 |
-| 共用 `Switch` | 委派官方 Material 3 Switch 處理按壓、焦點、停用、讀屏狀態與動態；維持至少 48dp 點擊範圍。靜態狀態指示仍提供勾選狀態。 |
+| 共用 Switch | ZeroAnimatedSwitch 以單一位置來源支援點選、拖曳、停用和讀屏。 |
 | `Select` / `SelectTextField` | 共用選單分隔及選取狀態語意；文字輸入選單保留不依賴 ExposedDropdownMenu 的定位方式。 |
 | `AppDrawerHost` / `LocalAppDrawer` | 導航層持有唯一抽屜狀態；聊天與設定首頁開啟同一份內容，寬畫面使用永久側欄。側欄使用 Activity 範圍的 `ChatDrawerVM`，不建立第二份 `ChatVM`。 |
 

@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.zeroflow
 
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import me.rerere.zeroagent.ui.designsystem.glass.GlassMaterial
+import me.rerere.zeroagent.ui.designsystem.glass.filteredDockSpeed
+import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassOptics
 import me.rerere.zeroagent.ui.pages.home.hubPreviewText
 import me.rerere.zeroagent.ui.designsystem.glass.glassMagnification
 import androidx.compose.ui.graphics.luminance
@@ -18,7 +22,51 @@ class ZeroGlassPolishTest {
         assertEquals(1f, zeroDockJellyWidth(zeroDockJellySpeed(Float.NaN)), .001f)
         assertEquals(1.06f, zeroDockJellyWidth(zeroDockJellySpeed(1_000f)), .001f)
         assertEquals(1.12f, zeroDockJellyWidth(zeroDockJellySpeed(5_000f)), .001f)
-        assertEquals(.90f, zeroDockJellyHeight(zeroDockJellySpeed(-5_000f)), .001f)
+        assertEquals(1f / kotlin.math.sqrt(1.12f), zeroDockJellyHeight(zeroDockJellySpeed(-5_000f)), .001f)
+    }
+
+    @Test fun clearTracksAndRegularTextUseSeparateFrequencyBands() {
+        for (step in 0..100) {
+            val d = step / 100f
+            for (role in GlassRole.entries) {
+                val optics = zeroGlassOptics(d, role, 1f)
+                assertEquals(1.33f + .19f * d, optics.index, .0001f)
+                assertTrue(optics.dispersion in 0f..0.14f)
+                assertTrue(optics.tint in 0f..0.06f)
+                if (role.zoom > 1f) {
+                    assertEquals(GlassMaterial.Clear, role.material)
+                    assertEquals(0f, optics.diffusion, 0f)
+                    assertTrue(optics.tint <= .04f)
+                    assertEquals(role.zoom, optics.magnification, .0001f)
+                } else if (role.material == GlassMaterial.Regular) {
+                    assertEquals(1f, optics.magnification, 0f)
+                }
+            }
+            assertTrue(zeroGlassOptics(d, GlassRole.Composer).diffusion in 14f..17f)
+            assertTrue(zeroGlassOptics(d, GlassRole.Header).diffusion in 12f..14f)
+            assertTrue(zeroGlassOptics(d, GlassRole.Dock).diffusion in 10f..12f)
+            assertTrue(zeroGlassOptics(d, GlassRole.Menu).diffusion in 14f..16f)
+        }
+    }
+
+    @Test fun dockIsMonotonicAndHoldsTheSelectedGlyphWithinItsLens() {
+        val samples = (-50..350).map { me.rerere.zeroagent.ui.designsystem.glass.dockPosition(it / 100f, 3) }
+        assertEquals(0f, samples.first(), 0f)
+        assertEquals(3f, samples.last(), 0f)
+        assertTrue(samples.zipWithNext().all { (x,y) -> x <= y })
+        assertTrue(kotlin.math.abs(me.rerere.zeroagent.ui.designsystem.glass.dockPosition(1.65f,3) - 2f) < .09f)
+    }
+
+    @Test fun velocityResponseIsTimeBasedAndConservesVolume() {
+        val first = filteredDockSpeed(0f, 1f, 8)
+        assertTrue(first > 0f && first < 1f)
+        assertEquals(filteredDockSpeed(0f,1f,16), filteredDockSpeed(first,1f,8), .0001f)
+        for (v in -40..40) {
+            val x = zeroDockJellyWidth(v/20f)
+            val y = zeroDockJellyHeight(v/20f)
+            assertEquals(1f, x*y*y, .0001f)
+            assertTrue(x in 1f..1.12f)
+        }
     }
 
     @Test fun readablePreviewKeepsCodeAndEmoji() {

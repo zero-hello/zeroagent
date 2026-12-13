@@ -52,8 +52,8 @@ internal val ZeroAccentMint = Color(0xFF34C769)
 internal val ZeroAccentLavender = Color(0xFFA78BFA)
 
 private val light = ZeroColors(
-    Color(0xFFECEEF2), Color(0xFFF6F7FA), Color(0xFFE3E6EC),
-    Color(0xFF1E222B), Color(0xFF5F6776), Color(0xFF606979),
+    Color(0xFFF2F4F8), Color(0xFFF6F7FA), Color(0xFFE3E6EC),
+    Color(0xFF1E222B), Color(0xFF515966), Color(0xFF606979),
     Color(0x141E222B), Color(0xFF778293), Color(0xFF1965BF),
     Color(0xFFD2E4F9), Color(0xFF9F2727), Color(0xFFF8DDDE), Color(0xFF246341),
     positiveStatusInk = Color(0xFF166534), positiveStatusFill = Color(0x2E16A34A),
@@ -61,8 +61,8 @@ private val light = ZeroColors(
     surfacePressed = Color(0xFFD9DDE6),
 )
 private val dark = ZeroColors(
-    Color(0xFF16181D), Color(0xFF232730), Color(0xFF2B303B),
-    Color(0xFFEAECEF), Color(0xFF9AA1AE), Color(0xFF9AA1AE),
+    Color(0xFF14171D), Color(0xFF232730), Color(0xFF2B303B),
+    Color(0xFFEAECEF), Color(0xFFAEB6C4), Color(0xFF9AA1AE),
     Color(0x17EAECEF), Color(0xFF676E7C), Color(0xFF82B8FF),
     Color(0xFF263D58), ZeroStatusRed, Color(0xFF45292F), Color(0xFFA6C8A9),
     positiveStatusInk = Color(0xFF4ADE80), positiveStatusFill = Color(0x2E16A34A),
