@@ -42,8 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import io.github.neoruaa.glasmio.core.GlassColors
 import io.github.neoruaa.glasmio.core.LocalGlassColors
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 import androidx.compose.foundation.layout.Box
 import io.github.neoruaa.glasmio.ui.GlasmioEditableText
 import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
@@ -209,9 +208,9 @@ private fun GlassMessageSelectionField(
         destructive = theme.negativeStatusInk,
     )
     CompositionLocalProvider(LocalGlassColors provides glassColors) {
-        val selectionSource = rememberLayerBackdrop()
+        // The text field paints an opaque sheet. Its toolbar needs the surface color only.
+        val selectionSource = rememberCanvasBackdrop(theme.surface)
         Box(modifier) {
-            Box(Modifier.matchParentSize().layerBackdrop(selectionSource, reuseContent = true).background(theme.surface))
             GlasmioTextSelectionHost(
                 modifier = Modifier.fillMaxSize(),
                 labels = GlasmioTextSelectionLabels(

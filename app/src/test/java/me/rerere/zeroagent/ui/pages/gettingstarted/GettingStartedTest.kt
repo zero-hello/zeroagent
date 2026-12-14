@@ -6,6 +6,7 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.locallm.LocalRuntime
 import me.rerere.zeroagent.data.datastore.DEFAULT_ASSISTANT_ID
 import me.rerere.zeroagent.data.datastore.Settings
+import me.rerere.zeroagent.data.model.Avatar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -20,10 +21,15 @@ class GettingStartedTest {
     private val settings = Settings(providers = listOf(provider), assistants = emptyList())
 
     @Test
-    fun `new profile starts with a character and keeps an existing avatar`() {
-        val marker = me.rerere.zeroagent.data.model.Avatar.Emoji("✦")
-        assertTrue(me.rerere.zeroagent.data.model.Avatar.Dummy.onboardingDefault() is me.rerere.zeroagent.data.model.Avatar.Character)
-        assertEquals(marker, marker.onboardingDefault())
+    fun fixedContactPortraitDoesNotGenerateOrOverwriteAccountData() {
+        fun completed(input: Settings) = requireNotNull(completeOnboarding(
+            input, " Zero ", chat.id, emptyMap(), validatedProvider = provider, firstOnboarding = true,
+        )).displaySetting
+        assertEquals(Avatar.Dummy, completed(settings).userAvatar)
+        val existing = settings.displaySetting.copy(userAvatar = Avatar.Emoji("✦"))
+        val restored = completed(settings.copy(displaySetting = existing))
+        assertEquals(existing.userAvatar, restored.userAvatar)
+        assertEquals("Zero", restored.userNickname)
     }
 
     @Test

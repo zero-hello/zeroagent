@@ -31,7 +31,6 @@
     <string name="zero_setup_chat_title">A conversation that remembers</string>
     <string name="zero_setup_tools_title">Tasks and files</string>
     <string name="zero_setup_teams_title">A team in one chat</string>
-    <string name="zero_setup_random_avatar">Try another character</string>
     <string name="zero_setup_microphone">Microphone for voice input</string>
     <string name="zero_setup_allow_permission">Allow</string>
 </resources>

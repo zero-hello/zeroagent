@@ -47,8 +47,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 67
-        versionName = "3.2.1"
+        versionCode = 68
+        versionName = "3.2.2"
 
         buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"$googleConnectorClientId\"")
         buildConfigField("String", "GOOGLE_OAUTH_REDIRECT_URI", "\"$googleConnectorScheme:/oauth2redirect\"")
@@ -285,8 +285,8 @@ dependencies {
     // Compose
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
-    implementation("io.github.neoruaa.glasmio:glasmio-glass:0.1.4")
-    implementation("io.github.neoruaa.glasmio:glasmio-ui:0.1.4")
+    implementation(project(":glasmio-scaffold"))
+    implementation(project(":glasmio-preference"))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)

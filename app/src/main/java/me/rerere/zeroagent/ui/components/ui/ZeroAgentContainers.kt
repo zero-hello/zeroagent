@@ -1,10 +1,8 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import com.kyant.capsule.ContinuousRoundedRectangle
+import io.github.neoruaa.glasmio.scaffold.GlasmioBackdropHost
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
-import me.rerere.zeroagent.ui.designsystem.glass.LocalGlassSourceFrame
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.runtime.mutableStateOf
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
@@ -12,8 +10,6 @@ import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroStripHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroStripHost
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
-import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
@@ -32,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.Card as MaterialCard
 import androidx.compose.material3.ModalBottomSheet as MaterialBottomSheet
@@ -70,48 +65,51 @@ fun ZeroAgentScaffold(
     val hasChrome = topBar !== EmptyScaffoldSlot || bottomBar !== EmptyScaffoldSlot ||
         snackbarHost !== EmptyScaffoldSlot || floatingActionButton !== EmptyScaffoldSlot
     val ownsChrome = hasChrome && LocalZeroMenuHost.current == null
-    val page = if (ownsChrome && LocalZeroGlassSettings.current.enabled) rememberLayerBackdrop() else null
-    val sourceFrame = if (ownsChrome) remember { mutableStateOf<LayoutCoordinates?>(null) } else null
-    val menus = if (ownsChrome) remember { ZeroMenuHost() } else LocalZeroMenuHost.current
-    val source = if (ownsChrome) page else LocalZeroGlassBackdrop.current
-    val strips = if (ownsChrome) remember { ZeroStripHost() } else null
-    CompositionLocalProvider(
-        LocalMotionContainerClaimed provides true,
-        LocalZeroMenuHost provides menus,
-        LocalZeroGlassBackdrop provides source,
-        LocalGlassSourceFrame provides (sourceFrame ?: LocalGlassSourceFrame.current),
-    ) {
+    val shell: @Composable (@Composable (PaddingValues) -> Unit) -> Unit = { body ->
+        MaterialScaffold(
+            topBar = {
+                if (!ownsChrome || topBar === EmptyScaffoldSlot) topBar() else {
+                    val scheme = MaterialTheme.colorScheme
+                    MaterialTheme(colorScheme = remember(scheme) {
+                        scheme.copy(surface = Color.Transparent, surfaceContainer = Color.Transparent,
+                            surfaceContainerLow = Color.Transparent)
+                    }, content = topBar)
+                }
+            },
+            bottomBar = bottomBar,
+            snackbarHost = snackbarHost,
+            floatingActionButton = floatingActionButton,
+            floatingActionButtonPosition = floatingActionButtonPosition,
+            containerColor = containerColor, contentColor = contentColor,
+            contentWindowInsets = contentWindowInsets, content = body,
+        )
+    }
+    CompositionLocalProvider(LocalMotionContainerClaimed provides true) {
         Box(modifier.motionBounds(route).graphicsLayer { clip = false }) {
-            MaterialScaffold(
-                topBar = {
-                    if (!ownsChrome || topBar === EmptyScaffoldSlot) topBar() else {
-                        // Limit transparent Material tokens to the bar. Content cards, popups
-                        // and the captured page retain the route's original color scheme.
-                        val scheme = MaterialTheme.colorScheme
-                        MaterialTheme(colorScheme = remember(scheme) {
-                            scheme.copy(surface = Color.Transparent, surfaceContainer = Color.Transparent,
-                                surfaceContainerLow = Color.Transparent)
-                        }, content = topBar)
-                    }
-                },
-                bottomBar = bottomBar,
-                snackbarHost = snackbarHost,
-                floatingActionButton = floatingActionButton,
-                floatingActionButtonPosition = floatingActionButtonPosition,
-                containerColor = containerColor, contentColor = contentColor,
-                contentWindowInsets = contentWindowInsets,
-            ) { insets ->
-                if (!ownsChrome) content(insets) else {
-                    CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides strips) {
-                        val capture = if (page == null) Modifier else Modifier.onPlaced { sourceFrame?.value = it }.layerBackdrop(page, reuseContent = true)
-                        Box(Modifier.fillMaxSize().then(capture).background(containerColor)) {
-                            content(insets)
-                        }
-                    }
+            if (!ownsChrome) {
+                shell(content)
+            } else {
+                val menus = remember { ZeroMenuHost() }
+                val strips = remember { ZeroStripHost() }
+                CompositionLocalProvider(LocalZeroMenuHost provides menus) {
+                    GlasmioBackdropHost<PaddingValues>(
+                        sampledContent = { insets ->
+                            CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides strips) {
+                                Box(Modifier.fillMaxSize().background(containerColor)) { content(insets) }
+                            }
+                        },
+                        overlayContent = { source, body ->
+                            val active = if (LocalZeroGlassSettings.current.enabled) source else null
+                            CompositionLocalProvider(LocalZeroGlassBackdrop provides active, LocalZeroStripHost provides null) {
+                                shell(body)
+                                LocalZeroToastSources.current?.Register()
+                                strips.Overlay()
+                                menus.Overlay()
+                            }
+                        },
+                    )
                 }
             }
-            strips?.Overlay()
-            if (ownsChrome) menus?.Overlay()
         }
     }
 }
@@ -215,13 +213,13 @@ fun ZeroAgentFloatingToolSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = ContinuousRoundedRectangle(24.dp),
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         containerColor = Color.Transparent,
         scrimColor = Color.Transparent,
         content = {
-            ZeroGlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), role = GlassRole.Menu) {
+            ZeroGlassSurface(Modifier.fillMaxWidth(), shape = ContinuousRoundedRectangle(24.dp), role = GlassRole.Menu) {
                 Column(Modifier.fillMaxWidth(), content = content)
             }
         },

@@ -2,9 +2,9 @@
 
 ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模型服務，或下載相容的本機模型。支援文字聊天、附件、即時語音、記憶管理與內建終端機。
 
-**目前版本 v3.2.1 · versionCode 67 · Android 12 以上**
+**原始碼版本 v3.2.2 · versionCode 68 · Android 12 以上**
 
-[下載完整 APK](https://github.com/zero-hello/zeroagent/releases/tag/v3.2.1) · [AGPL-3.0 授權](LICENSE) · [來源與第三方聲明](SOURCE_NOTICE.md)
+[下載最新正式版 APK](https://github.com/zero-hello/zeroagent/releases/latest) · [AGPL-3.0 授權](LICENSE) · [來源與第三方聲明](SOURCE_NOTICE.md)
 
 ## 開始使用
 
@@ -14,7 +14,9 @@ ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模�
 
 ## 外觀
 
-在「設定 → 外觀與高級材質」調整霧化程度。左端 0% 保留清晰的背景與透鏡折射，右端 100% 柔化背景，拖動時即可預覽。Android 13 以上使用 AGSL，Android 12 使用 GPU 模糊。
+新安裝預設為清透 0%。可在「設定 → 外觀與高級材質」調整霧化程度。左端 0% 保留清晰的背景與透鏡折射，右端 100% 柔化背景，拖動時即可預覽。Android 13 以上使用 AGSL，Android 12 使用 GPU 模糊。
+
+底欄支援輕點選頁，按住拖曳時只預覽，放開才切換。「對話」、「團隊」和「我的」各自保留位置。使用者頭像固定為四色索引本，個人資料可修改姓名，Agent 頭像可另外設定。
 
 ## 聊天與記憶
 
@@ -36,7 +38,7 @@ ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模�
 
 ## 從原始碼建置
 
-在 GitHub 選擇 **Fork**，下載你的副本。使用 JDK 21、Gradle Wrapper 和專案指定的 Android SDK。一般開發可先建置可偵錯版本。
+在 GitHub 選擇 **Fork**，下載你的副本。使用 JDK 21、Gradle Wrapper 和專案指定的 Android SDK 與 NDK r28c（28.2.13676358）。本地 Glasmio 模組會從 C++ 原始碼建置選單距離場。一般開發可先建置可偵錯版本。
 
 ```sh
 ./gradlew :app:assembleDebug --no-daemon --max-workers=2

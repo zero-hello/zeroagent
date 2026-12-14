@@ -7,13 +7,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.text.style.TextOverflow
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import android.os.Build
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,7 +37,6 @@ import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.designsystem.rememberZeroAppearance
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.utils.plus
 
 @Composable
 fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
@@ -48,12 +52,21 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     val appearance = rememberZeroAppearance()
 
     val colors = ZeroTheme.colors
+    val preferences = rememberLazyListState()
     CompositionLocalProvider(LocalZeroGlassSettings provides LocalZeroGlassSettings.current.copy(amount = liveAmount)) {
         Scaffold(
             topBar = {
-                LargeFlexibleTopAppBar(
+                // A compact header keeps the 400 dp viewport and its adjustment within reach.
+                // A collapsing scrollBehavior would consume the preview's pre-scroll events.
+                CenterAlignedTopAppBar(
+                    expandedHeight = 56.dp,
                     title = {
-                        Text(stringResource(R.string.zero_appearance_glass), color = colors.textPrimary)
+                        Text(
+                            stringResource(R.string.zero_appearance_glass),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     navigationIcon = {
                         BackButton()
@@ -68,14 +81,18 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
             containerColor = colors.background
         ) { contentPadding ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = contentPadding + PaddingValues(8.dp),
+                state = preferences,
+                // Bound the scrolling viewport itself. Content padding alone lets the
+                // preview and its foreground slots travel underneath the title.
+                modifier = Modifier.fillMaxSize().padding(contentPadding).padding(top = 8.dp).clipToBounds(),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item("material-preview") {
                     androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 8.dp)) {
                         ZeroGlassCustomizer(
                             value = liveAmount,
+                            outerList = preferences,
                             onValueChange = { liveAmount = it },
                             onValueChangeFinished = { amount ->
                                 vm.updateSettings { current ->
@@ -129,16 +146,23 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                     }
                 }
                 item("theme") {
-                    CardGroup(
-                        modifier = Modifier.padding(horizontal = 8.dp).selectableGroup(),
-                        title = { Text(stringResource(R.string.setting_page_preferences_theme)) },
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        listOf(ColorMode.DARK to R.string.zero_slate_dusk, ColorMode.LIGHT to R.string.zero_mist_light).forEach { (mode, label) ->
-                            item(
-                                headlineContent = { Text(stringResource(label)) },
-                                trailingContent = { RadioButton(selected = colorMode == mode, onClick = { colorMode = mode }) },
-                            )
-                        }
+                        Text(stringResource(R.string.setting_page_preferences_theme), color = colors.textPrimary)
+                        GlasmioSegmentedControl(
+                            items = listOf(
+                                ColorMode.DARK to stringResource(R.string.zero_slate_dusk),
+                                ColorMode.LIGHT to stringResource(R.string.zero_mist_light),
+                            ),
+                            selected = colorMode,
+                            onSelected = { colorMode = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 44.dp,
+                            backdrop = rememberCanvasBackdrop(colors.background),
+                            deferSelection = true,
+                        )
                     }
                 }
             }

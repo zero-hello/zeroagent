@@ -31,7 +31,6 @@
     <string name="zero_setup_chat_title">記得重點的對話</string>
     <string name="zero_setup_tools_title">任務與檔案</string>
     <string name="zero_setup_teams_title">團隊一起聊</string>
-    <string name="zero_setup_random_avatar">隨機換角色</string>
     <string name="zero_setup_microphone">語音輸入麥克風</string>
     <string name="zero_setup_allow_permission">允許</string>
 </resources>

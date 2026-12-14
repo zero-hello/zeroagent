@@ -3,13 +3,15 @@ package me.rerere.zeroagent.ui.components.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.capsule.ContinuousRoundedRectangle
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -52,10 +54,10 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
         background = { SolidColor(Color.Transparent) },
         border = { BorderStroke(0.dp, Color.Transparent) },
         elevation = 0.dp,
-        shape = { RoundedCornerShape(24.dp) },
+        shape = { ContinuousRoundedRectangle(24.dp) },
         toastBox = { _, content ->
             CompositionLocalProvider(LocalZeroGlassBackdrop provides popupSource) {
-                ZeroGlassSurface(role = GlassRole.Header, shape = RoundedCornerShape(24.dp), castShadow = true) {
+                ZeroGlassSurface(role = GlassRole.Header, shape = ContinuousRoundedRectangle(24.dp), castShadow = true) {
                     content()
                 }
             }
@@ -67,7 +69,13 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ToasterDefaults.actionSlot(toast)
-                ZeroGlassIconAction(onClick = { state.dismiss(toast.id) }) {
+                Box(
+                    Modifier.size(48.dp).clickable(
+                        interactionSource = null, indication = null, role = Role.Button,
+                        onClick = { state.dismiss(toast.id) },
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
                         imageVector = ZeroIcons.Close,
                         contentDescription = stringResource(R.string.quick_chat_close),

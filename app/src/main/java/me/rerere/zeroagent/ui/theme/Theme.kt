@@ -103,6 +103,13 @@ fun ZeroAgentTheme(
             CompositionLocalProvider(
                 me.rerere.zeroagent.ui.context.LocalSettings provides settings,
                 LocalFrostAdjustment provides liveFrost,
+                io.github.neoruaa.glasmio.core.LocalGlassAppearance provides
+                    io.github.neoruaa.glasmio.core.GlassAppearance(
+                        liquidGlassEnabled = settings.displaySetting.glassEnabled,
+                        reduceTransparency = !settings.displaySetting.glassEnabled,
+                        adaptiveColorScheme = true,
+                        glassDiffusion = liveFrost.floatValue,
+                    ),
                 me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings provides
                     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings(
                         enabled = settings.displaySetting.glassEnabled,

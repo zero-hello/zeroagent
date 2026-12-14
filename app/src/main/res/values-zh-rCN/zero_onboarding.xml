@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="zero_setup_welcome">欢迎使用 ZeroAgent</string>
+    <string name="zero_setup_profile">认识你</string>
     <string name="zero_setup_permissions">系统权限</string>
     <string name="zero_setup_providers">连接 AI 模型</string>
     <string name="zero_setup_chat">与能记住重要事项的 Agent 对话。</string>
@@ -21,7 +22,6 @@
     <string name="zero_setup_chat_title">记得重点的对话</string>
     <string name="zero_setup_tools_title">任务与文件</string>
     <string name="zero_setup_teams_title">团队一起聊</string>
-    <string name="zero_setup_random_avatar">随机换角色</string>
     <string name="zero_setup_microphone">语音输入麦克风</string>
     <string name="zero_setup_allow_permission">允许</string>
 </resources>

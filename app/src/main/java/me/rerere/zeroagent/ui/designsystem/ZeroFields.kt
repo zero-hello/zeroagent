@@ -1,47 +1,30 @@
 package me.rerere.zeroagent.ui.designsystem
 
-import me.rerere.zeroagent.ui.designsystem.glass.LocalGlassControlTouch
-import me.rerere.zeroagent.ui.designsystem.glass.rememberGlassTouch
-import android.os.Build
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.platform.LocalView
-import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCombinedBackdrop
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import io.github.neoruaa.glasmio.ui.GlasmioSlider
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 
 @Composable
 private fun zeroTextFieldColors(): TextFieldColors {
@@ -145,62 +128,34 @@ fun ZeroSlider(
     steps: Int = 0, onValueChangeFinished: (() -> Unit)? = null,
     colors: SliderColors = SliderDefaults.colors(), interactionSource: MutableInteractionSource? = null,
 ) {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val dragging by source.collectIsDraggedAsState()
-    var preview by remember { mutableFloatStateOf(value) }
-    var changing by remember { mutableStateOf(false) }
-    LaunchedEffect(value, valueRange) { if (!changing) preview = value.coerceIn(valueRange) }
-    val pressed by source.collectIsPressedAsState()
-    val glass = LocalZeroGlassSettings.current.enabled
-    val native = glass && Build.VERSION.SDK_INT >= 33 && LocalView.current.isHardwareAccelerated
-    val lift by animateFloatAsState(
-        if (enabled && glass && (pressed || dragging)) 1f else 0f,
-        spring(.72f, 600f), label = "Slider thumb lift",
-    )
-    val touch = rememberGlassTouch()
-    val track = rememberLayerBackdrop()
-    val page = LocalZeroGlassBackdrop.current
-    val lensSource = if (page == null) track else rememberCombinedBackdrop(page, track)
-    val c = ZeroTheme.colors
     val feedback = rememberZeroFeedback()
-    Slider(value = preview.coerceIn(valueRange), onValueChange = { next ->
-        if (steps > 0 && next != preview) feedback(ZeroFeedbackEvent.Step)
-        preview = next
-        changing = true
-        if (onValueChangeFinished != null) onValueChange(next)
-    }, modifier = modifier.heightIn(min = 48.dp).then(if (enabled && native) touch.observer else Modifier),
-        enabled = enabled, valueRange = valueRange,
-        steps = steps, onValueChangeFinished = {
-            if (changing) {
-                changing = false
-                if (onValueChangeFinished != null) onValueChangeFinished() else onValueChange(preview)
-            }
-        }, interactionSource = source, colors = colors,
-        thumb = {
-            // Keep Slider's measured thumb and accessible touch range fixed. Only its lens expands.
-            Box(Modifier.size(26.dp, 24.dp), contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalZeroGlassBackdrop provides lensSource, LocalGlassControlTouch provides touch) {
-                    val depth = lift.coerceIn(0f, 1f)
-                    ZeroGlassSurface(
-                        modifier = Modifier.requiredSize(26.dp * (1f + .32f * depth), 24.dp * (1f + .22f * depth))
-                            .graphicsLayer { alpha = if (enabled) 1f else .5f },
-                        role = GlassRole.Thumb, lensScale = depth,
-                    ) {
-                        if (!native) {
-                            Box(Modifier.matchParentSize().background(c.textPrimary.copy(alpha = 1f - .62f * depth), CircleShape))
-                        }
-                    }
-                }
-            }
+    val backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surface)
+    val range = valueRange.endInclusive - valueRange.start
+    require(steps >= 0)
+    fun snap(input: Float): Float {
+        if (steps == 0) return input
+        val intervals = steps + 1
+        val fraction = ((input - valueRange.start) / range).coerceIn(0f, 1f)
+        return valueRange.start + (fraction * intervals).roundToInt() * range / intervals
+    }
+    var current by remember(valueRange, steps) { mutableFloatStateOf(value) }
+    var dragging by remember(valueRange, steps) { mutableStateOf(false) }
+    GlasmioSlider(
+        modifier = modifier.heightIn(min = 48.dp),
+        value = if (dragging) current else value,
+        valueRange = valueRange,
+        enabled = enabled,
+        backdrop = backdrop,
+        onValueChange = { raw ->
+            val next = snap(raw)
+            if (steps > 0 && next != (if (dragging) current else value)) feedback(ZeroFeedbackEvent.Step)
+            current = next
+            dragging = true
+            onValueChange(next)
         },
-        track = { slider ->
-            // Capture only the painted rail. The thumb is a sibling in Slider's layout.
-            SliderDefaults.Track(
-                sliderState = slider, enabled = enabled,
-                colors = SliderDefaults.colors(activeTrackColor = c.accentOlive, inactiveTrackColor = c.borderStrong),
-                modifier = Modifier.height(6.dp).layerBackdrop(track, reuseContent = true),
-                thumbTrackGapSize = 0.dp, trackInsideCornerSize = 0.dp,
-            )
+        onValueChangeFinished = {
+            dragging = false
+            onValueChangeFinished?.invoke()
         },
     )
 }

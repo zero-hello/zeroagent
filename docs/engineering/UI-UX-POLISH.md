@@ -4,9 +4,12 @@
 
 ## 玻璃與圖層
 
-- ZeroGlassPipeline.kt 的 ZeroGlassHost 在同一轉場父層內建立內容與浮動控制兩個兄弟節點。Glasmio 的 layerBackdrop 使用 reuseContent，顯示時重播錄製。來源子樹拿不到頁面的 LocalZeroGlassBackdrop。清單持有的浮動操作由 ZeroForeground 移到前景。
-- ZeroGlassPipeline.kt 以 Glasmio 的 drawBackdrop、nativeControlGlass 及 nativeControlLens 合成材質。Regular 容器先做高斯預模糊，經 KyantVibrancy.kt 補償飽和度，再由 glass/vendor/GlasmioLens.kt 執行邊緣折射。光學長度在 inPixels 以消費端所在圖層密度換算。Android 12 僅使用 RenderEffect。
-- ZeroLiquidBottomBar.kt 將底欄、標籤錄製及拖曳透鏡分開。水滴透過 exportedBackdrop 取得已濾波的底欄，原尺寸標籤作為 liftedContent 傳入，水滴中心直接跟隨實際觸控，放開才提交分頁。ZeroLiquidActionMenu.kt 在 80ms 淡出內容後才改變幾何。ZeroGlassCustomizer.kt 將 400dp 預覽與按鈕放在同一手勢範圍，攔截剩餘的垂直位移和慣性。清透預覽的模糊半徑為 4–4.5 dp，文字預覽則為 4–14 dp。
+- `ZeroGlassHost` 轉接 GlasmioBackdropHost。在同一個轉場下由 sampledContent 錄製內容，overlayContent 放置浮動控制。Scaffold 插槽使用同一個宿主，清單內的操作可由 ZeroForeground 移至前景。標籤與滑軌只提供各自的局部前景取樣。
+- 五個本地 Glasmio 模組置於 vendor/glasmio。Android 13 以上由 GlassSurface、NativeGlassMipPyramid、NavigationGlassFilter 及 NativeGlassCompletion 處理材質。Android 12 使用 RenderEffect。霧化程度由 GlassAppearance.glassDiffusion 提供，新安裝為 0%。Switch 與 Slider 前景不色散，分段控制及分頁指示器使用光譜採樣。
+- RegularSmall 與 RegularMedium 的文字透射以 NativeGlassMipPyramid 同一份取樣處理。距離內緣 6 pt 後使用完整文字權重，清透端的 1 pt 內緣保留 0.75 pt 光學半徑。控制透鏡不走文字分支。預覽按鈕以 LocalClickGlowPeak 將高光峰值限為 0.14，按壓縮放仍由原生彈簧控制。ZeroGlassHardwareTest 使用正式前景與斜紋，量測實心字色的局部對比及兩行繁中訊息的筆畫殘差。
+- 選單顯示期間，ZeroMenuHost 會隱藏同頁的「回到最新回覆」膠囊，直到 Glasmio 的 onClosed 或錨點移除。避免選單下方留有第二圈輪廓。
+- ZeroLiquidBottomBar 使用 GlasmioNavigationBarWithTrailingItem。移動中的鏡片可落後指尖，放手時依觸控位置提交。三個根分頁保留獨立堆疊，以 180 ms 淡入淡出。ZeroLiquidActionMenu 採 V2 錨點形變，先將內容淡出 80 ms，再收起外框。
+- ZeroGlassCustomizer 的 400 dp 預覽有獨立捲動範圍，剩餘垂直位移和慣性由預覽邊界消費。UserContactAvatar 用 240 × 240 座標繪製固定頭像，使用者資料與 Agent 角色資料分開處理。
 
 ## 共用元件
 

@@ -1,24 +1,18 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
-import android.os.Build
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -27,41 +21,39 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
-import kotlin.math.abs
+import androidx.compose.ui.unit.dp
+import com.kyant.capsule.ContinuousRoundedRectangle
+import io.github.neoruaa.glasmio.glass.LocalClickGlowPeak
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import io.github.neoruaa.glasmio.ui.GlasmioSlider
 import kotlin.math.roundToInt
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import me.rerere.zeroagent.ui.display.ZeroHaptic
 import me.rerere.zeroagent.ui.display.zeroHaptic
 
-private val PreviewShape = RoundedCornerShape(26.dp)
+private val PreviewShape = ContinuousRoundedRectangle(26.dp)
 private val PreviewBlue = Color(0xFF425EAB)
 private val PreviewTeal = Color(0xFF266B72)
 private val PreviewLilac = Color(0xFF7C5AA0)
@@ -70,29 +62,29 @@ private val PreviewGold = Color(0xFF91612C)
 private val PreviewPink = Color(0xFF924568)
 private val PreviewPalette = listOf(PreviewBlue, PreviewTeal, PreviewLilac, PreviewRust, PreviewGold, PreviewPink)
 private val PreviewInk = Color(0xFFF4F7FB)
-private val SliderThumbWidth = 26.dp
-private val SliderThumbHeight = 24.dp
-// Half of the largest lifted thumb, rounded up to leave the endpoint texels on the track.
-private val SliderEndpoint = 18.dp
+// The Clear face lifts the palette into midtones. Use deep ink for the three
+// controls so the brightest stripe stays legible while the press glow peaks.
+internal val PreviewControlInk = Color(0xFF0C121C)
+internal const val PreviewGlowPeak = .14f
 internal const val GlassDensitySliderTag = "zero-glass-density-slider"
 internal const val GlassPreviewScrollTag = "zero-glass-preview-scroll"
 
 @Composable
-fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueChangeFinished: (Float) -> Unit) {
+fun ZeroGlassCustomizer(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: (Float) -> Unit,
+    outerList: LazyListState? = null,
+) {
     var activeAction by remember { mutableIntStateOf(0) }
-    var expanded by remember { mutableStateOf(false) }
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val expansion = animateFloatAsState(if (expanded) 1f else 0f, if (expanded) spring(.72f, 600f) else spring(.62f, 360f), label = "Glass slider lens")
-    val displayValue = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
-    val displayed = rememberUpdatedState(displayValue)
-    val preview = rememberUpdatedState(onValueChange)
-    val save = rememberUpdatedState(onValueChangeFinished)
-    fun commit(value: Float) {
-        val strength = value.coerceIn(0f, 1f)
-        preview.value(strength)
-        save.value(strength)
-    }
+    val displayValue = if (value.isFinite()) value.coerceIn(0f, 1f) else 0f
+    // Track the last delivered sample. A tap can change and finish before recomposition.
+    var pending by remember { mutableStateOf<Float?>(null) }
+    val displayed by rememberUpdatedState(displayValue)
+    val preview by rememberUpdatedState(onValueChange)
+    val save by rememberUpdatedState(onValueChangeFinished)
     // Consume only the leftover vertical motion after the preview's own scrollable.
     val previewScrollBoundary = remember {
         object : NestedScrollConnection {
@@ -101,12 +93,34 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
         }
     }
     val previewList = rememberLazyListState()
+    val density = LocalDensity.current
+    val showActions by remember(outerList, density) {
+        // Keep the entire row inside the rounded viewport, including its press margins.
+        val limit = with(density) { (400.dp - 80.dp).roundToPx() }
+        derivedStateOf { outerList == null || (outerList.firstVisibleItemIndex == 0 && outerList.firstVisibleItemScrollOffset <= limit) }
+    }
     val previewSettings = LocalZeroGlassSettings.current.copy(amount = displayValue)
     val frostLabel = stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt())
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ZeroGlassHost(
-                modifier = Modifier.fillMaxWidth().height(400.dp).clip(PreviewShape)
+            PreviewWindow(
+                modifier = Modifier.fillMaxWidth().height(400.dp)
+                    .layout { measurable, constraints ->
+                        // The list item stays 400 dp tall. Only its visible window shrinks,
+                        // keeping the rounded top and controls just below the compact title.
+                        val height = constraints.maxHeight
+                        val covered = when {
+                            outerList == null -> 0
+                            outerList.firstVisibleItemIndex != 0 -> height
+                            else -> outerList.firstVisibleItemScrollOffset.coerceIn(0, height)
+                        }
+                        val window = height - covered
+                        val child = measurable.measure(constraints.copy(minHeight = window, maxHeight = window))
+                        layout(child.width, height) {
+                            if (window >= 48.dp.roundToPx()) child.place(0, covered)
+                        }
+                    }
+                    .clip(PreviewShape)
                     .testTag(GlassPreviewScrollTag).nestedScroll(previewScrollBoundary)
                     .scrollable(previewList, Orientation.Vertical, reverseDirection = true),
                 sampledContent = {
@@ -115,29 +129,44 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                         state = previewList,
                         userScrollEnabled = false, // one gesture owner above both the list and the floating buttons
                     ) {
-                        items(previewLabels.size) { index ->
+                        items(previewLabels.size, key = { it }, contentType = { it % 4 }) { index ->
                             val pageIndex = (index + activeAction) % previewLabels.size
                             GlassPreviewBlock(pageIndex, first = index == 0)
                         }
                     }
                 },
                 overlayContent = {
-                    Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        previewActions.forEachIndexed { index, label ->
-                            ZeroGlassSurface(
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                    .testTag("zero-glass-preview-lens-$index")
-                                    .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                    if (!showActions) return@PreviewWindow
+                    val glassEnabled = previewSettings.enabled && view.isHardwareAccelerated
+                    val labelStyle = MaterialTheme.typography.labelLarge.copy(
+                        shadow = if (glassEnabled) Shadow(
+                            color = Color(0x66F2F4F8), offset = Offset.Zero,
+                            blurRadius = with(density) { 0.9.dp.toPx() },
+                        ) else null,
+                    )
+                    // Compact Clear controls apply a 3.33× dodge. Preserve the stripe colours
+                    // under the labels while keeping the full press lift and refraction.
+                    CompositionLocalProvider(LocalClickGlowPeak provides PreviewGlowPeak) {
+                        Row(
+                            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            previewActions.forEachIndexed { index, label ->
+                                ZeroGlassSurface(
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                        .testTag("zero-glass-preview-lens-$index"),
+                                    role = GlassRole.Preview,
+                                    onClick = {
                                         view.zeroHaptic(ZeroHaptic.SoftImpact)
                                         activeAction = (activeAction + index + 1) % previewLabels.size
                                     },
-                                role = GlassRole.Preview,
-                            ) {
-                                Text(
-                                    stringResource(label), modifier = Modifier.padding(vertical = 10.dp),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (previewSettings.enabled && view.isHardwareAccelerated) PreviewInk else ZeroTheme.colors.textPrimary,
-                                )
+                                ) {
+                                    Text(
+                                        stringResource(label), modifier = Modifier.padding(vertical = 10.dp),
+                                        style = labelStyle,
+                                        color = if (glassEnabled) PreviewControlInk else ZeroTheme.colors.textPrimary,
+                                    )
+                                }
                             }
                         }
                     }
@@ -145,103 +174,34 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
             )
             Column(Modifier.fillMaxWidth().background(ZeroTheme.colors.surface, PreviewShape).padding(14.dp)) {
                 Text(frostLabel, style = MaterialTheme.typography.titleMedium, color = ZeroTheme.colors.textPrimary)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val track = ZeroTheme.colors.surfacePressed
-                    ZeroControlLayer(
-                        modifier = Modifier.weight(1f).height(48.dp),
-                        sampledContent = {
-                            Box(Modifier.matchParentSize().background(ZeroTheme.colors.surface).drawWithCache {
-                                val edge = SliderEndpoint.toPx()
-                                val length = (size.width - 2 * edge).coerceAtLeast(0f)
-                                val mid = size.height / 2f
-                                val halfHeight = 3.dp.toPx()
-                                val rtl = layoutDirection == LayoutDirection.Rtl
-                                onDrawBehind {
-                                    drawRoundRect(track, Offset(edge, mid - halfHeight), Size(length, 2 * halfHeight), CornerRadius(halfHeight))
-                                    val progress = length * displayed.value
-                                    if (progress > 0f) {
-                                        drawRoundRect(ZeroAccentBlue.copy(alpha = .62f),
-                                            Offset(if (rtl) edge + length - progress else edge, mid - halfHeight),
-                                            Size(progress, 2 * halfHeight), CornerRadius(halfHeight))
-                                    }
-                                }
-                            })
-                        },
-                        overlayContent = {
-                            BoxWithConstraints(
-                                Modifier.matchParentSize().testTag(GlassDensitySliderTag)
-                                    .semantics {
-                                        contentDescription = frostLabel
-                                        progressBarRangeInfo = ProgressBarRangeInfo(displayValue, 0f..1f)
-                                        setProgress { commit(it); true }
-                                    }
-                                    .onKeyEvent {
-                                        if (it.type != KeyEventType.KeyDown) return@onKeyEvent false
-                                        val delta = when (it.key) {
-                                            Key.DirectionLeft -> if (rtl) 1 else -1
-                                            Key.DirectionRight -> if (rtl) -1 else 1
-                                            else -> return@onKeyEvent false
-                                        }
-                                        commit(displayed.value + delta * .01f)
-                                        true
-                                    }.focusable()
-                                    .pointerInput(rtl, view) {
-                                        awaitEachGesture {
-                                            val down = awaitFirstDown(requireUnconsumed = false)
-                                            val initial = displayed.value
-                                            val inset = SliderEndpoint.toPx()
-                                            val length = (size.width - 2f * inset).coerceAtLeast(1f)
-                                            fun fraction(x: Float): Float {
-                                                val physical = ((x - inset) / length).coerceIn(0f, 1f)
-                                                return if (rtl) 1f - physical else physical
-                                            }
-                                            var dragging = false
-                                            var completed = false
-                                            expanded = true
-                                            try {
-                                                while (true) {
-                                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                                    if (change.isConsumed) break
-                                                    if (!change.pressed) {
-                                                        change.consume()
-                                                        commit(fraction(change.position.x))
-                                                        completed = true
-                                                        break
-                                                    }
-                                                    val delta = change.position - down.position
-                                                    if (!dragging) {
-                                                        if (abs(delta.y) > viewConfiguration.touchSlop && abs(delta.y) > abs(delta.x)) break
-                                                        if (abs(delta.x) < viewConfiguration.touchSlop) continue
-                                                        dragging = true
-                                                    }
-                                                    change.consume()
-                                                    val next = fraction(change.position.x)
-                                                    preview.value(next)
-                                                }
-                                            } finally {
-                                                expanded = false
-                                                if (dragging && !completed) preview.value(initial)
-                                            }
-                                        }
-                                    },
-                            ) {
-                                fun left(width: Float, inset: Float, thumb: Float): Float =
-                                    inset + (width - 2f * inset).coerceAtLeast(0f) * displayed.value - thumb * .5f
-                                val trackWidth = constraints.maxWidth.toFloat()
-                                GlassDensityThumb(
-                                    expansion = expansion,
-                                    modifier = Modifier.align(Alignment.CenterStart).offset {
-                                        val x = left(trackWidth, SliderEndpoint.toPx(), SliderThumbWidth.roundToPx().toFloat())
-                                        androidx.compose.ui.unit.IntOffset(x.roundToInt(), 0)
-                                    }.graphicsLayer {
-                                        val x = left(trackWidth, SliderEndpoint.toPx(), size.width)
-                                        translationX = (if (rtl) -1f else 1f) * (x - x.roundToInt())
-                                    },
-                                )
+                GlasmioSlider(
+                    value = displayValue,
+                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surface),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .testTag(GlassDensitySliderTag)
+                        .semantics { contentDescription = frostLabel }
+                        .onKeyEvent {
+                            if (it.type != KeyEventType.KeyDown) return@onKeyEvent false
+                            val step = when (it.key) {
+                                Key.DirectionLeft -> if (rtl) 1 else -1
+                                Key.DirectionRight -> if (rtl) -1 else 1
+                                else -> return@onKeyEvent false
                             }
-                        },
-                    )
-                }
+                            val next = (displayed + step * .01f).coerceIn(0f, 1f)
+                            preview(next)
+                            save(next)
+                            true
+                        }.focusable(),
+                    onValueChange = { next ->
+                        pending = next
+                        preview(next)
+                    },
+                    onValueChangeFinished = {
+                        val next = pending ?: displayed
+                        pending = null
+                        save(next)
+                    },
+                )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.zero_glass_clear), style = MaterialTheme.typography.labelMedium,
                         color = ZeroTheme.colors.textSecondary)
@@ -254,26 +214,25 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
 }
 
 @Composable
-private fun GlassDensityThumb(expansion: State<Float>, modifier: Modifier) {
-    val lift = expansion.value.coerceIn(0f, 1.08f)
-    val nativeThumb = LocalZeroGlassSettings.current.enabled &&
-        Build.VERSION.SDK_INT >= 33 && LocalView.current.isHardwareAccelerated
-    // Keep the slider measurement stable while the lens uses its expanded local bounds for sampling.
-    Box(modifier.size(SliderThumbWidth, SliderThumbHeight), contentAlignment = Alignment.Center) {
-        ZeroGlassSurface(
-            modifier = Modifier.requiredSize(
-                width = SliderThumbWidth * (1f + .32f * lift),
-                height = SliderThumbHeight * (1f + .22f * lift),
-            ),
-            lensScale = lift,
-            role = GlassRole.Thumb,
-        ) {
-            if (!nativeThumb) {
-                val ink = ZeroTheme.colors.textPrimary
-                Box(Modifier.matchParentSize().background(ink.copy(
-                    alpha = .58f * (1f - .62f * lift.coerceAtMost(1f))), CircleShape))
-            }
+private fun PreviewWindow(
+    modifier: Modifier,
+    sampledContent: @Composable BoxScope.() -> Unit,
+    overlayContent: @Composable BoxScope.() -> Unit,
+) {
+    if (LocalZeroStripHost.current != null) {
+        // The settings scaffold already owns the capture. ZeroGlassSurface promotes
+        // these controls to its foreground while their touch targets stay in this Box.
+        Box(modifier) {
+            sampledContent()
+            overlayContent()
         }
+    } else {
+        ZeroGlassHost(
+            modifier = modifier,
+            sampledContentClipped = true,
+            sampledContent = sampledContent,
+            overlayContent = overlayContent,
+        )
     }
 }
 

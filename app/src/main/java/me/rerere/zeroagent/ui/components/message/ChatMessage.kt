@@ -115,6 +115,7 @@ import me.rerere.zeroagent.ui.components.richtext.buildMarkdownPreviewHtml
 import me.rerere.zeroagent.ui.components.webview.WebViewContentCache
 import me.rerere.zeroagent.ui.components.ui.ChainOfThought
 import me.rerere.zeroagent.ui.components.ui.Favicon
+import me.rerere.zeroagent.ui.components.ui.UserContactAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.modifier.shimmer
 import me.rerere.zeroagent.ui.context.LocalSettings
@@ -276,7 +277,7 @@ fun ChatMessage(
                 }
             }
             if (isUser) {
-                if (showAvatar) ConversationParticipantAvatar(userName, settings.userAvatar, Modifier.size(30.dp))
+                if (showAvatar) UserContactAvatar(Modifier.size(30.dp), contentDescription = userName)
                 else Spacer(Modifier.size(30.dp))
             }
         }

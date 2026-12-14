@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.neoruaa.glasmio.glass.InteractiveHighlight
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -36,7 +38,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
-/** Keep the page's actions in the Scaffold foreground while its pager moves underneath. */
+/** Keep the page's actions in the Scaffold foreground while its list scrolls underneath. */
 internal class ZeroStripHost {
     private class Slot(val content: State<@Composable BoxScope.() -> Unit>) {
         var frame: LayoutCoordinates? = null
@@ -47,7 +49,18 @@ internal class ZeroStripHost {
         fun position(root: LayoutCoordinates?) {
             val anchor = frame ?: return
             if (root?.isAttached == true && anchor.isAttached && root.findRootCoordinates() === anchor.findRootCoordinates()) {
-                visible = root.localBoundingBoxOf(anchor, clipBounds = true)
+                val clipped = root.localBoundingBoxOf(anchor, clipBounds = true)
+                // The anchor is the resting hit target. Only real ancestor clips should
+                // trim Glasmio's lift, not the four edges of the untouched button.
+                visible = if (clipped.isEmpty) Rect.Zero else {
+                    val bounds = root.localBoundingBoxOf(anchor, clipBounds = false)
+                    Rect(
+                        left = if (clipped.left > bounds.left + .5f) clipped.left else 0f,
+                        top = if (clipped.top > bounds.top + .5f) clipped.top else 0f,
+                        right = if (clipped.right < bounds.right - .5f) clipped.right else root.size.width.toFloat(),
+                        bottom = if (clipped.bottom < bounds.bottom - .5f) clipped.bottom else root.size.height.toFloat(),
+                    )
+                }
                 size = anchor.size
                 offset = root.localPositionOf(anchor, Offset.Zero)
             }
@@ -81,22 +94,38 @@ internal class ZeroStripHost {
     fun Inline(
         modifier: Modifier,
         alignment: Alignment,
+        enabled: Boolean,
+        observeContentPress: Boolean,
+        onClick: (() -> Unit)?,
+        onLongClick: (() -> Unit)?,
         surface: @Composable (@Composable BoxScope.() -> Unit) -> Unit,
         content: @Composable BoxScope.() -> Unit,
     ) {
         val glyphs = rememberGraphicsLayer()
-        val touch = rememberGlassTouch()
+        val scope = rememberCoroutineScope()
+        val touch = remember(scope, enabled, onClick != null, observeContentPress) { InteractiveHighlight(scope) }
+        val clickSource = if (enabled && onClick != null) touch.rememberClickSource() else null
+        val tracking = when {
+            clickSource != null -> touch.positionModifier
+            enabled && observeContentPress && onClick == null -> touch.gestureModifier
+            else -> Modifier
+        }
         val slot = rememberSlot {
-            CompositionLocalProvider(LocalGlassControlTouch provides touch) {
+            CompositionLocalProvider(LocalInlineHighlight provides touch) {
                 surface { Spacer(Modifier.fillMaxSize().drawWithContent { drawLayer(glyphs) }) }
             }
         }
-        Box(modifier.then(touch.observer).onGloballyPositioned {
-            slot.frame = it
-            slot.position(root)
-        }.drawWithContent {
-            glyphs.record { this@drawWithContent.drawContent() }
-        }, contentAlignment = alignment, content = content)
+        Box(
+            modifier.withAction(enabled, onClick, onLongClick, clickSource)
+                .then(tracking)
+                .onGloballyPositioned {
+                    slot.frame = it
+                    slot.position(root)
+                }
+                .drawWithContent { glyphs.record { this@drawWithContent.drawContent() } },
+            contentAlignment = alignment,
+            content = content,
+        )
     }
 
     @Composable
@@ -134,6 +163,7 @@ internal class ZeroStripHost {
     }
 }
 
+internal val LocalInlineHighlight = staticCompositionLocalOf<InteractiveHighlight?> { null }
 internal val LocalZeroStripHost = staticCompositionLocalOf<ZeroStripHost?> { null }
 
 @Composable

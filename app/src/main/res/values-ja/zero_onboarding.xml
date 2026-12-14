@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="zero_setup_welcome">ZeroAgent へようこそ</string>
+    <string name="zero_setup_profile">お名前</string>
     <string name="zero_setup_permissions">システム権限</string>
     <string name="zero_setup_providers">AI モデルを接続</string>
     <string name="zero_setup_chat">大切なことを覚えてくれるエージェントと会話できます。</string>
@@ -21,7 +22,6 @@
     <string name="zero_setup_chat_title">覚えてくれる会話</string>
     <string name="zero_setup_tools_title">タスクとファイル</string>
     <string name="zero_setup_teams_title">チームで会話</string>
-    <string name="zero_setup_random_avatar">別のキャラクターにする</string>
     <string name="zero_setup_microphone">音声入力のマイク</string>
     <string name="zero_setup_allow_permission">許可する</string>
 </resources>

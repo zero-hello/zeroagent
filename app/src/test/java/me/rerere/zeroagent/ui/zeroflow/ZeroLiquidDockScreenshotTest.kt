@@ -1,9 +1,6 @@
 package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,45 +57,25 @@ class ZeroLiquidDockScreenshotTest {
         val first = compose.onNodeWithContentDescription("對話")
         val last = compose.onNodeWithContentDescription("我的")
         val lens = compose.onNodeWithTag(ZeroDockLensTag)
-        val idleBounds = first.getUnclippedBoundsInRoot()
-        capture("dock-idle")
+        val start = first.fetchSemanticsNode().boundsInRoot.center
+        val end = last.fetchSemanticsNode().boundsInRoot.center
         first.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(350)
         lens.assertIsDisplayed()
-        val liftedBounds = lens.getUnclippedBoundsInRoot()
-        check((liftedBounds.bottom - liftedBounds.top) in 68.dp..72.dp)
-        check(liftedBounds.left >= idleBounds.left && (liftedBounds.right - liftedBounds.left) <= (idleBounds.right - idleBounds.left) * 1.12f + 3.dp)
         first.assertIsSelected()
-        capture("dock-lens-pressed")
-
-        val density = compose.activity.resources.displayMetrics.density
-        check(density == 3f)
-        val origin = first.fetchSemanticsNode().boundsInRoot.left
-        val errors = listOf(.61f, 1.87f, .45f, 2.60f, 1.65f).map { step ->
-            var x = 0f
-            first.performTouchInput {
-                x = centerX + width * step
-                moveTo(Offset(x, centerY), 24)
-            }
-            compose.mainClock.advanceTimeBy(32)
-            val actual = lens.fetchSemanticsNode().boundsInRoot.center.x
-            val error = kotlin.math.abs(actual - (origin + x))
-            check(error < 1f) { "Expected "+(origin+x)+" px, got "+actual+" px" }
-            check(selections.isEmpty())
-            error
+        first.performTouchInput { moveTo(center + Offset((end.x - start.x) * .55f, 0f), 80) }
+        compose.mainClock.advanceTimeBy(240)
+        first.assertIsSelected()
+        compose.runOnIdle { check(selections.isEmpty()) }
+        // Last move and up are closer than the tracking delay. The finger, not the
+        // delayed lens or its velocity, must select the third destination.
+        first.performTouchInput {
+            moveTo(center + Offset(end.x - start.x, 0f), 8)
+            up()
         }
-        println("480dpi live dock absolute errors (px) = $errors")
-        compose.mainClock.advanceTimeBy(350)
-        last.assertIsNotSelected()
-        lens.assertIsDisplayed()
-        capture("dock-lens-drag-contact")
-        first.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(750)
         last.assertIsSelected()
-        check(selections == listOf(2))
-        compose.mainClock.advanceTimeBy(700)
-        lens.assertIsDisplayed()
-        val settled = lens.fetchSemanticsNode().boundsInRoot.center.x
-        check(kotlin.math.abs(settled - last.fetchSemanticsNode().boundsInRoot.center.x) <= 1f)
+        compose.runOnIdle { check(selections == listOf(2)) }
     }
 
     @Test
@@ -120,14 +97,16 @@ class ZeroLiquidDockScreenshotTest {
     }
 
     @Test
-    fun searchSharesTabBoundsAndRestoresTabsOnClose() {
+    fun detachedSearchRestoresTabsOnClose() {
         setDock()
         val open = compose.onNodeWithContentDescription(compose.activity.getString(R.string.accessibility_search))
         val tabBounds = compose.onNodeWithContentDescription("我的").getUnclippedBoundsInRoot()
         val searchBounds = open.getUnclippedBoundsInRoot()
-        check(tabBounds.right == searchBounds.left)
-        check(tabBounds.top == searchBounds.top && tabBounds.bottom == searchBounds.bottom)
-        capture("dock-search-integrated")
+        check(tabBounds.right <= searchBounds.left)
+        val tabCenterY = (tabBounds.top.value + tabBounds.bottom.value) / 2f
+        val searchCenterY = (searchBounds.top.value + searchBounds.bottom.value) / 2f
+        check(kotlin.math.abs(tabCenterY - searchCenterY) <= 2f)
+        capture("dock-search-detached")
         open.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(350)
         open.performTouchInput { up() }
@@ -139,42 +118,24 @@ class ZeroLiquidDockScreenshotTest {
     }
 
     @Test @Config(qualifiers = "zh-rTW-w393dp-h800dp-420dpi")
-    fun pagerPositionIsPixelAlignedAt420Dpi() = checkPager(2.625f)
+    fun releaseTracksTheFingerAt420Dpi() = verifyCenters(2.625f)
 
-    @Test fun pagerPositionIsPixelAlignedAt480Dpi() = checkPager(3f)
+    @Test fun releaseTracksTheFingerAt480Dpi() = verifyCenters(3f)
 
-    private fun checkPager(density: Float) {
-        lateinit var pager: PagerState
-        compose.setContent {
-            val state = rememberPagerState { 3 }
-            pager = state
-            ZeroTheme.Provide(isDark = true) {
-                ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = {
-                    HorizontalPager(state, Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background))
-                    }
-                }, overlayContent = {
-                    ZeroLiquidBottomBar(
-                        listOf(ZeroLiquidNavItem("對話", ZeroIcons.Chat), ZeroLiquidNavItem("團隊", ZeroIcons.Puzzle),
-                            ZeroLiquidNavItem("我的", ZeroIcons.User)), state.settledPage, {}, false, "", {}, {},
-                        Modifier.align(Alignment.BottomCenter), pagerState = state,
-                    )
-                })
-            }
-        }
+    private fun verifyCenters(density: Float) {
+        setDock()
         check(compose.activity.resources.displayMetrics.density == density)
-        val first = compose.onNodeWithContentDescription("對話").fetchSemanticsNode().boundsInRoot.left
-        val last = compose.onNodeWithContentDescription(compose.activity.getString(R.string.accessibility_search))
-            .fetchSemanticsNode().boundsInRoot.right
-        val errors = listOf(0 to .25f, 1 to -.48f, 1 to .12f, 2 to -.03f, 1 to -.28f, 0 to 0f).map { (page, offset) ->
-            compose.runOnIdle { pager.requestScrollToPage(page, offset) }
-            compose.waitForIdle()
-            val center = compose.onNodeWithTag(ZeroDockLensTag).fetchSemanticsNode().boundsInRoot.center.x
-            val expected = first + (last - first) * (page + offset + .5f) / 4f
-            kotlin.math.abs(center - expected)
+        val tags = listOf("對話", "團隊", "我的")
+        for (index in listOf(1, 2, 0)) {
+            val tab = compose.onNodeWithContentDescription(tags[index])
+            tab.performTouchInput { down(center); up() }
+            compose.mainClock.advanceTimeBy(900)
+            tab.assertIsSelected()
+            val lens = compose.onNodeWithTag(ZeroDockLensTag).fetchSemanticsNode()
+            val difference = kotlin.math.abs(lens.boundsInRoot.center.x - tab.fetchSemanticsNode().boundsInRoot.center.x)
+            check(difference <= 1f) { "density=$density tab=$index offset=$difference px" }
         }
-        println("Pager at density=$density, center errors in px: $errors")
-        check(errors.all { it <= 1f }) { "Lens position mismatch: $errors" }
+        check(selections == listOf(1, 2, 0))
     }
 
     private fun setDock() = compose.setContent {

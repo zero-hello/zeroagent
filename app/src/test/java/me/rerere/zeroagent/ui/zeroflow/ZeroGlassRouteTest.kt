@@ -2,6 +2,7 @@ package me.rerere.zeroagent.ui.zeroflow
 
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroForeground
 import android.app.Application
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.assertIsOn
@@ -128,6 +132,9 @@ class ZeroGlassRouteTest {
                         Text("Zero　原來我們都叫 Zero！", Modifier.padding(top = 64.dp), color = ZeroTheme.colors.textPrimary)
                     }
                 }, overlayContent = {
+                    if (LocalZeroMenuHost.current?.isMenuVisible != true) {
+                        Text("回到最新回覆", Modifier.align(Alignment.BottomCenter))
+                    }
                     ZeroLiquidActionMenu(ZeroIcons.Add, "開啟選單", listOf(
                         ZeroLiquidMenuAction("建立 Agent", ZeroIcons.User) { calls++ },
                         ZeroLiquidMenuAction("建立群組團隊", ZeroIcons.Puzzle) { calls++ },
@@ -135,20 +142,27 @@ class ZeroGlassRouteTest {
                 })
             }
         }
+        val jump = compose.onNodeWithText("回到最新回覆")
+        jump.assertIsDisplayed()
         compose.onNodeWithContentDescription("開啟選單").performClick()
         compose.mainClock.advanceTimeBy(650)
         compose.onNodeWithText("建立 Agent").assertIsDisplayed()
+        jump.assertDoesNotExist()
         capture("menu-open")
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("建立 Agent").performClick()
         compose.mainClock.advanceTimeBy(64)
-        compose.onNodeWithTag("zero-menu").assertIsDisplayed()
+        compose.onNodeWithText("建立 Agent").assertExists()
+        compose.runOnIdle { check(calls == 0) }
         compose.mainClock.advanceTimeBy(96)
-        compose.onNodeWithText("建立 Agent").assertDoesNotExist()
+        // The V2 popup retains its layout during the collapse, after fading its content.
+        compose.runOnIdle { check(calls == 0) }
+        jump.assertDoesNotExist()
         capture("menu-closing")
         compose.mainClock.advanceTimeBy(500)
         compose.mainClock.autoAdvance = true
-        compose.onNodeWithTag("zero-menu").assertDoesNotExist()
+        compose.onNodeWithText("建立 Agent").assertDoesNotExist()
+        jump.assertIsDisplayed()
         compose.runOnIdle { check(calls == 1) }
     }
 
@@ -163,7 +177,7 @@ class ZeroGlassRouteTest {
                 }
             }
         }
-        val toggle = compose.onNodeWithTag("sound")
+        val toggle = compose.onNode(isToggleable() and hasAnyAncestor(hasTestTag("sound")))
         toggle.performClick().assertIsOn()
         toggle.performTouchInput { down(Offset(width - 5f, centerY)); moveTo(Offset(6f, centerY), 120) }
         compose.mainClock.advanceTimeBy(160)

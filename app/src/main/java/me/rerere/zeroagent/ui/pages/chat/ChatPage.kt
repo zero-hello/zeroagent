@@ -33,6 +33,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.graphics.Brush
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -617,6 +624,7 @@ private fun ChatPageContent(
                     }
                 },
                 overlayContent = {
+                    ChatHeaderFade(Modifier.align(Alignment.TopCenter).fillMaxWidth())
                     if (sentCheck) MotionIllustration(MotionArtwork.Success,
                         Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
                         description = "訊息已加入對話")
@@ -821,7 +829,23 @@ private fun ChatPageContent(
 internal fun ChatComposerFade(modifier: Modifier) = androidx.compose.foundation.layout.Spacer(modifier)
 
 @Composable
-internal fun ChatHeaderFade(modifier: Modifier) = androidx.compose.foundation.layout.Spacer(modifier)
+internal fun ChatHeaderFade(modifier: Modifier) {
+    val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    if (inset <= 0.dp) return
+    val paper = MaterialTheme.colorScheme.background
+    val density = LocalDensity.current
+    val fade = remember(inset, paper, density) {
+        // Only the system glyphs need a quiet background. The feather ends before
+        // the first control and is in the overlay, outside the sampled messages.
+        Brush.verticalGradient(
+            colors = listOf(paper.copy(alpha = .94f), paper.copy(alpha = .42f), paper.copy(alpha = 0f))
+                .normalizeColorSpace(),
+            startY = with(density) { (inset - 4.dp).coerceAtLeast(0.dp).toPx() },
+            endY = with(density) { (inset + 6.dp).toPx() },
+        )
+    }
+    Spacer(modifier.height(inset + 6.dp).background(fade))
+}
 
 @Composable
 internal fun ChatRoomHeader(agent: Assistant, onBack: () -> Unit, onSettings: () -> Unit) {
@@ -843,7 +867,7 @@ internal fun ChatRoomHeader(
         Modifier.fillMaxWidth().statusBarsPadding()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp),
     ) {
-        ZeroGlassIconAction(onClick = onBack, modifier = Modifier.align(Alignment.TopStart)) {
+        ZeroGlassIconAction(onClick = onBack, role = GlassRole.Header, modifier = Modifier.align(Alignment.TopStart)) {
             Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(22.dp))
         }
         Column(

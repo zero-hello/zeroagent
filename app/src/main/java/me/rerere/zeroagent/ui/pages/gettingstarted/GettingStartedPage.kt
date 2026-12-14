@@ -11,8 +11,7 @@ import androidx.core.app.ActivityCompat
 import androidx.compose.material3.OutlinedTextField
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import me.rerere.zeroagent.data.model.Avatar
-import me.rerere.zeroagent.ui.components.ui.EditableAgentAvatar
+import me.rerere.zeroagent.ui.components.ui.UserContactAvatar
 import me.rerere.zeroagent.ui.hooks.readBooleanPreference
 import me.rerere.zeroagent.utils.getActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,7 +34,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -113,7 +112,6 @@ fun GettingStartedPage() {
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var nickname by rememberSaveable { mutableStateOf(settings.displaySetting.userNickname) }
-    var avatar by remember(settings.displaySetting.userAvatar) { mutableStateOf(settings.displaySetting.userAvatar.onboardingDefault()) }
     val notifications = context.getSystemService(android.app.NotificationManager::class.java)
     var notificationGranted by remember { mutableStateOf(notifications?.areNotificationsEnabled() == true) }
     var overlayGranted by remember { mutableStateOf(AndroidSettings.canDrawOverlays(context)) }
@@ -191,9 +189,7 @@ fun GettingStartedPage() {
             } else openSettings(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri))
         },
         nickname = nickname,
-        avatar = avatar,
         onNickname = { nickname = it.take(80) },
-        onAvatar = { avatar = it },
         onRequestNotifications = {
             val permission = Manifest.permission.POST_NOTIFICATIONS
             val canPrompt = Build.VERSION.SDK_INT >= 33 && (
@@ -226,7 +222,7 @@ fun GettingStartedPage() {
                     scope.launch {
                         try {
                             store.update { current -> current.copy(displaySetting = current.displaySetting.copy(
-                                userNickname = nickname.trim(), userAvatar = avatar,
+                                userNickname = nickname.trim(),
                             )) }
                             moveTo(2)
                         } catch (cancelled: CancellationException) {
@@ -258,9 +254,7 @@ internal fun ThreeStepOnboarding(
     overlayGranted: Boolean = false,
     microphoneGranted: Boolean = false,
     nickname: String = settings.displaySetting.userNickname,
-    avatar: Avatar = settings.displaySetting.userAvatar.onboardingDefault(),
     onNickname: (String) -> Unit = {},
-    onAvatar: (Avatar) -> Unit = {},
     onOverlayPermission: () -> Unit = {},
     onMicrophonePermission: () -> Unit = {},
     onRequestNotifications: () -> Unit = {},
@@ -317,19 +311,12 @@ internal fun ThreeStepOnboarding(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                EditableAgentAvatar(nickname, avatar, Modifier.size(132.dp), showLabel = true, onUpdate = onAvatar)
-                TextButton(onClick = {
-                    val current = (avatar as? Avatar.Character)?.index
-                    onAvatar(Avatar.Character((0 until 24).filter { it != current }.random()))
-                }) {
-                    Icon(ZeroIcons.Refresh, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.zero_setup_random_avatar), Modifier.padding(start = 6.dp))
-                }
+                UserContactAvatar(Modifier.padding(vertical = 20.dp).size(132.dp))
                 OutlinedTextField(
                     value = nickname,
                     onValueChange = onNickname,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = ContinuousRoundedRectangle(24.dp),
                     label = { Text(stringResource(R.string.agent_hub_name)) },
                     singleLine = true,
                 )
@@ -360,7 +347,7 @@ internal fun ThreeStepOnboarding(
                         stringResource(R.string.provider_reply_success, model.displayName, latency)
                     } else stringResource(R.string.zero_setup_unverified)
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.surfaceContainer)
+                        Modifier.fillMaxWidth().clip(ContinuousRoundedRectangle(20.dp)).background(palette.surfaceContainer)
                             .clickable { onProvider(provider.id) }.padding(16.dp),
                     ) {
                         Text(provider.name, style = MaterialTheme.typography.titleMedium)
@@ -423,8 +410,6 @@ private fun PermissionGranted() {
         modifier = Modifier.padding(vertical = 8.dp))
 }
 
-internal fun Avatar.onboardingDefault(): Avatar = if (this == Avatar.Dummy) Avatar.Character(8) else this
-
 @Composable
 private fun SetupPermission(icon: ImageVector, title: Int, granted: Boolean, request: (() -> Unit)?, action: Int) {
     val configuration = LocalConfiguration.current
@@ -433,7 +418,7 @@ private fun SetupPermission(icon: ImageVector, title: Int, granted: Boolean, req
         if (granted) PermissionGranted()
         else if (request != null) TextButton(onClick = request) { Text(stringResource(action)) }
     }
-    val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+    val card = Modifier.fillMaxWidth().clip(ContinuousRoundedRectangle(20.dp))
         .background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 12.dp, vertical = 8.dp)
     if (compact) {
         Column(card) {
@@ -454,7 +439,7 @@ private fun SetupPermission(icon: ImageVector, title: Int, granted: Boolean, req
 
 @Composable
 private fun OnboardingGlyph(icon: ImageVector, tint: Color) {
-    Box(Modifier.size(38.dp).background(tint.copy(alpha = .17f), RoundedCornerShape(13.dp)),
+    Box(Modifier.size(38.dp).background(tint.copy(alpha = .17f), ContinuousRoundedRectangle(13.dp)),
         contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
     }
@@ -467,7 +452,7 @@ private fun WelcomeHighlight(index: Int, icon: ImageVector, tint: Color, title: 
         delay(45L * index)
         entry.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .82f, stiffness = 370f))
     }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = ContinuousRoundedRectangle(18.dp)
     Row(Modifier.fillMaxWidth().graphicsLayer {
         translationY = (1f - entry.value) * 15.dp.toPx()
         alpha = .65f + .35f * entry.value.coerceIn(0f, 1f)

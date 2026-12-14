@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.designsystem
 
+import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.core.defaultGlassColors
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroToastSources
 import androidx.compose.ui.graphics.drawscope.scale
@@ -95,6 +97,17 @@ object ZeroTheme {
         MaterialTheme(colorScheme = scheme, typography = ZeroFlowTypography, shapes = zeroShapes) {
             CompositionLocalProvider(
                 palette provides colors,
+                LocalGlassColors provides remember(isDark, colors) {
+                    defaultGlassColors(isDark, colors.accentOlive).copy(
+                        content = colors.textPrimary,
+                        secondaryContent = colors.textSecondary,
+                        tertiaryContent = colors.textMuted,
+                        groupedBackground = colors.background,
+                        elevatedBackground = colors.surfaceElevated,
+                        separator = colors.borderSubtle,
+                        destructive = colors.destructive,
+                    )
+                },
                 LocalZeroToastSources provides (LocalZeroToastSources.current ?: remember { ZeroToastSources() }),
                 LocalContentColor provides colors.textPrimary,
                 LocalTextSelectionColors provides TextSelectionColors(colors.accentOlive, colors.accentOlive.copy(alpha = .25f)),

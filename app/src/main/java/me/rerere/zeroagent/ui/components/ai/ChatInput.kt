@@ -37,13 +37,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -215,7 +215,7 @@ fun ChatInput(
         if (state.textContent.text.lineSequence().take(2).count() > 1) 22.dp else 28.dp,
         me.rerere.zeroagent.ui.designsystem.ZeroMotion.fluid(), label = "Composer corners",
     )
-    val containerShape = RoundedCornerShape(radius)
+    val containerShape = ContinuousRoundedRectangle(radius)
 
     fun launchAttachmentPicker(action: () -> Unit) {
         focusManager.clearFocus(force = true)
@@ -361,7 +361,7 @@ private fun TextInputRow(
     ) {
         if (state.isEditing()) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = ContinuousRoundedRectangle(16.dp),
                 color = Color.Transparent,
             ) {
                 Row(
@@ -372,7 +372,13 @@ private fun TextInputRow(
                 ) {
                     Text(text = stringResource(R.string.editing))
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { state.clearInput() }) {
+                    Box(
+                        modifier = Modifier.size(44.dp).clickable(
+                            interactionSource = null, indication = null, role = Role.Button,
+                            onClick = { state.clearInput() },
+                        ),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(ZeroIcons.Close, stringResource(R.string.cancel_edit))
                     }
                 }
@@ -544,10 +550,8 @@ private fun CompletionPopup(
     completionList: ChatCompletionList,
     onItemClick: (ChatCompletionItem) -> Unit,
 ) {
-    ZeroGlassSurface(
-        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-        shape = RoundedCornerShape(18.dp), role = GlassRole.Menu,
-    ) {
+    // Completion rows already live inside the composer’s single glass surface.
+    Box(Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -557,10 +561,11 @@ private fun CompletionPopup(
                 items = completionList.items,
                 key = { item -> "${item.label}:${item.insertText}" },
             ) { item ->
-                Surface(
-                    onClick = { onItemClick(item) },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color.Transparent,
+                Box(
+                    modifier = Modifier.fillMaxWidth().clickable(
+                        interactionSource = null, indication = null, role = Role.Button,
+                        onClick = { onItemClick(item) },
+                    ),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -621,44 +626,34 @@ private fun QuickMessageButton(
     state: ChatInputState,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    IconButton(
-        onClick = {
-            expanded = !expanded
-        }) {
-        Icon(ZeroIcons.Bolt, null)
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier
-                .widthIn(min = 200.dp, max = 360.dp)
-        ) {
-            quickMessages.forEach { quickMessage ->
-                Surface(
-                    onClick = {
-                        state.appendText(quickMessage.content)
-                        expanded = false
-                    },
-                    color = Color.Transparent,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(8.dp)
-                    ) {
-                        Text(
-                            text = quickMessage.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = quickMessage.content,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+    GlasmioMenu(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        itemCount = quickMessages.size,
+        heightOverride = 60.dp * quickMessages.size + 20.dp,
+        aboveAnchorGap = 12.dp,
+        exportChildBackdrop = false,
+        anchor = { open ->
+            Box(
+                modifier = Modifier.size(44.dp).clickable(
+                    interactionSource = null, indication = null, role = Role.Button, onClick = open,
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(ZeroIcons.Bolt, stringResource(R.string.assistant_page_quick_messages))
             }
+        },
+    ) { _, close ->
+        quickMessages.forEach { quickMessage ->
+            GlasmioMenuItem(
+                title = quickMessage.title,
+                subtitle = quickMessage.content,
+                rowHeight = 60.dp,
+                onClick = {
+                    state.appendText(quickMessage.content)
+                    close()
+                },
+            )
         }
     }
 }

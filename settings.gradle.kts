@@ -49,3 +49,10 @@ include(":document")
 include(":material3")
 include(":workspace")
 include(":oauth")
+
+// Pin source alongside the app. A clean checkout never needs a neighboring clone.
+for (component in listOf("core", "glass", "ui", "scaffold", "preference")) {
+    val name = "glasmio-$component"
+    include(":$name")
+    project(":$name").projectDir = file("vendor/glasmio/$name")
+}

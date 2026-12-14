@@ -91,6 +91,7 @@ import kotlinx.datetime.toJavaLocalDateTime
 import java.time.Duration
 import java.time.format.DateTimeFormatter
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroForeground
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
@@ -594,7 +595,7 @@ private fun ChatListNormal(
 
         }
         ZeroForeground {
-            if (showJump) {
+            if (showJump && LocalZeroMenuHost.current?.isMenuVisible != true) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
                     contentAlignment = Alignment.Center,

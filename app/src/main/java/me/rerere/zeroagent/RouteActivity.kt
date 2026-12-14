@@ -61,6 +61,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -631,8 +633,19 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             val chat = deepLinkConversationId ?: lastId.takeIf { readBooleanPreference("start_on_last_agent", false) }
             if (chat == null) listOf(Screen.AgentHub) else listOf(Screen.AgentHub, Screen.Chat(chat))
         }
-        val backStack = rememberNavBackStack(*initialRoutes.toTypedArray())
-        DisposableEffect(backStack) {
+        // One Navigation 3 stack per root. A gesture on the bar only publishes a new
+        // selection on release, so predictive back and incoming intents stay on the live stack.
+        val selectedHubTab = rememberSaveable { mutableIntStateOf(0) }
+        val chatRoutes = rememberNavBackStack(*initialRoutes.toTypedArray())
+        val teamRoutes = rememberNavBackStack(Screen.AgentHub)
+        val personalRoutes = rememberNavBackStack(Screen.AgentHub)
+        val activeHubTab = selectedHubTab.intValue
+        val backStack = when (activeHubTab) {
+            1 -> teamRoutes
+            2 -> personalRoutes
+            else -> chatRoutes
+        }
+        DisposableEffect(activeHubTab, backStack) {
             lockedBackStack?.takeIf { it.isNotEmpty() }?.let { previous ->
                 backStack.clear()
                 backStack.addAll(previous)
@@ -644,7 +657,8 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             }
             onDispose {
                 if (navStack === backStack) {
-                    lockedBackStack = backStack.toList()
+                    // Privacy lock restores this stack only. Never transfer one tab into another.
+                    lockedBackStack = if (selectedHubTab.intValue == activeHubTab) backStack.toList() else null
                     navStack = null
                 }
             }
@@ -710,7 +724,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                         },
                         entryProvider = entryProvider {
                             entry<Screen.AgentHub>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) {
-                                me.rerere.zeroagent.ui.pages.home.AgentHubPage()
+                                me.rerere.zeroagent.ui.pages.home.AgentHubPage(selectedHubTab)
                             }
 
                             entry<Screen.Chat>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) { key ->

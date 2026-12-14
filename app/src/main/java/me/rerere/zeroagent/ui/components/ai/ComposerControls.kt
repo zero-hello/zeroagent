@@ -1,44 +1,42 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Column
-
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
-import androidx.compose.ui.zIndex
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import androidx.compose.ui.zIndex
+import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
+import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
+import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroMotion
 import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
-import me.rerere.zeroagent.R
 
 /** One row owns the attachment button, editable text and current primary action. */
 @Composable
@@ -75,7 +73,9 @@ internal fun ComposerActionRow(
                 }
             }
         }
+        val composerHeight = remember { mutableIntStateOf(0) }
         Row(
+            modifier = Modifier.onSizeChanged { composerHeight.intValue = it.height },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -85,6 +85,10 @@ internal fun ComposerActionRow(
                 modifier = Modifier.zIndex(10f),
                 buttonRole = GlassRole.Button,
                 anchorModifier = Modifier.testTag("composer_attach"),
+                // The plus button stays vertically centred as a draft grows to multiple lines.
+                aboveAnchorGap = with(LocalDensity.current) {
+                    12.dp + (composerHeight.intValue.toDp() - 48.dp).coerceAtLeast(0.dp) / 2
+                },
                 actions = listOf(
                     ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_photos), ZeroIcons.Image, onClick = onPickPhotos),
                     ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_files), ZeroIcons.File, onClick = onPickFiles),
@@ -116,7 +120,6 @@ private fun GlassComposerAction(
     onSend: () -> Unit,
     onLongSend: (() -> Unit)?,
 ) {
-    val interaction = remember { MutableInteractionSource() }
     val description = stringResource(mode.label)
     val gesture = if (mode == ComposerPrimary.Voice) voiceModifier else Modifier
     val onClick: () -> Unit = when (mode) {
@@ -126,16 +129,10 @@ private fun GlassComposerAction(
     }
     ZeroGlassSurface(
         modifier = Modifier.zIndex(10f).then(gesture).size(48.dp).testTag(mode.tag)
-            .semantics { contentDescription = description }
-            .combinedClickable(
-                enabled = mode != ComposerPrimary.Send || hasDraft,
-                role = Role.Button,
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick,
-                onLongClick = onLongSend.takeIf { mode == ComposerPrimary.Send },
-            ),
-        shape = CircleShape,
+            .semantics { contentDescription = description },
+        enabled = mode != ComposerPrimary.Send || hasDraft,
+        onClick = onClick,
+        onLongClick = onLongSend.takeIf { mode == ComposerPrimary.Send },
         role = GlassRole.Button,
     ) {
         AnimatedContent(

@@ -1,15 +1,16 @@
 package me.rerere.zeroagent.ui.pages.home
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.neoruaa.glasmio.scaffold.rememberGlasmioNavigationScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +53,7 @@ import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.ui.components.ai.ModelSelector
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
+import me.rerere.zeroagent.ui.components.ui.UserContactAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -76,16 +78,20 @@ private enum class HubTab { Chats, Team, Me }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AgentHubPage() {
+fun AgentHubPage(selectedTab: MutableIntState = rememberSaveable { mutableIntStateOf(0) }) {
     val chatService: ChatService = koinInject()
     val store: SettingsStore = koinInject()
     val settings by store.settingsFlow.collectAsStateWithLifecycle(Settings.dummy())
-    AgentHubContent(settings, remember(chatService) { chatService.getConversationJobs() })
+    AgentHubContent(settings, remember(chatService) { chatService.getConversationJobs() }, selectedTab)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid, Job?>>) {
+internal fun AgentHubContent(
+    settings: Settings,
+    conversationJobs: Flow<Map<Uuid, Job?>>,
+    selectedTab: MutableIntState = rememberSaveable { mutableIntStateOf(0) },
+) {
     val store: SettingsStore = koinInject()
     val repository: ConversationRepository = koinInject()
     val context = LocalContext.current
@@ -95,12 +101,9 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
     val scope = rememberCoroutineScope()
     val failure = stringResource(R.string.agent_hub_save_error)
     val defaultAgentName = stringResource(R.string.agent_hub_default_name)
-    val pagerState = rememberPagerState { HubTab.entries.size }
-    val tab = HubTab.entries[pagerState.settledPage]
+    val tab = HubTab.entries[selectedTab.intValue]
     fun selectPage(index: Int) {
-        scope.launch {
-            pagerState.animateScrollToPage(index, animationSpec = spring(dampingRatio = .86f, stiffness = 420f))
-        }
+        if (index in HubTab.entries.indices) selectedTab.intValue = index
     }
     var search by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -142,6 +145,18 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
             }
         }
     }
+    // Keep the list and scroll-away clocks alive while a detail or another tab is shown.
+    val chatsScroll = rememberLazyListState()
+    val teamScroll = rememberLazyListState()
+    val settingsScroll = rememberLazyListState()
+    val chatsDock = rememberGlasmioNavigationScrollState(chatsScroll, enabled = !search)
+    val teamDock = rememberGlasmioNavigationScrollState(teamScroll)
+    val settingsDock = rememberGlasmioNavigationScrollState(settingsScroll)
+    fun dockFor(root: HubTab) = when (root) {
+        HubTab.Chats -> chatsDock
+        HubTab.Team -> teamDock
+        HubTab.Me -> settingsDock
+    }
     if (create) {
         CreateAgentPage(
             settings = settings,
@@ -162,9 +177,6 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
         HubTab.Me -> R.string.agent_hub_me
     }
     val colors = MaterialTheme.colorScheme
-    val chatsScroll = rememberLazyListState()
-    val teamScroll = rememberLazyListState()
-    val settingsScroll = rememberLazyListState()
     val listState = when (tab) {
         HubTab.Chats -> chatsScroll
         HubTab.Team -> teamScroll
@@ -177,14 +189,12 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                HorizontalPager(
-                    state = pagerState,
+                Crossfade(
+                    targetState = tab,
                     modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
-                    key = { HubTab.entries[it].name },
-                    userScrollEnabled = !search,
-                    overscrollEffect = null,
-                ) { page ->
-                    val visibleTab = HubTab.entries[page]
+                    animationSpec = tween(180),
+                    label = "Hub section",
+                ) { visibleTab ->
                     val enabledSchedules = if (visibleTab == HubTab.Team) {
                         val scheduleRepository: ScheduledJobRepository = koinInject()
                         val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
@@ -192,7 +202,8 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                         remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
                     } else emptyMap()
                     LazyColumn(
-                        Modifier.fillMaxSize(),
+                        Modifier.fillMaxSize().nestedScroll(dockFor(visibleTab).nestedScrollConnection),
+                        userScrollEnabled = visibleTab == tab,
                         state = when (visibleTab) {
                             HubTab.Chats -> chatsScroll
                             HubTab.Team -> teamScroll
@@ -312,7 +323,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                                     HubGroup {
                                         val profile = settings.displaySetting
                                         HubRow(ZeroIcons.User, R.string.agent_hub_profile, detail = profile.userNickname,
-                                            leading = { ZeroFlowAvatar(profile.userNickname, profile.userAvatar, Modifier.size(38.dp)) }) {
+                                            leading = { UserContactAvatar(Modifier.size(38.dp)) }) {
                                             editingProfile = true
                                         }
                                     }
@@ -363,7 +374,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                         ZeroLiquidNavItem(stringResource(R.string.agent_hub_me), ZeroIcons.User),
                     ),
                     selectedIndex = tab.ordinal,
-                    pagerState = pagerState,
+                    navigationScroll = dockFor(tab),
                     onSelect = ::selectPage,
                     searching = search,
                     query = query,
@@ -408,13 +419,12 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
     )
     if (editingProfile) EditAgentProfile(
         settings.displaySetting.userNickname,
-        settings.displaySetting.userAvatar,
         onDismiss = { editingProfile = false },
-    ) { name, avatar ->
+    ) { name ->
         scope.launch {
             try {
                 store.update { current ->
-                    current.copy(displaySetting = current.displaySetting.copy(userNickname = name, userAvatar = avatar))
+                    current.copy(displaySetting = current.displaySetting.copy(userNickname = name))
                 }
                 editingProfile = false
             } catch (e: CancellationException) {
@@ -614,16 +624,15 @@ private fun CreateAgentPage(
 }
 
 @Composable
-private fun EditAgentProfile(initialName: String, initialAvatar: Avatar, onDismiss: () -> Unit, onSave: (String, Avatar) -> Unit) {
+private fun EditAgentProfile(initialName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
-    var avatar by remember(initialAvatar) { mutableStateOf(initialAvatar) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.agent_hub_profile)) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                ZeroFlowAvatar(name, avatar, Modifier.size(72.dp), onUpdate = { avatar = it })
+                UserContactAvatar(Modifier.size(72.dp))
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.agent_hub_name)) }, singleLine = true)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        confirmButton = { Button(enabled = name.isNotBlank(), onClick = { onSave(name.trim(), avatar) }) { Text(stringResource(R.string.agent_hub_save)) } })
+        confirmButton = { Button(enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text(stringResource(R.string.agent_hub_save)) } })
 }
