@@ -43,10 +43,17 @@ class ZeroGlassPolishTest {
                     assertEquals(1f, optics.magnification, 0f)
                 }
             }
-            assertTrue(zeroGlassOptics(d, GlassRole.Composer).diffusion in 14f..17f)
-            assertTrue(zeroGlassOptics(d, GlassRole.Header).diffusion in 12f..14f)
-            assertTrue(zeroGlassOptics(d, GlassRole.Dock).diffusion in 10f..12f)
-            assertTrue(zeroGlassOptics(d, GlassRole.Menu).diffusion in 14f..16f)
+            for (role in GlassRole.entries) {
+                val optics = zeroGlassOptics(d, role)
+                assertEquals(0f, optics.tint, 0f)
+                assertEquals(optics.diffusion, zeroGlassOptics(d, role, 1f).diffusion, 0f)
+                if (role.zoom == 1f) {
+                    if (step == 0) assertTrue(optics.diffusion in 0f..2f)
+                    if (step == 100) assertTrue(optics.diffusion >= 10f)
+                    if (step > 0) assertTrue(optics.diffusion > zeroGlassOptics((step-1)/100f, role).diffusion)
+                }
+                if (step > 0) assertTrue(optics.refractionAmount < zeroGlassOptics((step-1)/100f, role).refractionAmount)
+            }
         }
     }
 

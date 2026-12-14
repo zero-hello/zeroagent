@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.designsystem
 
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroToastSources
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
@@ -92,6 +95,7 @@ object ZeroTheme {
         MaterialTheme(colorScheme = scheme, typography = ZeroFlowTypography, shapes = zeroShapes) {
             CompositionLocalProvider(
                 palette provides colors,
+                LocalZeroToastSources provides (LocalZeroToastSources.current ?: remember { ZeroToastSources() }),
                 LocalContentColor provides colors.textPrimary,
                 LocalTextSelectionColors provides TextSelectionColors(colors.accentOlive, colors.accentOlive.copy(alpha = .25f)),
                 LocalTonalElevationEnabled provides false,
@@ -159,9 +163,8 @@ private data class ZeroIndication(private val ink: Color) : IndicationNodeFactor
         }
 
         override fun ContentDrawScope.draw() {
-            drawContent()
+            if (presses.isEmpty()) drawContent() else scale(.985f) { this@draw.drawContent() }
             val radius = CornerRadius(8.dp.toPx())
-            if (presses.isNotEmpty()) drawRoundRect(ink.copy(alpha = .07f), cornerRadius = radius)
             if (focuses.isNotEmpty()) drawRoundRect(ink.copy(alpha = .55f), cornerRadius = radius, style = Stroke(1.dp.toPx()))
         }
     }

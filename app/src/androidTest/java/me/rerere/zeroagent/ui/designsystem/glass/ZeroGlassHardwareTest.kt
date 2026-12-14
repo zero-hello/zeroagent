@@ -33,15 +33,19 @@ import kotlin.math.abs
 class ZeroGlassHardwareTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun clearPreviewBendsTheColorBoundaryInTheCompositedWindow() {
+    @Test fun frostingStrictlyReducesPatternContrastAtBothDensities() {
         val degree = mutableFloatStateOf(0f)
+        val density = mutableFloatStateOf(3f)
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(3f)) {
+            CompositionLocalProvider(LocalDensity provides Density(density.floatValue)) {
                 ZeroTheme.Provide(isDark = true) {
                     ZeroGlassHost(Modifier.size(200.dp, 110.dp).testTag("boundary"), sampledContent = {
-                        // Place a red/blue boundary 7 dp below the top of the actual glass.
-                        Box(Modifier.fillMaxSize().background(Color(0xff2244ee)).drawBehind {
-                            drawRect(Color(0xffee4422), size = size.copy(height = 34.dp.toPx()))
+                        // A 24dp repeat stays measurable at 50% and is strongly attenuated at 100%.
+                        Box(Modifier.fillMaxSize().background(Color(0xff194888)).drawBehind {
+                            val period = 24.dp.toPx()
+                            for (i in -5..5) drawRect(Color(0xfff2cb81),
+                                topLeft = Offset(center.x + i * period - period / 4, 0f),
+                                size = size.copy(width = period / 2))
                         })
                     }, overlayContent = {
                         ZeroGlassSurface(Modifier.align(Alignment.Center).size(112.dp, 56.dp),
@@ -51,17 +55,30 @@ class ZeroGlassHardwareTest {
             }
         }
         compose.runOnIdle { check(compose.activity.window.decorView.isHardwareAccelerated) }
-        val shifts = listOf(0f, .5f, 1f).map { amount ->
-            compose.runOnIdle { degree.floatValue = amount }
-            val pixels = compose.onNodeWithTag("boundary").captureToImage().toPixelMap()
-            val edge = pixels[300, 85] // 4.5 px inside the 480 dpi lens
-            val middle = pixels[300, 165]
-            check(middle.blue > middle.red + .4f)
-            edge.blue - edge.red
-        }
-        android.util.Log.i("ZeroGlassProbe", "480dpi composited blue minus red = $shifts")
-        check(shifts.first() < -.15f && shifts.last() > .15f && shifts.zipWithNext().all { (a,b) -> b > a }) {
-            "The Clear lens did not move the 7 dp boundary through the probe: $shifts"
+        for (scale in listOf(2.625f, 3f)) {
+            compose.runOnIdle { density.floatValue = scale }
+            val contrast = listOf(0f, .5f, 1f).map { amount ->
+                compose.runOnIdle { degree.floatValue = amount }
+                compose.waitForIdle()
+                val image = compose.onNodeWithTag("boundary").captureToImage().toPixelMap()
+                val row = image.height / 2
+                val center = image.width / 2
+                val radius = (31 * scale).toInt()
+                val values = (center-radius..center+radius).map { x -> image[x, row].red }
+                if (amount == 0f) {
+                    val bright = (center - (10 * scale).toInt()..center + (10 * scale).toInt())
+                        .filter { x -> image[x, row].red > .55f }
+                    check(bright.isNotEmpty())
+                    val error = abs(bright.average() + .5 - image.width / 2.0)
+                    android.util.Log.i("ZeroGlassProbe", "density=$scale stripe center error=$error px")
+                    check(error <= 1.0)
+                }
+                values.max() - values.min()
+            }
+            android.util.Log.i("ZeroGlassProbe", "density=$scale 0/50/100% red-channel contrast=$contrast")
+            check(contrast.first() > .6f && contrast.zipWithNext().all { (left, right) -> left > right }) {
+                "Frosting must reduce contrast at $scale: $contrast"
+            }
         }
     }
 
@@ -105,6 +122,9 @@ class ZeroGlassHardwareTest {
         check(after[300, row].red > .6f)
         check((175..425).any { x -> before[x,row].red < .35f && after[x,row].red > .65f })
         val stripe = (278..322).filter { after[it, row].red > .65f }
-        check(stripe.isNotEmpty() && abs(stripe.average() - 299.5) < 1.0)
+        check(stripe.isNotEmpty())
+        val error = abs(stripe.average() - 299.5)
+        android.util.Log.i("ZeroGlassProbe", "density=3.0 lifted glyph center error=$error px")
+        check(error < 1.0)
     }
 }

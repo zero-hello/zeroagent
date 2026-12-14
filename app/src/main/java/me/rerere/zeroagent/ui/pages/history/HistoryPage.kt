@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.history;
 
+import me.rerere.zeroagent.ui.designsystem.ZeroToast
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -88,7 +90,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                     BackButton()
                 },
                 actions = {
-                    TextButton(onClick = { showTrash = true }) { Text("回收桶") }
+                    ZeroCapsuleButton(onClick = { showTrash = true }) { Text("回收桶") }
                     IconButton(
                         onClick = {
                             navController.navigate(Screen.MessageSearch)
@@ -110,7 +112,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
+            SnackbarHost(hostState = snackbarHostState) { ZeroToast(it) }
         }
     ) { contentPadding ->
         val snackMessageDeleted = stringResource(R.string.history_page_conversation_deleted)

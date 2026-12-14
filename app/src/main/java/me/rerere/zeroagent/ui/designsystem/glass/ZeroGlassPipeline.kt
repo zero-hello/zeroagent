@@ -2,68 +2,64 @@ package me.rerere.zeroagent.ui.designsystem.glass
 
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import io.github.neoruaa.glasmio.glass.render.backdrops.LayerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCombinedBackdrop
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberBackdrop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import com.kyant.capsule.ContinuousCapsule
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.findRootCoordinates
+import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import io.github.neoruaa.glasmio.glass.progressiveBlurBackdrop
-import io.github.neoruaa.glasmio.glass.NativeControlLensStyle
-import io.github.neoruaa.glasmio.glass.NavigationGlassMaterial
+import com.kyant.capsule.ContinuousCapsule
 import io.github.neoruaa.glasmio.glass.nativeControlGlass
-import io.github.neoruaa.glasmio.glass.nativeControlLens
+import io.github.neoruaa.glasmio.glass.NavigationGlassMaterial
+import io.github.neoruaa.glasmio.glass.progressiveBlurBackdrop
 import io.github.neoruaa.glasmio.glass.render.Backdrop
 import io.github.neoruaa.glasmio.glass.render.BackdropEffectScope
+import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.LayerBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCombinedBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
 import io.github.neoruaa.glasmio.glass.render.drawBackdrop
 import io.github.neoruaa.glasmio.glass.render.effects.blur
-import io.github.neoruaa.glasmio.glass.render.highlight.Highlight
-import io.github.neoruaa.glasmio.glass.render.highlight.HighlightStyle
 import io.github.neoruaa.glasmio.glass.render.shadow.Shadow
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.vendor.clampGlassSource
 import me.rerere.zeroagent.ui.designsystem.glass.vendor.glasmioLens
 import me.rerere.zeroagent.ui.designsystem.glass.vendor.kyantVibrancy
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.display.supportsZeroHdr
 
 internal enum class ZeroGlassTier(val number: Int) {
     GpuBlur(1), Agsl(2), WideGamut(3), HdrAware(4),
 }
 
-internal fun zeroGlassTier(sdk: Int, shadersAvailable: Boolean = true): ZeroGlassTier = when {
-    sdk < 33 || !shadersAvailable -> ZeroGlassTier.GpuBlur
+internal fun zeroGlassTier(sdk: Int): ZeroGlassTier = when {
+    sdk < 33 -> ZeroGlassTier.GpuBlur
     sdk < 35 -> ZeroGlassTier.Agsl
     sdk < 36 -> ZeroGlassTier.WideGamut
     else -> ZeroGlassTier.HdrAware
@@ -71,29 +67,29 @@ internal fun zeroGlassTier(sdk: Int, shadersAvailable: Boolean = true): ZeroGlas
 
 enum class GlassMaterial { Clear, Regular }
 
+/** Frosting goes from clear to diffuse. Magnifiers keep their own glyph plane in focus. */
 enum class GlassRole(val material: GlassMaterial, val minBlur: Float, val maxBlur: Float, val bevel: Float, val zoom: Float = 1f) {
-    Dock(GlassMaterial.Clear, 10f, 12f, 10f),
-    Button(GlassMaterial.Clear, 4f, 8f, 6f),
+    Dock(GlassMaterial.Clear, 0f, 16f, 11f),
+    Button(GlassMaterial.Clear, 0f, 12f, 8f),
     DockLens(GlassMaterial.Clear, 0f, 0f, 7f, 1.10f),
     Thumb(GlassMaterial.Clear, 0f, 0f, 4f, 1.12f),
     SwitchThumb(GlassMaterial.Clear, 0f, 0f, 4f, 1.12f),
-    Composer(GlassMaterial.Regular, 14f, 17f, 10f),
-    Header(GlassMaterial.Regular, 12f, 14f, 8f),
-    Menu(GlassMaterial.Regular, 14f, 16f, 10f),
-    // Never erase the pattern before the Clear lens bends it. Regular retains the text filter.
-    Preview(GlassMaterial.Clear, 4f, 4.5f, 10f),
-    PreviewRegular(GlassMaterial.Regular, 4f, 14f, 10f),
+    Composer(GlassMaterial.Regular, 1.25f, 19f, 10f),
+    Header(GlassMaterial.Regular, 1f, 16f, 8f),
+    Menu(GlassMaterial.Regular, 1.5f, 18f, 10f),
+    Preview(GlassMaterial.Clear, 0f, 16f, 10f),
+    PreviewRegular(GlassMaterial.Regular, 1f, 18f, 10f),
 }
 
 internal data class ZeroGlassOptics(
     val degree: Float, val refractionAmount: Float, val refractionHeight: Float,
     val dispersion: Float, val specular: Float, val diffusion: Float, val tint: Float,
-    val magnification: Float, val press: Float,
+    val magnification: Float, val press: Float, val readingPolarity: Float,
 ) {
     fun inPixels(density: Float, extent: Size): ZeroGlassPixelOptics = ZeroGlassPixelOptics(
         blurRadius = diffusion * density,
         refractionHeight = minOf(refractionHeight * density, extent.minDimension * .48f),
-        refractionAmount = refractionAmount * density,
+        refractionAmount = minOf(refractionAmount * density, extent.minDimension * .42f),
     )
 }
 
@@ -107,24 +103,25 @@ internal fun BackdropEffectScope.applyZeroGlassLens(
     press: Float = 0f,
     morph: Float = 1f,
     anchor: TransformOrigin = TransformOrigin.Center,
+    touch: GlassTouchSample = GlassTouchSample.Idle,
+    sourceBounds: Rect? = null,
 ) {
-    // Reserve support before Glasmio binds the padded capture origin.
-    // Use the same whole-pixel guard on both sides. Asymmetric atlas rounding
-    // shifts high-slope rays when the capture is replayed at its native size.
-    padding = kotlin.math.ceil(maxOf(padding, pixels.blurRadius * 2f + displacement))
+    // Reserve the Gaussian support and the entire ray before binding the capture origin.
+    // The source, shape and RenderEffect grid are all at 1:1 physical pixel resolution.
+    padding = kotlin.math.ceil(maxOf(padding, 3f * pixels.blurRadius + displacement + 2f))
+    if (sourceBounds != null && pixels.blurRadius > 0f) clampGlassSource(sourceBounds)
     blur(pixels.blurRadius)
-    kyantVibrancy(saturation = 1f + .18f * optics.degree)
+    kyantVibrancy(saturation = 1f + .075f * optics.degree)
     glasmioLens(
         refractionHeight = pixels.refractionHeight,
         refractionAmount = displacement,
-        depthEffect = true,
-        chromaticAberration = optics.dispersion,
-        outerRefractionHeight = pixels.refractionHeight * .52f,
-        outerRefractionAmount = displacement * .25f,
-        refractionOpacity = optics.degree * .34f,
+        dispersion = optics.dispersion,
+        specular = optics.specular,
+        readingPolarity = optics.readingPolarity,
         press = press,
         morph = morph,
         anchor = anchor,
+        touch = touch,
     )
 }
 
@@ -132,19 +129,23 @@ internal fun zeroGlassOptics(value: Float, role: GlassRole = GlassRole.Preview, 
                              lightSurface: Boolean = false): ZeroGlassOptics {
     val d = if (value.isFinite()) value.coerceIn(0f, 1f) else 1f
     val pressure = if (lift.isFinite()) lift.coerceIn(0f, 1f) else 0f
+    val clear = 1f - d
     val lens = role.zoom > 1f
-    val absorption = when {
-        lens -> 0f
-        lightSurface -> .055f
-        role.material == GlassMaterial.Regular -> .052f
-        else -> .034f
-    }
     return ZeroGlassOptics(
-        degree = d, refractionAmount = .12f + (if (lens) 10f else 22f) * d,
-        refractionHeight = role.bevel * (.30f + .70f * d), dispersion = .12f * d,
-        specular = .025f + .22f * d, diffusion = role.minBlur + (role.maxBlur - role.minBlur) * d,
-        tint = absorption * (1f - .42f * d), magnification = 1f + (role.zoom - 1f) * pressure,
+        degree = d,
+        refractionAmount = if (lens) 3f + 5f * clear else 3.25f + 17.75f * clear,
+        refractionHeight = role.bevel * (.62f + .38f * clear),
+        dispersion = .016f + .046f * clear,
+        specular = (if (lightSurface) .45f else .62f) * (.68f + .32f * clear),
+        diffusion = role.minBlur + (role.maxBlur - role.minBlur) * d * (.55f + .45f * d),
+        tint = 0f,
+        magnification = 1f + (role.zoom - 1f) * pressure,
         press = pressure,
+        // Restrict the luminance shoulder to controls that put ink on top of moving text.
+        readingPolarity = when (role) {
+            GlassRole.Menu, GlassRole.Composer, GlassRole.Header -> if (lightSurface) -1f else 1f
+            else -> 0f
+        },
     )
 }
 
@@ -156,7 +157,7 @@ internal data class ZeroGlassSettings(
 
 internal val LocalZeroGlassSettings = compositionLocalOf { ZeroGlassSettings() }
 internal val LocalZeroGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-private val LocalZeroControlPortal = staticCompositionLocalOf<Backdrop?> { null }
+internal val LocalGlassSourceFrame = staticCompositionLocalOf<State<LayoutCoordinates?>?> { null }
 internal val LocalZeroHdrDisplayOverride = staticCompositionLocalOf<Boolean?> { null }
 
 @Composable
@@ -170,7 +171,9 @@ internal fun zeroGlassHdrActive(): Boolean {
 internal fun Modifier.zeroGlassTopBlur(): Modifier {
     val backdrop = LocalZeroGlassBackdrop.current ?: return this
     if (Build.VERSION.SDK_INT < 33 || !LocalView.current.isHardwareAccelerated) return this
-    return progressiveBlurBackdrop(backdrop, progress = 1f, maxRadius = 20.dp)
+    val degree = LocalZeroGlassSettings.current.amount.coerceIn(0f, 1f)
+    if (degree == 0f) return this
+    return progressiveBlurBackdrop(backdrop, progress = 1f, maxRadius = 20.dp * degree)
 }
 
 // Only the overlay receives a Backdrop. Deferred controls keep their list-owned state, but
@@ -198,18 +201,26 @@ fun ZeroGlassHost(
 ) {
     val menus = remember { ZeroMenuHost() }
     val slots = remember { ForegroundSlots() }
+    val inline = remember { ZeroStripHost() }
     val source = rememberLayerBackdrop()
+    val sourceFrame = remember { mutableStateOf<LayoutCoordinates?>(null) }
     val enabled = LocalZeroGlassSettings.current.enabled
     CompositionLocalProvider(LocalZeroMenuHost provides menus) {
         // Glasmio LayerBackdrop uses consumer.transformFrom(source), including fractional
         // parent transforms. Never apply an additional window offset or inverse press scale.
         Box(modifier.graphicsLayer { clip = false }) {
-            CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalSlots provides slots) {
-                val capture = if (enabled) Modifier.layerBackdrop(source, reuseContent = true) else Modifier
+            CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalSlots provides slots, LocalZeroStripHost provides inline) {
+                val capture = if (enabled) Modifier.onPlaced { sourceFrame.value = it }.layerBackdrop(source, reuseContent = true) else Modifier
                 Box(Modifier.fillMaxSize().then(capture), content = sampledContent)
             }
-            CompositionLocalProvider(LocalZeroGlassBackdrop provides source.takeIf { enabled }, LocalSlots provides null) {
+            CompositionLocalProvider(
+                LocalZeroGlassBackdrop provides source.takeIf { enabled },
+                LocalGlassSourceFrame provides sourceFrame,
+                LocalSlots provides null,
+                LocalZeroStripHost provides null,
+            ) {
                 Box(Modifier.matchParentSize()) {
+                    inline.Overlay()
                     slots.entries.forEach { entry -> androidx.compose.runtime.key(entry) { entry.value.invoke(this) } }
                     overlayContent()
                     menus.Overlay()
@@ -231,17 +242,17 @@ internal fun ZeroControlLayer(
 ) {
     val page = LocalZeroGlassBackdrop.current
     val track = rememberLayerBackdrop()
+    val touch = rememberGlassTouch()
     val source = when {
-        // Preserve the page only where the raised lens extends beyond the finished capsule.
-        includePage && page != null && splitPortal && controlFace != null -> rememberCombinedBackdrop(page, controlFace)
-        includePage && page != null && splitPortal -> page
+        // Keep the face and live labels separate until both are mapped to the lens grid.
+        includePage && page != null && splitPortal && controlFace != null ->
+            rememberCombinedBackdrop(page, controlFace, track)
         includePage && page != null -> rememberCombinedBackdrop(page, track)
         else -> track
     }
-    val portal = track.takeIf { includePage && page != null && splitPortal }
-    Box(modifier.graphicsLayer { clip = false }) {
+    Box(modifier.then(touch.observer).graphicsLayer { clip = false }) {
         Box(Modifier.fillMaxSize().layerBackdrop(track, reuseContent = true), content = sampledContent)
-        CompositionLocalProvider(LocalZeroGlassBackdrop provides source, LocalZeroControlPortal provides portal) {
+        CompositionLocalProvider(LocalZeroGlassBackdrop provides source, LocalGlassControlTouch provides touch) {
             overlayContent()
         }
     }
@@ -265,11 +276,21 @@ fun ZeroGlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val preferences = LocalZeroGlassSettings.current
-    val backdrop = LocalZeroGlassBackdrop.current
-    val portal = LocalZeroControlPortal.current
+    val local = LocalZeroGlassBackdrop.current
+    val inline = LocalZeroStripHost.current
+    val hardware = LocalView.current.isHardwareAccelerated
+    if (preferences.enabled && hardware && local == null && inline != null) {
+        inline.Inline(modifier, contentAlignment, surface = { glyphs ->
+            ZeroGlassSurface(Modifier.fillMaxSize(), shape, contentAlignment, amountOverride, lensScale,
+                castShadow, role, morph, anchor, morphProgress, exportedBackdrop, glyphs)
+        }, content = content)
+        return
+    }
+    // Popups and independent sheets can have a different Compose owner. Glasmio
+    // maps their viewports in screen space to the existing route layer.
+    val backdrop = local ?: LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
     val colors = ZeroTheme.colors
     val light = colors.surfaceElevated.luminance() > .5f
-    val hardware = LocalView.current.isHardwareAccelerated
     val canSample = backdrop != null && hardware && preferences.enabled && Build.VERSION.SDK_INT >= 31
     val nativeEffect = canSample && Build.VERSION.SDK_INT >= 33
     val isLens = role.zoom > 1f
@@ -277,107 +298,68 @@ fun ZeroGlassSurface(
     // The callback runs inside Glasmio's padded capture with drawContext.size
     // already set to the consumer extent. Scale about that exact optical center.
     val zoom = optics.magnification
-    val lensBackdrop = if (backdrop != null && nativeEffect && isLens && zoom != 1f) {
+    val lensBackdrop = if (backdrop != null && canSample && isLens && zoom != 1f) {
         rememberBackdrop(backdrop) { drawSource -> scale(zoom, zoom, pivot = center) { drawSource() } }
     } else backdrop
-    val lensPortal = if (portal != null && nativeEffect && role == GlassRole.DockLens && zoom != 1f) {
-        rememberBackdrop(portal) { drawSource -> scale(zoom, zoom, pivot = center) { drawSource() } }
-    } else portal
     val button = role == GlassRole.Button || role == GlassRole.Header ||
         role == GlassRole.Preview || role == GlassRole.PreviewRegular
-    var held by remember { mutableStateOf(false) }
-    val impulse = animateFloatAsState(
-        if (held) 1f else 0f,
-        if (held) spring(.72f, 600f) else spring(.62f, 360f),
-        label = "Glass press",
-    )
-    val press = if (!button || !preferences.enabled) Modifier else Modifier.pointerInput(Unit) {
-        awaitEachGesture {
-            awaitFirstDown(false, PointerEventPass.Initial)
-            held = true
-            try {
-                do { val event = awaitPointerEvent(PointerEventPass.Final) }
-                while (event.changes.any { it.pressed })
-            } finally { held = false }
-        }
+    val sourceFrame = LocalGlassSourceFrame.current
+    val controlTouch = if (nativeEffect) LocalGlassControlTouch.current else null
+    val touch = controlTouch ?: if (nativeEffect && role != GlassRole.Dock) rememberGlassTouch() else null
+    var frame by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val observe = when {
+        !nativeEffect -> Modifier
+        touch == null || controlTouch != null -> Modifier.onPlaced { frame = it }
+        else -> touch.observer.onPlaced { frame = it }
     }
     val glass = when {
-        !preferences.enabled -> if (isLens) Modifier else Modifier.background(colors.surfaceElevated, shape)
-        !canSample -> Modifier.background(
-            if (isLens) colors.textPrimary.copy(alpha = .34f)
-            else colors.surfaceElevated.copy(alpha = if (role.material == GlassMaterial.Regular) .16f else .08f),
-            shape,
-        )
+        !preferences.enabled || !hardware || Build.VERSION.SDK_INT < 31 ->
+            if (isLens) Modifier else Modifier.background(colors.surfaceElevated, shape)
+        backdrop == null -> Modifier // A window has not registered a source yet. Never paint a fake frame.
         else -> Modifier.drawBackdrop(
             backdrop = checkNotNull(lensBackdrop),
             exportedBackdrop = exportedBackdrop,
             shape = { shape },
             samplingScale = { _, _ -> 1f },
-            layerBlock = if (button) ({
-                scaleX = 1f + .04f * impulse.value.coerceIn(0f, 1f)
+            layerBlock = if (button && touch != null) ({
+                scaleX = 1f + .035f * touch.pressure.value.coerceIn(0f, 1f)
                 scaleY = scaleX
                 clip = false
             }) else null,
-            highlight = if (nativeEffect && !isLens) ({
-                Highlight(
-                    width = .85.dp,
-                    blurRadius = .38.dp,
-                    alpha = optics.specular * when (role) {
-                        GlassRole.Preview, GlassRole.PreviewRegular -> 2.8f
-                        GlassRole.Dock -> 2.1f
-                        else -> 1.35f
-                    },
-                    style = HighlightStyle.Default(
-                        color = Color(0xfff3f8ff), angle = -34f, falloff = 1.15f,
-                        clear = role.material == GlassMaterial.Clear,
-                    ),
-                )
-            }) else null,
+            highlight = null,
             shadow = if (castShadow && !isLens) ({ Shadow.Default }) else null,
             effects = {
                 val pixels = optics.inPixels(density, size)
-                val lift = maxOf(optics.press, impulse.value.coerceIn(0f, 1f))
-                val phase = if (role == GlassRole.Menu) {
-                    (morphProgress?.invoke() ?: morph).coerceIn(0f, 1f)
-                } else 1f
-                if (nativeEffect && isLens) {
-                    nativeControlLens(
-                        style = when (role) {
-                            GlassRole.DockLens -> NativeControlLensStyle.TabBarIndicator
-                            GlassRole.SwitchThumb -> NativeControlLensStyle.SwitchThumb
-                            else -> NativeControlLensStyle.SliderThumb
-                        },
-                        liftProgress = optics.press,
-                        isDark = !light,
-                        liftedContent = lensPortal.takeIf { role == GlassRole.DockLens },
-                        restingColor = if (role == GlassRole.DockLens) Color.Unspecified else colors.textPrimary,
-                    )
-                } else if (nativeEffect) {
-                    val clear = role.material == GlassMaterial.Clear
-                    val material = if (clear) NavigationGlassMaterial.Clear else NavigationGlassMaterial.RegularSmall
+                val gesture = touch?.sample(size, frame) ?: GlassTouchSample.Idle
+                val phase = (morphProgress?.invoke() ?: morph).coerceIn(0f, 1f)
+                val smallThumb = role == GlassRole.Thumb || role == GlassRole.SwitchThumb
+                if (Build.VERSION.SDK_INT < 33) {
+                    // API 31–32 support RenderEffect/CLAMP, but do not expose RuntimeShader.
+                    // With no padded atlas, CLAMP replicates the outermost valid source pixels.
+                    blur(pixels.blurRadius)
+                } else {
+                    // Native completion handles coverage and exported planes. Zero material opacity
+                    // leaves the explicit optical plane intact without a second tint, rim or scrim.
                     nativeControlGlass(
                         isDark = !light,
-                        materialAlpha = if (clear) .22f else .34f,
-                        material = material,
-                        overlayColor = colors.surfaceElevated.copy(alpha = optics.tint),
+                        materialAlpha = 0f,
+                        idleColor = if (smallThumb) colors.textPrimary.copy(alpha = (.64f + .16f * optics.degree) * (1f - optics.press))
+                            else Color.Transparent,
+                        material = if (role.material == GlassMaterial.Regular) NavigationGlassMaterial.RegularSmall
+                            else NavigationGlassMaterial.Clear,
                     ) {
-                        // Reserve the preblur and signed rays before Glasmio binds the capture origin.
-                        // Distances and density are on the full-resolution grid.
-                        val displacement = pixels.refractionAmount * (1f + .2f * lift) * (.7f + .3f * phase)
-                        applyZeroGlassLens(pixels, optics, displacement, press = lift, morph = phase, anchor = anchor)
+                        val displacement = pixels.refractionAmount * (1f + .14f * gesture.pressure) * (.7f + .3f * phase)
+                        val source = sourceFrame?.value
+                        val consumer = frame
+                        val bounds = if (!isLens && source?.isAttached == true && consumer?.isAttached == true &&
+                            source.findRootCoordinates() === consumer.findRootCoordinates()) {
+                            consumer.localBoundingBoxOf(source, clipBounds = false)
+                        } else null
+                        applyZeroGlassLens(pixels, optics, displacement, gesture.pressure, phase, anchor, gesture, bounds)
                     }
-                } else {
-                    blur(pixels.blurRadius)
-                }
-            },
-            onDrawSurface = {
-                if (!nativeEffect) {
-                    val tint = if (isLens) colors.textPrimary.copy(alpha = .34f)
-                        else colors.surfaceElevated.copy(alpha = optics.tint)
-                    drawRect(tint)
                 }
             },
         )
     }
-    Box(modifier.then(press).then(glass), contentAlignment = contentAlignment, content = content)
+    Box(modifier.then(observe).then(glass), contentAlignment = contentAlignment, content = content)
 }

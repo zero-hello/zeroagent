@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -26,10 +27,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -174,10 +173,8 @@ fun ImagePreviewDialog(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        ImagePreviewGlassControls {
-                            IconButton(onClick = close) {
-                                Icon(ZeroIcons.Close, stringResource(R.string.quick_chat_close))
-                            }
+                        IconButton(onClick = close) {
+                            Icon(ZeroIcons.Close, stringResource(R.string.quick_chat_close))
                         }
                     }
                     AnimatedVisibility(
@@ -186,59 +183,46 @@ fun ImagePreviewDialog(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        ImagePreviewGlassControls {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                IconButton(onClick = {
-                                    val image = images.getOrNull(state.currentPage) ?: return@IconButton
-                                    lifecycleOwner.lifecycleScope.launch {
-                                        try {
-                                            toaster.show(localizedResources.getString(R.string.image_preview_saving))
-                                            filesManager.saveMessageImage(context, image)
-                                            toaster.show(
-                                                message = localizedResources.getString(R.string.image_preview_saved),
-                                                type = ToastType.Success,
-                                            )
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (_: Exception) {
-                                            toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
-                                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IconButton(onClick = {
+                                val image = images.getOrNull(state.currentPage) ?: return@IconButton
+                                lifecycleOwner.lifecycleScope.launch {
+                                    try {
+                                        toaster.show(localizedResources.getString(R.string.image_preview_saving))
+                                        filesManager.saveMessageImage(context, image)
+                                        toaster.show(
+                                            message = localizedResources.getString(R.string.image_preview_saved),
+                                            type = ToastType.Success,
+                                        )
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
                                     }
-                                }) {
-                                    Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
                                 }
-                                IconButton(enabled = !sharing, onClick = {
-                                    val image = images.getOrNull(state.currentPage) ?: return@IconButton
-                                    sharing = true
-                                    lifecycleOwner.lifecycleScope.launch {
-                                        try {
-                                            sharePreviewImage(context, image)
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (_: Exception) {
-                                            toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
-                                        } finally {
-                                            sharing = false
-                                        }
-                                    }
-                                }) { Icon(ZeroIcons.Share, stringResource(R.string.share)) }
+                            }) {
+                                Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
                             }
+                            IconButton(enabled = !sharing, onClick = {
+                                val image = images.getOrNull(state.currentPage) ?: return@IconButton
+                                sharing = true
+                                lifecycleOwner.lifecycleScope.launch {
+                                    try {
+                                        sharePreviewImage(context, image)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
+                                    } finally {
+                                        sharing = false
+                                    }
+                                }
+                            }) { Icon(ZeroIcons.Share, stringResource(R.string.share)) }
                         }
                     }
                 },
             )
         }
-    }
-}
-
-@Composable
-private fun ImagePreviewGlassControls(content: @Composable () -> Unit) {
-    ZeroGlassSurface() {
-        Box(Modifier.matchParentSize().background(ZeroTheme.scrim.copy(alpha = 0.35f)))
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides ZeroTheme.paletteFor(true).textPrimary,
-            content = content,
-        )
     }
 }
 

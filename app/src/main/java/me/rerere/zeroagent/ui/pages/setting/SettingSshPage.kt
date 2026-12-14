@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -99,11 +98,10 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { editorDraft = SshHostDraft() },
-                icon = { Icon(ZeroIcons.Add, null) },
-                text = { Text(stringResource(R.string.setting_ssh_page_add)) },
-            )
+            Button(onClick = { editorDraft = SshHostDraft() }) {
+                Icon(ZeroIcons.Add, null)
+                Text(stringResource(R.string.setting_ssh_page_add))
+            }
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,

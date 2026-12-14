@@ -13,14 +13,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
 import androidx.compose.ui.zIndex
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -64,12 +63,12 @@ internal fun ComposerActionRow(
         if (onModelOptions != null || onReasoning != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 onModelOptions?.let { action ->
-                    IconButton(onClick = action, modifier = Modifier.testTag("composer_model")) {
+                    ZeroIconButton(onClick = action, modifier = Modifier.testTag("composer_model")) {
                         Icon(ZeroIcons.Brain, stringResource(R.string.model_list_select_model))
                     }
                 }
                 onReasoning?.let { action ->
-                    IconButton(onClick = action, modifier = Modifier.testTag("composer_reasoning").semantics {
+                    ZeroIconButton(onClick = action, modifier = Modifier.testTag("composer_reasoning").semantics {
                         selected = reasoningSelected
                         reasoningLabel?.let { stateDescription = it }
                     }) { Icon(ZeroIcons.Sparkle, stringResource(R.string.reasoning_picker_title)) }
@@ -92,6 +91,10 @@ internal fun ComposerActionRow(
                 ),
             )
             input(Modifier.weight(1f))
+            // A new draft can be queued while the current answer is still streaming.
+            if (loading && hasDraft) {
+                GlassComposerAction(ComposerPrimary.Send, true, Modifier, null, onStop, onSend, onLongSend)
+            }
             val mode = when {
                 loading -> ComposerPrimary.Stop
                 hasDraft -> ComposerPrimary.Send
@@ -121,8 +124,8 @@ private fun GlassComposerAction(
         ComposerPrimary.Stop -> onStop
         ComposerPrimary.Send -> onSend
     }
-    Box(
-        Modifier.zIndex(10f).then(gesture).size(48.dp).testTag(mode.tag)
+    ZeroGlassSurface(
+        modifier = Modifier.zIndex(10f).then(gesture).size(48.dp).testTag(mode.tag)
             .semantics { contentDescription = description }
             .combinedClickable(
                 enabled = mode != ComposerPrimary.Send || hasDraft,
@@ -132,26 +135,25 @@ private fun GlassComposerAction(
                 onClick = onClick,
                 onLongClick = onLongSend.takeIf { mode == ComposerPrimary.Send },
             ),
-        contentAlignment = Alignment.Center,
+        shape = CircleShape,
+        role = GlassRole.Button,
     ) {
-        ZeroGlassSurface(Modifier.size(48.dp), shape = CircleShape, role = GlassRole.Button) {
-            AnimatedContent(
-                targetState = mode,
-                label = "Composer action icon",
-                transitionSpec = { fadeIn(ZeroMotion.snappy()) togetherWith fadeOut(ZeroMotion.fluid()) },
-            ) { current ->
-                val icon = when (current) {
-                    ComposerPrimary.Voice -> ZeroIcons.Mic
-                    ComposerPrimary.Stop -> ZeroIcons.Stop
-                    ComposerPrimary.Send -> ZeroIcons.Send
-                }
-                val tint = when (current) {
-                    ComposerPrimary.Voice -> ZeroTheme.colors.textPrimary
-                    ComposerPrimary.Stop -> ZeroStatusRed
-                    ComposerPrimary.Send -> if (hasDraft) ZeroAccentBlue else ZeroTheme.colors.textSecondary
-                }
-                Icon(icon, null, Modifier.size(20.dp), tint = tint)
+        AnimatedContent(
+            targetState = mode,
+            label = "Composer action icon",
+            transitionSpec = { fadeIn(ZeroMotion.snappy()) togetherWith fadeOut(ZeroMotion.fluid()) },
+        ) { current ->
+            val icon = when (current) {
+                ComposerPrimary.Voice -> ZeroIcons.Mic
+                ComposerPrimary.Stop -> ZeroIcons.Stop
+                ComposerPrimary.Send -> ZeroIcons.Send
             }
+            val tint = when (current) {
+                ComposerPrimary.Voice -> ZeroTheme.colors.textPrimary
+                ComposerPrimary.Stop -> ZeroStatusRed
+                ComposerPrimary.Send -> if (hasDraft) ZeroAccentBlue else ZeroTheme.colors.textSecondary
+            }
+            Icon(icon, null, Modifier.size(20.dp), tint = tint)
         }
     }
 }

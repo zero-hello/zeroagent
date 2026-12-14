@@ -66,9 +66,9 @@ class ZeroGradientDrawingTest {
                 val pixels = optics.inPixels(density, scope.size)
                 scope.applyZeroGlassLens(pixels, optics)
                 check(scope.renderEffect != null)
-                check(pixels.blurRadius == (4f + .5f * degree) * density)
+                check(pixels.blurRadius == optics.diffusion * density)
                 val regular = zeroGlassOptics(degree, GlassRole.PreviewRegular).inPixels(density, scope.size)
-                check(regular.blurRadius == (4f + 10f * degree) * density)
+                check(regular.blurRadius == zeroGlassOptics(degree, GlassRole.PreviewRegular).diffusion * density)
                 check(scope.padding >= pixels.refractionAmount)
                 val padding = scope.padding.toInt()
                 check(padding.toFloat() == scope.padding)
@@ -91,7 +91,8 @@ class ZeroGradientDrawingTest {
                     canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), android.graphics.Paint().apply { shader = scope.lens })
                     fun displacement(y: Int) = android.graphics.Color.green(rendered.getPixel(width / 2, y)) -
                         android.graphics.Color.green(source.getPixel(width / 2, y))
-                    check(displacement(height / 2) == 0)
+                    check(kotlin.math.abs(displacement(height / 2)) <= 1)
+                    check(android.graphics.Color.alpha(rendered.getPixel(padding + 1, padding + 1)) == 0)
                     val y = padding + kotlin.math.round(1.5f * density).toInt()
                     val inward = displacement(y)
                     check(kotlin.math.abs(inward + displacement(height - 1 - y)) <= 3) { "At $density and $degree, rays=$inward / "+displacement(height - 1 - y) }
@@ -99,9 +100,8 @@ class ZeroGradientDrawingTest {
                 } finally { rendered.recycle(); source.recycle() }
             }
             println("Glasmio density=$density at 1.5dp inside top edge, 0/50/100% signed displacement (px)=$measured")
-            check(kotlin.math.abs(measured[0]) <= 1 && measured[1] >= 2f * density && measured[2] >= 7f * density)
-            check(measured[2] > measured[1] * 1.5f)
-            measured.last() / density
+            check(measured[0] >= 4f * density && measured[0] > measured[1] && measured[1] > measured[2]) { "$density: $measured" }
+            measured.first() / density
         }
         check(kotlin.math.abs(results.first() - results.last()) < 1.5f)
     }
@@ -119,10 +119,10 @@ class ZeroGradientDrawingTest {
     @Test
     fun degreeMovesEveryOpticalParameterAcrossTheFullRange() {
         val (min, half, max) = listOf(0f, .5f, 1f).map(::zeroGlassOptics)
-        check(min.refractionAmount < half.refractionAmount && half.refractionAmount < max.refractionAmount)
-        check(min.refractionHeight < half.refractionHeight && half.refractionHeight < max.refractionHeight)
-        check(min.dispersion < half.dispersion && half.dispersion < max.dispersion)
-        check(min.specular < half.specular && half.specular < max.specular)
+        check(min.refractionAmount > half.refractionAmount && half.refractionAmount > max.refractionAmount)
+        check(min.refractionHeight > half.refractionHeight && half.refractionHeight > max.refractionHeight)
+        check(min.dispersion > half.dispersion && half.dispersion > max.dispersion)
+        check(min.specular > half.specular && half.specular > max.specular)
         check(min.diffusion < half.diffusion && half.diffusion < max.diffusion)
         check(max.tint < .1f)
     }

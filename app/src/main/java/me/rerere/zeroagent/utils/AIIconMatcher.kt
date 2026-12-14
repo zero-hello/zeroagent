@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.utils
 
+internal const val ZERO_AGENT_MARK = "zeroagent"
+
 private val iconCache = mutableMapOf<String, String>()
 
 // https://lobehub.com/zh/icons
@@ -53,8 +55,7 @@ fun computeAIIconByName(name: String): String? {
         PATTERN_LONGCAT.containsMatchIn(lowerName) -> "longcat-color.svg"
         PATTERN_ELEVENLABS.containsMatchIn(lowerName) -> "elevenlabs.svg"
         PATTERN_FISH_AUDIO.containsMatchIn(lowerName) -> "fish-audio.svg"
-        lowerName.contains("zeroagent") -> "zeroagent.svg"
-        PATTERN_ZEROAGENT.containsMatchIn(lowerName) -> "zeroagent.svg"
+        PATTERN_ZEROAGENT.containsMatchIn(lowerName) -> ZERO_AGENT_MARK
         PATTERN_SEARCH_LINKUP.containsMatchIn(lowerName) -> "linkup.png"
         PATTERN_SEARCH_BING.containsMatchIn(lowerName) -> "bing.png"
         PATTERN_SEARCH_TAVILY.containsMatchIn(lowerName) -> "tavily.png"

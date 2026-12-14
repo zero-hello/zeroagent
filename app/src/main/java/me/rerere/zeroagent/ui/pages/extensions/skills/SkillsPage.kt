@@ -24,7 +24,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -33,7 +32,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBo
 import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -108,13 +106,13 @@ fun SkillsPage() {
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SmallFloatingActionButton(onClick = { showImportDialog = true }) {
+                IconButton(onClick = { showImportDialog = true }) {
                     Icon(
                         ZeroIcons.Download,
                         contentDescription = stringResource(R.string.skills_page_import_from_github)
                     )
                 }
-                FloatingActionButton(onClick = { showAddDialog = true }) {
+                IconButton(onClick = { showAddDialog = true }) {
                     Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.accessibility_add_skill))
                 }
             }

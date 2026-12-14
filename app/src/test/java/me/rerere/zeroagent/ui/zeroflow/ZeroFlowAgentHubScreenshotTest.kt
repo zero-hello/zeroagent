@@ -3,7 +3,6 @@ package me.rerere.zeroagent.ui.zeroflow
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -59,7 +58,6 @@ import me.rerere.zeroagent.service.CronJobScheduler
 import me.rerere.zeroagent.ui.pages.assistant.detail.ChatAgentProfilePage
 import me.rerere.zeroagent.ui.pages.home.AgentHubContent
 import org.koin.core.context.GlobalContext
-import me.rerere.zeroagent.ui.pages.home.LauncherIconPage
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -165,27 +163,6 @@ class ZeroFlowAgentHubScreenshotTest {
         compose.onNodeWithText(text(R.string.settings)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.agent_hub_providers)).assertDoesNotExist()
         capture("agent-hub-profile")
-    }
-
-    @Test
-    @Config(qualifiers = "zh-rTW-w320dp-h650dp-mdpi")
-    fun launcherIconTonesAndSelection() {
-        compose.setContent {
-            ZeroTheme.Provide(isDark = true) {
-                CompositionLocalProvider(LocalNavController provides Navigator(mutableListOf(Screen.AgentHub, Screen.SettingLauncherIcon))) {
-                    LauncherIconPage()
-                }
-            }
-        }
-        val apply = text(R.string.agent_hub_apply)
-        val icon = text(R.string.agent_hub_app_icon)
-        compose.onNodeWithText(apply).assertIsNotEnabled()
-        compose.onNodeWithContentDescription("$icon 1").assertIsDisplayed()
-        capture("settings-launcher-icons-dark")
-        compose.onNodeWithText(text(R.string.agent_hub_light)).performClick()
-        compose.onNodeWithContentDescription("$icon 2").performClick()
-        compose.onNodeWithText(apply).assertIsEnabled()
-        capture("settings-launcher-icons-light-selected")
     }
 
     @Test

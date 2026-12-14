@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.webview
 
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
@@ -9,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
@@ -70,7 +70,6 @@ fun WebViewPage(url: String, contentId: String) {
         )
     }
 
-    var showDropdown by remember { mutableStateOf(false) }
     var showConsoleSheet by remember { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
@@ -106,37 +105,18 @@ fun WebViewPage(url: String, contentId: String) {
                     }
 
                     val urlHandler = LocalUriHandler.current
-                    IconButton(
-                        onClick = { showDropdown = true }
-                    ) {
-                        Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
-
-                        DropdownMenu(
-                            expanded = showDropdown,
-                            onDismissRequest = { showDropdown = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_open_browser)) },
-                                leadingIcon = { Icon(ZeroIcons.Globe, contentDescription = null) },
-                                onClick = {
-                                    showDropdown = false
-                                    state.currentUrl?.let { url ->
-                                        if (url.isNotBlank()) {
-                                            urlHandler.openUri(url)
-                                        }
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_console_logs)) },
-                                leadingIcon = { Icon(ZeroIcons.Alert, contentDescription = null) },
-                                onClick = {
-                                    showDropdown = false
-                                    showConsoleSheet = true
-                                }
-                            )
-                        }
-                    }
+                    ZeroLiquidActionMenu(
+                        icon = ZeroIcons.More,
+                        description = stringResource(R.string.accessibility_more_options),
+                        actions = listOf(
+                            ZeroLiquidMenuAction(stringResource(R.string.zeroagent6s_open_browser), ZeroIcons.Globe) {
+                                state.currentUrl?.takeIf { it.isNotBlank() }?.let { urlHandler.openUri(it) }
+                            },
+                            ZeroLiquidMenuAction(stringResource(R.string.zeroagent6s_console_logs), ZeroIcons.Alert) {
+                                showConsoleSheet = true
+                            },
+                        ),
+                    )
                 }
             )
         }

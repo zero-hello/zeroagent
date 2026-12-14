@@ -11,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +32,10 @@ private val ExtendLightColors = lightExtendColors()
 private val ExtendDarkColors = darkExtendColors()
 val LocalExtendColors = compositionLocalOf { ExtendLightColors }
 
+// A route transition can keep the dock and chat composed behind Appearance. Publish
+// drag samples to those surfaces immediately and persist only the release value.
+internal val LocalFrostAdjustment = compositionLocalOf<MutableFloatState?> { null }
+
 val LocalDarkMode = compositionLocalOf { false }
 
 
@@ -46,6 +52,8 @@ fun ZeroAgentTheme(
     content: @Composable () -> Unit
 ) {
     val settings by rememberUserSettingsState()
+    val savedFrost = settings.displaySetting.glassTranslucency
+    val liveFrost = remember(savedFrost) { mutableFloatStateOf(savedFrost) }
     val languageRevision by ZeroAgentLocale.changes.collectAsStateWithLifecycle()
     val hostContext = LocalContext.current
     val hostConfiguration = LocalConfiguration.current
@@ -94,10 +102,11 @@ fun ZeroAgentTheme(
         me.rerere.zeroagent.ui.designsystem.ZeroTheme.Provide(isDark = darkTheme) {
             CompositionLocalProvider(
                 me.rerere.zeroagent.ui.context.LocalSettings provides settings,
+                LocalFrostAdjustment provides liveFrost,
                 me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings provides
                     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings(
                         enabled = settings.displaySetting.glassEnabled,
-                        amount = settings.displaySetting.glassTranslucency,
+                        amount = liveFrost.floatValue,
                         hdrEnabled = settings.displaySetting.hdrEffectsEnabled,
                     ),
                 content = content,

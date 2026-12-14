@@ -1,7 +1,7 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import androidx.compose.foundation.BorderStroke
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback
@@ -280,13 +280,12 @@ fun ChatInput(
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         quickPrompts.forEach { prompt ->
-                            androidx.compose.material3.AssistChip(
+                            ZeroCapsuleButton(
                                 onClick = {
                                     state.setMessageText(prompt.content)
                                     if (settings.displaySetting.quickPromptAutoSend && !loading) sendMessage()
                                 },
-                                label = { Text(prompt.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            )
+                            ) { Text(prompt.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                     }
                 }
@@ -302,12 +301,12 @@ fun ChatInput(
                     onModelOptions = null,
                     onLongSend = { sendMessageWithoutAnswer() },
                 ) { fieldModifier ->
-                    Box(fieldModifier.then(dictationGesture), contentAlignment = Alignment.CenterStart) {
-                        ZeroGlassSurface(
-                            Modifier.matchParentSize(),
-                            shape = containerShape,
-                            role = GlassRole.Composer,
-                        ) {}
+                    ZeroGlassSurface(
+                        modifier = fieldModifier.then(dictationGesture),
+                        shape = containerShape,
+                        contentAlignment = Alignment.CenterStart,
+                        role = GlassRole.Composer,
+                    ) {
                         TextInputRow(
                             state = state,
                             completionProviders = completionProviders,
@@ -363,7 +362,7 @@ private fun TextInputRow(
         if (state.isEditing()) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = Color.Transparent,
             ) {
                 Row(
                     modifier = Modifier
@@ -545,14 +544,9 @@ private fun CompletionPopup(
     completionList: ChatCompletionList,
     onItemClick: (ChatCompletionItem) -> Unit,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 280.dp),
-        shape = RoundedCornerShape(18.dp),
-        tonalElevation = 0.dp,
-        border = BorderStroke(1.dp, ZeroTheme.colors.borderSubtle),
-        color = ZeroTheme.colors.surface,
+    ZeroGlassSurface(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+        shape = RoundedCornerShape(18.dp), role = GlassRole.Menu,
     ) {
         LazyColumn(
             modifier = Modifier

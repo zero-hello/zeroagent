@@ -17,7 +17,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -67,7 +66,7 @@ fun QuickMessagesPage(vm: QuickMessagesVM = koinViewModel()) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
+            IconButton(onClick = { showAddDialog = true }) {
                 Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.accessibility_add_quick_message))
             }
         },

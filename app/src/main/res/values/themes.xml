@@ -4,7 +4,7 @@
 <style name="Theme.ZeroAgent" parent="Theme.Material3.DayNight.NoActionBar">
     <item name="android:windowBackground">@color/zero_startup_background</item>
     <item name="android:windowSplashScreenBackground">@color/zero_startup_background</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
 </style>
 
 <style name="Theme.ZeroAgent.ToolHost" parent="Theme.ZeroAgent">

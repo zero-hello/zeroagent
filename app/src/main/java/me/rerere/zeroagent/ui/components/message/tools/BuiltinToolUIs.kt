@@ -1,6 +1,5 @@
 package me.rerere.zeroagent.ui.components.message.tools
 
-import androidx.compose.material3.IconButtonDefaults
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -313,8 +311,7 @@ object TextToSpeechToolUI : ToolUIRenderer {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            FilledTonalIconButton(
-                shapes = IconButtonDefaults.shapes(), onClick = { scope.launch { eventBus.emit(AppEvent.Speak(text)) } },
+            IconButton(onClick = { scope.launch { eventBus.emit(AppEvent.Speak(text)) } },
                 modifier = Modifier.size(28.dp),
             ) {
                 Icon(

@@ -843,10 +843,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 me.rerere.zeroagent.ui.pages.setting.SettingLanguagePage()
                             }
 
-                            entry<Screen.SettingLauncherIcon>(metadata = settingsDetailMetadata) {
-                                me.rerere.zeroagent.ui.pages.home.LauncherIconPage()
-                            }
-
                             entry<Screen.SettingsSearch>(metadata = settingsDetailMetadata) {
                                 SettingsSearchPage()
                             }
@@ -1136,9 +1132,6 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object SettingLanguage : Screen
-
-    @Serializable
-    data object SettingLauncherIcon : Screen
 
     @Serializable
     data class Chat(

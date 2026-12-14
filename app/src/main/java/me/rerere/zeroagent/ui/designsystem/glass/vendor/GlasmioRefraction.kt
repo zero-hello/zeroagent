@@ -2,67 +2,55 @@
  * Copyright 2026 Glasmio contributors
  * SPDX-License-Identifier: Apache-2.0
  * Adapted from NEORUAA/Glasmio at 4e40d2b5a7a8208653ff3920432d6e471f72fdc7.
+ * The cap, three independent rays and directional Schlick response are ZeroAgent changes.
  */
 package me.rerere.zeroagent.ui.designsystem.glass.vendor
 
-/**
- * Scalar transfer recovered from iOS 27 QuartzCore's glass_background_{sdf_,}r AIR.
- * Coordinates, inverse heights and signed amplitudes use the same effect-texture units.
- */
 internal const val NativeGlassRefractionFunctions = """
-float nativeGlassDisplacement(float signedDistance, float inverseHeight, float signedAmount) {
-    float u = clamp(-signedDistance * inverseHeight, 0.0, 1.0);
-    return signedAmount * (1.0 - clamp(sqrt(u * (2.0 - u)), 0.0, 1.0));
+// z(u) = (1 - u^3)^(1/3). Both derivatives of the height vanish at the flat face.
+// Return height and -dz/du, using the analytic derivative instead of neighbouring taps.
+float2 glassHeightSlope(float sd, float bevel) {
+    float u = clamp(1.0 + sd / max(bevel, 0.001), 0.0, 1.0);
+    float z = pow(max(1.0 - u * u * u, 0.000001), 1.0 / 3.0);
+    return float2(z, u * u / max(z * z, 0.0001));
 }
-float2 nativeGlassDisplacementNormal(float2 gradient, float4 displacementMatrix) {
-    return float2(dot(gradient, displacementMatrix.xy), dot(gradient, displacementMatrix.zw));
+
+// Snell's law in vector form. Trace from air into the cap to the common sample plane.
+float2 glassSnell(float3 n, float ior, float depth) {
+    float eta = 1.0 / ior;
+    float cosT = sqrt(max(0.0, 1.0 - eta * eta * (1.0 - n.z * n.z)));
+    float3 transmitted = float3(0.0, 0.0, -eta) + (eta * n.z - cosT) * n;
+    return transmitted.xy * (depth / max(-transmitted.z, 0.001));
 }
-float nativeGlassRefractionWeight(float signedDistance, float threshold0, float threshold1, float opacity) {
-    float width = threshold1 - threshold0;
-    float progress = width != 0.0 ? clamp((signedDistance - threshold0) / width, 0.0, 1.0)
-        : step(threshold1, signedDistance);
-    return opacity * progress;
+
+float glassSchlick(float cosI, float ior) {
+    float f = (ior - 1.0) / (ior + 1.0);
+    float q = clamp(1.0 - cosI, 0.0, 1.0);
+    return f * f + (1.0 - f * f) * q * q * q * q * q;
 }
-float2 nativeGlassAberrationNormal(float2 gradient, float4 matrix, float2 direction) {
-    return float2(
-        dot(float2(dot(matrix.zw, direction), direction.x * matrix.w - direction.y * matrix.z), gradient),
-        dot(float2(dot(matrix.xy, direction), direction.x * matrix.y - direction.y * matrix.x), gradient)
-    );
+
+// Parallel and antiparallel light lobes, gated by the distance in physical pixels.
+// The support stays between 1.1 and 1.35 px even at xxxhdpi. No dp conversion here.
+float glassCaustic(float sd, float3 n, float2 direction, float force, float ior) {
+    float widthPx = 1.1 + 0.25 * force;
+    float focus = 1.0 - smoothstep(0.0, widthPx, abs(sd));
+    float alignment = dot(glassUnit(n.xy), direction);
+    float key = max(alignment, 0.0);
+    float fill = max(-alignment, 0.0);
+    float lobes = key * key * key + 0.72 * fill * fill * fill;
+    return focus * lobes * (0.34 + 0.66 * glassSchlick(n.z, ior)) * (1.0 + 0.35 * force);
 }
 """
 
-/** The caller supplies nativeGlassSample(coordinate, radius) for its source-filter graph. */
+/** Unpremultiply before separating channels. The transmitted green ray owns coverage. */
 internal const val NativeGlassSpectralFunctions = """
 float3 nativeGlassStraightColor(half4 color) {
-    float3 rgb = float3(color.rgb);
-    rgb = float3(abs(rgb.r) < 0.000001 ? 0.0 : rgb.r,
-        abs(rgb.g) < 0.000001 ? 0.0 : rgb.g, abs(rgb.b) < 0.000001 ? 0.0 : rgb.b);
-    return rgb / max(float(color.a), 0.000001);
+    return float3(color.rgb) / max(float(color.a), 0.000001);
 }
-half4 nativeGlassAberrate(float2 coordinate, float2 delta, float radius) {
-    float3 result = float3(0.0);
-    float alpha = 0.0;
-    for (int band = 0; band < 7; ++band) {
-        float offset = (3.0 - float(band)) * (1.0 / 3.0);
-        half4 sampleColor = nativeGlassSample(coordinate + delta * offset, radius);
-        float3 s = nativeGlassStraightColor(sampleColor);
-        float rw = max(1.0 - float(band) * (1.0 / 3.0), 0.0) * 0.5;
-        float gw = max(1.0 - abs(float(band) - 3.0) * (1.0 / 3.0), 0.0) * (1.0 / 3.0);
-        float bw = max(1.0 - float(6 - band) * (1.0 / 3.0), 0.0) * 0.5;
-        result += float3(s.r * rw, s.g * gw, s.b * bw);
-        alpha += float(sampleColor.a);
-    }
-    alpha /= 7.0;
-    // The page and track planes may have transparent pixels. Premultiply every
-    // dispersed channel by the same final alpha to avoid a blue fringe there.
-    return half4(result * alpha, alpha);
-}
-"""
-
-/** Explicit custom control optics retained independently of the recovered material defaults. */
-internal const val CustomGlassChromaticFunctions = """
-float2 customGlassChromaticVector(float2 displacement, float2 point, float2 halfExtent) {
-    float crossTerm = clamp(point.x * point.y / max(halfExtent.x * halfExtent.y, 0.0001), -1.0, 1.0);
-    return displacement * crossTerm;
+half4 glassSpectrum(half4 red, half4 green, half4 blue) {
+    float3 rgb = nativeGlassStraightColor(green);
+    if (red.a > 0.0001) rgb.r = nativeGlassStraightColor(red).r;
+    if (blue.a > 0.0001) rgb.b = nativeGlassStraightColor(blue).b;
+    return half4(rgb * float(green.a), float(green.a));
 }
 """

@@ -1,13 +1,15 @@
 package me.rerere.zeroagent.ui.pages.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,12 +56,10 @@ import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.pages.setting.SettingsGlyph
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.ZeroToast
+import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidBottomBar
@@ -94,7 +95,13 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
     val scope = rememberCoroutineScope()
     val failure = stringResource(R.string.agent_hub_save_error)
     val defaultAgentName = stringResource(R.string.agent_hub_default_name)
-    var tab by rememberSaveable { mutableStateOf(HubTab.Chats) }
+    val pagerState = rememberPagerState { HubTab.entries.size }
+    val tab = HubTab.entries[pagerState.settledPage]
+    fun selectPage(index: Int) {
+        scope.launch {
+            pagerState.animateScrollToPage(index, animationSpec = spring(dampingRatio = .86f, stiffness = 420f))
+        }
+    }
     var search by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var showActivity by rememberSaveable { mutableStateOf(true) }
@@ -145,12 +152,10 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
         )
         return
     }
-    val enabledSchedules = if (tab == HubTab.Team) {
-        val scheduleRepository: ScheduledJobRepository = koinInject()
-        val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
-        val schedules by scheduleFlow.collectAsStateWithLifecycle(emptyList())
-        remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
-    } else emptyMap()
+    BackHandler(enabled = search) {
+        search = false
+        query = ""
+    }
     val title = when (tab) {
         HubTab.Chats -> R.string.agent_hub_chats
         HubTab.Team -> R.string.zero_hub_team
@@ -167,24 +172,27 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
     }
     Scaffold(
         containerColor = colors.background,
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { insets ->
         ZeroGlassHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                AnimatedContent(
-                    targetState = tab,
-                    modifier = Modifier.fillMaxSize().widthIn(max = 720.dp).align(Alignment.TopCenter),
-                    transitionSpec = {
-                        val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                        slideInHorizontally(tween(240)) { it * direction } togetherWith
-                            slideOutHorizontally(tween(240)) { -it * direction }
-                    },
-                    label = "Hub tabs",
-                ) { visibleTab ->
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
+                    key = { HubTab.entries[it].name },
+                    userScrollEnabled = !search,
+                    overscrollEffect = null,
+                ) { page ->
+                    val visibleTab = HubTab.entries[page]
+                    val enabledSchedules = if (visibleTab == HubTab.Team) {
+                        val scheduleRepository: ScheduledJobRepository = koinInject()
+                        val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
+                        val schedules by scheduleFlow.collectAsStateWithLifecycle(emptyList())
+                        remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
+                    } else emptyMap()
                     LazyColumn(
-                        Modifier.fillMaxSize().background(colors.background),
+                        Modifier.fillMaxSize(),
                         state = when (visibleTab) {
                             HubTab.Chats -> chatsScroll
                             HubTab.Team -> teamScroll
@@ -330,6 +338,7 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                 }
             },
             overlayContent = {
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp)) { ZeroToast(it) }
                 ZeroHubTitle(
                     title = stringResource(if (tab == HubTab.Chats) R.string.app_name else title),
                     scroll = listState,
@@ -354,13 +363,14 @@ internal fun AgentHubContent(settings: Settings, conversationJobs: Flow<Map<Uuid
                         ZeroLiquidNavItem(stringResource(R.string.agent_hub_me), ZeroIcons.User),
                     ),
                     selectedIndex = tab.ordinal,
-                    onSelect = { tab = HubTab.entries[it] },
+                    pagerState = pagerState,
+                    onSelect = ::selectPage,
                     searching = search,
                     query = query,
                     onQueryChange = { query = it },
                     onSearchToggle = {
                         search = !search
-                        if (search) tab = HubTab.Chats else query = ""
+                        if (search) selectPage(HubTab.Chats.ordinal) else query = ""
                     },
                     modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp),
                 )
@@ -537,20 +547,20 @@ private fun CreateAgentPage(
     var avatar by remember { mutableStateOf<Avatar>(Avatar.Dummy) }
     val colors = MaterialTheme.colorScheme
     BackHandler(enabled = true) { if (!saving) onDismiss() }
-    Scaffold(
+    ZeroAgentScaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
         containerColor = colors.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar) { ZeroToast(it) } },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.agent_hub_create), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onDismiss, enabled = !saving) {
+                    ZeroGlassIconAction(onClick = onDismiss, enabled = !saving) {
                         Icon(ZeroIcons.Close, stringResource(R.string.cancel))
                     }
                 },
                 actions = {
-                    Button(
+                    me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
                         enabled = name.isNotBlank() && !saving,
                         onClick = {
                             onCreate(Assistant(
@@ -566,7 +576,7 @@ private fun CreateAgentPage(
                         modifier = Modifier.padding(end = 8.dp),
                     ) { Text(stringResource(R.string.skill_detail_page_create)) }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
     ) { insets ->

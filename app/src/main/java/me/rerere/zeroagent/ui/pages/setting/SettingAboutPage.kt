@@ -2,7 +2,6 @@ package me.rerere.zeroagent.ui.pages.setting
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,13 +25,11 @@ import me.rerere.zeroagent.AppScope
 import org.koin.compose.koinInject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.painterResource
-import me.rerere.zeroagent.ui.theme.LocalDarkMode
+import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
 import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
@@ -81,13 +78,9 @@ fun SettingAboutPage() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.zeroagent_monochrome),
+                    ZeroAgentMark(
+                        modifier = Modifier.size(96.dp),
                         contentDescription = stringResource(R.string.accessibility_app_logo),
-                        tint = if (LocalDarkMode.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(104.dp)
-                            .clip(MaterialTheme.shapes.extraLarge)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     )
 
                     Text(

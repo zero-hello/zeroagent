@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.setting.scheduledjobs
 
+import me.rerere.zeroagent.ui.designsystem.ZeroToast
 import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.foundation.background
@@ -207,7 +208,7 @@ fun ScheduledJobDetailScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) { ZeroToast(it) } },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->

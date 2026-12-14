@@ -1,8 +1,9 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
-import androidx.compose.material3.IconButtonDefaults
 
 import me.rerere.zeroagent.ui.motion.*
 import androidx.compose.material3.ButtonDefaults
@@ -29,12 +30,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -641,7 +639,7 @@ private fun ChatPageContent(
                             .fillMaxWidth()
                             .onSizeChanged { topBarHeightPx = it.height },
                     ) {
-                        ChatHeaderFade(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(28.dp))
+
                         if (group == null) {
                             ChatRoomHeader(agent = assistant, onBack = exitRoom, onSettings = {
                                 navController.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true }
@@ -656,10 +654,10 @@ private fun ChatPageContent(
                         }
                     }
                     val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
-                    ChatComposerFade(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp))
+
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { composerHeightPx = it.height }) {
                         if (subAgentStatus != null) {
-                            androidx.compose.material3.TextButton(onClick = onOpenSubAgentMonitor) {
+                            ZeroCapsuleButton(onClick = onOpenSubAgentMonitor) {
                                 Text(subAgentStatus)
                             }
                         }
@@ -818,22 +816,12 @@ private fun ChatPageContent(
     }
 }
 
+// Older scene fixtures still supply these slots. No ink is painted over the live transcript.
 @Composable
-internal fun ChatComposerFade(modifier: Modifier) {
-    // Only feather the visible transcript. Glass still samples the unmodified list below.
-    val paper = ZeroTheme.colors.background
-    val stops = listOf(paper.copy(alpha = 0f), paper.copy(alpha = .06f), paper.copy(alpha = .22f))
-        .normalizeColorSpace()
-    Box(modifier.background(Brush.verticalGradient(0f to stops[0], .33f to stops[1], 1f to stops[2])))
-}
+internal fun ChatComposerFade(modifier: Modifier) = androidx.compose.foundation.layout.Spacer(modifier)
 
 @Composable
-internal fun ChatHeaderFade(modifier: Modifier) {
-    val background = ZeroTheme.colors.background
-    val stops = listOf(background.copy(alpha = .26f), background.copy(alpha = .08f), background.copy(alpha = 0f))
-        .normalizeColorSpace()
-    Box(modifier.background(Brush.verticalGradient(0f to stops[0], .67f to stops[1], 1f to stops[2])))
-}
+internal fun ChatHeaderFade(modifier: Modifier) = androidx.compose.foundation.layout.Spacer(modifier)
 
 @Composable
 internal fun ChatRoomHeader(agent: Assistant, onBack: () -> Unit, onSettings: () -> Unit) {
@@ -855,22 +843,17 @@ internal fun ChatRoomHeader(
         Modifier.fillMaxWidth().statusBarsPadding()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp),
     ) {
-        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(
-            Modifier.align(Alignment.TopStart), shape = CircleShape, role = GlassRole.Header,
-        ) {
-            androidx.compose.material3.IconButton(onClick = onBack) {
-                Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(20.dp), tint = colors.textPrimary)
-            }
+        ZeroGlassIconAction(onClick = onBack, modifier = Modifier.align(Alignment.TopStart)) {
+            Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(22.dp))
         }
         Column(
             Modifier.align(Alignment.TopCenter).padding(horizontal = 56.dp).widthIn(max = 240.dp)
-                .pressScale(interactions)
                 .clickable(interactions, indication = null, role = Role.Button, onClick = onSettings),
             verticalArrangement = Arrangement.spacedBy((-7).dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             avatar()
-            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(role = GlassRole.Header) {
+            ZeroGlassSurface(role = GlassRole.Header) {
                 Row(
                     Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),

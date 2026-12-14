@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="new-chat"
         android:enabled="true"
-        android:icon="@drawable/zero_v6_widget_logo"
+        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/shortcut_new_conversation">
         <intent
             android:action="app.zeroagent.shortcut.NEW_CHAT"

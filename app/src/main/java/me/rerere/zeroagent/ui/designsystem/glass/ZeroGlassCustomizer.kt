@@ -1,45 +1,24 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
 import android.os.Build
-import androidx.compose.foundation.shape.CircleShape
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -49,12 +28,34 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.display.ZeroHaptic
@@ -71,13 +72,14 @@ private val PreviewPalette = listOf(PreviewBlue, PreviewTeal, PreviewLilac, Prev
 private val PreviewInk = Color(0xFFF4F7FB)
 private val SliderThumbWidth = 26.dp
 private val SliderThumbHeight = 24.dp
+// Half of the largest lifted thumb, rounded up to leave the endpoint texels on the track.
+private val SliderEndpoint = 18.dp
 internal const val GlassDensitySliderTag = "zero-glass-density-slider"
 internal const val GlassPreviewScrollTag = "zero-glass-preview-scroll"
 
 @Composable
 fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueChangeFinished: (Float) -> Unit) {
     var activeAction by remember { mutableIntStateOf(0) }
-    var previewRegular by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -100,6 +102,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
     }
     val previewList = rememberLazyListState()
     val previewSettings = LocalZeroGlassSettings.current.copy(amount = displayValue)
+    val frostLabel = stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt())
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ZeroGlassHost(
@@ -121,29 +124,34 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                 overlayContent = {
                     Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         previewActions.forEachIndexed { index, label ->
-                            ZeroGlassSurface(Modifier.weight(1f), role = if (previewRegular) GlassRole.PreviewRegular else GlassRole.Preview) {
-                                IconButton(onClick = {
-                                    view.zeroHaptic(ZeroHaptic.SoftImpact)
-                                    if (index == 1) previewRegular = !previewRegular
-                                    else activeAction = (activeAction + index + 1) % previewLabels.size
-                                }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = ZeroTheme.colors.textPrimary)
-                                }
+                            ZeroGlassSurface(
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                    .testTag("zero-glass-preview-lens-$index")
+                                    .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                                        view.zeroHaptic(ZeroHaptic.SoftImpact)
+                                        activeAction = (activeAction + index + 1) % previewLabels.size
+                                    },
+                                role = GlassRole.Preview,
+                            ) {
+                                Text(
+                                    stringResource(label), modifier = Modifier.padding(vertical = 10.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (previewSettings.enabled && view.isHardwareAccelerated) PreviewInk else ZeroTheme.colors.textPrimary,
+                                )
                             }
                         }
                     }
                 },
             )
             Column(Modifier.fillMaxWidth().background(ZeroTheme.colors.surface, PreviewShape).padding(14.dp)) {
-                Text(stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt()), style = MaterialTheme.typography.titleMedium, color = ZeroTheme.colors.textPrimary)
+                Text(frostLabel, style = MaterialTheme.typography.titleMedium, color = ZeroTheme.colors.textPrimary)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GlassDensityMarker(tinted = false)
                     val track = ZeroTheme.colors.surfacePressed
                     ZeroControlLayer(
                         modifier = Modifier.weight(1f).height(48.dp),
                         sampledContent = {
                             Box(Modifier.matchParentSize().background(ZeroTheme.colors.surface).drawWithCache {
-                                val edge = SliderThumbWidth.toPx() / 2f
+                                val edge = SliderEndpoint.toPx()
                                 val length = (size.width - 2 * edge).coerceAtLeast(0f)
                                 val mid = size.height / 2f
                                 val halfHeight = 3.dp.toPx()
@@ -163,6 +171,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                             BoxWithConstraints(
                                 Modifier.matchParentSize().testTag(GlassDensitySliderTag)
                                     .semantics {
+                                        contentDescription = frostLabel
                                         progressBarRangeInfo = ProgressBarRangeInfo(displayValue, 0f..1f)
                                         setProgress { commit(it); true }
                                     }
@@ -180,7 +189,7 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                         awaitEachGesture {
                                             val down = awaitFirstDown(requireUnconsumed = false)
                                             val initial = displayed.value
-                                            val inset = SliderThumbWidth.toPx() / 2f
+                                            val inset = SliderEndpoint.toPx()
                                             val length = (size.width - 2f * inset).coerceAtLeast(1f)
                                             fun fraction(x: Float): Float {
                                                 val physical = ((x - inset) / length).coerceIn(0f, 1f)
@@ -216,24 +225,28 @@ fun ZeroGlassCustomizer(value: Float, onValueChange: (Float) -> Unit, onValueCha
                                         }
                                     },
                             ) {
-                                val trackWidth = maxWidth
+                                fun left(width: Float, inset: Float, thumb: Float): Float =
+                                    inset + (width - 2f * inset).coerceAtLeast(0f) * displayed.value - thumb * .5f
+                                val trackWidth = constraints.maxWidth.toFloat()
                                 GlassDensityThumb(
                                     expansion = expansion,
                                     modifier = Modifier.align(Alignment.CenterStart).offset {
-                                        val travel = (trackWidth.toPx() - SliderThumbWidth.toPx()).coerceAtLeast(0f)
-                                        val left = travel * displayed.value +
-                                            (SliderThumbWidth.toPx() - SliderThumbWidth.roundToPx()) * .5f
-                                        androidx.compose.ui.unit.IntOffset(left.roundToInt(), 0)
+                                        val x = left(trackWidth, SliderEndpoint.toPx(), SliderThumbWidth.roundToPx().toFloat())
+                                        androidx.compose.ui.unit.IntOffset(x.roundToInt(), 0)
                                     }.graphicsLayer {
-                                        val travel = (trackWidth.toPx() - SliderThumbWidth.toPx()).coerceAtLeast(0f)
-                                        val left = travel * displayed.value + (SliderThumbWidth.toPx() - size.width) * .5f
-                                        translationX = (if (rtl) -1f else 1f) * (left - left.roundToInt())
+                                        val x = left(trackWidth, SliderEndpoint.toPx(), size.width)
+                                        translationX = (if (rtl) -1f else 1f) * (x - x.roundToInt())
                                     },
                                 )
                             }
                         },
                     )
-                    GlassDensityMarker(tinted = true)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.zero_glass_clear), style = MaterialTheme.typography.labelMedium,
+                        color = ZeroTheme.colors.textSecondary)
+                    Text(stringResource(R.string.zero_glass_frosted), style = MaterialTheme.typography.labelMedium,
+                        color = ZeroTheme.colors.textSecondary)
                 }
             }
         }
@@ -258,22 +271,9 @@ private fun GlassDensityThumb(expansion: State<Float>, modifier: Modifier) {
             if (!nativeThumb) {
                 val ink = ZeroTheme.colors.textPrimary
                 Box(Modifier.matchParentSize().background(ink.copy(
-                    alpha = .58f * (1f - lift.coerceAtMost(1f))), CircleShape))
+                    alpha = .58f * (1f - .62f * lift.coerceAtMost(1f))), CircleShape))
             }
         }
-    }
-}
-
-@Composable
-private fun GlassDensityMarker(tinted: Boolean) {
-    val shape = RoundedCornerShape(5.dp)
-    val outline = ZeroTheme.colors.textSecondary
-    val fill = ZeroTheme.colors.surfacePressed
-    Box(Modifier.size(24.dp)) {
-        Box(Modifier.align(Alignment.BottomEnd).size(17.dp).border(1.dp, outline, shape))
-        Box(Modifier.align(Alignment.TopStart).size(17.dp)
-            .then(if (tinted) Modifier.background(fill, shape) else Modifier)
-            .border(1.dp, outline, shape))
     }
 }
 
@@ -295,7 +295,7 @@ private fun GlassPreviewBlock(index: Int, first: Boolean) {
         Column(
             Modifier.align(alignment)
                 .fillMaxWidth(if (variant == 3) .8f else 1f)
-                .height(if (first) maxOf(height, 148.dp) else height).clipToBounds()
+                .heightIn(min = if (first) maxOf(height, 154.dp) else height).clipToBounds()
                 .drawWithCache {
                     val hairline = Stroke(1.4.dp.toPx())
                     val corner = CornerRadius(16.dp.toPx())
@@ -303,10 +303,10 @@ private fun GlassPreviewBlock(index: Int, first: Boolean) {
                     onDrawBehind {
                         // Keep edges behind the toolbar even when a section boundary passes it.
                         val pitch = 26.dp.toPx()
-                        for (i in -1..(size.width / pitch).toInt() + 6) {
+                        for (i in -1..((size.width + size.height * .57f) / pitch).toInt() + 1) {
                             val x = i * pitch
                             val ink = if (i % 2 == 0) Color(0xFF55E1D4) else Color(0xFFFFAC89)
-                            drawLine(ink.copy(alpha = if (first) .65f else .26f), Offset(x, 0f),
+                            drawLine(ink.copy(alpha = if (first) .45f else .22f), Offset(x, 0f),
                                 Offset(x - size.height * .57f, size.height), pitch * .37f)
                         }
                         when (variant) {
@@ -329,7 +329,7 @@ private fun GlassPreviewBlock(index: Int, first: Boolean) {
                             }
                         }
                     }
-                }.padding(horizontal = 16.dp).padding(top = if (first) 58.dp else 0.dp),
+                }.padding(horizontal = 16.dp).padding(top = if (first) 76.dp else 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             Text(stringResource(previewLabels[index]), color = PreviewInk,

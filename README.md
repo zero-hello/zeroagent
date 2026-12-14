@@ -2,15 +2,19 @@
 
 ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模型服務，或下載相容的本機模型。支援文字聊天、附件、即時語音、記憶管理與內建終端機。
 
-**目前版本 v3.1.10 · versionCode 66 · Android 12 以上**
+**目前版本 v3.2.1 · versionCode 67 · Android 12 以上**
 
-[下載完整 APK](https://github.com/zero-hello/zeroagent/releases/tag/v3.1.10) · [AGPL-3.0 授權](LICENSE) · [來源與第三方聲明](SOURCE_NOTICE.md)
+[下載完整 APK](https://github.com/zero-hello/zeroagent/releases/tag/v3.2.1) · [AGPL-3.0 授權](LICENSE) · [來源與第三方聲明](SOURCE_NOTICE.md)
 
 ## 開始使用
 
 1. 從發行頁選擇 `arm64-v8a` 或 `x86_64` APK，依 Android 指示安裝。
 2. 在「設定 → 供應商」連線到模型服務，或在本機模型頁瀏覽 Hugging Face 的公開 GGUF 模型。
 3. 回到聊天選擇模型。你可以貼上文字或圖片、加入相容附件，或使用 Android 的分享選單。
+
+## 外觀
+
+在「設定 → 外觀與高級材質」調整霧化程度。左端 0% 保留清晰的背景與透鏡折射，右端 100% 柔化背景，拖動時即可預覽。Android 13 以上使用 AGSL，Android 12 使用 GPU 模糊。
 
 ## 聊天與記憶
 

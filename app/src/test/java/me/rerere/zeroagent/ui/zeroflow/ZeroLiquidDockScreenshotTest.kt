@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.zeroflow
 
 import android.app.Application
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,7 +96,9 @@ class ZeroLiquidDockScreenshotTest {
         last.assertIsSelected()
         check(selections == listOf(2))
         compose.mainClock.advanceTimeBy(700)
-        lens.assertDoesNotExist()
+        lens.assertIsDisplayed()
+        val settled = lens.fetchSemanticsNode().boundsInRoot.center.x
+        check(kotlin.math.abs(settled - last.fetchSemanticsNode().boundsInRoot.center.x) <= 1f)
     }
 
     @Test
@@ -131,6 +136,45 @@ class ZeroLiquidDockScreenshotTest {
         compose.onNodeWithContentDescription(compose.activity.getString(android.R.string.cancel)).performClick()
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
         compose.onNodeWithContentDescription("對話").assertIsSelected()
+    }
+
+    @Test @Config(qualifiers = "zh-rTW-w393dp-h800dp-420dpi")
+    fun pagerPositionIsPixelAlignedAt420Dpi() = checkPager(2.625f)
+
+    @Test fun pagerPositionIsPixelAlignedAt480Dpi() = checkPager(3f)
+
+    private fun checkPager(density: Float) {
+        lateinit var pager: PagerState
+        compose.setContent {
+            val state = rememberPagerState { 3 }
+            pager = state
+            ZeroTheme.Provide(isDark = true) {
+                ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = {
+                    HorizontalPager(state, Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background))
+                    }
+                }, overlayContent = {
+                    ZeroLiquidBottomBar(
+                        listOf(ZeroLiquidNavItem("對話", ZeroIcons.Chat), ZeroLiquidNavItem("團隊", ZeroIcons.Puzzle),
+                            ZeroLiquidNavItem("我的", ZeroIcons.User)), state.settledPage, {}, false, "", {}, {},
+                        Modifier.align(Alignment.BottomCenter), pagerState = state,
+                    )
+                })
+            }
+        }
+        check(compose.activity.resources.displayMetrics.density == density)
+        val first = compose.onNodeWithContentDescription("對話").fetchSemanticsNode().boundsInRoot.left
+        val last = compose.onNodeWithContentDescription(compose.activity.getString(R.string.accessibility_search))
+            .fetchSemanticsNode().boundsInRoot.right
+        val errors = listOf(0 to .25f, 1 to -.48f, 1 to .12f, 2 to -.03f, 1 to -.28f, 0 to 0f).map { (page, offset) ->
+            compose.runOnIdle { pager.requestScrollToPage(page, offset) }
+            compose.waitForIdle()
+            val center = compose.onNodeWithTag(ZeroDockLensTag).fetchSemanticsNode().boundsInRoot.center.x
+            val expected = first + (last - first) * (page + offset + .5f) / 4f
+            kotlin.math.abs(center - expected)
+        }
+        println("Pager at density=$density, center errors in px: $errors")
+        check(errors.all { it <= 1f }) { "Lens position mismatch: $errors" }
     }
 
     private fun setDock() = compose.setContent {

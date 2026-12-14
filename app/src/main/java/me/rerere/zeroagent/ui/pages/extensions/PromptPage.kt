@@ -2,7 +2,6 @@ package me.rerere.zeroagent.ui.pages.extensions
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import androidx.compose.material3.IconButtonDefaults
 
 import androidx.compose.material3.ButtonDefaults
 
@@ -35,10 +34,9 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
 import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll
-import androidx.compose.material3.HorizontalFloatingToolbar
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroFloatingActionStrip
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.InputChip
@@ -250,7 +248,7 @@ private fun ModeInjectionTab(
             }
         }
 
-        HorizontalFloatingToolbar(
+        ZeroFloatingActionStrip(
             expanded = expanded,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -315,7 +313,7 @@ private fun ModeInjectionCard(
                 IconButton(onClick = { scope.launch { swipeState.reset() } }) {
                     Icon(ZeroIcons.Close, null)
                 }
-                FilledIconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+                IconButton(onClick = {
                     scope.launch {
                         onDelete()
                         swipeState.reset()
@@ -662,7 +660,7 @@ private fun LorebookTab(
             }
         }
 
-        HorizontalFloatingToolbar(
+        ZeroFloatingActionStrip(
             expanded = expanded,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -727,7 +725,7 @@ private fun LorebookCard(
                 IconButton(onClick = { scope.launch { swipeState.reset() } }) {
                     Icon(ZeroIcons.Close, null)
                 }
-                FilledIconButton(shapes = IconButtonDefaults.shapes(), onClick = {
+                IconButton(onClick = {
                     scope.launch {
                         onDelete()
                         swipeState.reset()

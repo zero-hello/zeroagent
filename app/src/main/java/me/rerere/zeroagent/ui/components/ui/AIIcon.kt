@@ -1,6 +1,7 @@
 package me.rerere.zeroagent.ui.components.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
@@ -18,8 +19,10 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.svg.css
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
 import me.rerere.zeroagent.ui.hooks.rememberAvatarShape
 import me.rerere.zeroagent.ui.theme.LocalDarkMode
+import me.rerere.zeroagent.utils.ZERO_AGENT_MARK
 import me.rerere.zeroagent.utils.computeAIIconByName
 import me.rerere.zeroagent.utils.toCssHex
 
@@ -54,11 +57,7 @@ private fun AIIcon(
         shape = rememberAvatarShape(loading),
         color = color,
     ) {
-        AsyncImage(
-            model = rememberAIIconRequest(path),
-            contentDescription = name,
-            modifier = Modifier.padding(4.dp)
-        )
+        AIIconContent(path, name, 4.dp)
     }
 }
 
@@ -104,6 +103,15 @@ fun AutoAIIconFill(
         shape = rememberAvatarShape(loading),
         color = color,
     ) {
+        AIIconContent(path, name, iconPadding)
+    }
+}
+
+@Composable
+private fun AIIconContent(path: String, name: String, iconPadding: Dp) {
+    if (path == ZERO_AGENT_MARK) {
+        ZeroAgentMark(Modifier.fillMaxSize(), contentDescription = name)
+    } else {
         AsyncImage(
             model = rememberAIIconRequest(path),
             contentDescription = name,

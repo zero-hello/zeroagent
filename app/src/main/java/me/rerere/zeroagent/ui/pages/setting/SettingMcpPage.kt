@@ -5,7 +5,6 @@ package me.rerere.zeroagent.ui.pages.setting
 
 import me.rerere.zeroagent.ui.motion.contentReveal
 
-import androidx.compose.material3.IconButtonDefaults
 
 import androidx.compose.material3.ButtonDefaults
 
@@ -41,7 +40,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
@@ -299,15 +297,13 @@ private fun McpServerItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                FilledTonalIconButton(
-                    shapes = IconButtonDefaults.shapes(), onClick = {
+                IconButton(onClick = {
                         scope.launch { dismissBoxState.reset() }
                     }
                 ) {
                     Icon(ZeroIcons.Close, null)
                 }
-                FilledTonalIconButton(
-                    shapes = IconButtonDefaults.shapes(), onClick = {
+                IconButton(onClick = {
                         onDelete()
                     }
                 ) {

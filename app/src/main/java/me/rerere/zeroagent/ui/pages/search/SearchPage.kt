@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.search
 
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -25,12 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -283,45 +282,20 @@ private fun SortMenuButton(
     current: MessageSearchSort,
     onSortChange: (MessageSearchSort) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                ZeroIcons.Sort,
-                contentDescription = stringResource(R.string.search_page_sort)
-            )
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            MessageSearchSort.entries.forEach { sort ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                when (sort) {
-                                    MessageSearchSort.RELEVANCE -> R.string.search_page_sort_relevance
-                                    MessageSearchSort.NEWEST_FIRST -> R.string.search_page_sort_newest
-                                    MessageSearchSort.OLDEST_FIRST -> R.string.search_page_sort_oldest
-                                }
-                            )
-                        )
-                    },
-                    leadingIcon = {
-                        RadioButton(
-                            selected = sort == current,
-                            onClick = null,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onSortChange(sort)
-                    },
-                )
+    ZeroLiquidActionMenu(
+        icon = ZeroIcons.Sort,
+        description = stringResource(R.string.search_page_sort),
+        actions = MessageSearchSort.entries.map { sort ->
+            val label = when (sort) {
+                MessageSearchSort.RELEVANCE -> R.string.search_page_sort_relevance
+                MessageSearchSort.NEWEST_FIRST -> R.string.search_page_sort_newest
+                MessageSearchSort.OLDEST_FIRST -> R.string.search_page_sort_oldest
             }
-        }
-    }
+            ZeroLiquidMenuAction(stringResource(label), ZeroIcons.Sort, checked = sort == current) {
+                onSortChange(sort)
+            }
+        },
+    )
 }
 
 @Composable

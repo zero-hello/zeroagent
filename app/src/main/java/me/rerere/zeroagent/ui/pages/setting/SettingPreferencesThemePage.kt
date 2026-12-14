@@ -17,8 +17,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.Screen
-import me.rerere.zeroagent.ui.context.LocalNavController
+import me.rerere.zeroagent.ui.theme.LocalFrostAdjustment
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
 import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassTier
 import me.rerere.zeroagent.ui.display.supportsZeroHdr
@@ -39,11 +38,10 @@ import me.rerere.zeroagent.utils.plus
 fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val displaySettings = settings.displaySetting
-    var liveAmount by remember(displaySettings.glassTranslucency) {
+    var liveAmount by LocalFrostAdjustment.current ?: remember(displaySettings.glassTranslucency) {
         mutableFloatStateOf(displaySettings.glassTranslucency)
     }
     var colorMode by rememberColorMode()
-    val nav = LocalNavController.current
     val display = LocalView.current.display
     val sdk = Build.VERSION.SDK_INT
     val supportsHdr = supportsZeroHdr(sdk, display?.isHdr == true)
@@ -141,14 +139,6 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                                 trailingContent = { RadioButton(selected = colorMode == mode, onClick = { colorMode = mode }) },
                             )
                         }
-                    }
-                }
-                item("launcher-icon") {
-                    CardGroup(modifier = Modifier.padding(horizontal = 8.dp)) {
-                        item(
-                            headlineContent = { Text(stringResource(R.string.agent_hub_app_icon)) },
-                            onClick = { nav.navigate(Screen.SettingLauncherIcon) { launchSingleTop = true } },
-                        )
                     }
                 }
             }

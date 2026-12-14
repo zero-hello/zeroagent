@@ -28,7 +28,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
         // Appearance & interaction
         SettingsSearchEntry(R.string.zero_settings_home, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingHome,
             altTitles = listOf(R.string.zero_primary_agent_settings)),
-        SettingsSearchEntry(R.string.agent_hub_app_icon, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLauncherIcon),
         SettingsSearchEntry(R.string.zeroagent_language, groupRes = R.string.setting_page_group_appearance, route = Screen.SettingLanguage),
         SettingsSearchEntry(
             titleRes = R.string.zero_appearance_glass,

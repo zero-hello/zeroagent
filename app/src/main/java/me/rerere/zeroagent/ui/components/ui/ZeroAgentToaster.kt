@@ -1,6 +1,15 @@
 package me.rerere.zeroagent.ui.components.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,7 +19,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +40,8 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
     val colors = ZeroTheme.colors
     val bottomInset = WindowInsets.safeDrawing.union(WindowInsets.ime).getBottom(density)
     val bottomPadding = with(density) { bottomInset.toDp() } + 12.dp
+    val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
+    val popupSource = source?.let { rememberCrossWindowBackdrop(it) }
     Toaster(
         state = state,
         darkTheme = darkTheme,
@@ -39,8 +49,17 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
         alignment = Alignment.BottomCenter,
         containerPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottomPadding),
         contentPadding = { PaddingValues(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp) },
-        background = { SolidColor(if (it.type == ToastType.Error) colors.destructiveSubtle else colors.surfaceElevated) },
-        border = { BorderStroke(1.dp, colors.borderSubtle) },
+        background = { SolidColor(Color.Transparent) },
+        border = { BorderStroke(0.dp, Color.Transparent) },
+        elevation = 0.dp,
+        shape = { RoundedCornerShape(24.dp) },
+        toastBox = { _, content ->
+            CompositionLocalProvider(LocalZeroGlassBackdrop provides popupSource) {
+                ZeroGlassSurface(role = GlassRole.Header, shape = RoundedCornerShape(24.dp), castShadow = true) {
+                    content()
+                }
+            }
+        },
         contentColor = { if (it.type == ToastType.Error) colors.destructive else colors.textPrimary },
         actionSlot = { toast ->
             Row(
@@ -48,7 +67,7 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ToasterDefaults.actionSlot(toast)
-                IconButton(onClick = { state.dismiss(toast.id) }) {
+                ZeroGlassIconAction(onClick = { state.dismiss(toast.id) }) {
                     Icon(
                         imageVector = ZeroIcons.Close,
                         contentDescription = stringResource(R.string.quick_chat_close),

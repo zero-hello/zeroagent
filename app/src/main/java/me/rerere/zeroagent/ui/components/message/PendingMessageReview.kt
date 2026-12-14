@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.message
 
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -41,7 +42,7 @@ internal fun PendingMessageReviewButton(nodes: List<MessageNode>, onJump: (Uuid)
     val store = LocalPendingMessageReview.current ?: return
     val marked = nodes.filter { store.has(it.id) }
     var show by remember { mutableStateOf(false) }
-    if (marked.isNotEmpty()) TextButton(onClick = { show = true }) { Text("待處理（${marked.size}）") }
+    if (marked.isNotEmpty()) ZeroCapsuleButton(onClick = { show = true }) { Text("待處理（${marked.size}）") }
     if (show) ZeroAgentAlertDialog(
         onDismissRequest = { show = false },
         title = { Text("待處理訊息") },

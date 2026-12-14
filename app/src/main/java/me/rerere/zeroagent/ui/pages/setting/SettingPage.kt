@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.motion.*
 import android.content.ActivityNotFoundException
@@ -34,6 +35,7 @@ import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentLavender
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentMint
 import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
+import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.runtime.saveable.rememberSaveable
 import me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion
@@ -120,7 +122,10 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                                     onClick = { nav.navigate(entry.route) { launchSingleTop = true } },
                                     modifier = motionModifiers.getValue(entry),
                                     stackTrailing = false,
-                                    leadingContent = { SettingsGlyph(settingsEntryIcon(entry.route)) },
+                                    leadingContent = {
+                                        if (entry.route == Screen.SettingAbout) ZeroAgentMark(Modifier.size(36.dp))
+                                        else SettingsGlyph(settingsEntryIcon(entry.route))
+                                    },
                                     headlineContent = { Text(stringResource(entry.titleRes), Modifier.motionElement("title:${entry.route}")) },
                                     supportingContent = entry.descriptionRes?.let { desc -> {
                                         if (entry.route == Screen.SettingFiles) {
@@ -220,7 +225,7 @@ private fun ManualUpdateSetting(checker: UpdateChecker = koinInject()) {
 internal fun SettingsGlyph(icon: ImageVector) {
     val colors = MaterialTheme.colorScheme
     val accent = when (icon) {
-        ZeroIcons.Home, ZeroIcons.App, ZeroIcons.Wave, ZeroIcons.Sparkle, ZeroIcons.Brain, ZeroIcons.Chip -> ZeroAccentLavender
+        ZeroIcons.Home, ZeroIcons.Wave, ZeroIcons.Sparkle, ZeroIcons.Brain, ZeroIcons.Chip -> ZeroAccentLavender
         ZeroIcons.Database, ZeroIcons.Folder, ZeroIcons.Link, ZeroIcons.Puzzle, ZeroIcons.Clock, ZeroIcons.Box -> ZeroAccentMint
         ZeroIcons.Heart, ZeroIcons.Bell, ZeroIcons.Volume, ZeroIcons.Broom -> ZeroStatusRed
         else -> ZeroAccentBlue
@@ -236,7 +241,6 @@ internal fun SettingsGlyph(icon: ImageVector) {
 
 internal fun settingsEntryIcon(route: Screen) = when (route) {
     Screen.SettingHome -> ZeroIcons.Home
-    Screen.SettingLauncherIcon -> ZeroIcons.App
     Screen.SettingLanguage -> ZeroIcons.Globe
     Screen.SettingPreferencesTheme -> ZeroIcons.Wave
     Screen.SettingPreferencesUI -> ZeroIcons.Eye
@@ -266,7 +270,6 @@ internal fun settingsEntryIcon(route: Screen) = when (route) {
     Screen.SettingFiles -> ZeroIcons.Image
     Screen.SettingDoctor -> ZeroIcons.Tools
     Screen.Log -> ZeroIcons.Book
-    Screen.SettingAbout -> ZeroIcons.Heart
     Screen.Developer -> ZeroIcons.Code
     else -> ZeroIcons.Book
 }

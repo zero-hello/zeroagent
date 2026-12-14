@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.favorite
 
+import me.rerere.zeroagent.ui.designsystem.ZeroToast
 import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -75,7 +76,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
+            SnackbarHost(hostState = snackbarHostState) { ZeroToast(it) }
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,

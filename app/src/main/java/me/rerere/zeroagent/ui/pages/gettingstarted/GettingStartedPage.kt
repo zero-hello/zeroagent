@@ -17,11 +17,6 @@ import me.rerere.zeroagent.ui.hooks.readBooleanPreference
 import me.rerere.zeroagent.utils.getActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,8 +57,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -77,7 +70,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
+import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
+import androidx.compose.ui.text.style.TextAlign
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
@@ -277,13 +271,8 @@ internal fun ThreeStepOnboarding(
     onPermissionsLater: () -> Unit = {},
 ) {
     val palette = MaterialTheme.colorScheme
-    val ground = if (step == 0) Modifier.drawWithCache {
-        val light = Brush.radialGradient(listOf(ZeroAccentBlue.copy(alpha = .15f), palette.background).normalizeColorSpace(),
-            center = Offset(size.width * .55f, size.height * .22f), radius = size.width * .84f)
-        onDrawBehind { drawRect(light) }
-    } else Modifier
     Column(
-        Modifier.fillMaxSize().background(palette.background).then(ground).systemBarsPadding().imePadding().padding(24.dp),
+        Modifier.fillMaxSize().background(palette.background).systemBarsPadding().imePadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -307,15 +296,21 @@ internal fun ThreeStepOnboarding(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                WelcomeOrbit()
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(heading), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.zero_setup_welcome_description), style = MaterialTheme.typography.bodyMedium,
-                        color = palette.onSurfaceVariant)
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    ZeroAgentMark(Modifier.size(104.dp))
+                    Text(stringResource(heading), modifier = Modifier.padding(top = 24.dp),
+                        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.zero_setup_welcome_description), modifier = Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.bodyMedium, color = palette.onSurfaceVariant,
+                        textAlign = TextAlign.Center)
                 }
                 WelcomeHighlight(0, ZeroIcons.Chat, ZeroAccentBlue, R.string.zero_setup_chat_title, R.string.zero_setup_chat)
                 WelcomeHighlight(1, ZeroIcons.Tools, ZeroAccentMint, R.string.zero_setup_tools_title, R.string.zero_setup_tools)
-                WelcomeHighlight(2, ZeroIcons.Robot, ZeroAccentLavender, R.string.zero_setup_teams_title, R.string.zero_setup_teams)
+                WelcomeHighlight(2, ZeroIcons.Puzzle, ZeroAccentLavender, R.string.zero_setup_teams_title, R.string.zero_setup_teams)
             }
             1 -> Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -485,38 +480,5 @@ private fun WelcomeHighlight(index: Int, icon: ImageVector, tint: Color, title: 
             Text(stringResource(description), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun WelcomeOrbit() {
-    val motion = rememberInfiniteTransition(label = "Welcome orbit")
-    val orbit by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(15000, easing = androidx.compose.animation.core.LinearEasing)), label = "Orbit")
-    val hover by motion.animateFloat(-1f, 1f, infiniteRepeatable(tween(1900), RepeatMode.Reverse), label = "Welcome character")
-    val orbitColors = listOf(ZeroAccentMint, ZeroAccentBlue, ZeroAccentLavender, ZeroAccentMint)
-    Box(Modifier.fillMaxWidth().height(166.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxSize().drawWithCache {
-            val ring = size.height * .42f
-            val origin = Offset(size.width / 2f, size.height / 2f)
-            val halo = Brush.radialGradient(listOf(ZeroAccentLavender.copy(alpha = .25f), Color.Transparent).normalizeColorSpace(),
-                center = origin, radius = ring * 1.55f)
-            val prism = Brush.sweepGradient(orbitColors.normalizeColorSpace(), origin)
-            val stroke = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round)
-            val stars = listOf(Offset(.19f,.40f), Offset(.24f,.70f), Offset(.77f,.17f), Offset(.82f,.59f))
-            onDrawBehind {
-                drawCircle(halo, ring * 1.55f)
-                drawCircle(prism, ring, style = stroke)
-                drawCircle(prism, ring * 1.14f, alpha = .24f, style = Stroke(1.dp.toPx()))
-                stars.forEachIndexed { i, point ->
-                    drawCircle(orbitColors[i], if (i % 2 == 0) 2.3.dp.toPx() else 1.4.dp.toPx(),
-                        Offset(point.x * size.width, point.y * size.height), alpha = .72f)
-                }
-                repeat(3) { i ->
-                    val angle = (orbit + i * 120f) * (kotlin.math.PI.toFloat() / 180f)
-                    drawCircle(orbitColors[i], 3.5.dp.toPx(), center + Offset(kotlin.math.cos(angle) * ring, kotlin.math.sin(angle) * ring))
-                }
-            }
-        })
-        ZeroFlowAvatar("ZeroAgent", Avatar.Character(8), Modifier.size(92.dp).graphicsLayer { translationY = hover * 5.dp.toPx() })
     }
 }

@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +15,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as TextField
@@ -47,9 +48,9 @@ internal fun MessageQueuePanel(
 ) {
     var editing by remember { mutableStateOf<QueuedMessage?>(null) }
     if (state.messages.isNotEmpty()) {
-        Surface(
+        ZeroGlassSurface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            role = GlassRole.Composer,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("chat_message_queue"),

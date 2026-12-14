@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.setting.doctor
 
+import me.rerere.zeroagent.ui.designsystem.ZeroToast
 import androidx.compose.material3.ButtonDefaults
 
 import android.content.ClipData
@@ -87,7 +88,7 @@ fun DoctorScreen(vm: DoctorViewModel = koinViewModel()) {
                 colors = CustomColors.topBarColors,
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar) { ZeroToast(it) } },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->

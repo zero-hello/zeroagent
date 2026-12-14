@@ -1,24 +1,23 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import com.dokar.sonner.ToastType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,21 +62,17 @@ fun TTSController() {
         }
     }
 
+    val pages = LocalZeroToastSources.current
     FloatingWindow(
         tag = "tts_controller",
         visibility = isVisible
     ) {
         val playbackState by ttsState.playbackState.collectAsStateWithLifecycle()
         var expand by remember { mutableStateOf(false) }
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            modifier = Modifier.padding(8.dp),
-            shadowElevation = 4.dp,
-        ) {
+        val source = pages?.current?.let { rememberCrossWindowBackdrop(it) }
+        CompositionLocalProvider(LocalZeroGlassBackdrop provides source) {
             Row(
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -140,8 +135,8 @@ private fun PlayPauseButton(
     playbackState: PlaybackState,
     ttsState: CustomTtsState
 ) {
-    FilledTonalIconButton(
-        shapes = IconButtonDefaults.shapes(), onClick = {
+    IconButton(
+        onClick = {
             when (playbackState.status) {
                 PlaybackStatus.Playing -> {
                     ttsState.pause()
@@ -152,10 +147,6 @@ private fun PlayPauseButton(
                 }
             }
         },
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-        )
     ) {
         Icon(
             imageVector = if (playbackState.status == PlaybackStatus.Playing) ZeroIcons.Pause else ZeroIcons.Play,
@@ -196,8 +187,8 @@ private fun SpeedButton(
     playbackState: PlaybackState,
     ttsState: CustomTtsState
 ) {
-    TextButton(
-        shapes = ButtonDefaults.shapes(), onClick = {
+    ZeroCapsuleButton(
+        onClick = {
             when (playbackState.speed) {
                 0.8f -> {
                     ttsState.setSpeed(1.0f)

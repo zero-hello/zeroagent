@@ -9,8 +9,6 @@ import me.rerere.ai.provider.withCatalogCapabilities
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.ZeroMessageBlue
-import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.toggleable
@@ -46,7 +44,7 @@ import androidx.compose.material3.Checkbox
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
 import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll
-import androidx.compose.material3.HorizontalFloatingToolbar
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroFloatingActionStrip
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -245,9 +243,8 @@ fun SettingProviderDetailPage(
                     }
                 },
                 actions = {
-                    androidx.compose.material3.Button(
+                    Button(
                         enabled = !verifying && !saving && provider.name.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue),
                         onClick = ::save,
                     ) { Text(stringResource(R.string.setting_provider_page_save)) }
                 }
@@ -537,7 +534,7 @@ private fun ModelList(
                 }
             }
         }
-        HorizontalFloatingToolbar(
+        ZeroFloatingActionStrip(
             expanded = expanded,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

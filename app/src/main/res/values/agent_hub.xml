@@ -29,11 +29,7 @@
     <string name="agent_hub_cache_failed">Some cache files could not be removed.</string>
     <string name="agent_hub_appearance">Appearance</string>
     <string name="agent_hub_system">Follow system</string>
-    <string name="agent_hub_light">Light mode</string>
-    <string name="agent_hub_dark">Dark mode</string>
     <string name="agent_hub_language">Language</string>
-    <string name="agent_hub_app_icon">App icon</string>
-    <string name="agent_hub_apply">Apply</string>
     <string name="agent_hub_clear">Clear</string>
     <string name="agent_hub_working">Working</string>
 </resources>

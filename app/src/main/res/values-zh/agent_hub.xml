@@ -30,11 +30,7 @@
     <string name="agent_hub_cache_failed">部分缓存文件无法移除。</string>
     <string name="agent_hub_appearance">外观</string>
     <string name="agent_hub_system">跟随系统</string>
-    <string name="agent_hub_light">浅色模式</string>
-    <string name="agent_hub_dark">深色模式</string>
     <string name="agent_hub_language">语言</string>
-    <string name="agent_hub_app_icon">App 图标</string>
-    <string name="agent_hub_apply">应用</string>
     <string name="agent_hub_clear">清除</string>
     <string name="agent_hub_working">工作中</string>
 </resources>

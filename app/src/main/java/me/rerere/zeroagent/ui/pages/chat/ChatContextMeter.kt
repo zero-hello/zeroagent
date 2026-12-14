@@ -1,15 +1,14 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -71,7 +70,7 @@ internal fun ChatContextMeter(
             )
             LinearProgressIndicator(progress = { usage }, modifier = Modifier.fillMaxWidth(), color = color)
         }
-        TextButton(onClick = onCompact, enabled = canCompact, shapes = ButtonDefaults.shapes()) {
+        ZeroCapsuleButton(onClick = onCompact, enabled = canCompact) {
             Text(stringResource(R.string.chat_context_usage_compact))
         }
     }

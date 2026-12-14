@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="drawable" name="ic_stat_zeroagent">@drawable/zeroagent_foreground</item>
+    <item type="drawable" name="small_icon">@drawable/zeroagent_foreground</item>
+</resources>

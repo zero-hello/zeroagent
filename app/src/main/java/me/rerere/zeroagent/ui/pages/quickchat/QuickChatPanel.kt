@@ -1,6 +1,5 @@
 package me.rerere.zeroagent.ui.pages.quickchat
 
-import androidx.compose.material3.IconButtonDefaults
 
 import androidx.compose.material3.ButtonDefaults
 
@@ -46,7 +45,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
@@ -301,8 +299,7 @@ fun QuickChatPanel(
                 Icon(ZeroIcons.Stop, stringResource(R.string.quick_chat_stop))
             }
         } else {
-            FilledIconButton(
-                shapes = IconButtonDefaults.shapes(), onClick = { submit(input, false) },
+            IconButton(onClick = { submit(input, false) },
                 enabled = input.isNotBlank(),
             ) {
                 Icon(ZeroIcons.Up, stringResource(R.string.quick_chat_send))

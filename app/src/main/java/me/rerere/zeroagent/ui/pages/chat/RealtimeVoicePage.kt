@@ -1,5 +1,14 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassDialogContent
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 
 import androidx.compose.foundation.BorderStroke
@@ -60,7 +69,6 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
     val feedback = rememberZeroFeedback()
     var permission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     var permissionPending by remember { mutableStateOf(false) }
-    var outputMenu by remember { mutableStateOf(false) }
     val captionsScroll = rememberScrollState()
     var permissionDenied by remember { mutableStateOf(false) }
     var subtitles by remember { mutableStateOf(true) }
@@ -112,73 +120,92 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                 else if (!wasSet) window.clearFlags(flag)
             }
         }
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
-            Column(Modifier.fillMaxSize()
-                .safeDrawingPadding().imePadding().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        ZeroGlassDialogContent(
+            background = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding().imePadding().padding(horizontal = 16.dp),
+            topBar = {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ZeroAgent", style = MaterialTheme.typography.titleMedium)
                         Text(model.displayName.ifBlank { model.modelId }, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    IconToggleButton(checked = subtitles, onCheckedChange = { subtitles = it }) {
-                        Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_subtitles), tint = if (subtitles) MaterialTheme.colorScheme.primary else ZeroTheme.colors.textMuted)
+                    ZeroGlassSurface(
+                        modifier = Modifier.size(48.dp).toggleable(
+                            value = subtitles, interactionSource = null, indication = null,
+                            role = Role.Switch, onValueChange = { subtitles = it },
+                        ),
+                        shape = CircleShape,
+                        role = GlassRole.Button,
+                    ) {
+                        Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_subtitles),
+                            tint = if (subtitles) MaterialTheme.colorScheme.primary else ZeroTheme.colors.textMuted)
                     }
-                    Box {
-                        IconButton(onClick = { outputMenu = true }) {
-                            Icon(ZeroIcons.Volume, stringResource(R.string.zeroagent_voice_output), tint = if (state.outputMuted) ZeroTheme.colors.textMuted else MaterialTheme.colorScheme.primary)
-                        }
-                        DropdownMenu(expanded = outputMenu, onDismissRequest = { outputMenu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(if (state.outputMuted) R.string.zeroagent8_voice_unmute else R.string.zeroagent8_voice_mute)) },
-                                onClick = { session.muteOutput(); outputMenu = false })
-                            state.outputRoutes.forEach { route ->
-                                DropdownMenuItem(text = { Text((if (route.id == state.selectedOutputRoute) "✓ " else "") + stringResource(voiceOutputRouteLabel(route.type))) },
-                                    onClick = { session.selectOutputRoute(route.id); outputMenu = false })
+                    val muteAction = ZeroLiquidMenuAction(
+                        stringResource(if (state.outputMuted) R.string.zeroagent8_voice_unmute else R.string.zeroagent8_voice_mute),
+                        ZeroIcons.Volume,
+                    ) { session.muteOutput() }
+                    ZeroLiquidActionMenu(
+                        icon = ZeroIcons.Volume,
+                        description = stringResource(R.string.zeroagent_voice_output),
+                        iconTint = if (state.outputMuted) ZeroTheme.colors.textMuted else MaterialTheme.colorScheme.primary,
+                        actions = listOf(muteAction) + state.outputRoutes.map { route ->
+                            ZeroLiquidMenuAction(
+                                stringResource(voiceOutputRouteLabel(route.type)), ZeroIcons.Volume,
+                                checked = route.id == state.selectedOutputRoute,
+                            ) {
+                                session.selectOutputRoute(route.id)
                             }
+                        },
+                    )
+                }
+            },
+            bottomBar = {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.zeroagent_voice_voice_limit), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AnimatedVisibility(showText) {
+                        ZeroTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), maxLines = 3,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.isNotBlank() && session.sendText(text)) text = "" }),
+                            placeholder = { Text(stringResource(R.string.zeroagent_voice_text)) })
+                    }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+                        ZeroIconButton(onClick = {
+                            if (state.responding) { session.interrupt(); feedback(ZeroFeedbackEvent.VoiceInterrupt) }
+                            else { session.muteInput(); feedback(ZeroFeedbackEvent.Toggle) }
+                        }) {
+                            Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
+                        }
+                        ZeroIconButton(onClick = { showText = !showText }) {
+                            Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_text))
+                        }
+                        ZeroIconButton(onClick = ::leaveVoice) {
+                            Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
                         }
                     }
                 }
-                Column(
-                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    ZeroInlineBanner(stateLabel, busy = state.phase == RealtimePhase.CONNECTING || state.phase == RealtimePhase.THINKING)
-                    LiveVoiceOrb(session, state, Modifier.fillMaxWidth().height(220.dp))
-                    if (state.routeUnavailable) ZeroInlineBanner(stringResource(R.string.zeroagent8_voice_route_error), error = true)
-                    if (!state.echoCancellation) Text(stringResource(R.string.zeroagent_voice_echo_hint), style = MaterialTheme.typography.bodySmall)
-                    if (subtitles && (state.userTranscript.isNotBlank() || state.assistantTranscript.isNotBlank())) {
-                        ZeroHairlineCard(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ZeroCapsuleButton(onClick = { expandedCaptions = !expandedCaptions }) {
-                                    Text(stringResource(if (expandedCaptions) R.string.zero_v6_captions_collapse else R.string.zero_v6_captions_expand))
-                                }
-                                if (expandedCaptions) Column(Modifier.heightIn(max = 230.dp).verticalScroll(captionsScroll)) {
-                                    if (state.userTranscript.isNotBlank()) Text(state.userTranscript, color = ZeroTheme.colors.textSecondary)
-                                    if (state.assistantTranscript.isNotBlank()) Text(state.assistantTranscript)
-                                } else Text(state.assistantTranscript.ifBlank { state.userTranscript }, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            },
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ZeroInlineBanner(stateLabel, busy = state.phase == RealtimePhase.CONNECTING || state.phase == RealtimePhase.THINKING)
+                LiveVoiceOrb(session, state, Modifier.fillMaxWidth().height(220.dp))
+                if (state.routeUnavailable) ZeroInlineBanner(stringResource(R.string.zeroagent8_voice_route_error), error = true)
+                if (!state.echoCancellation) Text(stringResource(R.string.zeroagent_voice_echo_hint), style = MaterialTheme.typography.bodySmall)
+                if (subtitles && (state.userTranscript.isNotBlank() || state.assistantTranscript.isNotBlank())) {
+                    ZeroHairlineCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ZeroCapsuleButton(onClick = { expandedCaptions = !expandedCaptions }) {
+                                Text(stringResource(if (expandedCaptions) R.string.zero_v6_captions_collapse else R.string.zero_v6_captions_expand))
                             }
+                            if (expandedCaptions) Column(Modifier.heightIn(max = 230.dp).verticalScroll(captionsScroll)) {
+                                if (state.userTranscript.isNotBlank()) Text(state.userTranscript, color = ZeroTheme.colors.textSecondary)
+                                if (state.assistantTranscript.isNotBlank()) Text(state.assistantTranscript)
+                            } else Text(state.assistantTranscript.ifBlank { state.userTranscript }, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
-                    }
-                }
-                Text(stringResource(R.string.zeroagent_voice_voice_limit), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                AnimatedVisibility(showText) {
-                    ZeroTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), maxLines = 3,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
-                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.isNotBlank() && session.sendText(text)) text = "" }),
-                        placeholder = { Text(stringResource(R.string.zeroagent_voice_text)) })
-                }
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                    ZeroIconButton(onClick = {
-                        if (state.responding) { session.interrupt(); feedback(ZeroFeedbackEvent.VoiceInterrupt) }
-                        else { session.muteInput(); feedback(ZeroFeedbackEvent.Toggle) }
-                    }) {
-                        Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
-                    }
-                    ZeroIconButton(onClick = { showText = !showText }) {
-                        Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_text))
-                    }
-                    ZeroIconButton(onClick = ::leaveVoice) {
-                        Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
                     }
                 }
             }

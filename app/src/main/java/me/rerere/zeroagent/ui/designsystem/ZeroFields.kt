@@ -1,5 +1,18 @@
 package me.rerere.zeroagent.ui.designsystem
 
+import me.rerere.zeroagent.ui.designsystem.glass.LocalGlassControlTouch
+import me.rerere.zeroagent.ui.designsystem.glass.rememberGlassTouch
+import android.os.Build
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.platform.LocalView
+import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCombinedBackdrop
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
+import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -137,7 +150,17 @@ fun ZeroSlider(
     var preview by remember { mutableFloatStateOf(value) }
     var changing by remember { mutableStateOf(false) }
     LaunchedEffect(value, valueRange) { if (!changing) preview = value.coerceIn(valueRange) }
-    val scale = if (dragging) 1.18f else 1f
+    val pressed by source.collectIsPressedAsState()
+    val glass = LocalZeroGlassSettings.current.enabled
+    val native = glass && Build.VERSION.SDK_INT >= 33 && LocalView.current.isHardwareAccelerated
+    val lift by animateFloatAsState(
+        if (enabled && glass && (pressed || dragging)) 1f else 0f,
+        spring(.72f, 600f), label = "Slider thumb lift",
+    )
+    val touch = rememberGlassTouch()
+    val track = rememberLayerBackdrop()
+    val page = LocalZeroGlassBackdrop.current
+    val lensSource = if (page == null) track else rememberCombinedBackdrop(page, track)
     val c = ZeroTheme.colors
     val feedback = rememberZeroFeedback()
     Slider(value = preview.coerceIn(valueRange), onValueChange = { next ->
@@ -145,7 +168,8 @@ fun ZeroSlider(
         preview = next
         changing = true
         if (onValueChangeFinished != null) onValueChange(next)
-    }, modifier = modifier.heightIn(min = 48.dp), enabled = enabled, valueRange = valueRange,
+    }, modifier = modifier.heightIn(min = 48.dp).then(if (enabled && native) touch.observer else Modifier),
+        enabled = enabled, valueRange = valueRange,
         steps = steps, onValueChangeFinished = {
             if (changing) {
                 changing = false
@@ -153,14 +177,31 @@ fun ZeroSlider(
             }
         }, interactionSource = source, colors = colors,
         thumb = {
-            Box(Modifier.size(16.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-                .background(c.surface, CircleShape).border(1.dp, c.borderStrong, CircleShape), contentAlignment = Alignment.Center) {
-                ZeroStatusDot()
+            // Keep Slider's measured thumb and accessible touch range fixed. Only its lens expands.
+            Box(Modifier.size(26.dp, 24.dp), contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalZeroGlassBackdrop provides lensSource, LocalGlassControlTouch provides touch) {
+                    val depth = lift.coerceIn(0f, 1f)
+                    ZeroGlassSurface(
+                        modifier = Modifier.requiredSize(26.dp * (1f + .32f * depth), 24.dp * (1f + .22f * depth))
+                            .graphicsLayer { alpha = if (enabled) 1f else .5f },
+                        role = GlassRole.Thumb, lensScale = depth,
+                    ) {
+                        if (!native) {
+                            Box(Modifier.matchParentSize().background(c.textPrimary.copy(alpha = 1f - .62f * depth), CircleShape))
+                        }
+                    }
+                }
             }
         },
-        track = { SliderDefaults.Track(sliderState = it, enabled = enabled, colors = SliderDefaults.colors(
-            activeTrackColor = c.textPrimary, inactiveTrackColor = c.borderSubtle,
-        ), modifier = Modifier.height(2.dp)) },
+        track = { slider ->
+            // Capture only the painted rail. The thumb is a sibling in Slider's layout.
+            SliderDefaults.Track(
+                sliderState = slider, enabled = enabled,
+                colors = SliderDefaults.colors(activeTrackColor = c.accentOlive, inactiveTrackColor = c.borderStrong),
+                modifier = Modifier.height(6.dp).layerBackdrop(track, reuseContent = true),
+                thumbTrackGapSize = 0.dp, trackInsideCornerSize = 0.dp,
+            )
+        },
     )
 }
 

@@ -1,6 +1,6 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
-import androidx.compose.material3.ButtonDefaults
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import androidx.compose.foundation.layout.Box
@@ -15,7 +15,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -175,13 +174,12 @@ fun WorkspaceFileEditorPage(
                 navigationIcon = { BackButton() },
                 actions = {
                     if (supportsPreview && !loading && loadError == null) {
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { showPreview = !showPreview }) {
+                        ZeroCapsuleButton(onClick = { showPreview = !showPreview }) {
                             Text(if (showPreview) "Source" else "Preview")
                         }
                     }
                     if (editable && !loading && loadError == null) {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(),
+                        ZeroCapsuleButton(
                             enabled = !saving && !loadingDiff && textState.text.toString() == savedText,
                             onClick = {
                                 loadingDiff = true
@@ -205,9 +203,9 @@ fun WorkspaceFileEditorPage(
                                 }
                             },
                         ) { Text(stringResource(R.string.workspace_diff_action)) }
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
-                                if (saving) return@TextButton
+                        ZeroCapsuleButton(
+                            onClick = {
+                                if (saving) return@ZeroCapsuleButton
                                 saving = true
                                 val submittedText = textState.text.toString()
                                 val previous = savedText

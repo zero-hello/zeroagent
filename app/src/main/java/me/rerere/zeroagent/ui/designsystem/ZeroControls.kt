@@ -34,16 +34,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.lerp
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -67,40 +59,59 @@ fun ZeroCapsuleButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = ZeroTheme.colors
-    val source = remember { MutableInteractionSource() }
     val view = LocalView.current
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .96f else 1f, ZeroMotion.snappy(), label = "Capsule press")
-    Row(
-        modifier.graphicsLayer { scaleX = scale; scaleY = scale }
-            .heightIn(min = 48.dp).clip(CircleShape)
-            .background(if (pressed) colors.surfaceElevated else colors.surface)
-            .border(1.dp, if (pressed || selected) colors.borderStrong else colors.borderSubtle, CircleShape)
-            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() })
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+    ZeroGlassSurface(
+        modifier = modifier.heightIn(min = 48.dp).clickable(
+            interactionSource = null, indication = null, enabled = enabled, role = Role.Button,
+            onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() },
+        ),
+        role = GlassRole.Button,
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (enabled) colors.textPrimary else colors.textMuted) {
-            if (selected) ZeroStatusDot(animated = pulse)
-            content()
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides if (enabled) colors.textPrimary else colors.textMuted) {
+                if (selected) ZeroStatusDot(animated = pulse)
+                content()
+            }
         }
     }
 }
 
 @Composable
-fun ZeroIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
-    val colors = ZeroTheme.colors
-    val source = remember { MutableInteractionSource() }
+fun ZeroIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val view = LocalView.current
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .96f else 1f, ZeroMotion.snappy(), label = "Icon press")
-    Box(modifier.minimumInteractiveComponentSize().size(48.dp).clip(CircleShape).clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() }), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(38.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-            .background(if (pressed) colors.surfaceElevated else colors.surface, CircleShape)
-            .border(1.dp, if (pressed) colors.borderStrong else colors.borderSubtle, CircleShape), contentAlignment = Alignment.Center) {
-            CompositionLocalProvider(LocalContentColor provides if (enabled) colors.textPrimary else colors.textMuted, content = content)
-        }
+    ZeroGlassIconAction(
+        onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() },
+        modifier = modifier, enabled = enabled, content = content,
+    )
+}
+
+/** Use a single hit target and a single optical surface, including in a Material toolbar. */
+@Composable
+internal fun ZeroGlassIconAction(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    role: GlassRole = GlassRole.Button,
+    content: @Composable () -> Unit,
+) {
+    val ink = if (enabled) ZeroTheme.colors.textPrimary else ZeroTheme.colors.textMuted
+    ZeroGlassSurface(
+        modifier = modifier.minimumInteractiveComponentSize().size(48.dp).clickable(
+            interactionSource = null, indication = null, enabled = enabled, role = Role.Button, onClick = onClick,
+        ),
+        shape = CircleShape,
+        role = role,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides ink, content = content)
     }
 }
 
@@ -127,8 +138,8 @@ fun ZeroHairlineCard(
     val scale by animateFloatAsState(if (pressed) .96f else 1f, ZeroMotion.snappy(), label = "Card press")
     Column(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape)
-            .background(if (pressed) colors.surfaceElevated else colors.surface)
-            .border(1.dp, if (pressed) colors.borderStrong else colors.borderSubtle, shape)
+            .background(colors.surface)
+            .border(1.dp, colors.borderSubtle, shape)
             .clickable(interactions, indication = null, role = Role.Button, onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() }),
         content = content,
     )
@@ -215,9 +226,10 @@ fun ZeroAnimatedSwitch(
         contentAlignment = Alignment.Center,
     ) {
         ZeroControlLayer(
+            includePage = true,
             modifier = Modifier.size(44.dp, 24.dp).graphicsLayer { alpha = if (enabled) 1f else .5f },
             sampledContent = {
-                Box(Modifier.matchParentSize().background(lerp(colors.surfacePressed, colors.accentOlive, x), CircleShape))
+                Box(Modifier.matchParentSize().background(lerp(colors.borderStrong, colors.accentOlive, x), CircleShape))
             },
             overlayContent = {
                 val diameter = 18.dp + 5.dp * lift.coerceIn(0f, 1f)
@@ -232,7 +244,7 @@ fun ZeroAnimatedSwitch(
                 ) {
                     if (!nativeThumb) {
                         Box(Modifier.matchParentSize().background(
-                            lerp(colors.textPrimary, colors.background, x).copy(alpha = .96f * (1f - lift.coerceIn(0f, 1f))), CircleShape))
+                            lerp(colors.textPrimary, colors.background, x).copy(alpha = 1f - .62f * lift.coerceIn(0f, 1f)), CircleShape))
                     }
                 }
             },
@@ -249,50 +261,23 @@ fun ZeroStatusDot(modifier: Modifier = Modifier, animated: Boolean = false) {
     Box(modifier.size(7.dp).graphicsLayer { alpha = pulse?.value ?: 1f }.background(colors.accentOlive, CircleShape))
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun ZeroFoldedLogo(modifier: Modifier = Modifier, animate: Boolean = true) {
-    val colors = ZeroTheme.colors
-    val pulse = if (animate) rememberInfiniteTransition(label = "Brand mark").animateFloat(
-        initialValue = .56f, targetValue = 1f, animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "Olive dot",
-    ) else null
-    Box(modifier.drawWithCache {
-        val u = size.minDimension / 100f
-        val x = (size.width - 100 * u) / 2
-        val y = (size.height - 100 * u) / 2
-        val line = Path().apply {
-            moveTo(x + 13 * u, y + 31 * u)
-            lineTo(x + 13 * u, y + 18 * u)
-            quadraticTo(x + 13 * u, y + 12 * u, x + 20 * u, y + 12 * u)
-            lineTo(x + 57 * u, y + 12 * u)
-            lineTo(x + 15 * u, y + 56 * u)
-            quadraticTo(x + 13 * u, y + 59 * u, x + 13 * u, y + 62 * u)
-            lineTo(x + 13 * u, y + 86 * u)
-            lineTo(x + 85 * u, y + 14 * u)
-            lineTo(x + 85 * u, y + 34 * u)
-            quadraticTo(x + 85 * u, y + 39 * u, x + 81 * u, y + 43 * u)
-            lineTo(x + 41 * u, y + 84 * u)
-            quadraticTo(x + 37 * u, y + 88 * u, x + 31 * u, y + 88 * u)
-            lineTo(x + 16 * u, y + 88 * u)
-        }
-        val stroke = Stroke(6 * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        onDrawBehind {
-            drawPath(line, colors.textPrimary, style = stroke)
-            drawCircle(colors.accentOlive, 4.1f * u, Offset(x + 85 * u, y + 87 * u), alpha = pulse?.value ?: 1f)
-        }
-    })
+    ZeroAgentMark(modifier)
 }
 
 @Composable
 fun ZeroQuotePreviewCard(quote: String, closeDescription: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val colors = ZeroTheme.colors
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surface)
-        .border(1.dp, colors.borderSubtle, RoundedCornerShape(12.dp)).height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(2.dp).fillMaxHeight().background(colors.accentOlive))
-        Text(quote, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
-            color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        ZeroIconButton(onClose, modifier = Modifier.padding(end = 4.dp)) {
-            Text("×", Modifier.semantics { contentDescription = closeDescription }, style = MaterialTheme.typography.titleLarge)
+    ZeroGlassSurface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), role = GlassRole.Composer) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp).width(2.dp).fillMaxHeight().background(colors.accentOlive))
+            Text(quote, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+                color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ZeroIconButton(onClose, modifier = Modifier.padding(end = 4.dp)) {
+                Icon(ZeroIcons.Close, closeDescription, Modifier.size(18.dp))
+            }
         }
     }
 }

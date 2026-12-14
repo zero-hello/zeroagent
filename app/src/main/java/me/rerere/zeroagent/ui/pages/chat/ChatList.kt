@@ -1,10 +1,10 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import me.rerere.zeroagent.ui.motion.MotionContent as AnimatedContent
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import androidx.compose.material3.IconButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.data.usage.TurnFooter
@@ -44,15 +44,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -82,7 +79,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -95,7 +91,6 @@ import kotlinx.datetime.toJavaLocalDateTime
 import java.time.Duration
 import java.time.format.DateTimeFormatter
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroForeground
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
@@ -405,7 +400,7 @@ private fun ChatListNormal(
                 state = state,
                 contentPadding = PaddingValues(16.dp) + PaddingValues(
                     top = if (appPreview == null) topPadding else 0.dp,
-                    bottom = if (showJump) 8.dp else 32.dp + innerPadding.calculateBottomPadding(),
+                    bottom = 32.dp + innerPadding.calculateBottomPadding(),
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -605,23 +600,17 @@ private fun ChatListNormal(
                     contentAlignment = Alignment.Center,
                 ) {
                     val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
-                    ZeroGlassSurface(castShadow = true) {
-                        Row(
-                            Modifier.clickable {
-                                scope.launch {
-                                    val lastItem = state.layoutInfo.totalItemsCount - 1
-                                    if (lastItem >= 0) {
-                                        if (motionEnabled) state.animateScrollToItem(lastItem) else state.scrollToItem(lastItem)
-                                        followLatest = true
-                                    }
-                                }
-                            }.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(ZeroIcons.Down, contentDescription = null, tint = colors.textPrimary)
-                            Text("回到最新回覆", color = colors.textPrimary)
+                    ZeroCapsuleButton(onClick = {
+                        scope.launch {
+                            val lastItem = state.layoutInfo.totalItemsCount - 1
+                            if (lastItem >= 0) {
+                                if (motionEnabled) state.animateScrollToItem(lastItem) else state.scrollToItem(lastItem)
+                                followLatest = true
+                            }
                         }
+                    }) {
+                        Icon(ZeroIcons.Down, contentDescription = null, tint = colors.textPrimary)
+                        Text("回到最新回覆", color = colors.textPrimary)
                     }
                 }
             }
@@ -656,9 +645,7 @@ private fun ChatListNormal(
                         targetOffsetY = { it * 2 },
                     ),
                 ) {
-                    HorizontalFloatingToolbar(
-                        expanded = true,
-                    ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Tooltip(
                             tooltip = {
                                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_clear_selection))
@@ -695,8 +682,8 @@ private fun ChatListNormal(
                                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_confirm))
                             }
                         ) {
-                            FilledIconButton(
-                                shapes = IconButtonDefaults.shapes(), onClick = {
+                            IconButton(
+                                onClick = {
                                     selecting = false
                                     val messages = conversation.messageNodes.filter { it.id in selectedItems }
                                     if (messages.isNotEmpty()) {
@@ -957,15 +944,7 @@ private fun ChatSuggestionsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(conversation.chatSuggestions.filterNot { me.rerere.zeroagent.data.ai.isResumeMetadata(it) }) { suggestion ->
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable {
-                        onClickSuggestion(suggestion)
-                    }
-                    .background(MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp))
-                    .padding(vertical = 4.dp, horizontal = 8.dp),
-            ) {
+            ZeroCapsuleButton(onClick = { onClickSuggestion(suggestion) }) {
                 Text(
                     text = suggestion,
                     style = MaterialTheme.typography.bodySmall
@@ -996,84 +975,28 @@ private fun BoxScope.MessageJumper(
             modifier = Modifier.padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Surface(
-                onClick = {
-                    scope.launch {
-                        state.scrollToItem(0)
+            IconButton(onClick = {
+                scope.launch { if (state.layoutInfo.totalItemsCount > 0) state.scrollToItem(0) }
+            }) { Icon(ZeroIcons.UpDouble, "跳到第一則訊息") }
+            IconButton(onClick = {
+                scope.launch {
+                    if (state.layoutInfo.totalItemsCount > 0) {
+                        state.animateScrollToItem((state.firstVisibleItemIndex - 1).coerceAtLeast(0))
                     }
-                },
-                shape = CircleShape,
-                tonalElevation = 0.dp,
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    4.dp
-                ).copy(alpha = 0.65f)
-            ) {
-                Icon(
-                    imageVector = ZeroIcons.UpDouble,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(4.dp)
-                )
-            }
-            Surface(
-                onClick = {
-                    scope.launch {
-                        state.animateScrollToItem(
-                            (state.firstVisibleItemIndex - 1).fastCoerceAtLeast(
-                                0
-                            )
-                        )
-                    }
-                },
-                shape = CircleShape,
-                tonalElevation = 0.dp,
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    4.dp
-                ).copy(alpha = 0.65f)
-            ) {
-                Icon(
-                    imageVector = ZeroIcons.Up,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(4.dp)
-                )
-            }
-            Surface(
-                onClick = {
-                    scope.launch {
-                        state.animateScrollToItem((state.firstVisibleItemIndex + 1).coerceAtMost((state.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)))
-                    }
-                },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    4.dp
-                ).copy(alpha = 0.65f)
-            ) {
-                Icon(
-                    imageVector = ZeroIcons.Down,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(4.dp)
-                )
-            }
-            Surface(
-                onClick = {
-                    scope.launch {
-                        state.scrollToItem(state.layoutInfo.totalItemsCount - 1)
-                    }
-                },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    4.dp
-                ).copy(alpha = 0.65f),
-            ) {
-                Icon(
-                    imageVector = ZeroIcons.DownDouble,
-                    contentDescription = stringResource(R.string.chat_page_scroll_to_bottom),
-                    modifier = Modifier
-                        .padding(4.dp)
-                )
-            }
+                }
+            }) { Icon(ZeroIcons.Up, "上一則訊息") }
+            IconButton(onClick = {
+                scope.launch {
+                    val last = state.layoutInfo.totalItemsCount - 1
+                    if (last >= 0) state.animateScrollToItem((state.firstVisibleItemIndex + 1).coerceAtMost(last))
+                }
+            }) { Icon(ZeroIcons.Down, "下一則訊息") }
+            IconButton(onClick = {
+                scope.launch {
+                    val last = state.layoutInfo.totalItemsCount - 1
+                    if (last >= 0) state.scrollToItem(last)
+                }
+            }) { Icon(ZeroIcons.DownDouble, stringResource(R.string.chat_page_scroll_to_bottom)) }
         }
     }
 }

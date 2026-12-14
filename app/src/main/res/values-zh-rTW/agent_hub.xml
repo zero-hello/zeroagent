@@ -29,11 +29,7 @@
     <string name="agent_hub_cache_failed">部分暫存檔案無法移除。</string>
     <string name="agent_hub_appearance">外觀</string>
     <string name="agent_hub_system">跟隨系統</string>
-    <string name="agent_hub_light">淺色模式</string>
-    <string name="agent_hub_dark">深色模式</string>
     <string name="agent_hub_language">語言</string>
-    <string name="agent_hub_app_icon">App 圖示</string>
-    <string name="agent_hub_apply">套用</string>
     <string name="agent_hub_clear">清除</string>
     <string name="agent_hub_working">工作中</string>
 </resources>
