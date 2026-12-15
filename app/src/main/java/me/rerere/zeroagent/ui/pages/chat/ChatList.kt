@@ -1017,7 +1017,7 @@ private fun openExternalBrowserFallback(context: android.content.Context, url: S
     try {
         context.startActivity(chooser)
     } catch (_: android.content.ActivityNotFoundException) {
-        android.widget.Toast.makeText(context, context.getString(R.string.doctor_could_not_open, uri.host.orEmpty()), android.widget.Toast.LENGTH_SHORT).show()
+        me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, context.getString(R.string.doctor_could_not_open, uri.host.orEmpty()), android.widget.Toast.LENGTH_SHORT)
     }
 }
 

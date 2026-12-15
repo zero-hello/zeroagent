@@ -877,7 +877,7 @@ internal fun ChatRoomHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             avatar()
-            ZeroGlassSurface(role = GlassRole.Header) {
+            ZeroGlassSurface(role = GlassRole.Header, onClick = onSettings) {
                 Row(
                     Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),

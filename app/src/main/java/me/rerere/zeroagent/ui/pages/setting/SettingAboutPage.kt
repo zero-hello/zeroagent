@@ -116,7 +116,7 @@ fun SettingAboutPage() {
                                         } catch (_: IOException) {
                                             R.string.developer_save_failed
                                         }
-                                        android.widget.Toast.makeText(context.applicationContext, message, android.widget.Toast.LENGTH_SHORT).show()
+                                        me.rerere.zeroagent.ui.components.ui.TopNotice.post(context.applicationContext, message, android.widget.Toast.LENGTH_SHORT)
                                     }
                                 }
                             }

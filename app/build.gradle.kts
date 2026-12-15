@@ -47,8 +47,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 69
-        versionName = "3.2.2-fix"
+        versionCode = 70
+        versionName = "3.2.3"
 
         buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"$googleConnectorClientId\"")
         buildConfigField("String", "GOOGLE_OAUTH_REDIRECT_URI", "\"$googleConnectorScheme:/oauth2redirect\"")

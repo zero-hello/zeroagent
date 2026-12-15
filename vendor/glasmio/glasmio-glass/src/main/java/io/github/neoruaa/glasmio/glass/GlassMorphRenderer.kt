@@ -553,13 +553,15 @@ class GlassMorphRenderer(
             recordedAnchorBackdrop = anchorSample
             recordedBackdropProgress = backdropProgress
         }
-        val clearFraction = if (sourceFilterProgress == null) {
+        val lowFrost = appearance.resolvedGlassDiffusion <= .25f
+        val clearFraction = if (lowFrost) 1f else if (sourceFilterProgress == null) {
             if (materialPreset == NavigationGlassMaterial.Clear) 1f else 0f
         } else if (sourceFilterMaterial == NavigationGlassMaterial.Clear) 1f - sourceFilterProgress else 0f
         val extent = bounds.size.minDimension / scope.density
         val anchorExtent = sourceNativeMaterial?.minimumDimension?.takeIf(Float::isFinite) ?: extent
         val opticalExtent = anchorExtent + (extent - anchorExtent) * menuStyle
-        val geometry = if (sourceFilterProgress == null) navigationGlassGeometryProfile(extent, materialPreset)
+        val geometry = if (lowFrost) navigationGlassGeometryProfile(opticalExtent, NavigationGlassMaterial.Clear)
+        else if (sourceFilterProgress == null) navigationGlassGeometryProfile(extent, materialPreset)
         else navigationGlassMorphProfile(opticalExtent, sourceFilterMaterial, materialPreset, sourceFilterProgress)
         val lensHeight = if (refractionHeight.value.isFinite()) with(scope) { refractionHeight.toPx() } else geometry.innerHeight * scope.density
         val lensAmount = if (refractionAmount.value.isFinite()) with(scope) { refractionAmount.toPx() } else geometry.innerAmount * scope.density
@@ -577,9 +579,9 @@ class GlassMorphRenderer(
                     profile = geometry,
                     isDark = isDark,
                     darkFraction = opticalDarkFraction,
-                    blurRadiusOverridePx = sourceEffectRadius.value * density,
+                    blurRadiusOverridePx = if (lowFrost) null else sourceEffectRadius.value * density,
                     refractionEnabled = appearance.usesRefraction && (!customOptics || additionalOptics),
-                    clear = sourceFilterProgress == null && materialPreset == NavigationGlassMaterial.Clear,
+                    clear = lowFrost || sourceFilterProgress == null && materialPreset == NavigationGlassMaterial.Clear,
                     sourceOrigin = effectOrigin,
                     sourceSize = Size(viewport.width * renderScale, viewport.height * renderScale),
                     useAtlas = DefaultNativeGlassAtlas && atlasProducer != null && (!NativeGlassAtlasBackingCopy || atlasBacking != null),

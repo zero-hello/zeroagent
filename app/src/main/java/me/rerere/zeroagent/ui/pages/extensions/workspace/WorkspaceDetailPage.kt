@@ -169,7 +169,7 @@ fun WorkspaceDetailPage(id: String) {
         } else {
             localizedResources.getString(R.string.workspace_detail_folder_export_success, result.folderName)
         }
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, message, Toast.LENGTH_SHORT)
         vm.dismissFolderExportResult()
     }
 

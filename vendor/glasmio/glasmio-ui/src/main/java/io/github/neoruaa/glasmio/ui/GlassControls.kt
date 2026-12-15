@@ -451,7 +451,7 @@ fun GlasmioSlider(
                         animation.press()
                         try {
                             awaitHorizontalControlGesture(
-                                down,
+                                down, capture = true, allowPointerHandoff = false,
                                 onTap = { up ->
                                     updateFromPosition(up.position.x)
                                     currentOnValueChangeFinished?.invoke()

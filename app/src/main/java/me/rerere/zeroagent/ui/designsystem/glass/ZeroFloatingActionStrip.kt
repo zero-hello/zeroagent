@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import io.github.neoruaa.glasmio.glass.captureGlassPress
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -116,7 +117,8 @@ internal class ZeroStripHost {
             }
         }
         Box(
-            modifier.withAction(enabled, onClick, onLongClick, clickSource)
+            modifier.then(if (onClick != null && onLongClick == null) Modifier.captureGlassPress(clickSource, onClick) else Modifier)
+                .withAction(enabled, onClick, onLongClick, clickSource)
                 .then(tracking)
                 .onGloballyPositioned {
                     slot.frame = it

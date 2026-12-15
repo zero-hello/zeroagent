@@ -91,6 +91,9 @@ fun ZeroAgentTheme(
         }
     }
 
+    val glassMode = io.github.neoruaa.glasmio.core.GlassInspection.mode
+    val legacy = glassMode == io.github.neoruaa.glasmio.core.GlassInspection.Mode.Legacy
+    val liquid = glassMode == io.github.neoruaa.glasmio.core.GlassInspection.Mode.Liquid
     CompositionLocalProvider(
         LocalDarkMode provides darkTheme,
         LocalExtendColors provides extendColors,
@@ -105,14 +108,14 @@ fun ZeroAgentTheme(
                 LocalFrostAdjustment provides liveFrost,
                 io.github.neoruaa.glasmio.core.LocalGlassAppearance provides
                     io.github.neoruaa.glasmio.core.GlassAppearance(
-                        liquidGlassEnabled = settings.displaySetting.glassEnabled,
-                        reduceTransparency = !settings.displaySetting.glassEnabled,
+                        liquidGlassEnabled = settings.displaySetting.glassEnabled && liquid,
+                        reduceTransparency = !settings.displaySetting.glassEnabled || legacy,
                         adaptiveColorScheme = true,
                         glassDiffusion = liveFrost.floatValue,
                     ),
                 me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings provides
                     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings(
-                        enabled = settings.displaySetting.glassEnabled,
+                        enabled = settings.displaySetting.glassEnabled && !legacy,
                         amount = liveFrost.floatValue,
                         hdrEnabled = settings.displaySetting.hdrEffectsEnabled,
                     ),

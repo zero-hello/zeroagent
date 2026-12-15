@@ -1,5 +1,11 @@
 # 專案架構
 
+## 浮動控制與診斷
+
+- Glasmio 的 `CapturedPress` 管理按壓與放手容差，導覽與滑桿共用 `HorizontalControlGesture`。材質分流見 `ui/designsystem/glass/ZeroGlassPipeline.kt`。
+- `ui/components/ui/UserContactAvatar.kt` 共用個人頭像，僅在引導及個人檔案開放選圖。`TopNotice.kt` 與 `ZeroAgentToaster.kt` 處理頂部通知。
+- `ui/pages/developer/DiagnosticsPanel.kt` 管理監測、檢視和匯出。HUD 跟隨主視窗生命週期。`data/ai/AIRequestInterceptor.kt` 只在開發模式及請求記錄開啟時保留最多 32 筆記憶體摘要，停用時清空。
+
 ## 系統輪廓
 
 ZeroAgent 是以 Jetpack Compose 與 Material 3 Expressive 建構的 Android 應用程式。聊天、設定、供應商管理及工作區都由 App 內的 Compose 畫面提供。OAuth 登入可短暫使用 loopback callback 接收授權回覆；App 不提供可由瀏覽器連線的產品 Web 伺服器。

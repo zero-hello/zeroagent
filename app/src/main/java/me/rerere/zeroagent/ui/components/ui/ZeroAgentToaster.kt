@@ -40,24 +40,27 @@ import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
     val density = LocalDensity.current
     val colors = ZeroTheme.colors
-    val bottomInset = WindowInsets.safeDrawing.union(WindowInsets.ime).getBottom(density)
-    val bottomPadding = with(density) { bottomInset.toDp() } + 12.dp
+    val topInset = WindowInsets.safeDrawing.getTop(density)
+    val topPadding = with(density) { topInset.toDp() } + 8.dp
+    androidx.compose.runtime.LaunchedEffect(state) {
+        for (notice in TopNotice.queue) state.show(notice.first, duration = notice.second)
+    }
     val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
     val popupSource = source?.let { rememberCrossWindowBackdrop(it) }
     Toaster(
         state = state,
         darkTheme = darkTheme,
         richColors = false,
-        alignment = Alignment.BottomCenter,
-        containerPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottomPadding),
+        alignment = Alignment.TopCenter,
+        containerPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPadding),
         contentPadding = { PaddingValues(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp) },
         background = { SolidColor(Color.Transparent) },
         border = { BorderStroke(0.dp, Color.Transparent) },
         elevation = 0.dp,
         shape = { ContinuousRoundedRectangle(24.dp) },
-        toastBox = { _, content ->
+        toastBox = { toast, content ->
             CompositionLocalProvider(LocalZeroGlassBackdrop provides popupSource) {
-                ZeroGlassSurface(role = GlassRole.Header, shape = ContinuousRoundedRectangle(24.dp), castShadow = true) {
+                ZeroGlassSurface(modifier = Modifier.dismissUp { state.dismiss(toast.id) }, role = GlassRole.Header, shape = ContinuousRoundedRectangle(24.dp), castShadow = true) {
                     content()
                 }
             }

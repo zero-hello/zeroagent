@@ -15,7 +15,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontFamily
 
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
-fun supportsLiquidGlassShaders(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+fun supportsLiquidGlassShaders(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    GlassInspection.mode == GlassInspection.Mode.Liquid
+
+/** Session only. Never raise the platform's native capability. */
+object GlassInspection {
+    enum class Mode { Liquid, Standard, Legacy }
+    private val selected = androidx.compose.runtime.mutableStateOf(Mode.Liquid)
+    var mode: Mode
+        get() = selected.value
+        set(value) { selected.value = value }
+    val bounds = androidx.compose.runtime.mutableStateOf(false)
+}
 
 // ZeroAgent starts at the clear endpoint, including missing or corrupt persisted values.
 const val DefaultGlassDiffusion: Float = 0f

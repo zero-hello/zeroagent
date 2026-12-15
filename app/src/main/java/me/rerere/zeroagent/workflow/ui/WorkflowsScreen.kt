@@ -83,9 +83,9 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
         try {
             context.startActivity(PermissionInventory.appDetailsIntent(context))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG).show()
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG)
         } catch (_: SecurityException) {
-            Toast.makeText(context, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG).show()
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG)
         }
     }
     geofenceRequirement?.let { requirement ->

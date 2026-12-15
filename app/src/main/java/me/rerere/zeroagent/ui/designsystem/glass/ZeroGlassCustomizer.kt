@@ -54,16 +54,9 @@ import me.rerere.zeroagent.ui.display.ZeroHaptic
 import me.rerere.zeroagent.ui.display.zeroHaptic
 
 private val PreviewShape = ContinuousRoundedRectangle(26.dp)
-private val PreviewBlue = Color(0xFF425EAB)
-private val PreviewTeal = Color(0xFF266B72)
-private val PreviewLilac = Color(0xFF7C5AA0)
-private val PreviewRust = Color(0xFFA24B42)
-private val PreviewGold = Color(0xFF91612C)
-private val PreviewPink = Color(0xFF924568)
-private val PreviewPalette = listOf(PreviewBlue, PreviewTeal, PreviewLilac, PreviewRust, PreviewGold, PreviewPink)
-private val PreviewInk = Color(0xFFF4F7FB)
-// The Clear face lifts the palette into midtones. Use deep ink for the three
-// controls so the brightest stripe stays legible while the press glow peaks.
+private val previewLabels = listOf("光與影", "潮汐", "暮色", "晨霧")
+private val skies = listOf(0xFFA6DDFF, 0xFF73D7D1, 0xFFFFB396, 0xFFC3C4FB)
+private val horizons = listOf(0xFF3358B5, 0xFF116880, 0xFF964369, 0xFF525BB8)
 internal val PreviewControlInk = Color(0xFF0C121C)
 internal const val PreviewGlowPeak = .14f
 internal const val GlassDensitySliderTag = "zero-glass-density-slider"
@@ -76,7 +69,6 @@ fun ZeroGlassCustomizer(
     onValueChangeFinished: (Float) -> Unit,
     outerList: LazyListState? = null,
 ) {
-    var activeAction by remember { mutableIntStateOf(0) }
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val displayValue = if (value.isFinite()) value.coerceIn(0f, 1f) else 0f
@@ -130,8 +122,7 @@ fun ZeroGlassCustomizer(
                         userScrollEnabled = false, // one gesture owner above both the list and the floating buttons
                     ) {
                         items(previewLabels.size, key = { it }, contentType = { it % 4 }) { index ->
-                            val pageIndex = (index + activeAction) % previewLabels.size
-                            GlassPreviewBlock(pageIndex, first = index == 0)
+                            GlassPreviewBlock(index)
                         }
                     }
                 },
@@ -158,7 +149,6 @@ fun ZeroGlassCustomizer(
                                     role = GlassRole.Preview,
                                     onClick = {
                                         view.zeroHaptic(ZeroHaptic.SoftImpact)
-                                        activeAction = (activeAction + index + 1) % previewLabels.size
                                     },
                                 ) {
                                     Text(
@@ -237,72 +227,34 @@ private fun PreviewWindow(
 }
 
 @Composable
-private fun GlassPreviewBlock(index: Int, first: Boolean) {
-    val start = PreviewPalette[index % PreviewPalette.size]
-    val end = PreviewPalette[(index + 2) % PreviewPalette.size]
-    val accent = PreviewInk.copy(alpha = .37f)
-    val variant = index % 4
-    val brush = remember(start, end) { Brush.horizontalGradient(listOf(start, end).normalizeColorSpace()) }
-    val height = when (variant) {
-        0 -> 154.dp
-        1 -> 92.dp
-        2 -> 140.dp
-        else -> 84.dp
-    }
-    Box(Modifier.fillMaxWidth().background(brush)) {
-        val alignment = if (variant == 3) Alignment.CenterEnd else Alignment.CenterStart
-        Column(
-            Modifier.align(alignment)
-                .fillMaxWidth(if (variant == 3) .8f else 1f)
-                .heightIn(min = if (first) maxOf(height, 154.dp) else height).clipToBounds()
-                .drawWithCache {
-                    val hairline = Stroke(1.4.dp.toPx())
-                    val corner = CornerRadius(16.dp.toPx())
-                    val margin = 16.dp.toPx()
-                    onDrawBehind {
-                        // Keep edges behind the toolbar even when a section boundary passes it.
-                        val pitch = 26.dp.toPx()
-                        for (i in -1..((size.width + size.height * .57f) / pitch).toInt() + 1) {
-                            val x = i * pitch
-                            val ink = if (i % 2 == 0) Color(0xFF55E1D4) else Color(0xFFFFAC89)
-                            drawLine(ink.copy(alpha = if (first) .45f else .22f), Offset(x, 0f),
-                                Offset(x - size.height * .57f, size.height), pitch * .37f)
-                        }
-                        when (variant) {
-                            0 -> {
-                                val center = Offset(size.width - margin * 1.4f, margin * .8f)
-                                repeat(4) { ring -> drawCircle(accent, margin * (1.3f + ring), center, style = hairline) }
-                            }
-                            1 -> {
-                                val step = 10.dp.toPx()
-                                repeat(11) { stripe ->
-                                    val x = size.width * .73f + stripe * step
-                                    drawLine(accent, Offset(x, 0f), Offset(x - size.height * .35f, size.height), hairline.width)
-                                }
-                            }
-                            2 -> {
-                                drawRoundRect(accent, Offset(size.width * .67f, margin),
-                                    Size(size.width * .26f, size.height * .59f), corner)
-                                drawRoundRect(accent, Offset(size.width * .75f, margin * 2f),
-                                    Size(size.width * .26f, size.height * .62f), corner, style = hairline)
-                            }
-                        }
-                    }
-                }.padding(horizontal = 16.dp).padding(top = if (first) 76.dp else 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-        ) {
-            Text(stringResource(previewLabels[index]), color = PreviewInk,
-                style = if (variant == 1) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
-            val detail = if (variant == 3) R.string.zero_glass_preview_chat else R.string.zero_glass_preview_description
-            Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = PreviewInk)
-        }
+private fun GlassPreviewBlock(index: Int) {
+    val sky = Color(skies[index])
+    val sea = Color(horizons[index])
+    val ivory = Color(0xFFFFF5E4)
+    Column(
+        Modifier.fillMaxWidth().height(302.dp).clipToBounds().drawWithCache {
+            val w = size.width
+            val h = size.height
+            val horizon = Brush.verticalGradient(listOf(sky, ivory, sea).normalizeColorSpace())
+            val wall = Brush.linearGradient(listOf(ivory, sky, sea).normalizeColorSpace(), Offset(w * .3f, 0f), Offset(w, h))
+            val arch = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * .28f, 0f)
+                cubicTo(w * .51f, h * .42f, w * .95f, h * .17f, w, h * .67f)
+                lineTo(w, 0f)
+                close()
+            }
+            onDrawBehind {
+                drawRect(horizon)
+                drawCircle(ivory, w * .18f, Offset(w * .24f, h * .24f))
+                drawPath(arch, wall)
+                drawPath(arch, ivory, style = Stroke(1.5.dp.toPx()))
+                drawCircle(sea.copy(alpha = .74f), w * .66f, Offset(w * .91f, h * 1.1f))
+            }
+        }.padding(24.dp), verticalArrangement = Arrangement.Bottom,
+    ) {
+        Text("0${index + 1}   /   04", color = ivory, style = MaterialTheme.typography.labelLarge)
+        Text(previewLabels[index], color = ivory, style = MaterialTheme.typography.displaySmall)
     }
 }
 
-private val previewLabels = listOf(
-    R.string.zero_glass_preview_calendar, R.string.zero_glass_preview_photos, R.string.zero_glass_preview_city,
-    R.string.zero_glass_preview_messages, R.string.zero_glass_preview_garden, R.string.zero_glass_preview_reading,
-    R.string.zero_glass_preview_ocean, R.string.zero_glass_preview_weekend, R.string.zero_glass_preview_notes,
-    R.string.zero_glass_preview_stars, R.string.zero_glass_preview_collection, R.string.zero_glass_preview_travel,
-)
 private val previewActions = listOf(R.string.zero_glass_preview_share, R.string.zero_glass_preview_next, R.string.zero_glass_preview_search)

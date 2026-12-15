@@ -112,7 +112,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState) { ZeroToast(it) }
+            me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbarHostState)
         }
     ) { contentPadding ->
         val snackMessageDeleted = stringResource(R.string.history_page_conversation_deleted)

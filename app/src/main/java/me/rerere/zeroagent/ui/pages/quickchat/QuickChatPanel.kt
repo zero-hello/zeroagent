@@ -326,11 +326,11 @@ fun QuickChatPanel(
             return
         }
         if (!ttsAvailable) {
-            Toast.makeText(context, R.string.quick_chat_no_tts, Toast.LENGTH_SHORT).show()
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.quick_chat_no_tts, Toast.LENGTH_SHORT)
             return
         }
         if (latestAssistantText.isBlank()) {
-            Toast.makeText(context, R.string.quick_chat_nothing_to_read, Toast.LENGTH_SHORT).show()
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.quick_chat_nothing_to_read, Toast.LENGTH_SHORT)
             return
         }
         tts.speak(latestAssistantText)

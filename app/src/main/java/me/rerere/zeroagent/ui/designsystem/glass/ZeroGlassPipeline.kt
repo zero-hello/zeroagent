@@ -73,7 +73,7 @@ internal fun zeroGlassHdrActive(): Boolean {
 @Composable
 internal fun Modifier.zeroGlassTopBlur(): Modifier {
     val backdrop = LocalZeroGlassBackdrop.current ?: return this
-    if (Build.VERSION.SDK_INT < 33 || !LocalView.current.isHardwareAccelerated) return this
+    if (!io.github.neoruaa.glasmio.core.supportsLiquidGlassShaders() || !LocalView.current.isHardwareAccelerated) return this
     val degree = LocalZeroGlassSettings.current.amount.coerceIn(0f, 1f)
     if (degree == 0f) return this
     return progressiveBlurBackdrop(backdrop, progress = 1f, maxRadius = 20.dp * degree)
@@ -110,7 +110,7 @@ fun ZeroGlassHost(
     val settings = LocalZeroGlassSettings.current
     val appearance = LocalGlassAppearance.current.copy(
         glassDiffusion = normalizeGlassDiffusion(settings.amount),
-        liquidGlassEnabled = settings.enabled,
+        liquidGlassEnabled = settings.enabled && LocalGlassAppearance.current.liquidGlassEnabled,
         reduceTransparency = !settings.enabled,
     )
     CompositionLocalProvider(LocalZeroMenuHost provides menus, LocalGlassAppearance provides appearance) {
@@ -189,7 +189,7 @@ fun ZeroGlassSurface(
     }
     val appearance = LocalGlassAppearance.current
     val diffusion = normalizeGlassDiffusion(amountOverride ?: settings.amount)
-    val material = when (role) {
+    val material = if (diffusion <= .25f) NavigationGlassMaterial.Clear else when (role) {
         GlassRole.Button, GlassRole.Preview -> NavigationGlassMaterial.Clear
         GlassRole.Header, GlassRole.Composer -> NavigationGlassMaterial.RegularSmall
         GlassRole.Menu -> NavigationGlassMaterial.RegularMedium

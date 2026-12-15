@@ -100,7 +100,7 @@ internal class NavigationTabMotion(
                     onDragStarted(downPosition)
                     awaitHorizontalControlGesture(
                         down = down,
-                        allowPointerHandoff = false,
+                        allowPointerHandoff = false, capture = true,
                         onTap = { up ->
                             finishDrag(up.position, up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis)
                         },

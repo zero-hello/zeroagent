@@ -378,9 +378,9 @@ private fun AssistantLocalToolContent(
                                         try {
                                             ctx.startActivity(settings)
                                         } catch (_: ActivityNotFoundException) {
-                                            Toast.makeText(ctx, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG).show()
+                                            me.rerere.zeroagent.ui.components.ui.TopNotice.post(ctx, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG)
                                         } catch (_: SecurityException) {
-                                            Toast.makeText(ctx, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG).show()
+                                            me.rerere.zeroagent.ui.components.ui.TopNotice.post(ctx, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG)
                                         }
                                     }
                                 }) { Text(stringResource(R.string.permission_tool_access_action)) }

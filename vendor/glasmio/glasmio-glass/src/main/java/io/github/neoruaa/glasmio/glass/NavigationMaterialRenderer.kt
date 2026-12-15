@@ -79,12 +79,12 @@ internal data class NavigationMaterialRecipe(
             glassDiffusion: Float = DefaultGlassDiffusion,
         ): NavigationMaterialRecipe {
             val diffusion = normalizeGlassDiffusion(glassDiffusion)
-            val clear = material == NavigationGlassMaterial.Clear
+            val clear = diffusion <= .25f || material == NavigationGlassMaterial.Clear
             val wide = material == NavigationGlassMaterial.RegularMedium || material == NavigationGlassMaterial.RegularLarge
             val baseRollOff = if (!clear && isDark) if (wide) .65f else .4f else 0f
             return NavigationMaterialRecipe(
                 nativeFace = true,
-                automaticSize = material == null,
+                automaticSize = material == null && !clear,
                 saturation = if (clear) 1.06f else if (isDark) 1.3f else 1.2f,
                 black = if (clear || isDark) .125f else .4f,
                 white = if (clear) 1.08f else if (isDark) 1.125f else 1.03f,

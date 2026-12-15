@@ -88,7 +88,7 @@ fun DoctorScreen(vm: DoctorViewModel = koinViewModel()) {
                 colors = CustomColors.topBarColors,
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) { ZeroToast(it) } },
+        snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar) },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->

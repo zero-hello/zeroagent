@@ -137,7 +137,7 @@ class UpdateChecker(
                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 try {
                     context.startActivity(intent)
-                    Toast.makeText(context, R.string.permission_privacy_install_retry, Toast.LENGTH_LONG).show()
+                    me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.permission_privacy_install_retry, Toast.LENGTH_LONG)
                 } catch (_: ActivityNotFoundException) {
                     error(context.getString(R.string.zeroagent_permission_open_failed))
                 } catch (_: SecurityException) {

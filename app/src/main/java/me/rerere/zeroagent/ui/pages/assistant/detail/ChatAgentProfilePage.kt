@@ -151,7 +151,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
     BackHandler(section != null) { back() }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) { ZeroToast(it) } },
+        snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(

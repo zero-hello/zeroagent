@@ -28,7 +28,8 @@ object ZeroAgentLocale {
         val locales = selectedTag(context).let { tag ->
             if (tag.isEmpty()) Resources.getSystem().configuration.locales else LocaleList.forLanguageTags(tag)
         }
-        return context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+        // Override only locale so density and window size still follow the device.
+        return context.createConfigurationContext(Configuration().apply {
             setLocales(locales)
             if (!locales.isEmpty) setLayoutDirection(locales[0])
         })

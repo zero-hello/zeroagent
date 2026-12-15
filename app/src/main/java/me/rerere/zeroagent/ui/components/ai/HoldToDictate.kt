@@ -190,7 +190,7 @@ internal fun Modifier.holdForDictation(enabled: Boolean, controls: State<Dictati
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val pointer = event.changes.firstOrNull { it.id == down.id }
                     tracking = pointer?.pressed == true && event.changes.count { it.pressed } == 1 &&
-                        (pointer.position - down.position).getDistance() <= viewConfiguration.touchSlop
+                        (pointer.position - down.position).getDistance() <= maxOf(viewConfiguration.touchSlop, 24.dp.toPx())
                 }
                 true
             } ?: false

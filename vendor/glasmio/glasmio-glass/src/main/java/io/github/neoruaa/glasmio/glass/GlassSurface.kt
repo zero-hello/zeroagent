@@ -762,10 +762,11 @@ internal fun Modifier.navigationGlassBackgroundResolved(
     overlayColorProvider: (() -> Color)? = null,
 ): Modifier {
     val diffusion = appearance.resolvedGlassDiffusion
+    val opticalMaterial = if (diffusion <= .25f) NavigationGlassMaterial.Clear else material
     val nativeRecipe = if (isRuntimeShaderSupported() && navigationMaterial && innerShadows != null && surfaceOverlay == null &&
         sampleBackdrop && appearance.usesBackdrop) {
         NavigationMaterialRecipe.resolve(
-            darkFraction, material, prominentTint, materialTint, containerAlphaMultiplier,
+            darkFraction, opticalMaterial, prominentTint, materialTint, containerAlphaMultiplier,
             glassDiffusion = diffusion,
         )
     } else null
@@ -773,7 +774,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
     val decoupleExteriorShadow = completeNativeMaterial && dropShadow == null && !nativeRecipe.hasTintMatrix()
     val surfaceHighlight = Highlight.Default.copy(
         alpha = (highlightAlphaMultiplier.coerceIn(0f, 1f) + opticalHighlightBoost).coerceIn(0f, 1f),
-        style = HighlightStyle.Default(angle = highlightAngle, clear = material == NavigationGlassMaterial.Clear),
+        style = HighlightStyle.Default(angle = highlightAngle, clear = opticalMaterial == NavigationGlassMaterial.Clear),
     )
     val allowContactSamplingScale = !refractionHeight.value.isFinite() && !refractionAmount.value.isFinite()
     val samplingScale: (Size, Density) -> Float = { size, density ->
@@ -834,7 +835,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                     }
                     ?: (size.minDimension / density)
                 val geometry = if (cachedGeometry == null || geometryExtent != extent) {
-                    navigationGlassGeometryProfile(extent, material).also { cachedGeometry = it; geometryExtent = extent }
+                    navigationGlassGeometryProfile(extent, opticalMaterial).also { cachedGeometry = it; geometryExtent = extent }
                 } else requireNotNull(cachedGeometry)
                 val height = if (refractionHeight.value.isFinite()) refractionHeight.toPx() else geometry.innerHeight * density
                 val amount = if (refractionAmount.value.isFinite()) refractionAmount.toPx() else geometry.innerAmount * density
@@ -878,9 +879,9 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                 if (nativeOptics) {
                     nativeNavigationGlassFilter(
                         geometry, isDark,
-                        blurRadiusOverridePx = if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
+                        blurRadiusOverridePx = if (diffusion <= .25f && blurRadius.value != 0f) null else if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
                         refractionEnabled = appearance.usesRefraction,
-                        clear = material == NavigationGlassMaterial.Clear,
+                        clear = opticalMaterial == NavigationGlassMaterial.Clear,
                         field = nativeField,
                         completion = completion,
                         darkFraction = darkFraction,
@@ -1392,7 +1393,8 @@ fun GlassSurface(
                             role = Role.Button,
                             onClick = clickAction,
                         )
-                        click.then(if (clickSource != null) interactiveHighlight.positionModifier else Modifier)
+                        val capture = if (onLongClick == null && enabled) Modifier.captureGlassPress(clickSource, clickAction) else Modifier
+                        capture.then(click).then(if (clickSource != null) interactiveHighlight.positionModifier else Modifier)
                     } else if (observeContentPress && enabled && contentHighlight == null) {
                         interactiveHighlight.gestureModifier
                     } else {

@@ -161,7 +161,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                             putExtra(Intent.EXTRA_TEXT, shareText)
                         }, shareTitle))
                     } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, noShareApp, Toast.LENGTH_SHORT).show()
+                        me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, noShareApp, Toast.LENGTH_SHORT)
                     }
                 }) {
                     Icon(ZeroIcons.Share, null, Modifier.padding(end = 8.dp).size(18.dp))

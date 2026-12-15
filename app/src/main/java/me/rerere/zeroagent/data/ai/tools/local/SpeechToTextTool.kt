@@ -75,11 +75,11 @@ fun speechToTextTool(context: Context): Tool = Tool(
 
         val mainHandler = Handler(Looper.getMainLooper())
         mainHandler.post {
-            Toast.makeText(
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(
                 context,
                 R.string.assistant_page_local_tools_listening_toast,
                 Toast.LENGTH_SHORT
-            ).show()
+            )
         }
 
         val outcome = withTimeoutOrNull(timeoutMs.toLong()) {

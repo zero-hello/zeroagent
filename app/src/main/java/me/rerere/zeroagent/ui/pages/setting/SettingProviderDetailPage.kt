@@ -10,6 +10,7 @@ import me.rerere.ai.provider.withCatalogCapabilities
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
@@ -434,7 +435,7 @@ private fun ModelList(
             ).joinToString(" · "))
         }
     }
-    var expanded by rememberSaveable { mutableStateOf(true) }
+    val expanded = true
     var showBatchDelete by rememberSaveable(providerSetting.id.toString()) { mutableStateOf(false) }
     if (showBatchDelete) {
         DeleteProviderModelsDialog(
@@ -453,16 +454,10 @@ private fun ModelList(
         onUpdateProvider(providerSetting.moveMove(from.index, to.index))
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .floatingToolbarVerticalNestedScroll(
-                    expanded = expanded,
-                    onExpand = { expanded = true },
-                    onCollapse = { expanded = false },
-                ),
-            contentPadding = PaddingValues(16.dp) + PaddingValues(bottom = 128.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = lazyListState
@@ -534,11 +529,11 @@ private fun ModelList(
                 }
             }
         }
-        ZeroFloatingActionStrip(
-            expanded = expanded,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .offset(y = -ScreenOffset),
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (providerSetting.models.isNotEmpty() && providerSetting !is ProviderSetting.AICore) {
                 IconButton(onClick = { showBatchDelete = true }) {

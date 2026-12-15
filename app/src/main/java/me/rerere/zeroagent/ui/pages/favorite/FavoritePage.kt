@@ -76,7 +76,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
             )
         },
         snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState) { ZeroToast(it) }
+            me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbarHostState)
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,

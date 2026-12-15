@@ -65,8 +65,9 @@ suspend fun PointerInputScope.inspectDragGestures(
         val upEvent =
             drag(
                 pointerId = down.id,
+                observeConsumed = !consumeGestures,
                 onDrag = {
-                    onDrag(it, it.positionChange())
+                    onDrag(it, if (consumeGestures) it.positionChange() else it.position - it.previousPosition)
                     if (consumeGestures) it.consume()
                 }
             )
@@ -81,6 +82,7 @@ suspend fun PointerInputScope.inspectDragGestures(
 
 private suspend inline fun AwaitPointerEventScope.drag(
     pointerId: PointerId,
+    observeConsumed: Boolean,
     onDrag: (PointerInputChange) -> Unit
 ): PointerInputChange? {
     val isPointerUp = currentEvent.changes.fastFirstOrNull { it.id == pointerId }?.pressed != true
@@ -90,7 +92,7 @@ private suspend inline fun AwaitPointerEventScope.drag(
     var pointer = pointerId
     while (true) {
         val change = awaitDragOrUp(pointer) ?: return null
-        if (change.isConsumed) {
+        if (change.isConsumed && !observeConsumed) {
             return null
         }
         if (change.changedToUpIgnoreConsumed()) {

@@ -70,7 +70,7 @@ fun Context.writeClipboardText(text: String) {
         Log.i(TAG, "writeClipboardText: ${text.length} chars")
     }.onFailure {
         Log.e(TAG, "writeClipboardText failed (${text.length} chars)", it)
-        Toast.makeText(this, "Failed to write text into clipboard", Toast.LENGTH_SHORT).show()
+        me.rerere.zeroagent.ui.components.ui.TopNotice.post(this, "Failed to write text into clipboard", Toast.LENGTH_SHORT)
     }
 }
 
@@ -86,7 +86,7 @@ fun Context.openUrl(url: String) {
         intent.launchUrl(this, url.toUri())
     }.onFailure {
         it.printStackTrace()
-        Toast.makeText(this, "Failed to open URL: $url", Toast.LENGTH_SHORT).show()
+        me.rerere.zeroagent.ui.components.ui.TopNotice.post(this, "Failed to open URL: $url", Toast.LENGTH_SHORT)
     }
 }
 

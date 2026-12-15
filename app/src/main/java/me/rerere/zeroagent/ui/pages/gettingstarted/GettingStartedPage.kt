@@ -266,18 +266,12 @@ internal fun ThreeStepOnboarding(
 ) {
     val palette = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxSize().background(palette.background).systemBarsPadding().imePadding().padding(24.dp),
+        Modifier.fillMaxSize().background(palette.background).systemBarsPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            repeat(4) { index ->
-                Box(Modifier.weight(1f).padding(end = 6.dp).height(4.dp).clip(CircleShape)
-                    .background(if (index <= step) ZeroMessageBlue else palette.surfaceVariant))
-            }
-            if (step == 3) TextButton(enabled = !saving && !settings.init, onClick = { onSkip() }) {
-                Text(stringResource(R.string.zero_setup_skip))
-            }
-        }
+        if (step == 3) TextButton(
+            modifier = Modifier.align(Alignment.End), enabled = !saving && !settings.init, onClick = onSkip,
+        ) { Text(stringResource(R.string.zero_setup_skip)) }
         val heading = when (step) {
             0 -> R.string.zero_setup_welcome
             1 -> R.string.zero_setup_profile
@@ -311,7 +305,7 @@ internal fun ThreeStepOnboarding(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                UserContactAvatar(Modifier.padding(vertical = 20.dp).size(132.dp))
+                UserContactAvatar(Modifier.padding(vertical = 20.dp).size(120.dp), editable = true)
                 OutlinedTextField(
                     value = nickname,
                     onValueChange = onNickname,

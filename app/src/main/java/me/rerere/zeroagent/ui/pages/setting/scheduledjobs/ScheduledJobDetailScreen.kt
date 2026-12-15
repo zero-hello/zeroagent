@@ -208,7 +208,7 @@ fun ScheduledJobDetailScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) { ZeroToast(it) } },
+        snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbarHostState) },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->

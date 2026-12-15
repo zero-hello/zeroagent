@@ -75,11 +75,11 @@ private class AndroidGenerationPlatformHost(private val context: Context) : Gene
 
     override fun notifyUserSwitched() {
         Handler(Looper.getMainLooper()).post {
-            Toast.makeText(
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(
                 context.applicationContext,
                 "ZeroAgent: skipped auto-return because you switched apps. (Safety feature)",
                 Toast.LENGTH_LONG,
-            ).show()
+            )
         }
     }
 

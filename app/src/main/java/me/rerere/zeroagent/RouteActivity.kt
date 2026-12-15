@@ -1131,6 +1131,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                             }
                         }
                     }
+                    me.rerere.zeroagent.ui.pages.developer.DiagnosticsHost(settings)
                 }
             }
         }

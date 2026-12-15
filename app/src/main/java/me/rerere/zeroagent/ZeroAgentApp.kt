@@ -68,11 +68,11 @@ class ZeroAgentApp : Application() {
                     BackupManager.applyPendingRestore(this@ZeroAgentApp, JsonInstant)
                 }
                 if (restored) {
-                    Toast.makeText(this, R.string.backup_page_restore_success, Toast.LENGTH_LONG).show()
+                    me.rerere.zeroagent.ui.components.ui.TopNotice.post(this, R.string.backup_page_restore_success, Toast.LENGTH_LONG)
                 }
             } catch (e: RestoreFailedException) {
                 Log.e(TAG, "Backup restore rolled back", e)
-                Toast.makeText(this, "Backup restore failed. Your existing data is safe. Please import the backup again.", Toast.LENGTH_LONG).show()
+                me.rerere.zeroagent.ui.components.ui.TopNotice.post(this, "Backup restore failed. Your existing data is safe. Please import the backup again.", Toast.LENGTH_LONG)
             }
         }
 

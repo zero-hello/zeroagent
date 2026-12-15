@@ -349,7 +349,7 @@ internal fun AgentHubContent(
                 }
             },
             overlayContent = {
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp)) { ZeroToast(it) }
+                me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar)
                 ZeroHubTitle(
                     title = stringResource(if (tab == HubTab.Chats) R.string.app_name else title),
                     scroll = listState,
@@ -560,7 +560,7 @@ private fun CreateAgentPage(
     ZeroAgentScaffold(
         modifier = Modifier.fillMaxSize().imePadding(),
         containerColor = colors.background,
-        snackbarHost = { SnackbarHost(snackbar) { ZeroToast(it) } },
+        snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.agent_hub_create), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -629,7 +629,7 @@ private fun EditAgentProfile(initialName: String, onDismiss: () -> Unit, onSave:
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.agent_hub_profile)) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                UserContactAvatar(Modifier.size(72.dp))
+                UserContactAvatar(Modifier.size(72.dp), editable = true)
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.agent_hub_name)) }, singleLine = true)
             }
         },

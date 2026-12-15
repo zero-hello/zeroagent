@@ -47,11 +47,11 @@ fun toastTool(
             ?: error("text is required")
         val long = params["long"]?.jsonPrimitive?.booleanOrNull ?: false
         Handler(Looper.getMainLooper()).post {
-            Toast.makeText(
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(
                 context,
                 text,
                 if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
-            ).show()
+            )
         }
         val payload = buildJsonObject { put("success", true) }
         streamer.streamIfHeadless(invocationContext, "ShowToast: ${text.take(50)}")

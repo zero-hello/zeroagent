@@ -737,7 +737,7 @@ private fun MessagePartsBlock(
                                     }
                                     context.startActivity(Intent.createChooser(intent, null))
                                 } catch (_: Exception) {
-                                    Toast.makeText(context, R.string.attachment_open_failed, Toast.LENGTH_SHORT).show()
+                                    me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.attachment_open_failed, Toast.LENGTH_SHORT)
                                 }
                             },
                             modifier = Modifier,

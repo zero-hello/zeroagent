@@ -96,7 +96,7 @@ fun DeveloperPage() {
                 store.update(update)
                 afterSave()
             } catch (_: IOException) {
-                Toast.makeText(appContext, R.string.developer_save_failed, Toast.LENGTH_SHORT).show()
+                me.rerere.zeroagent.ui.components.ui.TopNotice.post(appContext, R.string.developer_save_failed, Toast.LENGTH_SHORT)
             }
         }
     }
@@ -104,7 +104,7 @@ fun DeveloperPage() {
         context.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", summary)) ?: return
         if (Build.VERSION.SDK_INT < 33) {
-            Toast.makeText(context, R.string.developer_copied, Toast.LENGTH_SHORT).show()
+            me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.developer_copied, Toast.LENGTH_SHORT)
         }
     }
 
@@ -116,6 +116,7 @@ fun DeveloperPage() {
             contentPadding = insets + PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            item { DiagnosticsPanel { nav.navigate(Screen.GettingStarted) } }
             item {
                 CardGroup {
                     item(
@@ -235,7 +236,7 @@ fun DeveloperPage() {
                             try {
                                 context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                             } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, R.string.developer_settings_unavailable, Toast.LENGTH_SHORT).show()
+                                me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, R.string.developer_settings_unavailable, Toast.LENGTH_SHORT)
                             }
                         },
                     )

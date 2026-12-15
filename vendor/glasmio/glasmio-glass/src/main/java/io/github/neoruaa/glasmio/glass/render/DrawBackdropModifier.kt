@@ -846,6 +846,9 @@ private class DrawBackdropNode(
             onDrawFront?.invoke(this)
         }
 
+        if (io.github.neoruaa.glasmio.core.GlassInspection.bounds.value) {
+            drawRect(androidx.compose.ui.graphics.Color(0xFF00BCDB), style = androidx.compose.ui.graphics.drawscope.Stroke(density))
+        }
         exportedBackdrop?.graphicsLayer?.let { layer ->
             recordLayer(this@DrawBackdropNode, layer) {
                 onDrawBehind?.invoke(this)
