@@ -1583,3 +1583,21 @@ private fun nativeAtlasSamplingVariants(lookup: String): Array<Array<Lazy<String
             }
         }
     }
+
+// A builder has mutable uniforms. Hand each warmed instance to exactly one cache owner.
+internal object InitialGlassPrograms {
+    private val started = java.util.concurrent.atomic.AtomicBoolean()
+    private val ready = java.util.concurrent.ConcurrentHashMap<String, io.github.neoruaa.glasmio.glass.render.RuntimeShader>()
+    fun take(source: String) = ready.remove(source)
+    fun prepare() {
+        if (!started.compareAndSet(false, true)) return
+        for (source in listOf(NativeMipDownsampleShader, NativeMipAtlasDownsampleShader,
+            NativeMipAtlasManagedDownsampleShader, NativeAtlasEncodeStorageShader, NavigationShadowLiftShader)) {
+            ready[source] = io.github.neoruaa.glasmio.glass.render.RuntimeShader(source)
+        }
+    }
+}
+
+fun prewarmGlassPrograms() {
+    if (android.os.Build.VERSION.SDK_INT >= 33) InitialGlassPrograms.prepare()
+}

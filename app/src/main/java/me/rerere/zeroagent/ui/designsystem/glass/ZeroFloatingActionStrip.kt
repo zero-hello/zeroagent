@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import io.github.neoruaa.glasmio.glass.InteractiveHighlight
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
@@ -42,6 +43,10 @@ import androidx.compose.ui.unit.dp
 /** Keep the page's actions in the Scaffold foreground while its list scrolls underneath. */
 internal class ZeroStripHost {
     private class Slot(val content: State<@Composable BoxScope.() -> Unit>) {
+        var touch: InteractiveHighlight? = null
+        val lifted = androidx.compose.runtime.derivedStateOf {
+            touch?.let { it.isPressed || kotlin.math.abs(it.pressProgress) > .001f || it.offset.getDistanceSquared() > .25f } == true
+        }
         var frame: LayoutCoordinates? = null
         var size by mutableStateOf(IntSize.Zero)
         var offset by mutableStateOf(Offset.Zero)
@@ -116,6 +121,7 @@ internal class ZeroStripHost {
                 surface { Spacer(Modifier.fillMaxSize().drawWithContent { drawLayer(glyphs) }) }
             }
         }
+        slot.touch = touch
         Box(
             modifier.then(if (onClick != null && onLongClick == null) Modifier.captureGlassPress(clickSource, onClick) else Modifier)
                 .withAction(enabled, onClick, onLongClick, clickSource)
@@ -142,9 +148,10 @@ internal class ZeroStripHost {
                     val size = slot.size
                     if (size.width > 0 && size.height > 0) {
                         Layout(
-                            modifier = Modifier.fillMaxSize().drawWithContent {
+                            modifier = Modifier.fillMaxSize().zIndex(if (slot.lifted.value) 1f else 0f).drawWithContent {
                                 val clip = slot.visible
-                                if (!clip.isEmpty) clipRect(clip.left, clip.top, clip.right, clip.bottom) {
+                                if (!clip.isEmpty && slot.lifted.value) drawContent()
+                                else if (!clip.isEmpty) clipRect(clip.left, clip.top, clip.right, clip.bottom) {
                                     this@drawWithContent.drawContent()
                                 }
                             },

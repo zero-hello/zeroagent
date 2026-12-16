@@ -39,7 +39,7 @@ internal fun navigationGlassGeometryProfile(
     return if (material == NavigationGlassMaterial.Clear) {
         // Native refraction opacity gates only the second outer ray. Clear's inner ray
         // remains active at opacity zero, matching its observed magnified edge.
-        NavigationGlassGeometryProfile(.75f, min(wallLimit, 18f), 32.5f, 6.25f, 10f, scale, -extent * .5f, 1f, .5f)
+        NavigationGlassGeometryProfile(.75f, min(wallLimit, 19f), 35.5f, 6.75f, 10.75f, scale, -extent * .5f, 1f, .5f)
     } else {
         // The bounded 64..160 calibration matches all measured 50/150/200 pt specimens;
         // it is shared with the native shadow profile, not a recovered CPU chooser.

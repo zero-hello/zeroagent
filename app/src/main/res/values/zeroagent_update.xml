@@ -7,7 +7,7 @@
     <string name="update_manual_available">A new version is available.</string>
     <string name="update_manual_no_compatible_apk">A new version is available, but there is no APK for this device.</string>
     <string name="update_manual_failed">Could not check for updates. Check your connection and try again.</string>
-    <string name="update_bundled_changes">• Floating controls keep tracking your finger as you drag.\n\n• Choose a profile photo and see notifications at the top of the screen.\n\n• Preview glass effects and inspect performance in Developer options.</string>
+    <string name="update_bundled_changes">• Smoother floating controls and clearer glass previews.\n\n• Agent portraits use the app icon by default. Choose a photo or restore the icon.\n\n• Glass shaders now warm up in the background.</string>
     <string name="update_apk_ready">The update is ready to install.</string>
     <string name="update_install_ready_apk">Install now</string>
 </resources>

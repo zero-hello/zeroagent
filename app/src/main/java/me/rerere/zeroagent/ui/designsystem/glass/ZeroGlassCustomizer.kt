@@ -55,9 +55,9 @@ import me.rerere.zeroagent.ui.display.zeroHaptic
 
 private val PreviewShape = ContinuousRoundedRectangle(26.dp)
 private val previewLabels = listOf("光與影", "潮汐", "暮色", "晨霧")
-private val skies = listOf(0xFFA6DDFF, 0xFF73D7D1, 0xFFFFB396, 0xFFC3C4FB)
-private val horizons = listOf(0xFF3358B5, 0xFF116880, 0xFF964369, 0xFF525BB8)
-internal val PreviewControlInk = Color(0xFF0C121C)
+private val skies = listOf(0xFF214783, 0xFF115663, 0xFF80374D, 0xFF413778)
+private val horizons = listOf(0xFF101C45, 0xFF092D40, 0xFF401E40, 0xFF171A47)
+internal val PreviewControlInk = Color(0xFFF6F8FD)
 internal const val PreviewGlowPeak = .14f
 internal const val GlassDensitySliderTag = "zero-glass-density-slider"
 internal const val GlassPreviewScrollTag = "zero-glass-preview-scroll"
@@ -235,20 +235,24 @@ private fun GlassPreviewBlock(index: Int) {
         Modifier.fillMaxWidth().height(302.dp).clipToBounds().drawWithCache {
             val w = size.width
             val h = size.height
-            val horizon = Brush.verticalGradient(listOf(sky, ivory, sea).normalizeColorSpace())
-            val wall = Brush.linearGradient(listOf(ivory, sky, sea).normalizeColorSpace(), Offset(w * .3f, 0f), Offset(w, h))
-            val arch = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * .28f, 0f)
-                cubicTo(w * .51f, h * .42f, w * .95f, h * .17f, w, h * .67f)
-                lineTo(w, 0f)
-                close()
+            val accent = Color(listOf(0xFF48B9DE, 0xFF42C5AC, 0xFFFF9761, 0xFFA792EC)[index])
+            val horizon = Brush.verticalGradient(listOf(sky, sea).normalizeColorSpace())
+            val wall = Brush.verticalGradient(listOf(accent, sky, sea).normalizeColorSpace(), endY = h * .82f)
+            val planes = androidx.compose.ui.graphics.Path().apply {
+                // Place each lit edge across a button at the initial scroll position.
+                for (x in listOf(.18f, .5f, .82f)) {
+                    val top = x * w + 32.dp.toPx()
+                    moveTo(top, 0f)
+                    lineTo(top + w * .13f, 0f)
+                    lineTo(top - h * .56f, h)
+                    lineTo(top - h * .78f, h)
+                    close()
+                }
             }
             onDrawBehind {
                 drawRect(horizon)
-                drawCircle(ivory, w * .18f, Offset(w * .24f, h * .24f))
-                drawPath(arch, wall)
-                drawPath(arch, ivory, style = Stroke(1.5.dp.toPx()))
-                drawCircle(sea.copy(alpha = .74f), w * .66f, Offset(w * .91f, h * 1.1f))
+                drawPath(planes, wall)
+                drawPath(planes, ivory.copy(alpha = .38f), style = Stroke(.75.dp.toPx()))
             }
         }.padding(24.dp), verticalArrangement = Arrangement.Bottom,
     ) {

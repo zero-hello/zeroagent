@@ -71,6 +71,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -224,9 +226,8 @@ fun ChatInput(
         action()
     }
 
-    Surface(
-        color = Color.Transparent,
-    ) {
+    // A transparent Material Surface still clips children to its outline.
+    Box {
         BoxWithConstraints(
             modifier = modifier.fillMaxWidth().windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
@@ -237,7 +238,16 @@ fun ChatInput(
         val composerHeight = if (compact) (maxHeight * .35f).coerceIn(minOf(52.dp, maxHeight), maxHeight) else maxHeight
         Column(
             modifier = Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth()
-                .heightIn(max = composerHeight).verticalScroll(rememberScrollState(), reverseScrolling = compact)
+                .heightIn(max = composerHeight)
+                // verticalScroll clips its viewport. Include the flex envelope in the viewport
+                // while keeping the measured tray and the conversation inset unchanged.
+                .layout { measurable, constraints ->
+                    val headroom = 40.dp.roundToPx()
+                    val child = measurable.measure(constraints.offset(vertical = headroom))
+                    layout(child.width, child.height - headroom) { child.place(0, -headroom) }
+                }
+                .verticalScroll(rememberScrollState(), reverseScrolling = compact)
+                .padding(top = 40.dp)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

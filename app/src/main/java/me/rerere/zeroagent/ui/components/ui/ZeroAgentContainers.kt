@@ -65,6 +65,7 @@ fun ZeroAgentScaffold(
     val hasChrome = topBar !== EmptyScaffoldSlot || bottomBar !== EmptyScaffoldSlot ||
         snackbarHost !== EmptyScaffoldSlot || floatingActionButton !== EmptyScaffoldSlot
     val ownsChrome = hasChrome && LocalZeroMenuHost.current == null
+    val chromeActions = remember { ZeroStripHost() }
     val shell: @Composable (@Composable (PaddingValues) -> Unit) -> Unit = { body ->
         MaterialScaffold(
             topBar = {
@@ -73,7 +74,13 @@ fun ZeroAgentScaffold(
                     MaterialTheme(colorScheme = remember(scheme) {
                         scheme.copy(surface = Color.Transparent, surfaceContainer = Color.Transparent,
                             surfaceContainerLow = Color.Transparent)
-                    }, content = topBar)
+                    }) {
+                        // Material clips its collapsing title row. Keep the hit targets there,
+                        // but render their glass faces in the page foreground.
+                        CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides chromeActions) {
+                            topBar()
+                        }
+                    }
                 }
             },
             bottomBar = bottomBar,
@@ -104,6 +111,7 @@ fun ZeroAgentScaffold(
                                 shell(body)
                                 LocalZeroToastSources.current?.Register()
                                 strips.Overlay()
+                                chromeActions.Overlay()
                                 menus.Overlay()
                             }
                         },

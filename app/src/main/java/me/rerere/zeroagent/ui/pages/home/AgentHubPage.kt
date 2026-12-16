@@ -192,7 +192,7 @@ internal fun AgentHubContent(
                 Crossfade(
                     targetState = tab,
                     modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
-                    animationSpec = tween(180),
+                    animationSpec = tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                     label = "Hub section",
                 ) { visibleTab ->
                     val enabledSchedules = if (visibleTab == HubTab.Team) {

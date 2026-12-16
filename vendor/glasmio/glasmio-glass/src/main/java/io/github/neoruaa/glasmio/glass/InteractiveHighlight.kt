@@ -56,17 +56,16 @@ class InteractiveHighlight(
     internal var materialIsDark: Boolean = false
     internal var materialTint: Color? = null
     internal var materialClear: Boolean = false
-    val glowProgress: Float get() = if (pressCancelled) 0f else glowProgressAnimation.value
-    val dissipationProgress: Float get() = if (pressCancelled) 0f else dissipationAnimation.value
+    val glowProgress: Float get() = glowProgressAnimation.value
+    val dissipationProgress: Float get() = dissipationAnimation.value
 
     private var startPosition = Offset.Zero
-    private var pressCancelled by mutableStateOf(false)
     var isPressed by mutableStateOf(false)
         private set
     private var menuPress by mutableStateOf<Pair<Float, Offset>?>(null)
     internal val hasRetainedMenuPress: Boolean get() = menuPress != null
-    val pressProgress: Float get() = menuPress?.first ?: if (pressCancelled) 0f else pressProgressAnimation.value
-    val offset: Offset get() = menuPress?.second ?: if (pressCancelled) Offset.Zero else positionAnimation.value - startPosition
+    val pressProgress: Float get() = menuPress?.first ?: pressProgressAnimation.value
+    val offset: Offset get() = menuPress?.second ?: positionAnimation.value - startPosition
 
     internal fun retainMenuPress() {
         if (menuPress == null) menuPress = pressProgress to offset
@@ -129,7 +128,6 @@ class InteractiveHighlight(
 
     private fun startPress(position: Offset, glowPeak: Float) {
         isPressed = true
-        pressCancelled = false
         startPosition = position
         animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
             positionAnimation.snapTo(position)
@@ -143,7 +141,7 @@ class InteractiveHighlight(
 
     fun endPress() {
         isPressed = false
-        if (!pressCancelled) animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+        animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
             launch(start = CoroutineStart.UNDISPATCHED) {
                 pressProgressAnimation.animateTo(0f, pressAnimationSpec?.invoke(false) ?: pressProgressAnimationSpec)
             }
@@ -157,17 +155,10 @@ class InteractiveHighlight(
         }
     }
 
-    /** A sheet has taken this gesture; only a new down may restore feedback. */
+    // Losing pointer ownership stops tracking, but the face still has to travel home.
     fun cancelPress() {
-        isPressed = false
-        pressCancelled = true
         releaseMenuPress()
-        animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            pressProgressAnimation.snapTo(0f)
-            glowProgressAnimation.snapTo(0f)
-            dissipationAnimation.snapTo(0f)
-            positionAnimation.snapTo(startPosition)
-        }
+        endPress()
     }
 
     private val renderer = PressHighlightRenderer()
@@ -198,7 +189,7 @@ class InteractiveHighlight(
     // issue its matching PressInteraction.Cancel when the gesture leaves the button.
     val positionModifier: Modifier = Modifier.pointerInput(this@InteractiveHighlight) {
         inspectDragGestures { change, delta ->
-            if (delta != Offset.Zero && isPressed && !pressCancelled) {
+            if (delta != Offset.Zero && isPressed) {
                 animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
                     positionAnimation.snapTo(change.position)
                 }
@@ -220,7 +211,7 @@ class InteractiveHighlight(
                     endPress()
                 }
             ) { change, _ ->
-                if (!pressCancelled) animationScope.launch { positionAnimation.snapTo(change.position) }
+                if (isPressed) animationScope.launch(start = CoroutineStart.UNDISPATCHED) { positionAnimation.snapTo(change.position) }
             }
         }
 }

@@ -22,7 +22,7 @@ fun routeTransition(
 ): ContentTransform {
     if (!enabled) return EnterTransition.None togetherWith ExitTransition.None
     val direction = if (rightToLeft) -1 else 1
-    val easing = if (predictiveBack) LinearEasing else FastOutSlowInEasing
+    val easing = if (predictiveBack) LinearEasing else CubicBezierEasing(.22f, .72f, .24f, 1f)
     val slide = tween<IntOffset>(MotionTokens.RouteTravelMillis, easing = easing)
     val alpha = tween<Float>(MotionTokens.RouteTravelMillis, easing = easing)
     fun frontOffset(width: Int) = width * direction
@@ -30,7 +30,7 @@ fun routeTransition(
 
     if (forward) {
         val recede = slideOutHorizontally(slide, ::backOffset)
-        return slideInHorizontally(slide, ::frontOffset) togetherWith recede
+        return (slideInHorizontally(slide, ::frontOffset) + fadeIn(tween(120), initialAlpha = .88f)) togetherWith recede
     }
 
     val reveal = slideInHorizontally(slide, ::backOffset)
@@ -38,7 +38,7 @@ fun routeTransition(
     val exit = if (predictiveBack) {
         // NavDisplay seeks this transition directly from system gesture progress.
         dismiss + scaleOut(alpha, targetScale = MotionTokens.RoutePredictiveBackScale)
-    } else dismiss
+    } else dismiss + fadeOut(alpha, targetAlpha = .88f)
     return (reveal togetherWith exit).apply { targetContentZIndex = -1f }
 }
 

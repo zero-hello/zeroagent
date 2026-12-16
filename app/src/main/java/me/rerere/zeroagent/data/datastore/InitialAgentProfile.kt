@@ -12,7 +12,7 @@ internal fun Settings.prepareInitialAgent(): Settings {
     val starter = storedDefault ?: DEFAULT_ASSISTANTS.first { it.id == DEFAULT_ASSISTANT_ID }
     val promoted = starter.copy(
         name = starter.name.ifBlank { "ZeroAgent" },
-        avatar = if (starter.avatar == Avatar.Dummy) Avatar.Character(0) else starter.avatar,
+        avatar = starter.avatar as? Avatar.Image ?: Avatar.Dummy,
         systemPrompt = listOf(starter.systemPrompt, FIRST_PRIMARY_NAMING_PROMPT).filter(String::isNotBlank)
             .distinct().joinToString("\n\n"),
         isChatAgent = true,

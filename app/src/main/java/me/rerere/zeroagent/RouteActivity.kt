@@ -383,6 +383,9 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
         if (savedInstanceState == null) {
             handleIntent(intent)
         }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            io.github.neoruaa.glasmio.glass.prewarmGlassPrograms()
+        }
         setContent {
             val displaySettings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
             val hdrEnabled = displaySettings.displaySetting.hdrEffectsEnabled

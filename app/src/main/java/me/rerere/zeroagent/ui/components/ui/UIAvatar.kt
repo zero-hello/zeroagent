@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.TextAutoSize
@@ -114,9 +115,7 @@ internal fun ZeroFlowAvatar(
 
 @Composable
 internal fun ZeroFlowAvatarMark() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Icon(ZeroIcons.App, contentDescription = null, modifier = Modifier.fillMaxSize(0.52f))
-    }
+    me.rerere.zeroagent.ui.designsystem.ZeroAgentMark(Modifier.fillMaxSize())
 }
 
 @Composable
@@ -220,7 +219,7 @@ fun UIAvatar(
                         )
                     }
 
-                    is Avatar.Character -> AgentCharacter(value.index, Modifier.fillMaxSize())
+                    is Avatar.Character -> ZeroFlowAvatarMark()
 
                     is Avatar.Dummy -> {
                         if (isZeroFlowBadge) {
@@ -404,6 +403,11 @@ fun AssistantAvatar(
     onClick: (() -> Unit)? = null,
     name: String = assistant.name,
 ) {
+    if (assistant.isChatAgent) {
+        val target = if (onClick != null && onUpdate == null) modifier.clickable(onClick = onClick) else modifier
+        ZeroFlowAvatar(name, assistant.avatar, target, onUpdate)
+        return
+    }
     val settingsStore: SettingsStore = koinInject()
     val settings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
     val modelIconName = remember(

@@ -17,7 +17,7 @@ class InitialAgentProfileTest {
         assertEquals(initial.primaryChatAgentId, primary.id)
         assertEquals(DEFAULT_ASSISTANT_ID, primary.id)
         assertEquals("ZeroAgent", primary.name)
-        assertTrue(primary.avatar is Avatar.Character)
+        assertTrue(primary.avatar == Avatar.Dummy)
         assertTrue(primary.icebreakerPending)
         assertTrue(primary.systemPrompt.contains(FIRST_PRIMARY_NAMING_PROMPT))
         assertEquals(initial, initial.prepareInitialAgent())

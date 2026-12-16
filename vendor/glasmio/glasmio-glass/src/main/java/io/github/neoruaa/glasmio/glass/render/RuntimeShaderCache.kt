@@ -18,7 +18,7 @@ interface RuntimeShaderCache {
 internal class RuntimeShaderCacheImpl(
     private val pool: () -> RuntimeShaderPool? = SharedRuntimeShaderPool::current,
     private val compile: (String) -> RuntimeShader = { source ->
-        if (isRuntimeShaderSupported()) RuntimeShader(source)
+        if (isRuntimeShaderSupported()) io.github.neoruaa.glasmio.glass.InitialGlassPrograms.take(source) ?: RuntimeShader(source)
         else error("RuntimeShader requires Android 13 (API 33)+")
     },
 ) : RuntimeShaderCache {

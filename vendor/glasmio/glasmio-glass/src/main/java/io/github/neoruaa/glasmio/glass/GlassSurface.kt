@@ -45,6 +45,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -1459,9 +1460,15 @@ fun GlassSurface(
             } else drawContent()
         }
     } else Modifier
-    val measuredModifier = if (navigationFlexSize != null) modifier.onSizeChanged {
+    // Only reorder on lift and settle. Position remains a draw-phase read.
+    val lifted = remember(interactiveHighlight) {
+        derivedStateOf { interactiveHighlight.isPressed || kotlin.math.abs(interactiveHighlight.pressProgress) > .001f ||
+            interactiveHighlight.offset.getDistanceSquared() > .25f }
+    }
+    val front = if (interactive && lifted.value) modifier.zIndex(32f) else modifier
+    val measuredModifier = if (navigationFlexSize != null) front.onSizeChanged {
         navigationFlexSize.value = Size(it.width.toFloat(), it.height.toFloat())
-    } else modifier
+    } else front
     if (toolbarMember == null && contactMember == null) {
         drawSurface(measuredModifier.then(anchorGeometry).then(glassModifier))
     } else {
