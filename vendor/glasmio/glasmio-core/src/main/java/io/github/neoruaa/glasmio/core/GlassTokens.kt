@@ -26,9 +26,15 @@ object GlassInspection {
         get() = selected.value
         set(value) { selected.value = value }
     val bounds = androidx.compose.runtime.mutableStateOf(false)
+    /** Transient comparison. Never persisted as the user’s intensity. */
+    val intensityOverride = androidx.compose.runtime.mutableStateOf<Float?>(null)
 }
 
-// ZeroAgent starts at the clear endpoint, including missing or corrupt persisted values.
+const val DefaultGlassIntensity: Float = .85f
+fun normalizeGlassIntensity(value: Float): Float =
+    value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DefaultGlassIntensity
+
+// Diffusion and optical strength are independent. The optical slider never raises blur.
 const val DefaultGlassDiffusion: Float = 0f
 
 fun normalizeGlassDiffusion(value: Float): Float =
@@ -42,12 +48,16 @@ data class GlassAppearance(
     val adaptiveColorScheme: Boolean = false,
     /** Normalized Clear-to-Tinted diffusion amount in 0f..1f (0.5f = native default). */
     val glassDiffusion: Float = DefaultGlassDiffusion,
+    val glassIntensity: Float = DefaultGlassIntensity,
 ) {
     val usesRefraction: Boolean
         get() = liquidGlassEnabled && !reduceTransparency && supportsLiquidGlassShaders()
 
     val usesBackdrop: Boolean
         get() = !reduceTransparency
+
+    val resolvedGlassIntensity: Float
+        get() = normalizeGlassIntensity(GlassInspection.intensityOverride.value ?: glassIntensity)
 
     val resolvedGlassDiffusion: Float
         get() = normalizeGlassDiffusion(glassDiffusion)

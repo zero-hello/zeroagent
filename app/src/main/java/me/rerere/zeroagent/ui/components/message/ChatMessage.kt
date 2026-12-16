@@ -603,15 +603,18 @@ private fun MessagePartsBlock(
                                     modifier = Modifier.contentReveal(),
                                 ) {
                                     Column(modifier = Modifier.padding(8.dp)) {
-                                        MarkdownBlock(
-                                            content = visibleText.replaceRegexes(
-                                                assistant = assistant,
-                                                scope = AssistantAffectScope.ASSISTANT,
-                                                visual = true,
-                                            ),
-                                            showOutline = !loading && role == MessageRole.ASSISTANT,
-                                            onClickCitation = handleClickCitation,
-                                        )
+                                        CompositionLocalProvider(me.rerere.zeroagent.ui.components.richtext.LocalShellCards provides
+                                            (!loading && role == MessageRole.ASSISTANT)) {
+                                            MarkdownBlock(
+                                                content = visibleText.replaceRegexes(
+                                                    assistant = assistant,
+                                                    scope = AssistantAffectScope.ASSISTANT,
+                                                    visual = true,
+                                                ),
+                                                showOutline = !loading && role == MessageRole.ASSISTANT,
+                                                onClickCitation = handleClickCitation,
+                                            )
+                                        }
                                     }
                                 }
                             }

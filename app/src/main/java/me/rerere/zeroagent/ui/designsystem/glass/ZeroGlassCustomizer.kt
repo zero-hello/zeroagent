@@ -71,7 +71,7 @@ fun ZeroGlassCustomizer(
 ) {
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val displayValue = if (value.isFinite()) value.coerceIn(0f, 1f) else 0f
+    val displayValue = io.github.neoruaa.glasmio.core.normalizeGlassIntensity(value)
     // Track the last delivered sample. A tap can change and finish before recomposition.
     var pending by remember { mutableStateOf<Float?>(null) }
     val displayed by rememberUpdatedState(displayValue)
@@ -92,7 +92,7 @@ fun ZeroGlassCustomizer(
         derivedStateOf { outerList == null || (outerList.firstVisibleItemIndex == 0 && outerList.firstVisibleItemScrollOffset <= limit) }
     }
     val previewSettings = LocalZeroGlassSettings.current.copy(amount = displayValue)
-    val frostLabel = stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt())
+    val intensityLabel = stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt())
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PreviewWindow(
@@ -163,13 +163,13 @@ fun ZeroGlassCustomizer(
                 },
             )
             Column(Modifier.fillMaxWidth().background(ZeroTheme.colors.surface, PreviewShape).padding(14.dp)) {
-                Text(frostLabel, style = MaterialTheme.typography.titleMedium, color = ZeroTheme.colors.textPrimary)
+                Text(intensityLabel, style = MaterialTheme.typography.titleMedium, color = ZeroTheme.colors.textPrimary)
                 GlasmioSlider(
                     value = displayValue,
                     backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surface),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .testTag(GlassDensitySliderTag)
-                        .semantics { contentDescription = frostLabel }
+                        .semantics { contentDescription = intensityLabel }
                         .onKeyEvent {
                             if (it.type != KeyEventType.KeyDown) return@onKeyEvent false
                             val step = when (it.key) {

@@ -569,7 +569,10 @@ internal fun Modifier.navigationLensSourceBackground(
     opticalCenter: (() -> Offset)?,
     sampledPressHighlight: ((Size) -> SampledPressHighlight?)?,
 ): Modifier {
-    val recipe = NavigationMaterialRecipe.resolve(isDark, null, glassDiffusion = appearance.resolvedGlassDiffusion)
+    val diffusion = appearance.resolvedGlassDiffusion
+    val strength = appearance.resolvedGlassIntensity
+    val material = if (diffusion <= .25f) NavigationGlassMaterial.Clear else null
+    val recipe = NavigationMaterialRecipe.resolve(isDark, material, glassDiffusion = diffusion)
     val sampledPressRenderer = if (isRuntimeShaderSupported() && Build.VERSION.SDK_INT < 36 && sampledPressHighlight != null) PressHighlightRenderer() else null
     return navigationLensSourceDropShadow(shape).drawBackdrop(
     backdrop = backdrop,
@@ -578,14 +581,16 @@ internal fun Modifier.navigationLensSourceBackground(
         val press = pressProgressState.value.coerceIn(0f, 1f)
         val blurProgress = press * press * (3f - 2f * press)
         if (innerShadows == null) vibrancy()
-        blur(lerp(8f, 2f, blurProgress).dp.toPx())
+        if (diffusion > 0f) blur(lerp(8f, 2f, blurProgress).dp.toPx() * diffusion)
+        val wall = minOf(glassWallLimit(size.minDimension), 24.dp.toPx()) * glassWallScale(strength) * press
+        val travel = 28.dp.toPx() * glassTravelScale(strength) * press
         val contactShape = shape() as? LiquidContactShape
         if (contactShape != null && opticalCenter != null) {
-            navigationContainerLens(contactShape, opticalCenter(), 24.dp.toPx() * press, 28.dp.toPx() * press)
+            navigationContainerLens(contactShape, opticalCenter(), wall, travel)
         } else {
             lens(
-                24.dp.toPx() * press,
-                28.dp.toPx() * press,
+                wall,
+                travel,
                 depthEffect = press > 0.01f,
                 chromaticAberration = true,
             )
@@ -619,7 +624,7 @@ internal fun Modifier.navigationLensSourceBackground(
     onDrawSurface = {
         if (appearance.usesBackdrop) {
             if (innerShadows != null) innerShadows.drawMaterial(this, shape(), recipe, isDark = isDark)
-            else drawNavigationGlassMaterial(containerColor, isDark, 1f)
+            else drawNavigationGlassMaterial(containerColor, isDark, 1f, material)
         } else {
             drawRect(containerColor)
         }
@@ -763,6 +768,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
     overlayColorProvider: (() -> Color)? = null,
 ): Modifier {
     val diffusion = appearance.resolvedGlassDiffusion
+    val intensity = appearance.resolvedGlassIntensity
     val opticalMaterial = if (diffusion <= .25f) NavigationGlassMaterial.Clear else material
     val nativeRecipe = if (isRuntimeShaderSupported() && navigationMaterial && innerShadows != null && surfaceOverlay == null &&
         sampleBackdrop && appearance.usesBackdrop) {
@@ -836,10 +842,14 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                     }
                     ?: (size.minDimension / density)
                 val geometry = if (cachedGeometry == null || geometryExtent != extent) {
-                    navigationGlassGeometryProfile(extent, opticalMaterial).also { cachedGeometry = it; geometryExtent = extent }
+                    navigationGlassGeometryProfile(extent, opticalMaterial, intensity).also { cachedGeometry = it; geometryExtent = extent }
                 } else requireNotNull(cachedGeometry)
-                val height = if (refractionHeight.value.isFinite()) refractionHeight.toPx() else geometry.innerHeight * density
-                val amount = if (refractionAmount.value.isFinite()) refractionAmount.toPx() else geometry.innerAmount * density
+                val height = if (refractionHeight.value.isFinite()) {
+                    minOf(refractionHeight.toPx(), glassWallLimit(extent * density)) * glassWallScale(intensity)
+                } else geometry.innerHeight * density
+                val amount = if (refractionAmount.value.isFinite()) {
+                    refractionAmount.toPx() * glassTravelScale(intensity)
+                } else geometry.innerAmount * density
                 val nativeOptics = !refractionHeight.value.isFinite() && !refractionAmount.value.isFinite()
                 val contactShape = surfaceShape as? LiquidContactShape
                 val pressGlow = if (canFusePressOverlay && storage != null && storage.nativeGlassHardwareRendering) {
@@ -854,8 +864,8 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                 val resolvedOverlayColor = overlayColorProvider?.invoke() ?: overlayColor
                 val completion = nativeRecipe?.let { recipe ->
                     NativeGlassCompletion(if (outlineShape == null) recipe else recipe.forMinimumDimension(extent), isDark,
-                        if (material == NavigationGlassMaterial.Clear) 1f else 0f,
-                        materialAlpha = resolvedMaterialAlpha, edgeAlpha = resolvedEdgeAlpha,
+                        if (opticalMaterial == NavigationGlassMaterial.Clear) 1f else 0f,
+                        intensity = intensity, materialAlpha = resolvedMaterialAlpha, edgeAlpha = resolvedEdgeAlpha,
                         shadow = if (dropShadow == null && !decoupleExteriorShadow)
                             navigationNativeShadowProfile(extent, shadowMaterial) else null,
                         shadowAlpha = shadowAlpha, overlayColor = resolvedOverlayColor, highlightAlpha = resolvedHighlightAlpha,
@@ -1261,6 +1271,7 @@ fun GlassSurface(
             sampleBackdrop,
             dragScaleLayerBlock,
             appearance,
+            appearance.resolvedGlassIntensity,
             luminance,
             inheritedLuminance,
             adaptive,

@@ -366,7 +366,12 @@ val dataSourceModule = module {
             },
         )
     }
-    single { me.rerere.llamacpp.LlamaCppProvider(context = get(), runtime = get(), prefs = get()) }
+    single {
+        me.rerere.llamacpp.LlamaCppProvider(
+            context = get(), runtime = get(), prefs = get(),
+            loadPolicy = me.rerere.zeroagent.data.local.LocalModelGuard.Policy(get(), get()),
+        )
+    }
     single {
         val settingsStore: me.rerere.zeroagent.data.datastore.SettingsStore = get()
         val codexRepository: CodexAccountRepository = get()

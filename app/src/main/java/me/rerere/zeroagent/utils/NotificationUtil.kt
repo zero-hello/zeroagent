@@ -71,13 +71,24 @@ object NotificationUtil {
         val notificationConfig = NotificationConfig().apply(config)
         val notification = buildNotification(context, channelId, notificationConfig)
 
-        NotificationManagerCompat.from(context).notify(notificationId, notification.build())
+        val built = notification.build()
+        val live = if (Build.VERSION.SDK_INT >= 36 && notificationConfig.requestPromotedOngoing &&
+            notificationConfig.category == NotificationCompat.CATEGORY_PROGRESS
+        ) liveProgress(context, built) else built
+        NotificationManagerCompat.from(context).notify(notificationId, live)
         return true
     }
 
     /**
      * 构建通知
      */
+    @androidx.annotation.RequiresApi(36)
+    private fun liveProgress(context: Context, base: android.app.Notification): android.app.Notification =
+        android.app.Notification.Builder.recoverBuilder(context, base)
+            .setStyle(android.app.Notification.ProgressStyle().setProgressIndeterminate(true))
+            .setRequestPromotedOngoing(true)
+            .build()
+
     fun buildNotification(
         context: Context,
         channelId: String,

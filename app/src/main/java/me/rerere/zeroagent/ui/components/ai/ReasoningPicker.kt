@@ -155,7 +155,7 @@ fun ReasoningPicker(
                         ReasoningLevel.MEDIUM -> ReasoningMedium
                         ReasoningLevel.HIGH -> ReasoningHigh
                         ReasoningLevel.XHIGH -> ReasoningHigh
-                        ReasoningLevel.MAX -> ReasoningHigh
+                        ReasoningLevel.MAX, ReasoningLevel.ULTRA -> ReasoningHigh
                     },
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
@@ -189,7 +189,7 @@ private fun ReasoningIcon(level: ReasoningLevel) {
         ReasoningLevel.MEDIUM -> Icon(ReasoningMedium, null)
         ReasoningLevel.HIGH -> Icon(ReasoningHigh, null)
         ReasoningLevel.XHIGH -> Icon(ReasoningHigh, null)
-        ReasoningLevel.MAX -> Icon(ReasoningHigh, null)
+        ReasoningLevel.MAX, ReasoningLevel.ULTRA -> Icon(ReasoningHigh, null)
     }
 }
 
@@ -203,6 +203,7 @@ internal fun ReasoningLevel.label(): String = when (this) {
     ReasoningLevel.HIGH -> stringResource(R.string.reasoning_heavy)
     ReasoningLevel.XHIGH -> stringResource(R.string.reasoning_xhigh)
     ReasoningLevel.MAX -> stringResource(R.string.reasoning_max)
+    ReasoningLevel.ULTRA -> "超限"
 }
 
 @Composable

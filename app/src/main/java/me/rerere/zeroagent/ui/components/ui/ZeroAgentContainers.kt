@@ -200,6 +200,7 @@ fun ZeroAgentModalBottomSheet(
         tonalElevation = tonalElevation, scrimColor = scrimColor,
         dragHandle = dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
     ) {
+        ZeroWindowMotion(sheet = true)
         CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup) {
             if (borderOnContent) {
                 Column(Modifier.fillMaxWidth().then(outline), content = content)

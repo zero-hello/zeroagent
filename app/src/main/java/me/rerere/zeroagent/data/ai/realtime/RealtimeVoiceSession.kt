@@ -40,6 +40,7 @@ internal class RealtimeVoiceSession(context: Context, client: OkHttpClient) {
     private val mutableLevels = MutableStateFlow(RealtimeLevels())
     val levels = mutableLevels.asStateFlow()
     private val completion = NativeTurnCompletion()
+    private val rawUtterance = StringBuilder()
     private val memory = me.rerere.zeroagent.data.memory.MemoryManager.get(this.context)
     private val memoryConversation = java.util.UUID.randomUUID().toString()
     private val memoryEpoch = java.util.concurrent.atomic.AtomicLong(0)
@@ -169,9 +170,14 @@ internal class RealtimeVoiceSession(context: Context, client: OkHttpClient) {
                 if (!event.user) textItem = event.itemId
                 val reset = if (event.user) { val value = userTurn || !event.delta; userTurn = false; value }
                     else { val value = assistantTurn || !event.delta; assistantTurn = false; value }
-                // StateFlow may retry this lambda; turn-boundary mutation must happen only once.
+                // A delta may split a word. Always normalize the full raw utterance, never a previous cleaned result.
+                val cleaned = if (event.user) {
+                    if (reset) rawUtterance.clear()
+                    rawUtterance.append(event.text.take((1_000_000 - rawUtterance.length).coerceAtLeast(0)))
+                    me.rerere.zeroagent.data.voice.Rambler.clean(context, rawUtterance.toString())
+                } else null
                 mutable.update {
-                    if (event.user) it.copy(userTranscript = (if (reset) event.text else it.userTranscript + event.text).take(1_000_000))
+                    if (cleaned != null) it.copy(userTranscript = cleaned)
                     else it.copy(assistantTranscript = (if (reset) event.text else it.assistantTranscript + event.text).take(1_000_000))
                 }
             }

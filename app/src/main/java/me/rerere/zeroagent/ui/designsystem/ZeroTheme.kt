@@ -21,6 +21,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -87,10 +91,24 @@ object ZeroTheme {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    fun Provide(isDark: Boolean, content: @Composable () -> Unit) {
+    fun Provide(isDark: Boolean, dynamicColor: Boolean = false, content: @Composable () -> Unit) {
         // Change the foreground and its surface together; interpolating only the surface
         // temporarily places dark ink on a dark surface when switching to the light theme.
-        val colors = paletteFor(isDark)
+        val context = LocalContext.current
+        val configuration = LocalConfiguration.current
+        // Restrict wallpaper tint to small accents, preserving the checked neutral surfaces.
+        val colors = remember(isDark, context, configuration, dynamicColor) {
+            val base = paletteFor(isDark)
+            if (!dynamicColor || android.os.Build.VERSION.SDK_INT < 31) base else {
+                val system = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                val accent = lerp(base.accentOlive, system.primary, .26f)
+                val surfaceY = base.surface.luminance() + .05f
+                val accentY = accent.luminance() + .05f
+                if (maxOf(surfaceY, accentY) / minOf(surfaceY, accentY) >= 4.5f) {
+                    base.copy(accentOlive = accent, accentOliveSubtle = lerp(base.accentOliveSubtle, system.primaryContainer, .14f))
+                } else base
+            }
+        }
         val scheme = remember(colors, isDark) { colors.asMaterialColors(isDark) }
         val appearance = rememberZeroAppearance()
         PreloadZeroFeedback(appearance.soundEnabled)

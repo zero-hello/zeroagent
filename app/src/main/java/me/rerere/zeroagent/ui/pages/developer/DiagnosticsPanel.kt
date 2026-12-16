@@ -21,13 +21,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlin.math.roundToInt
+import me.rerere.zeroagent.diagnostics.DeviceResources
+import io.github.neoruaa.glasmio.core.LocalGlassAppearance
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.neoruaa.glasmio.core.GlassInspection
 import kotlinx.coroutines.*
@@ -58,6 +64,7 @@ internal fun DiagnosticsHost(settings: Settings) {
             showHud = false
             GlassInspection.bounds.value = false
             GlassInspection.mode = GlassInspection.Mode.Liquid
+            GlassInspection.intensityOverride.value = null
         }
     }
     if (!enabled || !showHud) return
@@ -81,21 +88,23 @@ internal fun DiagnosticsHost(settings: Settings) {
         window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
         onDispose { window.removeOnFrameMetricsAvailableListener(listener) }
     }
+    val strength = LocalGlassAppearance.current.resolvedGlassIntensity
     val tier = when {
         !glass.enabled -> "Legacy"
         Build.VERSION.SDK_INT < 33 -> "RenderEffect"
+        Build.VERSION.SDK_INT >= 36 && GlassInspection.mode == GlassInspection.Mode.Liquid -> "AGSL · Xfermode"
         else -> modeNames[GlassInspection.mode.ordinal]
     }
     val hdr = window.colorMode == android.content.pm.ActivityInfo.COLOR_MODE_HDR && view.display?.isHdr == true
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-        Text("$sample\nAPI ${Build.VERSION.SDK_INT} · $tier · ${(glass.amount * 100).toInt()}% · HDR ${if (hdr) "開" else "關"}",
-            Modifier.statusBarsPadding().padding(6.dp).background(Color(0xDE142033), MaterialTheme.shapes.medium).padding(8.dp),
+        Text("$sample\nAPI ${Build.VERSION.SDK_INT} · $tier\n液態玻璃強度 ${(strength * 100).roundToInt()}% · HDR ${if (hdr) "開" else "關"}",
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 84.dp, end = 8.dp).background(Color(0xDE142033), MaterialTheme.shapes.medium).padding(8.dp),
             color = Color(0xFFE8F7FF), fontSize = 11.sp, lineHeight = 15.sp)
     }
 }
 
-private val sensitive = Regex("""(?i)(?:https?://\S+|(?:bearer|authorization|token|api[_-]?key|password|secret|cookie)\s*[:= ]+[^\n]+|(?:sk-|AIza|ghp_)[\w-]+|[A-Za-z0-9_-]{32,})""")
-private fun redact(text: String) = text.take(16000).replace(sensitive, "[已遮罩]")
+private val sensitive = Regex("""(?i)(?:https?://\S+|(?:bearer|authorization|(?:access_)?token|api[_-]?key|password|secret|cookie)["'\s]*[:= ]+[^\n]+|(?:sk-|AIza|gh[pousr]_)[\w-]+|[A-Za-z0-9_-]{32,})""")
+internal fun redact(text: String) = text.take(16000).replace(sensitive, "[已遮罩]")
 private fun exits(context: Context) = buildString {
     CrashHandler.getStackTrace(context)?.let { appendLine(redact(it)) }
     val am = context.getSystemService(ActivityManager::class.java) ?: return@buildString
@@ -113,49 +122,76 @@ private fun exits(context: Context) = buildString {
 }
 
 @Composable
-internal fun DiagnosticsPanel(reset: () -> Unit) {
+internal fun DeveloperToggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        me.rerere.zeroagent.ui.components.ui.Switch(checked = checked, onCheckedChange = onChange,
+            modifier = Modifier.semantics { contentDescription = title })
+    }
+}
+
+@Composable
+private fun resourceSample(): DeviceResources? {
+    val context = LocalContext.current.applicationContext
+    val owner = LocalLifecycleOwner.current
+    var snapshot by remember { mutableStateOf<DeviceResources?>(null) }
+    LaunchedEffect(owner, context) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                snapshot = withContext(Dispatchers.IO) { DeviceResources.read(context) }
+                delay(2000)
+            }
+        }
+    }
+    return snapshot
+}
+
+private fun DeviceResources.describe(): String {
+    val thermal = listOf("正常", "輕度", "中度", "嚴重", "臨界", "緊急", "關機").getOrNull(thermalStatus) ?: "未知"
+    val battery = batteryCelsius?.let { "${it} °C" } ?: "無讀值"
+    return "可用 RAM ${availableBytes / 1048576} MiB · Heap ${heapBytes / 1048576} MiB\n電池 $battery · 熱節流 $thermal"
+}
+
+@Composable
+internal fun OpticsPanel() {
+    val strength = LocalGlassAppearance.current.resolvedGlassIntensity
+    val glass = LocalZeroGlassSettings.current
+    var override by GlassInspection.intensityOverride
+    DeveloperToggle("效能與光學 HUD", showHud) { showHud = it }
+    DeveloperToggle("Backdrop 取樣邊界", GlassInspection.bounds.value) { GlassInspection.bounds.value = it }
+    Text("渲染分級", style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        GlassInspection.Mode.entries.forEach { mode ->
+            val available = mode != GlassInspection.Mode.Liquid || Build.VERSION.SDK_INT >= 33
+            val selected = if (Build.VERSION.SDK_INT < 33 && GlassInspection.mode == GlassInspection.Mode.Liquid)
+                GlassInspection.Mode.Standard else GlassInspection.mode
+            FilterChip(selected == mode, { GlassInspection.mode = mode }, { Text(modeNames[mode.ordinal], fontSize = 12.sp) }, enabled = available)
+        }
+    }
+    DeveloperToggle("覆寫液態玻璃強度 · ${(strength * 100).roundToInt()}%", override != null) { on ->
+        override = if (on) glass.amount else null
+    }
+    if (override != null) {
+        Slider(value = strength, onValueChange = { override = it }, modifier = Modifier.fillMaxWidth())
+        Text("僅本次執行有效，關閉後恢復外觀設定。", style = MaterialTheme.typography.bodySmall)
+    }
+    if (!glass.enabled) Text("目前玻璃已關閉。", style = MaterialTheme.typography.bodySmall)
+    Text(resourceSample()?.describe() ?: "正在讀取裝置資源", style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+internal fun ApiPanel() {
+    val rows by ApiTraces.rows.collectAsStateWithLifecycle()
+    val text = rows.joinToString("\n\n") {
+        "${it.endpoint}\nHTTP ${it.status} · ${it.ms} ms · Token ${it.tokens}\n推理 ${it.reasoning}"
+    }.ifEmpty { if (ApiTraces.enabled) "等待下一筆 AI 請求" else "開啟請求記錄後，新的請求會顯示在這裡。" }
+    ReportView(text, "api", clear = ApiTraces::clear)
+}
+
+@Composable
+internal fun ReportView(text: String, name: String, clear: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableIntStateOf(0) }
-    var level by remember { mutableIntStateOf(0) }
-    var logs by remember { mutableStateOf("") }
-    var history by remember { mutableStateOf("") }
-    val rows by ApiTraces.rows.collectAsStateWithLifecycle()
-    val view = LocalView.current
-    val glass = LocalZeroGlassSettings.current
-    val window = LocalActivity.current?.window
-    val metrics = androidx.compose.ui.platform.LocalConfiguration.current
-    val report = """ZeroAgent ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
-${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}
-${Build.SUPPORTED_ABIS.joinToString()} · ${view.width} × ${view.height} · ${metrics.densityDpi} dpi
-${view.display?.refreshRate} Hz · HDR display ${view.display?.isHdr} · window mode ${window?.colorMode}
-Glasmio ${GlassInspection.mode} · ${glass.enabled} · ${glass.amount} · GPU ${view.isHardwareAccelerated}
-Heap ${Runtime.getRuntime().maxMemory() / 1048576} MiB · Free ${context.filesDir.usableSpace / 1048576} MiB"""
-    LaunchedEffect(tab, level) {
-        if (tab != 1) return@LaunchedEffect
-        history = withContext(Dispatchers.IO) {
-            try { exits(context.applicationContext) } catch (_: SecurityException) { "系統未授權存取結束紀錄" }
-        }
-        while (isActive) {
-            logs = withContext(Dispatchers.Default) {
-                Logging.getRecentLogs().mapNotNull { entry ->
-                    val error = entry is LogEntry.RequestLog && (entry.error != null || (entry.responseCode ?: 0) >= 400)
-                    val info = when (entry) {
-                        is LogEntry.TextLog -> redact("${entry.tag} ${entry.message}")
-                        is LogEntry.RequestLog -> "${entry.method} ${entry.responseCode ?: entry.error} ${entry.durationMs} ms"
-                    }
-                    val severity = if (error || info.contains("exception", true) || info.contains("error", true)) 2 else 1
-                    if (level != 0 && level != severity) null else "${java.util.Date(entry.timestamp)} ${if (severity == 2) "ERROR" else "INFO"} $info"
-                }.joinToString("\n").take(48000)
-            }
-            delay(1000)
-        }
-    }
-    val text = when (tab) {
-        1 -> (logs + "\n" + if (level == 1) "" else history).trim().ifBlank { "目前沒有符合的紀錄" }
-        2 -> rows.joinToString("\n\n") { "${it.endpoint}\nHTTP ${it.status} · ${it.ms} ms · Token ${it.tokens}" }.ifEmpty { if (ApiTraces.enabled) "等待下一筆 AI 請求" else "請開啟下方請求記錄，再傳送 AI 訊息。" }
-        else -> report
-    }
     var pending by remember { mutableStateOf("") }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) scope.launch {
@@ -163,55 +199,120 @@ Heap ${Runtime.getRuntime().maxMemory() / 1048576} MiB · Free ${context.filesDi
                 withContext(Dispatchers.IO) { requireNotNull(context.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(pending) } }
                 TopNotice.post("已匯出診斷資料")
             } catch (e: CancellationException) { throw e } catch (_: Exception) { TopNotice.post("無法寫入所選位置") }
+            finally { pending = "" }
         }
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("即時監測", style = MaterialTheme.typography.titleLarge)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("效能 HUD", Modifier.weight(1f))
-            Switch(showHud, { showHud = it })
+    Text(text, Modifier.fillMaxWidth().heightIn(max = 270.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
+    FlowRow {
+        TextButton({ context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) }) { Text("複製") }
+        TextButton({ pending = text; export.launch("ZeroAgent-$name.txt") }) { Text("匯出文字檔") }
+        if (clear != null) TextButton(clear) { Text("清除紀錄") }
+    }
+}
+
+
+/** Only our process, no READ_LOGS permission or device-wide log capture. */
+private fun processLogs(): List<String> {
+    val process = try {
+        ProcessBuilder("/system/bin/logcat", "--pid=${android.os.Process.myPid()}", "-d", "-t", "180", "-v", "brief", "*:V").start()
+    } catch (_: java.io.IOException) { return emptyList() } catch (_: SecurityException) { return emptyList() }
+    return try {
+        process.inputStream.bufferedReader().useLines { lines ->
+            lines.filter { it.length > 2 && it[1] == '/' && it[0] in "VDIWEF" }
+                .map { redact(it) }.toList().asReversed()
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Backdrop 取樣邊界", Modifier.weight(1f))
-            Switch(GlassInspection.bounds.value, { GlassInspection.bounds.value = it })
+    } catch (_: java.io.IOException) { emptyList() } finally { process.destroy() }
+}
+
+private fun recentLogs(): List<String> = Logging.getRecentLogs().map { entry ->
+    when (entry) {
+        is LogEntry.TextLog -> "I/${redact(entry.tag)} · ${redact(entry.message)}"
+        is LogEntry.RequestLog -> {
+            val severity = when {
+                entry.error != null || (entry.responseCode ?: 0) >= 500 -> "E"
+                (entry.responseCode ?: 0) >= 400 -> "W"
+                else -> "I"
+            }
+            "$severity/HTTP ${entry.method} ${entry.responseCode ?: "失敗"} · ${entry.durationMs ?: 0} ms"
         }
-        Text("玻璃渲染預覽", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            GlassInspection.Mode.entries.forEach { mode ->
-                FilterChip(GlassInspection.mode == mode, { GlassInspection.mode = mode },
-                    { Text(modeNames[mode.ordinal], fontSize = 11.sp) }, enabled = mode != GlassInspection.Mode.Liquid || Build.VERSION.SDK_INT >= 33)
+    }
+}
+
+internal fun filterDiagnosticLogs(logs: List<String>, level: String, query: String, history: String): String {
+    val needle = query.trim()
+    val crash = if (history.isBlank()) emptyList() else listOf("E/Crash & ANR\n$history")
+    return (crash.asSequence() + logs.asSequence()).filter { line ->
+        (level == "全部" || line.startsWith("$level/") || level == "E" && line.startsWith("F/")) && line.contains(needle, ignoreCase = true)
+    }.joinToString("\n").take(48000).ifBlank { "目前沒有符合的紀錄" }
+}
+
+@Composable
+internal fun LogsPanel() {
+    val context = LocalContext.current.applicationContext
+    val owner = LocalLifecycleOwner.current
+    var level by remember { mutableStateOf("全部") }
+    var query by remember { mutableStateOf("") }
+    var logs by remember { mutableStateOf(emptyList<String>()) }
+    var history by remember { mutableStateOf("") }
+    val view = LocalView.current
+    val window = LocalActivity.current?.window
+    val metrics = androidx.compose.ui.platform.LocalConfiguration.current
+    val glass = LocalZeroGlassSettings.current
+    val strength = LocalGlassAppearance.current.resolvedGlassIntensity
+    val resources = resourceSample()
+    val report = """ZeroAgent ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
+${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}
+${Build.SUPPORTED_ABIS.joinToString()} · ${view.width} × ${view.height} · ${metrics.densityDpi} dpi
+${view.display?.refreshRate} Hz · HDR display ${view.display?.isHdr} · window mode ${window?.colorMode}
+Glasmio ${GlassInspection.mode} · ${glass.enabled} · 液態玻璃強度 ${(strength * 100).roundToInt()}% · GPU ${view.isHardwareAccelerated}
+${resources?.describe().orEmpty()}
+Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${context.filesDir.usableSpace / 1048576} MiB"""
+    LaunchedEffect(owner, context) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            history = withContext(Dispatchers.IO) {
+                try { exits(context) } catch (_: SecurityException) { "系統未授權存取結束紀錄" }
+            }
+            while (isActive) {
+                logs = withContext(Dispatchers.IO) { recentLogs() + processLogs() }
+                delay(2000)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("裝置", "日誌", "AI 請求").forEachIndexed { i, title -> FilterChip(tab == i, { tab = i }, { Text(title) }) }
-        }
-        if (tab == 1) Row {
-            listOf("全部", "INFO", "ERROR").forEachIndexed { i, title -> TextButton({ level = i }, enabled = i != level) { Text(title) } }
-        }
-        Text(text, Modifier.fillMaxWidth().heightIn(max = 290.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
-        Row {
-            TextButton({ context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) }) { Text("複製") }
-            TextButton({ pending = text; export.launch("ZeroAgent-${listOf("device", "logs", "api")[tab]}.txt") }) { Text("匯出文字檔") }
-            if (tab == 2) TextButton({ ApiTraces.clear() }) { Text("清除記錄") }
-        }
-        Row {
-            TextButton({
-                context.writeBooleanPreference(ONBOARDING_COMPLETED_KEY, false)
-                context.writeBooleanPreference(GETTING_STARTED_SEEN_KEY, false)
-                context.writeStringPreference(ONBOARDING_STEP_KEY, OnboardingStep.Welcome.name)
-                reset()
-            }) { Text("重置並開啟引導") }
-            TextButton({ scope.launch {
-                val count = withContext(Dispatchers.IO) {
-                    context.cacheDir.listFiles().orEmpty().count { file ->
-                        file.name !in setOf("photos", "recordings", "verified_updates") &&
-                            !java.nio.file.Files.isSymbolicLink(file.toPath()) &&
-                            file.canonicalFile.parentFile == context.cacheDir.canonicalFile &&
-                            file.lastModified() < System.currentTimeMillis() - 60_000L && file.deleteRecursively()
-                    }
-                }
-                TopNotice.post("已清除 $count 項快取")
-            } }) { Text("清除快取") }
-        }
     }
+    val text = remember(logs, level, query, history) {
+        filterDiagnosticLogs(logs, level, query, history)
+    }
+    OutlinedTextField(query, { query = it }, label = { Text("搜尋日誌或例外堆疊") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf("全部", "V", "D", "I", "W", "E").forEach { key -> FilterChip(level == key, { level = key }, { Text(key) }) }
+    }
+    ReportView(text, "logs")
+    Text("裝置與環境", style = MaterialTheme.typography.titleMedium)
+    ReportView(report, "device")
+}
+
+@Composable
+internal fun ResetPanel(reset: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    TextButton({
+        context.writeBooleanPreference(ONBOARDING_COMPLETED_KEY, false)
+        context.writeBooleanPreference(GETTING_STARTED_SEEN_KEY, false)
+        context.writeStringPreference(ONBOARDING_STEP_KEY, OnboardingStep.Welcome.name)
+        reset()
+    }) { Text("重置並開啟引導") }
+    TextButton({
+        me.rerere.zeroagent.data.local.LocalModelGuard.resetGlassReminder(context)
+        TopNotice.post("已恢復本機模型玻璃提醒")
+    }) { Text("重置本機模型玻璃提醒") }
+    TextButton({ scope.launch {
+        val count = withContext(Dispatchers.IO) {
+            context.cacheDir.listFiles().orEmpty().count { file ->
+                file.name !in setOf("photos", "recordings", "verified_updates") &&
+                    !java.nio.file.Files.isSymbolicLink(file.toPath()) &&
+                    file.canonicalFile.parentFile == context.cacheDir.canonicalFile &&
+                    file.lastModified() < System.currentTimeMillis() - 60_000L && file.deleteRecursively()
+            }
+        }
+        TopNotice.post("已清除 $count 項快取")
+    } }) { Text("清除快取") }
 }

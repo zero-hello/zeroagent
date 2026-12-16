@@ -40,7 +40,8 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.pebbletemplates.pebble.PebbleEngine
-import me.rerere.zeroagent.ui.components.ui.AgentCharacter
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarBadge
+import me.rerere.zeroagent.data.model.Avatar
 import java.io.File
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -241,7 +242,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
             ZeroTheme.Provide(isDark = true) {
                 Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
                     ChatRoomHeader("行動研究助理", { backPressed = true }, { settingsOpened = true }) {
-                        AgentCharacter(4, Modifier.size(44.dp))
+                        AgentAvatarBadge("ZeroAgent", Avatar.Dummy, Modifier.size(44.dp))
                     }
                 }
             }

@@ -27,6 +27,7 @@ class VisualCaptureService : Service() {
     private var reader: ImageReader? = null
     private var thread: HandlerThread? = null
     private var lastFrame = 0L
+    private var singleFrame: kotlinx.coroutines.CompletableDeferred<ByteArray>? = null
     @Volatile private var stopping = false
 
     override fun onBind(intent: Intent?) = null
@@ -35,6 +36,11 @@ class VisualCaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) { stopCapture(); return START_NOT_STICKY }
         if (projection != null || stopping) return START_NOT_STICKY
+        if (intent?.action == ONCE) {
+            singleFrame = pending.getAndSet(null) ?: run { stopSelf(); return START_NOT_STICKY }
+            if (singleFrame?.isActive != true) { stopSelf(); return START_NOT_STICKY }
+            singleFrame?.invokeOnCompletion { Handler(Looper.getMainLooper()).post { stopCapture() } }
+        }
         val data = if (Build.VERSION.SDK_INT >= 33) intent?.getParcelableExtra("capture_data", Intent::class.java)
             else @Suppress("DEPRECATION") (intent?.getParcelableExtra("capture_data") as? Intent)
         if (data == null || intent?.getIntExtra("capture_code", 0) != Activity.RESULT_OK) {
@@ -52,7 +58,7 @@ class VisualCaptureService : Service() {
             val stop = PendingIntent.getService(this, 199, Intent(this, javaClass).setAction(STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val notification = Notification.Builder(this, channel).setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("ZeroAgent 畫面協助").setContentText("僅在本機預覽；按停止保留目前畫面，再回 App 提問。")
+                .setContentTitle("ZeroAgent 畫面協助").setContentText(if (singleFrame != null) "擷取單張畫面後自動停止" else "僅在本機預覽；按停止保留目前畫面，再回 App 提問。")
                 .setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null, "擷取並停止", stop).build()).build()
             startForeground(198, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
@@ -83,7 +89,7 @@ class VisualCaptureService : Service() {
     }
 
     private fun createReader(width: Int, height: Int, handler: Handler): ImageReader {
-        val scale = minOf(1f, 960f / maxOf(width, height).coerceAtLeast(1))
+        val scale = minOf(1f, (if (singleFrame == null) 960f else 2560f) / maxOf(width, height).coerceAtLeast(1))
         return ImageReader.newInstance((width * scale).toInt().coerceAtLeast(1),
             (height * scale).toInt().coerceAtLeast(1), PixelFormat.RGBA_8888, 2).apply {
             reader = this
@@ -105,7 +111,9 @@ class VisualCaptureService : Service() {
                             val bytes = ByteArrayOutputStream().use { output ->
                                 cropped.compress(Bitmap.CompressFormat.JPEG, 80, output); output.toByteArray()
                             }
-                            mutable.value = VisualCaptureStatus(active = true, frame = CapturedVisualFrame(bytes, System.currentTimeMillis()))
+                            val receiver = singleFrame
+                            if (receiver != null) receiver.complete(bytes)
+                            else mutable.value = VisualCaptureStatus(active = true, frame = CapturedVisualFrame(bytes, System.currentTimeMillis()))
                         } finally { if (cropped !== padded) cropped.recycle() }
                     } catch (_: Exception) {
                         mutable.value = mutable.value.copy(error = "此畫面無法擷取，受保護內容可能呈現黑色。")
@@ -133,6 +141,7 @@ class VisualCaptureService : Service() {
     private fun stopCapture() {
         if (stopping) return
         stopping = true
+        singleFrame?.completeExceptionally(IllegalStateException("畫面擷取已停止"))
         runCatching { display?.release() }; display = null
         runCatching { reader?.close() }; reader = null
         runCatching { projection?.stop() }; projection = null
@@ -145,6 +154,21 @@ class VisualCaptureService : Service() {
     override fun onDestroy() { stopCapture(); super.onDestroy() }
 
     companion object {
+        private val pending = java.util.concurrent.atomic.AtomicReference<kotlinx.coroutines.CompletableDeferred<ByteArray>?>()
+        private const val ONCE = "app.zeroagent.visual.ONCE"
+        suspend fun captureOnce(context: android.content.Context, data: Intent): ByteArray {
+            val frame = kotlinx.coroutines.CompletableDeferred<ByteArray>()
+            check(!state.value.active && pending.compareAndSet(null, frame)) { "已有畫面分享正在執行" }
+            try {
+                context.startForegroundService(Intent(context, VisualCaptureService::class.java)
+                    .setAction(ONCE).putExtra("capture_data", data).putExtra("capture_code", Activity.RESULT_OK))
+                return kotlinx.coroutines.withTimeoutOrNull(10000L) { frame.await() }
+                    ?: error("等候畫面逾時，請再次授權")
+            } finally {
+                pending.compareAndSet(frame, null)
+                frame.cancel()
+            }
+        }
         const val STOP = "app.zeroagent.visual.STOP"
         private val mutable = MutableStateFlow(VisualCaptureStatus())
         val state = mutable.asStateFlow()

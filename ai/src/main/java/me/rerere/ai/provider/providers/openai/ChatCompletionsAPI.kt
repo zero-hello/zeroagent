@@ -332,7 +332,7 @@ class ChatCompletionsAPI(
                 }
             }
 
-            if (params.model.abilities.contains(ModelAbility.REASONING)) {
+            if (me.rerere.ai.core.ReasoningCapabilities.canSend(params.model)) {
                 val level = me.rerere.ai.core.ReasoningCapabilities.effective(params.model, providerSetting, params.reasoningLevel)
                 when (host) {
                     "openrouter.ai" -> {
@@ -452,7 +452,7 @@ class ChatCompletionsAPI(
                         if ("deepseek-v4" in params.model.modelId.lowercase()) {
                             if (level != ReasoningLevel.AUTO) {
                                 val effort = when (level) {
-                                    ReasoningLevel.XHIGH, ReasoningLevel.MAX -> "max"
+                                    ReasoningLevel.XHIGH, ReasoningLevel.MAX, ReasoningLevel.ULTRA -> "max"
                                     ReasoningLevel.OFF -> "none"
                                     else -> "high"
                                 }
@@ -472,10 +472,9 @@ class ChatCompletionsAPI(
                     }
 
                     else -> {
-                        // OpenAI 官方
-                        // 文档中，completions API 只支持 "low", "medium", "high"
+                        // Do not silently turn an explicit none into a paid low-effort request.
                         if (level != ReasoningLevel.AUTO) {
-                            put("reasoning_effort", if (level.effort == "none") "low" else level.effort)
+                            put("reasoning_effort", level.effort)
                         }
                     }
                 }

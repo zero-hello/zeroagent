@@ -1,5 +1,13 @@
 # 專案架構
 
+## v3.3.0 系統入口與工具路由
+
+- `VisualQuestionTile` 進入獨立的 `VisualQuestionActivity`。系統授權後，`VisualCaptureService.captureOnce` 交付一張畫面並停止投影。選區先換算回原圖座標，自由圈選只複製輪廓內的像素。這條路徑直接使用供應商的圖文請求，不建立對話、不掛載工具、不接觸記憶，也不把圖片寫入檔案。
+- `SystemAssistActivity` 使用 `QuickChatPanel` 和既有的對話服務。工具仍經過使用者核准與執行前重查。外部啟動參數不會代使用者送出指令。
+- `data/ai/tools/ToolRegistry.kt` 彙整本機工廠、公開指標、Android 動作及情境工具。`RegistryRouter.kt` 限制動態掛載數量。純運算可用 `invoke_tool` 執行，其餘工具依原名稱經由授權流程調用。執行 `ToolRegistryTest.exportEveryRegisteredToolAndVerifyRoundTrip` 可重新產生及讀回 UTF-8 清冊。
+- `diagnostics/DeviceResources.kt` 提供資源讀值。前景視窗的 `LocalModelGuard.Host` 處理本機模型載入前的提醒，實際的載入門檻由注入 llama.cpp 供應商的策略檢查。
+- 模型推理能力由 `ReasoningCapabilities.kt` 與個別供應商協定決定。語音清理見 `data/voice/Rambler.kt`。聊天指令分級見 `ShellRisk.kt`，卡片僅供檢視與複製。
+
 ## 浮動控制與診斷
 
 - Glasmio 的 `CapturedPress` 管理按壓與放手容差，導覽與滑桿共用 `HorizontalControlGesture`。材質分流見 `ui/designsystem/glass/ZeroGlassPipeline.kt`。

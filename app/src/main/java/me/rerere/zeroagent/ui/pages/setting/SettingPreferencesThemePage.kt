@@ -22,7 +22,7 @@ import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.ui.theme.LocalFrostAdjustment
+import me.rerere.zeroagent.ui.theme.LocalGlassIntensityAdjustment
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
 import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassTier
 import me.rerere.zeroagent.ui.display.supportsZeroHdr
@@ -42,8 +42,8 @@ import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val displaySettings = settings.displaySetting
-    var liveAmount by LocalFrostAdjustment.current ?: remember(displaySettings.glassTranslucency) {
-        mutableFloatStateOf(displaySettings.glassTranslucency)
+    var liveAmount by LocalGlassIntensityAdjustment.current ?: remember(displaySettings.glassIntensity) {
+        mutableFloatStateOf(displaySettings.glassIntensity)
     }
     var colorMode by rememberColorMode()
     val display = LocalView.current.display
@@ -96,7 +96,7 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                             onValueChange = { liveAmount = it },
                             onValueChangeFinished = { amount ->
                                 vm.updateSettings { current ->
-                                    current.copy(displaySetting = current.displaySetting.copy(glassTranslucency = amount))
+                                    current.copy(displaySetting = current.displaySetting.copy(glassIntensity = amount))
                                 }
                             },
                         )
@@ -131,6 +131,14 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                                     vm.updateSettings { current ->
                                         current.copy(displaySetting = current.displaySetting.copy(hdrEffectsEnabled = enabled))
                                     }
+                                })
+                            },
+                        )
+                        item(
+                            headlineContent = { Text(stringResource(R.string.zero_glass_dynamic_accent)) },
+                            trailingContent = {
+                                Switch(checked = settings.dynamicColor, onCheckedChange = { enabled ->
+                                    vm.updateSettings { current -> current.copy(dynamicColor = enabled) }
                                 })
                             },
                         )

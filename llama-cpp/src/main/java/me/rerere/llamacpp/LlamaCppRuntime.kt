@@ -138,6 +138,7 @@ class LlamaCppRuntime(private val native: LlamaCppNative = RealLlamaCppNative) {
         systemPromptBytes: Int,
         availableRamBytes: Long,
         threads: Int = defaultThreads(),
+        forceLoad: Boolean = false,
     ): ContextPlan = mutex.withLock {
         unloadLocked()
 
@@ -164,7 +165,7 @@ class LlamaCppRuntime(private val native: LlamaCppNative = RealLlamaCppNative) {
                 )
             }
             when (val decision = MemoryGuard.decide(info.weightsBytes, availableRamBytes)) {
-                is MemoryGuard.Decision.TooLarge -> throw ModelTooLargeException(
+                is MemoryGuard.Decision.TooLarge -> if (!forceLoad) throw ModelTooLargeException(
                     "This model needs about ${decision.requiredFreeBytes / 1_000_000}MB free " +
                         "but only ${decision.availMemBytes / 1_000_000}MB is available. " +
                         "Close other apps or pick a smaller model."

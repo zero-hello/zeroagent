@@ -23,9 +23,15 @@ import kotlin.uuid.Uuid
 
 @Composable
 internal fun WarmChatModel(chatId: Uuid, model: Model?, providers: List<ProviderSetting>, isGenerating: Boolean): Boolean {
-    if (model?.generation?.warmOnChatOpen != true) return false
+    if (model == null) return false
     val provider = model.findProvider(providers)?.takeIf { it.enabled } ?: return false
     if (provider !is ProviderSetting.LlamaCppLocal && provider !is ProviderSetting.LiteRtLocal) return false
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val store = koinInject<me.rerere.zeroagent.data.datastore.SettingsStore>()
+    LaunchedEffect(chatId, provider.id, model.id) {
+        me.rerere.zeroagent.data.local.LocalModelGuard.offerGlass(context, store)
+    }
+    if (!model.generation.warmOnChatOpen) return false
     val llama = koinInject<LlamaCppProvider>()
     val liteRt = koinInject<LiteRtProvider>()
     val limits = koinInject<GenerationResourceLimits>()

@@ -91,6 +91,19 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (tab == 0) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+                    val voiceContext = androidx.compose.ui.platform.LocalContext.current
+                    var filter by remember { mutableStateOf(me.rerere.zeroagent.data.voice.Rambler.enabled(voiceContext)) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Rambler 去除口頭禪", style = MaterialTheme.typography.titleMedium)
+                            Text("轉錄時略過「呃」、「嗯」與 um 等停頓詞，保留中英混合內容。", style = MaterialTheme.typography.bodySmall)
+                        }
+                        me.rerere.zeroagent.ui.components.ui.Switch(checked = filter, onCheckedChange = {
+                            filter = it
+                            me.rerere.zeroagent.data.voice.Rambler.setEnabled(voiceContext, it)
+                        })
+                    }
                     me.rerere.zeroagent.ui.pages.setting.components.VoiceConversationSettings(settings) { transform -> vm.updateSettings(transform) }
                 }
             } else {

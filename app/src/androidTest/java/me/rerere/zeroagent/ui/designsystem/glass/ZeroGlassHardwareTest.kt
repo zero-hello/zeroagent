@@ -44,14 +44,14 @@ import kotlin.math.roundToInt
 class ZeroGlassHardwareTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun frostingStrictlyReducesPatternContrastAtBothDensities() {
+    @Test fun intensityChangesRimWhilePreservingCentreContrastAtBothDensities() {
         val degree = mutableFloatStateOf(0f)
         val density = mutableFloatStateOf(3f)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density.floatValue)) {
                 ZeroTheme.Provide(isDark = true) {
                     ZeroGlassHost(Modifier.size(200.dp, 110.dp).testTag("boundary"), sampledContent = {
-                        // A 24dp repeat stays measurable at 50% and is strongly attenuated at 100%.
+                        // A high-contrast stripe grid exposes changes in the bevel and preserves a centred fiducial.
                         Box(Modifier.fillMaxSize().background(Color(0xff194888)).drawBehind {
                             val period = 24.dp.toPx()
                             for (i in -5..5) drawRect(Color(0xfff2cb81),
@@ -68,7 +68,8 @@ class ZeroGlassHardwareTest {
         compose.runOnIdle { check(compose.activity.window.decorView.isHardwareAccelerated) }
         for (scale in listOf(2.625f, 3f)) {
             compose.runOnIdle { density.floatValue = scale }
-            val contrast = listOf(0f, .5f, 1f).map { amount ->
+            val edges = mutableListOf<List<Float>>()
+            val contrast = listOf(0f, .85f, 1f).map { amount ->
                 compose.runOnIdle { degree.floatValue = amount }
                 compose.waitForIdle()
                 val image = compose.onNodeWithTag("boundary").captureToImage().toPixelMap()
@@ -84,11 +85,15 @@ class ZeroGlassHardwareTest {
                     android.util.Log.i("ZeroGlassProbe", "density=$scale stripe center error=$error px")
                     check(error <= 1.0)
                 }
+                edges += (center + (46 * scale).toInt() until center + (55 * scale).toInt()).map { x -> image[x, row].red }
                 values.max() - values.min()
             }
-            android.util.Log.i("ZeroGlassProbe", "density=$scale 0/50/100% red-channel contrast=$contrast")
-            check(contrast.first() > .6f && contrast.zipWithNext().all { (left, right) -> left > right }) {
-                "Frosting must reduce contrast at $scale: $contrast"
+            android.util.Log.i("ZeroGlassProbe", "density=$scale 0/85/100% red-channel contrast=$contrast")
+            check(contrast.all { it > .6f } && contrast.max() - contrast.min() < .05f) {
+                "Optical strength must not blur the centre at $scale: $contrast"
+            }
+            check(edges.zipWithNext().all { (a, b) -> a.zip(b).any { (x, y) -> abs(x - y) > .05f } }) {
+                "Expected a measurable edge displacement at each intensity on density $scale"
             }
         }
     }

@@ -20,6 +20,8 @@ data class ModelGenerationSettings(
     val taskOutputTokenLimit: Int? = null,
     val fallbackModelIds: Set<String> = emptySet(),
     val warmOnChatOpen: Boolean = false,
+    // Null follows the provider catalog. An explicitly empty set disables effort controls.
+    val enabledReasoningLevels: Set<ReasoningLevel>? = null,
 )
 
 @Serializable

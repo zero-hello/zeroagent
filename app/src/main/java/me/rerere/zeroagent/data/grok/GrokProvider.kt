@@ -130,7 +130,7 @@ class GrokProvider(
 
     private fun withGrokParams(params: TextGenerationParams, account: GrokAccount): TextGenerationParams {
         val reasoningEffort = params.model.abilities
-            .takeIf { it.contains(ModelAbility.REASONING) }
+            .takeIf { me.rerere.ai.core.ReasoningCapabilities.canSend(params.model) }
             ?.let { grokReasoningEffort(params.reasoningLevel) }
         return params.copy(
             customHeaders = params.customHeaders + CustomHeader("User-Agent", GrokOAuthManager.USER_AGENT),
@@ -277,6 +277,6 @@ internal fun grokReasoningEffort(level: ReasoningLevel): String? {
         ReasoningLevel.MEDIUM -> "medium"
         ReasoningLevel.HIGH -> "high"
         ReasoningLevel.XHIGH -> "high"
-        ReasoningLevel.MAX -> "high"
+        ReasoningLevel.MAX, ReasoningLevel.ULTRA -> "high"
     }
 }

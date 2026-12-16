@@ -100,12 +100,12 @@ float nativeCasdfHighlightCoverage(float signedDistance, float2 gradient,
     float height, float angle, float curvature) {
     float depth = -signedDistance;
     if (depth < -5.0) return 0.0;
-    float2 normal = normalize(gradient);
+    float2 normal = gradient / max(length(gradient), .0001);
     float aa = max(abs(normal.x) + abs(normal.y), 0.0001);
     float alignment = dot(normal, float2(sin(angle), -cos(angle)));
     float direct = nativeHighlightStrip(depth, height, curvature, aa);
     float diffuse = nativeHighlightStrip(depth, height * 8.0, 1.0, aa);
-    float spread = cos(1.3962634015954636);
+    float spread = cos(1.3962634015954636 - .34 * curvature);
     float diffuseSpread = cos(1.3962634015954636 * 0.65);
     float key = direct * nativeHighlightAngular(alignment, spread);
     float fill = direct * nativeHighlightAngular(-alignment, spread);

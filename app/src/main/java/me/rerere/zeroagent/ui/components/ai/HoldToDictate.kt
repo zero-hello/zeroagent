@@ -76,6 +76,7 @@ internal fun HoldToDictate(onText: (String) -> Unit) {
 internal class DictationControls(
     val listening: State<Boolean>,
     val level: State<Float>,
+    val transcript: State<String>,
     val start: () -> Boolean,
     val release: () -> Unit,
     val releaseOnResult: () -> Unit,
@@ -91,6 +92,7 @@ internal fun rememberDictation(onText: (String) -> Unit): DictationControls {
     val listeningState = remember { mutableStateOf(false) }
     var listening by listeningState
     val level = remember { mutableStateOf(0f) }
+    val transcript = remember { mutableStateOf("") }
     var released by remember { mutableStateOf(false) }
     var pendingText by remember { mutableStateOf<String?>(null) }
     var processing by remember { mutableStateOf(false) }
@@ -118,7 +120,7 @@ internal fun rememberDictation(onText: (String) -> Unit): DictationControls {
             override fun onResults(results: Bundle?) {
                 if (!processing) return
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    ?.takeIf { it.isNotBlank() }
+                    ?.let { me.rerere.zeroagent.data.voice.Rambler.clean(context, it) }?.takeIf { it.isNotBlank() }
                 if (released) {
                     listening = false
                     processing = false
@@ -127,7 +129,11 @@ internal fun rememberDictation(onText: (String) -> Unit): DictationControls {
                     pendingText = text.orEmpty()
                 }
             }
-            override fun onPartialResults(partialResults: Bundle?) = Unit
+            override fun onPartialResults(partialResults: Bundle?) {
+                if (!processing || released) return
+                val raw = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                transcript.value = me.rerere.zeroagent.data.voice.Rambler.clean(context, raw)
+            }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
         onDispose { recognizer?.cancel(); recognizer?.destroy() }
@@ -143,9 +149,10 @@ internal fun rememberDictation(onText: (String) -> Unit): DictationControls {
         }
         if (processing) return false
         return try {
-            recognizer.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            transcript.value = ""
+            recognizer.startListening(me.rerere.zeroagent.data.voice.Rambler.configure(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1))
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)))
             level.value = 0f
             pendingText = null
             released = false
@@ -157,7 +164,7 @@ internal fun rememberDictation(onText: (String) -> Unit): DictationControls {
             false
         }
     }
-    return DictationControls(listeningState, level, ::start, release = {
+    return DictationControls(listeningState, level, transcript, ::start, release = {
         if (processing) {
             listening = false
             released = true

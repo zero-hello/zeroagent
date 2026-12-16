@@ -10,7 +10,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.*
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.components.ai.ReasoningButton
 import me.rerere.zeroagent.ui.components.ui.SelectTextField
 import me.rerere.zeroagent.ui.components.ui.Switch
 
@@ -35,7 +34,7 @@ fun ModelGenerationControls(model: Model, provider: ProviderSetting?, onChange: 
     NumericModelParameter(model.id.toString(), "top_p", "topP", g.topP?.toString().orEmpty(), ModelParameterCapabilities.supports(model, provider, "top_p"), 0.0..1.0) { value -> change { it.copy(topP = value?.toFloat()) } }
     NumericModelParameter(model.id.toString(), "top_k", "topK", g.topK?.toString().orEmpty(), ModelParameterCapabilities.supports(model, provider, "top_k"), (if (provider is ProviderSetting.LlamaCppLocal) 0.0 else 1.0)..1000.0, integer = true) { value -> change { it.copy(topK = value?.toInt()) } }
     NumericModelParameter(model.id.toString(), "max_tokens", stringResource(R.string.zeroagent11_max_tokens), g.maxTokens?.toString().orEmpty(), ModelParameterCapabilities.supports(model, provider, "max_tokens"), 1.0..Int.MAX_VALUE.toDouble(), integer = true) { value -> change { it.copy(maxTokens = value?.toInt()) } }
-    if (me.rerere.ai.provider.ModelAbility.REASONING in model.abilities) ReasoningButton(model = model, reasoningLevel = g.reasoningLevel, onUpdateReasoningLevel = { level -> change { it.copy(reasoningLevel = level) } })
+    if (model.type == ModelType.CHAT) ReasoningLevelSettings(model, provider, onChange)
     if (model.type == ModelType.CHAT) {
         me.rerere.zeroagent.ui.pages.chat.FallbackSettings(model, me.rerere.zeroagent.ui.context.LocalSettings.current) { ids ->
             change { it.copy(fallbackModelIds = ids) }

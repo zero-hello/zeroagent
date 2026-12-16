@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import android.view.Window
+import android.view.View
+import android.os.Build
 
 internal data class RefreshMode(val id: Int, val width: Int, val height: Int, val hz: Float)
 
@@ -34,6 +36,7 @@ internal class MaxRefreshRateController(
     fun stop() {
         if (!started) return
         displayManager.unregisterDisplayListener(this)
+        if (Build.VERSION.SDK_INT >= 35) window.decorView.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
         started = false
     }
 
@@ -42,6 +45,21 @@ internal class MaxRefreshRateController(
         val current = display.mode.toRefreshMode()
         val preferred = highestRefreshMode(current, display.supportedModes.map { it.toRefreshMode() })
         val attributes = window.attributes
+        // A category vote applies to rendering frames, allowing an idle ARR panel to slow down.
+        if (Build.VERSION.SDK_INT >= 35) {
+            val view = window.decorView
+            if (view.requestedFrameRate != View.REQUESTED_FRAME_RATE_CATEGORY_HIGH) {
+                view.requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+            }
+            if (Build.VERSION.SDK_INT == 35 || display.hasArrSupport()) {
+                if (attributes.preferredDisplayModeId != 0 || attributes.preferredRefreshRate != 0f) {
+                    attributes.preferredDisplayModeId = 0
+                    attributes.preferredRefreshRate = 0f
+                    window.attributes = attributes
+                }
+                return
+            }
+        }
         if (attributes.preferredDisplayModeId == preferred.id && attributes.preferredRefreshRate == preferred.hz) return
         attributes.preferredDisplayModeId = preferred.id
         attributes.preferredRefreshRate = preferred.hz

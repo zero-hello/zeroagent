@@ -95,6 +95,13 @@ fun HighlightCodeBlock(
         lineHeight = 16.sp,
     ),
 ) {
+    if (LocalShellCards.current) {
+        val risk = remember(code, language) { ShellCommands.detect(code, language) }
+        if (risk != null) {
+            ShellCommandCard(code, risk, modifier)
+            return
+        }
+    }
     val darkMode = LocalDarkMode.current
     val colorPalette = if (darkMode) AtomOneDarkPalette else AtomOneLightPalette
     val scrollState = rememberScrollState()

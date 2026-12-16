@@ -560,11 +560,17 @@ class GlassMorphRenderer(
         val extent = bounds.size.minDimension / scope.density
         val anchorExtent = sourceNativeMaterial?.minimumDimension?.takeIf(Float::isFinite) ?: extent
         val opticalExtent = anchorExtent + (extent - anchorExtent) * menuStyle
-        val geometry = if (lowFrost) navigationGlassGeometryProfile(opticalExtent, NavigationGlassMaterial.Clear)
+        val geometry = if (lowFrost) navigationGlassGeometryProfile(opticalExtent, NavigationGlassMaterial.Clear, appearance.resolvedGlassIntensity)
         else if (sourceFilterProgress == null) navigationGlassGeometryProfile(extent, materialPreset)
         else navigationGlassMorphProfile(opticalExtent, sourceFilterMaterial, materialPreset, sourceFilterProgress)
-        val lensHeight = if (refractionHeight.value.isFinite()) with(scope) { refractionHeight.toPx() } else geometry.innerHeight * scope.density
-        val lensAmount = if (refractionAmount.value.isFinite()) with(scope) { refractionAmount.toPx() } else geometry.innerAmount * scope.density
+        val strength = appearance.resolvedGlassIntensity
+        val wallLimit = glassWallLimit(minOf(opticalExtent, extent) * scope.density)
+        val lensHeight = if (refractionHeight.value.isFinite()) {
+            minOf(with(scope) { refractionHeight.toPx() }, wallLimit) * glassWallScale(strength)
+        } else minOf(geometry.innerHeight * scope.density, wallLimit)
+        val lensAmount = if (refractionAmount.value.isFinite()) {
+            with(scope) { refractionAmount.toPx() } * glassTravelScale(strength)
+        } else geometry.innerAmount * scope.density
         val nativeBackgroundEffect = if (nativeBackgroundFilter) {
             val transformScale = minOf(sampleScale.x, sampleScale.y)
             nativeFilterScope.configure(this, shape,
@@ -804,6 +810,7 @@ class GlassMorphRenderer(
             } else null
             val resolvedTargetRecipe = requireNotNull(targetRecipe)
             val completion = NativeGlassCompletion(resolvedTargetRecipe, isDark, clearFraction, darkFraction = opticalDarkFraction,
+                intensity = appearance.resolvedGlassIntensity,
                 materialAlpha = if (sourceRecipe != null) progress else 1f,
                 edgeAlpha = innerShadowProgress,
                 shadow = if (decoupleCompleteShadow) null else navigationNativeShadowProfile(bounds.size.minDimension / scope.density, materialPreset),
@@ -1187,7 +1194,7 @@ fun rememberMorphingNavigationGlass(
                     tint = tint,
                     highlightAlpha = if (lensSource) press else 1f,
                     tintMultiplier = tintMultiplier,
-                    refractionHeight = if (lensSource) 24.dp * press else refractionHeight,
+                    refractionHeight = if (lensSource) minOf(24.dp, glassWallLimit(size.minDimension).toDp()) * press else refractionHeight,
                     refractionAmount = if (lensSource) 28.dp * press else refractionAmount,
                     navigationOutline = !lensSource,
                     navigationMaterial = navigationMaterial,

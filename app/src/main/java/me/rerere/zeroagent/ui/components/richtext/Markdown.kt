@@ -374,9 +374,31 @@ private fun MarkdownNode(
 
         // 段落
         MarkdownElementTypes.PARAGRAPH -> {
+            val shellCards = LocalShellCards.current
+            if (shellCards) {
+                val raw = node.getTextInNode(content).trim()
+                val command = raw.removeSurrounding("`")
+                val risk = remember(command) {
+                    if ('`' in command) null else ShellCommands.detect(command)
+                }
+                if (risk != null) {
+                    ShellCommandCard(command, risk, modifier)
+                    return
+                }
+            }
             Paragraph(
                 node = node, content = content, modifier = modifier, onClickCitation = onClickCitation
             )
+            if (shellCards) {
+                // Keep the surrounding explanation and links intact. Only copy the actual
+                // inline code span, never the surrounding Markdown or another command.
+                val commands = remember(node, content) {
+                    node.children.filter { it.type == MarkdownElementTypes.CODE_SPAN }
+                        .map { it.getTextInNode(content).trim('`').trim() }
+                        .distinct().mapNotNull { code -> ShellCommands.detect(code)?.let { code to it } }
+                }
+                commands.forEach { (code, risk) -> ShellCommandCard(code, risk, modifier) }
+            }
         }
 
         // 标题
@@ -594,6 +616,13 @@ private fun MarkdownNode(
 
         MarkdownElementTypes.CODE_BLOCK -> {
             val code = node.getTextInNode(content)
+            if (LocalShellCards.current) {
+                val risk = remember(code) { ShellCommands.detect(code) }
+                if (risk != null) {
+                    ShellCommandCard(code, risk, modifier)
+                    return
+                }
+            }
             Text(
                 text = code,
                 modifier = modifier,

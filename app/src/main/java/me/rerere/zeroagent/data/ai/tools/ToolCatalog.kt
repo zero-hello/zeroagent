@@ -292,9 +292,10 @@ fun buildToolCatalogTools(
  * body, the ordering and the tie-break are exactly what they were.
  */
 internal fun ToolCatalog.matchAll(query: String): List<ToolCatalogEntry> {
-    val q = query.trim().lowercase()
+    val q = query.trim().take(180).lowercase()
     if (q.isEmpty()) return emptyList()
-    val tokens = q.split(Regex("[^a-z0-9]+")).filter { it.length >= 2 }
+    val tokens = (q.split(Regex("[^a-z0-9]+")).filter { it.length >= 2 } +
+        q.windowed(2).filter { pair -> pair.all { it in '\u3400'..'\u9fff' } }).distinct().take(32)
     return entries
         .mapNotNull { entry ->
             val score = matchScore(q, tokens, entry)
@@ -307,8 +308,9 @@ internal fun ToolCatalog.matchAll(query: String): List<ToolCatalogEntry> {
 private fun matchScore(query: String, tokens: List<String>, entry: ToolCatalogEntry): Int {
     val name = entry.name.lowercase()
     val summary = entry.summary.lowercase()
+    val exactChinese = query.any { it in '\u3400'..'\u9fff' } && summary.contains(query)
     val sourceName = entry.source.name.lowercase()
-    var score = 0
+    var score = if (exactChinese) 35 else 0
     if (query.isNotEmpty()) {
         if (name == query) {
             score += 100

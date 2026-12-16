@@ -30,6 +30,7 @@ interface ChatToolSources {
     suspend fun initializeExtensionTools() = Unit
     fun bindExtensionTools(): () -> List<Tool> = { emptyList() }
     fun publicDataTools(): List<ToolCatalogEntry> = emptyList()
+    fun registryTools(assistant: Assistant, headless: Boolean): List<ToolCatalogEntry>? = null
     fun searchTools(settings: Settings): List<Tool>
     suspend fun localTools(context: ChatToolContext): List<Tool>
     suspend fun workspaceTools(assistant: Assistant, cwd: String?): List<Tool>
@@ -57,6 +58,12 @@ class DefaultChatToolSources(
     override fun bindExtensionTools(): () -> List<Tool> = extensionToolBinding()
 
     override fun publicDataTools() = worldBank.entries
+
+    private val deviceActions by lazy { AndroidActions.tools(context.applicationContext) }
+    override fun registryTools(assistant: Assistant, headless: Boolean): List<ToolCatalogEntry> = buildList {
+        addAll(DataTools.entries)
+        if (!headless && LocalToolOption.SystemIntents in assistant.localTools) addAll(deviceActions)
+    }.filterNot { it.name in assistant.disabledLocalTools }
 
     override fun searchTools(settings: Settings) = createSearchTools(settings).toList()
 

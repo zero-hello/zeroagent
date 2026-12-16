@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zero_glass_clear">清透 0%</string>
+    <string name="zero_glass_clear">柔和 0%</string>
     <string name="zero_glass_regular">平衡</string>
-    <string name="zero_glass_frosted">毛玻璃 100%</string>
+    <string name="zero_glass_frosted">極致強效 100%</string>
     <string name="zero_glass_tinted">著色</string>
     <string name="zero_glass_preview_calendar">行程</string>
     <string name="zero_glass_preview_photos">相片</string>
@@ -21,5 +21,6 @@
     <string name="zero_glass_preview_collection">色彩收藏</string>
     <string name="zero_glass_preview_travel">旅行手記</string>
     <string name="zero_glass_preview_chat">車站見，路上小心。</string>
-    <string name="zero_glass_strength">霧化程度 · %1$d%%</string>
+    <string name="zero_glass_strength">液態玻璃強度 · %1$d%%</string>
+    <string name="zero_glass_dynamic_accent">跟隨系統強調色</string>
 </resources>

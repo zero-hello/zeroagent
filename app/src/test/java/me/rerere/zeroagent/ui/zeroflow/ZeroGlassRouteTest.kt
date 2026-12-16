@@ -25,7 +25,8 @@ import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.ui.designsystem.ZeroAnimatedSwitch
 import me.rerere.zeroagent.ui.pages.chat.ChatRoomHeader
 import me.rerere.zeroagent.ui.components.ai.ComposerActionRow
-import me.rerere.zeroagent.ui.components.ui.AgentCharacter
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarBadge
+import me.rerere.zeroagent.data.model.Avatar
 import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
@@ -75,7 +76,7 @@ class ZeroGlassRouteTest {
                 }, overlayContent = {
                     Box(Modifier.onGloballyPositioned { header = it }) {
                         me.rerere.zeroagent.ui.pages.chat.ChatHeaderFade(Modifier.matchParentSize())
-                        ChatRoomHeader("Zero", {}, {}) { AgentCharacter(4, Modifier.size(44.dp)) }
+                        ChatRoomHeader("Zero", {}, {}) { AgentAvatarBadge("ZeroAgent", Avatar.Dummy, Modifier.size(44.dp)) }
                     }
                     me.rerere.zeroagent.ui.pages.chat.ChatComposerFade(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(116.dp))

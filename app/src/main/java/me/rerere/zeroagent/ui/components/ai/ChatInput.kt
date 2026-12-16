@@ -122,6 +122,7 @@ import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.hooks.ChatInputState
 import me.rerere.zeroagent.data.ai.ChatModelPreflight
 import me.rerere.zeroagent.data.datastore.findModelById
+import me.rerere.zeroagent.ui.pages.chat.withChatModelReasoning
 import me.rerere.ai.provider.Modality
 import me.rerere.zeroagent.utils.SoundEffectPlayer
 import org.koin.compose.koinInject
@@ -153,6 +154,10 @@ fun ChatInput(
     onStartVoiceMode: (() -> Unit)? = null,
     onUpdateChatModel: (Model) -> Unit,
 ) {
+    val modelPicker = rememberModelListState(model?.id, settings.providers, me.rerere.ai.provider.ModelType.CHAT)
+    ModelListSheet(state = modelPicker, onSelect = onUpdateChatModel)
+    val effortStore = koinInject<me.rerere.zeroagent.data.datastore.SettingsStore>()
+    val effortScope = rememberCoroutineScope()
     val errorContext = androidx.compose.ui.platform.LocalContext.current
     val toaster = LocalToaster.current
 
@@ -309,6 +314,13 @@ fun ChatInput(
                     onSend = { sendMessage() },
                     onStop = onCancelClick,
                     onModelOptions = null,
+                    modelControls = { choose ->
+                        ComposerEffortCard(model, settings.providers, onChooseModel = { choose(modelPicker::open) }) { level ->
+                            if (model != null) effortScope.launch {
+                                effortStore.update { current -> current.withChatModelReasoning(model.id, level) }
+                            }
+                        }
+                    },
                     onLongSend = { sendMessageWithoutAnswer() },
                 ) { fieldModifier ->
                     ZeroGlassSurface(
@@ -333,7 +345,8 @@ fun ChatInput(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 DictationWaveform(dictation.level)
-                                Text(stringResource(R.string.chat_room_swipe_cancel), style = MaterialTheme.typography.labelMedium)
+                                Text(dictation.transcript.value.ifBlank { stringResource(R.string.chat_room_swipe_cancel) },
+                                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

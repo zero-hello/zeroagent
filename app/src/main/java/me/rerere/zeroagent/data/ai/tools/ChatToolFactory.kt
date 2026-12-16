@@ -46,12 +46,19 @@ class ChatToolFactory(private val sources: ChatToolSources) {
 
     private suspend fun assemble(context: ChatToolContext, generation: GenerationOptions?): () -> List<Tool> {
         val surfaceAssistant = SubAgentSurface.assistantFor(context.conversationId) ?: context.assistant
-        val publicData = if (HeadlessConversations.isHeadless(context.conversationId)) emptyList() else sources.publicDataTools()
+        val headless = HeadlessConversations.isHeadless(context.conversationId)
+        val extras = sources.registryTools(surfaceAssistant, headless)
+        val publicData = if (headless) emptyList() else sources.publicDataTools()
+        val useRegistry = generation != null && extras != null && SubAgentSurface.assistantFor(context.conversationId) == null
+        val local = sources.localTools(context.copy(assistant = surfaceAssistant))
+        // Keep conversational affordances eager. Load device capabilities only when an active
+        // assistant can use them. Headless operations retain their own independently checked surface.
+        val (directLocal, deferredLocal) = local.partition { !useRegistry || headless || it.name in CORE_NAMES }
         var activatedTools: () -> List<Tool> = { emptyList() }
-        val tools = buildList {
+        val tools = buildList<Tool> {
             // Generation uses the caller's model-aware search decision; rerun historically does not.
             if (generation?.externalSearch ?: surfaceAssistant.enableWebSearch) addAll(sources.searchTools(context.settings))
-            addAll(sources.localTools(context.copy(assistant = surfaceAssistant)))
+            addAll(directLocal)
             addAll(sources.workspaceTools(surfaceAssistant, context.workspaceCwd))
             addAll(sources.coldMemoryTools(surfaceAssistant))
             if (surfaceAssistant.enabledSkills.isNotEmpty()) addAll(sources.skillTools(surfaceAssistant))
@@ -64,7 +71,8 @@ class ChatToolFactory(private val sources: ChatToolSources) {
             if (generation != null) {
                 val deferredMcp = if (surfaceAssistant.toolSurfaceMode == ToolSurfaceMode.PROGRESSIVE_CATALOG) remote else emptyList()
                 if (deferredMcp.isEmpty()) remote.forEach { (id, name, tool) -> add(buildMcpTool(id, name, tool)) }
-                val catalog = ToolCatalog(PersonalUtilityTools.entries + publicData + deferredMcp.map { (id, name, tool) ->
+                val mobile = deferredLocal.map { ToolCatalogEntry(it.name, it.description, ToolCatalogSource.LOCAL, it) }
+                val catalog = ToolCatalog(PersonalUtilityTools.entries + extras.orEmpty() + mobile + publicData + deferredMcp.map { (id, name, tool) ->
                     ToolCatalogEntry(
                         name = me.rerere.zeroagent.data.ai.mcp.buildMcpToolName(id, name, tool.name),
                         summary = mcpCatalogSummary(tool),
@@ -75,10 +83,15 @@ class ChatToolFactory(private val sources: ChatToolSources) {
                 val activation = generation.activation()
                 activation.retain(catalog.entries.mapTo(mutableSetOf()) { it.name })
                 activation.restorePending(catalog, generation.pendingTools)
+                if (useRegistry) {
+                    val direct = map { ToolCatalogEntry(it.name, it.description, ToolCatalogSource.LOCAL, it) }
+                    val pool = catalog.entries.filter { it.source != ToolCatalogSource.MCP } + direct
+                    addAll(registryRouter(pool, activation, direct.mapTo(hashSetOf()) { it.name }, pureIds))
+                }
                 addAll(buildToolCatalogTools(catalog, activation, replaceOldest = true))
                 activatedTools = { activation.active().mapNotNull { name -> catalog.entry(name)?.tool } }
             } else {
-                addAll((PersonalUtilityTools.entries + publicData).map { it.tool })
+                addAll((PersonalUtilityTools.entries + extras.orEmpty() + publicData).map { it.tool })
                 remote.forEach { (id, name, tool) -> add(buildMcpTool(id, name, tool)) }
             }
         }
@@ -92,6 +105,12 @@ class ChatToolFactory(private val sources: ChatToolSources) {
             }
             SubAgentSurface.apply(context.conversationId, tools + activatedTools() + extensions)
         }
+    }
+
+    private companion object {
+        val CORE_NAMES = setOf("ask_user", "get_time_info", "update_agent_profile", "save_agent_memory", "delete_agent_memory",
+            "create_agent_automation", "toggle_agent_automation", "delete_agent_automation", "generate_image", "edit_image", "generate_video",
+            "web_fetch", "web_extract", "get_battery_status", "get_device_memory", "get_power_and_thermal_status")
     }
 
     private fun validateNames(tools: List<Triple<Uuid, String, McpTool>>) {

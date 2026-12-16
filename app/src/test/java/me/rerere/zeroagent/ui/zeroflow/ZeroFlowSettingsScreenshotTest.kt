@@ -361,7 +361,7 @@ class ZeroFlowSettingsScreenshotTest {
         // This screen only reads settings. Stop the asynchronous collector before supplying its fixture.
         appScope.cancel()
         store.settingsFlow.value = Settings(developerMode = true)
-        capture("settings-developer", R.string.developer_mode_enabled) { DeveloperPage() }
+        capture("settings-developer", expected = { "光學與效能" }) { DeveloperPage() }
     }
     @Test fun designShowcase() = capture("settings-design-showcase", R.string.zero_v6_showcase) { ZeroUiTestScreen(onBack = {}) }
     @Test fun fileManagement() = capture("settings-files", R.string.setting_files_page_title) { SettingFilesPage() }

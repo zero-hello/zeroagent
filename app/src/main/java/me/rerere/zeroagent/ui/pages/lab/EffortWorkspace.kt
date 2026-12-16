@@ -214,11 +214,13 @@ internal fun VoiceDraftWorkspace() {
     var notice by rememberSaveable { mutableStateOf("") }
     val listenIntent = remember { Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        me.rerere.zeroagent.data.voice.Rambler.configure(this, partial = false)
         putExtra(RecognizerIntent.EXTRA_PROMPT, "說出想整理的內容")
         putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
     } }
     val record = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            ?.let { me.rerere.zeroagent.data.voice.Rambler.clean(context, it) }
         if (!text.isNullOrBlank()) { raw = text; revised = ""; notice = "已取得辨識文字，可以先修改。" }
         else notice = "沒有錄到可用的文字。"
     }

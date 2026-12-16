@@ -50,6 +50,7 @@ import org.koin.compose.koinInject
  */
 open class QuickChatActivity : FragmentActivity() {
     protected open val isQuickAsk = false
+    protected open val isSystemAssist = false
     protected open fun externalQuote(intent: Intent?): String? = null
     private val quote = mutableStateOf<String?>(null)
 
@@ -116,15 +117,17 @@ open class QuickChatActivity : FragmentActivity() {
                 ) {
                     ZeroAgentToaster(state = toaster, darkTheme = LocalDarkMode.current)
                     val savedId = androidx.compose.runtime.saveable.rememberSaveable {
-                        (if (isQuickAsk) kotlin.uuid.Uuid.random() else initialConversationId(this)).toString()
+                        (if (isQuickAsk || isSystemAssist) kotlin.uuid.Uuid.random() else initialConversationId(this)).toString()
                     }
                     val conversationId = kotlin.uuid.Uuid.parse(savedId)
                     val locked = me.rerere.zeroagent.ui.components.ui.ChatPrivacy.appLocked(this) ||
                         me.rerere.zeroagent.ui.components.ui.ChatPrivacy.chatLocked(this, conversationId)
                     me.rerere.zeroagent.ui.components.ui.ChatPrivacyGate(locked, conversationId) {
+                        me.rerere.zeroagent.data.local.LocalModelGuard.Host()
                         QuickChatPanel(
                             initialId = conversationId,
                             quickAsk = isQuickAsk,
+                            systemAssist = isSystemAssist,
                             externalQuote = quote.value,
                             holdToTalk = holdToTalk.value,
                             mirror = mirror.value,
@@ -132,7 +135,7 @@ open class QuickChatActivity : FragmentActivity() {
                             // Told from the panel's first frame, not from onCreate: the ball folds itself
                             // away exactly as the panel unfolds, and stands the idle countdown down while
                             // the panel owns the screen. It comes back when we finish.
-                            onUnfoldStart = { if (!isQuickAsk) FloatingBallService.notifyPanel(this, open = true) },
+                            onUnfoldStart = { if (!isQuickAsk && !isSystemAssist) FloatingBallService.notifyPanel(this, open = true) },
                             onClose = { finish() },
                         )
                     }
@@ -148,7 +151,7 @@ open class QuickChatActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
-        if (!isQuickAsk) FloatingBallService.notifyPanel(this, open = false)
+        if (!isQuickAsk && !isSystemAssist) FloatingBallService.notifyPanel(this, open = false)
         super.onDestroy()
     }
 
@@ -172,6 +175,7 @@ open class QuickChatActivity : FragmentActivity() {
     }
 
     private fun readPanelExtras(intent: Intent?) {
+        if (isSystemAssist) return // Never accept commands, task ids, or prompt extras from external callers.
         if (isQuickAsk) {
             quote.value = externalQuote(intent)
             return

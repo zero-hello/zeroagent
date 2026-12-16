@@ -29,11 +29,11 @@ fun routeTransition(
     fun backOffset(width: Int) = (-frontOffset(width) * MotionTokens.RouteParallaxFraction).toInt()
 
     if (forward) {
-        val recede = slideOutHorizontally(slide, ::backOffset)
+        val recede = slideOutHorizontally(slide, ::backOffset) + scaleOut(alpha, targetScale = .985f)
         return (slideInHorizontally(slide, ::frontOffset) + fadeIn(tween(120), initialAlpha = .88f)) togetherWith recede
     }
 
-    val reveal = slideInHorizontally(slide, ::backOffset)
+    val reveal = slideInHorizontally(slide, ::backOffset) + scaleIn(alpha, initialScale = .985f)
     val dismiss = slideOutHorizontally(slide, ::frontOffset)
     val exit = if (predictiveBack) {
         // NavDisplay seeks this transition directly from system gesture progress.

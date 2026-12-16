@@ -8,8 +8,10 @@ import me.rerere.ai.provider.ModelAbility
  */
 internal fun Model.withDeepSeekCapabilities(): Model = when (modelId) {
     "deepseek-flash", "deepseek-v4-pro", "deepseek-v4-flash" -> copy(
-        abilities = (abilities + listOf(ModelAbility.REASONING, ModelAbility.TOOL)).distinct(),
-        supportedReasoningEfforts = listOf("none", "low", "high", "max"),
+        abilities = if (catalogReasoningDisabled) (abilities + ModelAbility.TOOL).distinct()
+            else (abilities + listOf(ModelAbility.REASONING, ModelAbility.TOOL)).distinct(),
+        supportedReasoningEfforts = if (catalogReasoningDisabled) emptyList()
+            else supportedReasoningEfforts.ifEmpty { listOf("none", "low", "high", "max") },
     )
     // Legacy models have no advertised effort scale; retain AUTO only.
     "deepseek-reasoner" -> copy(abilities = (abilities + ModelAbility.REASONING).distinct())

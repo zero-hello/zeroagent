@@ -1,6 +1,13 @@
 package me.rerere.zeroagent.ui.pages.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.graphics.graphicsLayer
+import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -157,17 +164,7 @@ internal fun AgentHubContent(
         HubTab.Team -> teamDock
         HubTab.Me -> settingsDock
     }
-    if (create) {
-        CreateAgentPage(
-            settings = settings,
-            saving = saving,
-            snackbar = snackbar,
-            onDismiss = { create = false },
-            onCreate = { launchChat(it, isNewAgent = true) },
-        )
-        return
-    }
-    BackHandler(enabled = search) {
+    BackHandler(enabled = search && !create) {
         search = false
         query = ""
     }
@@ -263,6 +260,7 @@ internal fun AgentHubContent(
                                         assistant, agentContactName(assistant, defaultAgentName), visible,
                                         preview.takeIf { visible != null }, working,
                                         onClick = { launchChat(assistant) },
+                                        modifier = Modifier.animateItem(),
                                     )
                                 }
                             }
@@ -276,7 +274,7 @@ internal fun AgentHubContent(
                                         Icon(if (showActivity) ZeroIcons.Up else ZeroIcons.Down, null, Modifier.padding(start = 6.dp))
                                     }
                                 }
-                                if (showActivity) item(key = "team-chart") { AutomationActivityChart() }
+                                if (showActivity) item(key = "team-chart") { Box(Modifier.animateItem()) { AutomationActivityChart() } }
                                 item(key = "team-title") {
                                     Text(stringResource(R.string.zero_hub_agents), style = MaterialTheme.typography.titleLarge)
                                 }
@@ -286,7 +284,7 @@ internal fun AgentHubContent(
                                     Text(stringResource(R.string.zero_hub_empty_agents), color = colors.onSurfaceVariant)
                                 }
                                 items(teamAgents.chunked(2), key = { row -> "team-agents-${row.first().id}" }) { row ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         row.forEach { assistant ->
                                             TeamAgentCard(
                                                 assistant = assistant,
@@ -388,6 +386,20 @@ internal fun AgentHubContent(
             },
         )
     }
+    // Keep the underlying list composed throughout entry, cancellation and pop.
+    AnimatedVisibility(
+        visible = create,
+        enter = slideInHorizontally(tween(300)) { it } + fadeIn(tween(120), initialAlpha = .88f),
+        exit = slideOutHorizontally(tween(260)) { it } + fadeOut(tween(220), targetAlpha = .82f),
+    ) {
+        CreateAgentPage(
+            settings = settings,
+            saving = saving,
+            snackbar = snackbar,
+            onDismiss = { create = false },
+            onCreate = { launchChat(it, isNewAgent = true) },
+        )
+    }
     if (createGroup) GroupEditorSheet(settings.assistants.filter(Assistant::isChatAgent), saving = saving,
         onDismiss = { createGroup = false }, onSave = { name, ids ->
             if (!saving) {
@@ -441,9 +453,9 @@ private val contactTimeFormat = DateTimeFormatter.ofPattern("HH:mm")
 private fun agentContactName(assistant: Assistant, defaultName: String) = assistant.name.ifBlank { defaultName }
 
 @Composable
-private fun AgentContact(assistant: Assistant, name: String, recent: Conversation?, preview: String?, working: Boolean, onClick: () -> Unit) {
+private fun AgentContact(assistant: Assistant, name: String, recent: Conversation?, preview: String?, working: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val timestamp = recent?.let { contactTimeFormat.format(it.updateAt.atZone(ZoneId.systemDefault())) }
-    Column {
+    Column(modifier) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 66.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -556,9 +568,14 @@ private fun CreateAgentPage(
     var modelId by rememberSaveable { mutableStateOf<String?>(null) }
     var avatar by remember { mutableStateOf<Avatar>(Avatar.Dummy) }
     val colors = MaterialTheme.colorScheme
-    BackHandler(enabled = true) { if (!saving) onDismiss() }
+    val backProgress = rememberZeroPredictiveDismiss { if (!saving) onDismiss() }
     ZeroAgentScaffold(
-        modifier = Modifier.fillMaxSize().imePadding(),
+        modifier = Modifier.fillMaxSize().imePadding().graphicsLayer {
+            val progress = backProgress.value
+            translationX = size.width * .56f * progress
+            scaleX = 1f - .045f * progress
+            scaleY = scaleX
+        },
         containerColor = colors.background,
         snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar) },
         topBar = {
@@ -626,7 +643,7 @@ private fun CreateAgentPage(
 @Composable
 private fun EditAgentProfile(initialName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.agent_hub_profile)) },
+    me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.agent_hub_profile)) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 UserContactAvatar(Modifier.size(72.dp), editable = true)

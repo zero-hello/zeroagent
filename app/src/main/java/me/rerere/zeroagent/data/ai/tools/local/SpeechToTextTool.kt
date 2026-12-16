@@ -109,7 +109,8 @@ fun speechToTextTool(context: Context): Tool = Tool(
                             RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
                         )
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-                        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                        if (languageParam == null) me.rerere.zeroagent.data.voice.Rambler.configure(this, partial = false)
+                        else putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                     }
 
                     rec.setRecognitionListener(object : RecognitionListener {
@@ -126,8 +127,8 @@ fun speechToTextTool(context: Context): Tool = Tool(
                             if (!cont.isActive) return
                             val text = results
                                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                ?.firstOrNull()
-                            if (text != null) {
+                                ?.firstOrNull()?.let { me.rerere.zeroagent.data.voice.Rambler.clean(context, it) }
+                            if (!text.isNullOrBlank()) {
                                 cont.resume(RecognitionOutcome.Success(text))
                             } else {
                                 cont.resume(RecognitionOutcome.Error(SpeechRecognizer.ERROR_NO_MATCH))

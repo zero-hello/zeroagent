@@ -13,6 +13,7 @@
   <uses-permission
     android:name="android.permission.WRITE_EXTERNAL_STORAGE"
     android:maxSdkVersion="28" />
+  <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -144,6 +145,22 @@
     android:theme="@style/Theme.ZeroAgent"
     android:networkSecurityConfig="@xml/network_security_config"
     tools:targetApi="37">
+    <service android:name=".service.VisualQuestionTile" android:exported="true"
+      android:label="ZeroAgent 視覺問答" android:icon="@drawable/ic_visual_question"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+    </service>
+    <activity android:name=".ui.pages.quickchat.VisualQuestionActivity" android:exported="false"
+      android:excludeFromRecents="true" android:taskAffinity="app.zeroagent.visualquestion"
+      android:theme="@style/Theme.ZeroAgent.QuickChat" android:windowSoftInputMode="adjustResize" />
+    <activity android:name=".ui.pages.quickchat.SystemAssistActivity" android:exported="true"
+      android:label="ZeroAgent" android:excludeFromRecents="true" android:taskAffinity="app.zeroagent.assistance"
+      android:theme="@style/Theme.ZeroAgent.QuickChat" android:windowSoftInputMode="adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.ASSIST" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
     <service android:name=".service.VisualCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />
     <receiver android:name=".widget.QuickActionsWidget" android:exported="false" android:label="@string/app_name">
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

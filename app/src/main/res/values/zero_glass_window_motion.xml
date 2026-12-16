@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ZeroGlassDialogMotion">
+        <item name="android:windowEnterAnimation">@anim/zero_glass_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/zero_glass_dialog_exit</item>
+    </style>
+    <style name="ZeroGlassSheetMotion">
+        <!-- Material owns the gesture and entry. The window handles direct branch removal. -->
+        <item name="android:windowExitAnimation">@anim/zero_glass_sheet_exit</item>
+    </style>
+</resources>

@@ -416,7 +416,7 @@ class ResponseAPI(
             put("input", buildMessages(messages, supportInputModalities = params.model.inputModalities))
 
             // reasoning
-            if (params.model.abilities.contains(ModelAbility.REASONING)) {
+            if (me.rerere.ai.core.ReasoningCapabilities.canSend(params.model)) {
                 val level = params.reasoningLevel
                 put("reasoning", buildJsonObject {
                     if (capabilities.supportsReasoningSummary) {

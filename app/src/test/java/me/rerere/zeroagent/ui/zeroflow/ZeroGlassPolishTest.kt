@@ -3,7 +3,8 @@ package me.rerere.zeroagent.ui.zeroflow
 import me.rerere.zeroagent.ui.pages.home.hubPreviewText
 import androidx.compose.ui.graphics.luminance
 import io.github.neoruaa.glasmio.core.GlassAppearance
-import io.github.neoruaa.glasmio.core.normalizeGlassDiffusion
+import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
+import kotlinx.serialization.json.Json
 import me.rerere.zeroagent.data.datastore.DisplaySetting
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
@@ -14,19 +15,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ZeroGlassPolishTest {
-    @Test fun factoryAndInvalidValuesStartClearAndSavedValuesStayContinuous() {
-        assertEquals(0f, DisplaySetting().glassTranslucency, 0f)
-        assertEquals(0f, ZeroGlassSettings().amount, 0f)
-        assertEquals(0f, GlassAppearance().resolvedGlassDiffusion, 0f)
-        for (bad in listOf(-1f, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
-            assertEquals(0f, normalizeGlassDiffusion(bad), 0f)
-        }
-        assertEquals(1f, normalizeGlassDiffusion(1.1f), 0f)
+    @Test fun factoryAndOldFrostValuesUseTheNewIntensityWithoutChangingOtherSettings() {
+        val json = Json { ignoreUnknownKeys = true }
+        val migrated = json.decodeFromString<DisplaySetting>("""{"glassTranslucency":0,"glassEnabled":false,"userNickname":"Zero"}""")
+        assertEquals(.85f, migrated.glassIntensity, 0f)
+        assertFalse(migrated.glassEnabled)
+        assertEquals("Zero", migrated.userNickname)
+        assertEquals(.85f, DisplaySetting().glassIntensity, 0f)
+        assertEquals(.85f, ZeroGlassSettings().amount, 0f)
+        assertEquals(.85f, GlassAppearance().resolvedGlassIntensity, 0f)
+        assertEquals(.85f, normalizeGlassIntensity(Float.NaN), 0f)
+        assertEquals(0f, normalizeGlassIntensity(-1f), 0f)
+        assertEquals(1f, normalizeGlassIntensity(1.1f), 0f)
         for (i in 0..100) {
             val amount = i / 100f
-            val saved = DisplaySetting(glassTranslucency = amount)
-            val appearance = GlassAppearance(glassDiffusion = saved.glassTranslucency)
-            assertEquals(amount, appearance.resolvedGlassDiffusion, 0f)
+            val saved = json.decodeFromString<DisplaySetting>("""{"glass_intensity_level":$amount}""")
+            val appearance = GlassAppearance(glassIntensity = saved.glassIntensity)
+            assertEquals(amount, appearance.resolvedGlassIntensity, 0f)
+            assertEquals(0f, appearance.resolvedGlassDiffusion, 0f)
         }
     }
 

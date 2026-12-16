@@ -410,6 +410,7 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
         stageAShader.setFloatUniform("captureOrigin", origin.x, origin.y)
         stageAShader.setFloatUniform("pointScale", density)
         stageAShader.setFloatUniform("nativeAtlasRadii", radius, fillRadius)
+        stageAShader.setFloatUniform("nativeAtlasStrength", profile.intensity)
         stageAShader.setFloatUniform("nativeAtlasBlurParameters", profile.mainBlurDistance0, profile.mainBlurAlpha0, profile.mainBlurAlpha1)
         stageAShader.setFloatUniform("nativeAtlasLensParameters",
             if (refractionEnabled && profile.innerHeight > 0f) 1f / (profile.innerHeight * density) else 0f,
@@ -502,6 +503,7 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
     shader.setFloatUniform("captureOrigin", origin.x, origin.y)
     shader.setFloatUniform("pointScale", density)
     shader.setFloatUniform("nativeAtlasRadii", radius, fillRadius)
+    shader.setFloatUniform("nativeAtlasStrength", profile.intensity)
     shader.setFloatUniform("nativeAtlasBlurParameters", profile.mainBlurDistance0, profile.mainBlurAlpha0, profile.mainBlurAlpha1)
     shader.setFloatUniform("nativeAtlasLensParameters",
         if (refractionEnabled && profile.innerHeight > 0f) 1f / (profile.innerHeight * density) else 0f,
@@ -587,6 +589,7 @@ internal const val NativeAtlasMaterialFunctions = NativeGlassRefractionFunctions
 uniform float2 captureOrigin;
 uniform float pointScale;
 uniform float2 nativeAtlasRadii;
+uniform float nativeAtlasStrength;
 uniform float3 nativeAtlasBlurParameters;
 uniform float4 nativeAtlasLensParameters;
 uniform float3 nativeAtlasFillWeights;
@@ -604,7 +607,10 @@ float nativeAtlasBlurOpacity(float distance) {
 float3 nativeAtlasRayAddress(float2 coordinate, float3 field, bool outer) {
     float inverseHeight = outer ? nativeAtlasLensParameters.z : nativeAtlasLensParameters.x;
     float amount = outer ? nativeAtlasLensParameters.w : nativeAtlasLensParameters.y;
-    float displacement = nativeGlassDisplacement(field.x, inverseHeight, amount);
+    // Shape the shoulder, preserving the AIR endpoint and its zero derivative at the centre.
+    float depth = clamp(-field.x * inverseHeight, 0.0, 1.0);
+    float curve = 1.0 - .38 * nativeAtlasStrength * (1.0 - depth);
+    float displacement = nativeGlassDisplacement(field.x, inverseHeight * curve, amount);
     float lod = nativeGlassLod(nativeAtlasRadii.x * nativeAtlasBlurOpacity(field.x + displacement));
     return float3(coordinate + field.yz * displacement, lod);
 }
@@ -629,7 +635,22 @@ float4 nativeAtlasFiltered(float2 coordinate, float3 field) {
             address = float3(ray == 1 ? coordinate - offset : coordinate + offset, fillLod);
         }
         float4 sampleValue = nativeAtlasSample(address.xy, address.z);
-        if (ray == 0) inner = sampleValue;
+        if (ray == 0) {
+            inner = sampleValue;
+            // The same bounded CASDF normal steers all three bands. The centre has
+            // zero displacement, so it retains one native trilinear sample.
+            float2 bend = address.xy - coordinate;
+            float spread = nativeAtlasStrength * nativeAtlasStrength * .025;
+            float2 split = bend * spread;
+            if (dot(split, split) > .0064 && inner.a > .001) {
+                float4 redRay = nativeAtlasBilinear(address.xy - split, 0);
+                float4 blueRay = nativeAtlasBilinear(address.xy + split, 0);
+                if (redRay.a > .001 && blueRay.a > .001) {
+                    inner.r = redRay.r * inner.a / redRay.a;
+                    inner.b = blueRay.b * inner.a / blueRay.a;
+                }
+            }
+        }
         else if (ray == 1) fillPair = sampleValue;
         else if (ray == 2) fillPair = (fillPair + sampleValue) * .5;
         else outer = sampleValue;

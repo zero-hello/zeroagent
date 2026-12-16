@@ -14,7 +14,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.components.ui.AgentCharacter
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarBadge
+import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroHdrDisplayOverride
@@ -74,7 +75,7 @@ class ZeroGradientDrawingTest {
                         repeat(4) { row ->
                             Row {
                                 repeat(6) { column ->
-                                    AgentCharacter(row * 6 + column, Modifier.size(36.dp))
+                                    AgentAvatarBadge("ZeroAgent", Avatar.Dummy, Modifier.size(36.dp))
                                 }
                             }
                         }

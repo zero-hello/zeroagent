@@ -31,6 +31,7 @@ data class Model(
     val realtimeVoice: RealtimeVoiceSetting = RealtimeVoiceSetting(),
     val generation: ModelGenerationSettings = ModelGenerationSettings(),
     val behaviorProfileId: String = "",
+    val catalogReasoningDisabled: Boolean = false,
 )
 
 @Serializable

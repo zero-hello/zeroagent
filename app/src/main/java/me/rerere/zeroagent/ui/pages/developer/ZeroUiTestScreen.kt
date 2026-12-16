@@ -1,6 +1,5 @@
 package me.rerere.zeroagent.ui.pages.developer
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,10 +45,14 @@ internal fun ZeroUiTestScreen(onBack: () -> Unit) {
     var lastToast by remember { mutableStateOf(ZeroToastTone.Neutral) }
     val feedback = rememberZeroFeedback()
     LaunchedEffect(toast) { if (toast != null) { delay(2200); toast = null } }
-    BackHandler(enabled = !dialog && !sheet, onBack = onBack)
+    val back = rememberZeroPredictiveDismiss(enabled = !dialog && !sheet, onDismiss = onBack)
     ZeroTheme.Provide(dark) {
         val colors = ZeroTheme.colors
-        ZeroAgentScaffold(topBar = {
+        ZeroAgentScaffold(modifier = Modifier.graphicsLayer {
+            translationX = size.width * .56f * back.value
+            scaleX = 1f - .045f * back.value
+            scaleY = scaleX
+        }, topBar = {
             ZeroTopFloatingBar(navigation = { ZeroIconButton(onBack) { Text("‹") } },
                 title = { Text(stringResource(R.string.zero_v6_showcase), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = { ZeroAnimatedSwitch(dark, { dark = it }) })

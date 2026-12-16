@@ -107,8 +107,9 @@ internal fun ZeroLiquidActionMenu(
     buttonRole: GlassRole = GlassRole.Header,
     iconTint: Color? = null,
     aboveAnchorGap: Dp? = null,
+    modelControls: (@Composable (choose: (() -> Unit) -> Unit) -> Unit)? = null,
 ) {
-    LiquidMenu(entries = actions, modifier = modifier, aboveAnchorGap = aboveAnchorGap) { open ->
+    LiquidMenu(entries = actions, modifier = modifier, aboveAnchorGap = aboveAnchorGap, modelControls = modelControls) { open ->
         ZeroGlassIconAction(onClick = open, modifier = anchorModifier, role = buttonRole) {
             Icon(icon, description, Modifier.size(22.dp), tint = iconTint ?: LocalContentColor.current)
         }
@@ -125,6 +126,7 @@ private fun LiquidMenu(
     selectedReaction: String? = null,
     onReact: ((String) -> Unit)? = null,
     onClosed: () -> Unit = {},
+    modelControls: (@Composable (choose: (() -> Unit) -> Unit) -> Unit)? = null,
     anchor: @Composable (open: () -> Unit) -> Unit,
 ) {
     val host = LocalZeroMenuHost.current
@@ -134,7 +136,7 @@ private fun LiquidMenu(
     }
     var expanded by remember { mutableStateOf(externalAnchor != null) }
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val rows = entries.size + if (reactions.isEmpty()) 0 else 1
+    val rows = entries.size + (if (reactions.isEmpty()) 0 else 1) + (if (modelControls == null) 0 else 3)
     GlasmioMenu(
         expanded = expanded,
         onExpandedChange = { open ->
@@ -143,7 +145,7 @@ private fun LiquidMenu(
         },
         itemCount = rows,
         modifier = modifier,
-        menuWidth = if (reactions.isEmpty()) 238.dp else 296.dp,
+        menuWidth = if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp,
         alignToAnchorStart = aboveAnchorGap != null || externalAnchor != null,
         aboveAnchorGap = aboveAnchorGap,
         morphFromAnchor = true,
@@ -163,6 +165,7 @@ private fun LiquidMenu(
             pending = action
             close()
         }
+        modelControls?.invoke { choose(it) }
         if (reactions.isNotEmpty()) {
             Row(Modifier.fillMaxWidth()) {
                 reactions.forEach { emoji ->

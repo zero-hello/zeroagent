@@ -89,7 +89,13 @@ class LlamaCppProvider(
     private val context: Context,
     private val runtime: LlamaCppRuntime,
     private val prefs: LocalRuntimePreferences,
+    private val loadPolicy: LoadPolicy? = null,
 ) : Provider<ProviderSetting.LlamaCppLocal> {
+    interface LoadPolicy {
+        /** Called before mmap and only for a new load. The override is never cached. */
+        suspend fun approve(model: Model, file: File): Boolean
+        fun loading(active: Boolean)
+    }
 
     /** Path [runtime] currently has loaded, or null before the first call. Read and set by
      *  [ensureLoaded] so a repeat [streamText] call for the same model skips the reload. */
@@ -177,14 +183,22 @@ class LlamaCppProvider(
         // a Main-confined caller like ProviderConnectionTester's rememberCoroutineScope would
         // load the model on the UI thread and ANR.
         withContext(Dispatchers.IO) {
-            ensureLoaded(
-                runtime = runtime,
-                loadedPath = loadedPath,
-                path = modelPath,
-                tools = ChatRequestMapper.toolDeclarations(params.tools),
-                systemPromptBytes = systemPromptBytesOf(messages),
-                availableRamBytes = readAvailableRamBytes(),
-            )
+            val newLoad = loadedPath.get() != modelPath
+            val force = newLoad && loadPolicy?.approve(params.model, File(modelPath)) == true
+            try {
+                if (newLoad) loadPolicy?.loading(true)
+                ensureLoaded(
+                    runtime = runtime,
+                    loadedPath = loadedPath,
+                    path = modelPath,
+                    tools = ChatRequestMapper.toolDeclarations(params.tools),
+                    systemPromptBytes = systemPromptBytesOf(messages),
+                    availableRamBytes = readAvailableRamBytes(),
+                    forceLoad = force,
+                )
+            } finally {
+                if (newLoad) loadPolicy?.loading(false)
+            }
             prefs.setAccelerator(LocalRuntime.LlamaCpp, "CPU")
         }
     }
@@ -265,13 +279,14 @@ class LlamaCppProvider(
             tools: List<ToolDeclaration>,
             systemPromptBytes: Int,
             availableRamBytes: Long,
+            forceLoad: Boolean = false,
         ) {
             if (loadedPath.get() == path) {
                 runtime.replan(tools, systemPromptBytes)
                 return
             }
             loadedPath.set(null)
-            runtime.load(path, tools, systemPromptBytes, availableRamBytes)
+            runtime.load(path, tools, systemPromptBytes, availableRamBytes, forceLoad = forceLoad)
             loadedPath.set(path)
         }
 

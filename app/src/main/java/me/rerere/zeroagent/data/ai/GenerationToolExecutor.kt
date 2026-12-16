@@ -393,6 +393,7 @@ internal class GenerationToolExecutor(
                         val owner = conversationId?.toString()
                         val scopedToDisplay = toolDef.name in PhoneToolDisplay.tools
                         val remainingMs = ToolRuntimeLimits.turnBudgetMs - runControl.elapsedMs(turnStartMs)
+                        if (remainingMs > 0L) ApiTraces.tool(toolDef.name, args)
                         val result = if (remainingMs <= 0L) {
                             Log.w(TAG, "generateText: ${toolDef.name} skipped — wall-clock budget already exceeded")
                             listOf(UIMessagePart.Text(json.encodeToString(buildJsonObject {

@@ -1,5 +1,7 @@
 package io.github.neoruaa.glasmio.glass
 
+import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
+import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import kotlin.math.ceil
@@ -20,7 +22,14 @@ internal data class NavigationGlassGeometryProfile(
     val mainBlurAlpha0: Float,
     val mainBlurAlpha1: Float,
     val textCoverage: Float = 0f,
+    val intensity: Float = 0f,
 )
+
+/** Heights, including animated overrides, stay inside 38.5% of the local radius. */
+internal fun glassWallLimit(shortSide: Float): Float = shortSide.coerceAtLeast(0f) * .1925f
+
+internal fun glassWallScale(strength: Float): Float = .46f + .54f * strength
+internal fun glassTravelScale(strength: Float): Float = .18f + .82f * strength
 
 /**
  * Bounded interpolation through the measured 50, 150 and 200 pt UIKit/SwiftUI specimens.
@@ -29,17 +38,24 @@ internal data class NavigationGlassGeometryProfile(
 internal fun navigationGlassGeometryProfile(
     minimumDimension: Float,
     material: NavigationGlassMaterial? = null,
+    intensity: Float = DefaultGlassIntensity,
 ): NavigationGlassGeometryProfile {
     val extent = minimumDimension.takeIf { it.isFinite() && it > 0f } ?: 50f
     val scale = navigationGlassCaptureScale(extent)
-    // ZeroAgent limits the inner wall to less than 40% of the short radius.
+    // All native and transitioning materials share the same wall limit.
     // A Regular panel can sit across two bubbles. Bound the optical travel by
     // its bevel so the same line cannot reappear as a second strip at the rim.
-    val wallLimit = extent * .5f * .39f
+    val wallLimit = glassWallLimit(extent)
     return if (material == NavigationGlassMaterial.Clear) {
         // Native refraction opacity gates only the second outer ray. Clear's inner ray
         // remains active at opacity zero, matching its observed magnified edge.
-        NavigationGlassGeometryProfile(.75f, min(wallLimit, 19f), 35.5f, 6.75f, 10.75f, scale, -extent * .5f, 1f, .5f)
+        val strength = normalizeGlassIntensity(intensity)
+        // Keep rays within the opposite edge, even on a compact 28 pt circle.
+        // Depth and travel are in points. The capture node applies density once.
+        val depth = min(wallLimit, 24f) * glassWallScale(strength)
+        val travel = min(extent * .92f, 51f) * glassTravelScale(strength)
+        NavigationGlassGeometryProfile(.75f, depth, travel, min(depth, 6.75f),
+            min(extent * .3f, 10.75f), scale, -extent * .5f, 1f, .5f, intensity = strength)
     } else {
         // The bounded 64..160 calibration matches all measured 50/150/200 pt specimens;
         // it is shared with the native shadow profile, not a recovered CPU chooser.

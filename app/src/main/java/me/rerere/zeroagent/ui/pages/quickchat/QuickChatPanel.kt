@@ -3,13 +3,10 @@ package me.rerere.zeroagent.ui.pages.quickchat
 
 import androidx.compose.material3.ButtonDefaults
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -73,7 +70,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -166,6 +162,7 @@ fun QuickChatPanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     quickAsk: Boolean = false,
+    systemAssist: Boolean = false,
     externalQuote: String? = null,
 ) {
     val context = LocalContext.current
@@ -226,16 +223,15 @@ fun QuickChatPanel(
         val model by chat.currentChatModel.collectAsStateWithLifecycle()
         ZeroChatModelSelector(model, settings.providers) { chat.setChatModel(it, updateDefault = false) }
     }
-    fun startVoice() {
-        val intent = android.content.Intent(context, me.rerere.zeroagent.RouteActivity::class.java)
-            .putExtra("open_native_voice", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        requestClose { context.startActivity(intent) }
-    }
+    val voice = rememberPanelDictation { input = it }
+    fun startVoice() = voice()
     LaunchedEffect(holdToTalk) { if (holdToTalk) startVoice() }
 
     val screenPrompt = stringResource(R.string.quick_chat_look_screen_prompt)
     val fallbackTitle = stringResource(R.string.quick_chat_title)
 
+    var pendingVoice by remember(conversationId) { mutableStateOf(false) }
+    var beforeAnswer by remember(conversationId) { mutableStateOf("") }
     fun submit(text: String, closeAfterSend: Boolean) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || (quickAsk && isGenerating)) return
@@ -243,10 +239,14 @@ fun QuickChatPanel(
             val excerpt = quotedChatText(selected)
             "$excerpt\n\n$trimmed"
         } ?: trimmed
+        if (systemAssist) {
+            beforeAnswer = conversation.currentMessages.lastOrNull { it.role == MessageRole.ASSISTANT }?.id.toString()
+            pendingVoice = true
+        }
         chatService.sendMessage(conversationId, listOf(UIMessagePart.Text(question)))
         quote = null
         input = ""
-        if (closeAfterSend) requestClose()
+        if (closeAfterSend && !systemAssist) requestClose()
     }
 
     // The interactive controls, split into individual buttons so mirroring is an explicit,
@@ -319,6 +319,13 @@ fun QuickChatPanel(
     val ttsAvailable by tts.isAvailable.collectAsStateWithLifecycle()
     val latestAssistantText = messages.lastOrNull { it.role == MessageRole.ASSISTANT }
         ?.toText()?.trim().orEmpty()
+    LaunchedEffect(isGenerating, latestAssistantText, pendingVoice, ttsAvailable) {
+        if (pendingVoice && !isGenerating && latestAssistantText.isNotBlank() && ttsAvailable &&
+            messages.lastOrNull()?.role == MessageRole.ASSISTANT && messages.last().id.toString() != beforeAnswer) {
+            pendingVoice = false
+            tts.speak(latestAssistantText.take(480))
+        }
+    }
     fun toggleReadAloud() {
         // isSpeaking read straight off the StateFlow so a click always sees the live value.
         if (tts.isSpeaking.value) {
@@ -354,8 +361,8 @@ fun QuickChatPanel(
             maxHeight * if (expanded || maxHeight < 440.dp) .97f else .65f,
             ZeroMotion.fluid(), label = "Quick ask height",
         )
-        val panelHeight = if (quickAsk) quickHeight.coerceAtMost(maxHeight) else heightForBall.coerceIn(minHeight, fullHeight)
-        val panelTop = if (quickAsk) maxHeight - panelHeight else (ballY - panelHeight * BALL_ANCHOR_FRACTION)
+        val panelHeight = if (systemAssist) minOf(maxHeight, 338.dp) else if (quickAsk) quickHeight.coerceAtMost(maxHeight) else heightForBall.coerceIn(minHeight, fullHeight)
+        val panelTop = if (systemAssist) 0.dp else if (quickAsk) maxHeight - panelHeight else (ballY - panelHeight * BALL_ANCHOR_FRACTION)
             .coerceAtMost(maxHeight - panelHeight)
             .coerceAtLeast(0.dp)
 

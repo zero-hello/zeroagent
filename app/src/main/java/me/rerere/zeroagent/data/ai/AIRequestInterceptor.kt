@@ -5,13 +5,14 @@ import kotlinx.coroutines.flow.update
 import okhttp3.Interceptor
 import okhttp3.Response
 import okhttp3.ResponseBody
+import kotlinx.serialization.json.*
 import okio.Buffer
 import okio.ForwardingSource
 import okio.buffer
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
-internal data class ApiTrace(val id: Long, val endpoint: String, val status: String, val ms: Long, val tokens: String = "—")
+internal data class ApiTrace(val id: Long, val endpoint: String, val status: String, val ms: Long, val tokens: String = "—", val reasoning: String = "自動")
 
 /** Keep transport metadata only. Never store request bodies, headers, query strings or arbitrary URL paths. */
 internal object ApiTraces {
@@ -25,7 +26,33 @@ internal object ApiTraces {
         return "${url.scheme}://$host${if (url.port in listOf(80, 443)) "" else ":${url.port}"}/…/$route"
     }
     fun record(row: ApiTrace) = rows.update { if (enabled) (listOf(row) + it).take(32) else emptyList() }
-    fun clear() { rows.value = emptyList() }
+    val tools = MutableStateFlow<List<String>>(emptyList())
+    fun clear() { rows.value = emptyList(); tools.value = emptyList() }
+    fun tool(name: String, args: JsonElement) {
+        if (!enabled) return
+        val target = if (name == "invoke_tool") (args as? JsonObject)?.let {
+            ((it["tool_id"] ?: it["id"]) as? JsonPrimitive)?.content
+        } else null
+        fun safe(value: String) = value.takeIf { it.matches(Regex("[a-zA-Z0-9_]{1,80}")) && !it.startsWith("sk_") } ?: "外部工具"
+        val label = safe(name) + (target?.let { " → " + safe(it) } ?: "")
+        tools.update { if (enabled) (listOf(label) + it).take(64) else emptyList() }
+    }
+
+    /** Inspect only top-level provider fields. Never capture nested chat text or arbitrary strings. */
+    fun reasoning(json: String): String {
+        val body = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return "—"
+        fun JsonObject.child(key: String) = this[key] as? JsonObject
+        val gemini = body.child("generationConfig")?.child("thinkingConfig")
+        return listOfNotNull(
+            "reasoning_effort" to body["reasoning_effort"], "reasoning.effort" to body.child("reasoning")?.get("effort"),
+            "output_config.effort" to body.child("output_config")?.get("effort"),
+            "thinking.type" to body.child("thinking")?.get("type"), "budget_tokens" to body.child("thinking")?.get("budget_tokens"),
+            "thinkingBudget" to gemini?.get("thinkingBudget"), "thinkingLevel" to gemini?.get("thinkingLevel")
+        ).mapNotNull { (key, value) ->
+            val v = (value as? JsonPrimitive)?.content ?: return@mapNotNull null
+            if (v.lowercase() in setOf("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "enabled", "disabled", "adaptive") || v.toIntOrNull() != null) "$key=$v" else null
+        }.joinToString(" · ").ifBlank { "自動" }
+    }
 }
 
 class AIRequestInterceptor : Interceptor {
@@ -33,9 +60,15 @@ class AIRequestInterceptor : Interceptor {
         val request = chain.request()
         if (!ApiTraces.enabled) return chain.proceed(request)
         val endpoint = ApiTraces.endpoint(request.url) ?: return chain.proceed(request)
+        val effort = runCatching {
+            val body = request.body
+            if (body == null || body.isOneShot() || body.isDuplex() || body.contentType()?.subtype != "json" ||
+                body.contentLength() !in 1L..524288L) "—"
+            else ApiTraces.reasoning(Buffer().apply { body.writeTo(this) }.readUtf8())
+        }.getOrDefault("—")
         val id = ApiTraces.sequence.incrementAndGet()
         val start = System.nanoTime()
-        fun record(status: String) = ApiTraces.record(ApiTrace(id, endpoint, status, (System.nanoTime() - start) / 1_000_000))
+        fun record(status: String) = ApiTraces.record(ApiTrace(id, endpoint, status, (System.nanoTime() - start) / 1_000_000, reasoning = effort))
         val response = try { chain.proceed(request) } catch (e: IOException) {
             record(e.javaClass.simpleName)
             throw e

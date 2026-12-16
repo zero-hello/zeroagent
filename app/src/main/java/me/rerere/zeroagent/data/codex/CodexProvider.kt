@@ -169,7 +169,7 @@ class CodexProvider(
         stream: Boolean,
     ): TextGenerationParams {
         val reasoningEffort = params.model.abilities
-            .takeIf { it.contains(ModelAbility.REASONING) }
+            .takeIf { me.rerere.ai.core.ReasoningCapabilities.canSend(params.model) }
             ?.let { codexReasoningEffort(params.reasoningLevel, params.model) }
         return params.copy(
             customHeaders = params.customHeaders + buildList {
@@ -254,7 +254,8 @@ internal fun codexReasoningEffort(level: ReasoningLevel, model: Model? = null): 
         ReasoningLevel.HIGH -> "high"
         ReasoningLevel.XHIGH -> "xhigh"
         // Older catalogs topped out at xhigh; use max only when the backend advertises it.
-        ReasoningLevel.MAX -> if (model?.supportedReasoningEfforts?.contains("max") == true) "max" else "xhigh"
+        ReasoningLevel.MAX -> if (model?.supportedReasoningEfforts?.contains("max") == true || model?.generation?.enabledReasoningLevels?.contains(level) == true) "max" else "xhigh"
+        ReasoningLevel.ULTRA -> "ultra"
         ReasoningLevel.OFF -> "none"
     }
 }

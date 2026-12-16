@@ -34,7 +34,7 @@ val LocalExtendColors = compositionLocalOf { ExtendLightColors }
 
 // A route transition can keep the dock and chat composed behind Appearance. Publish
 // drag samples to those surfaces immediately and persist only the release value.
-internal val LocalFrostAdjustment = compositionLocalOf<MutableFloatState?> { null }
+internal val LocalGlassIntensityAdjustment = compositionLocalOf<MutableFloatState?> { null }
 
 val LocalDarkMode = compositionLocalOf { false }
 
@@ -52,8 +52,8 @@ fun ZeroAgentTheme(
     content: @Composable () -> Unit
 ) {
     val settings by rememberUserSettingsState()
-    val savedFrost = settings.displaySetting.glassTranslucency
-    val liveFrost = remember(savedFrost) { mutableFloatStateOf(savedFrost) }
+    val savedIntensity = settings.displaySetting.glassIntensity
+    val liveIntensity = remember(savedIntensity) { mutableFloatStateOf(savedIntensity) }
     val languageRevision by ZeroAgentLocale.changes.collectAsStateWithLifecycle()
     val hostContext = LocalContext.current
     val hostConfiguration = LocalConfiguration.current
@@ -102,21 +102,21 @@ fun ZeroAgentTheme(
         LocalLayoutDirection provides if (localizedResources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
             LayoutDirection.Rtl else LayoutDirection.Ltr
     ) {
-        me.rerere.zeroagent.ui.designsystem.ZeroTheme.Provide(isDark = darkTheme) {
+        me.rerere.zeroagent.ui.designsystem.ZeroTheme.Provide(isDark = darkTheme, dynamicColor = settings.dynamicColor) {
             CompositionLocalProvider(
                 me.rerere.zeroagent.ui.context.LocalSettings provides settings,
-                LocalFrostAdjustment provides liveFrost,
+                LocalGlassIntensityAdjustment provides liveIntensity,
                 io.github.neoruaa.glasmio.core.LocalGlassAppearance provides
                     io.github.neoruaa.glasmio.core.GlassAppearance(
                         liquidGlassEnabled = settings.displaySetting.glassEnabled && liquid,
                         reduceTransparency = !settings.displaySetting.glassEnabled || legacy,
                         adaptiveColorScheme = true,
-                        glassDiffusion = liveFrost.floatValue,
+                        glassIntensity = io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: liveIntensity.floatValue,
                     ),
                 me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings provides
                     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings(
                         enabled = settings.displaySetting.glassEnabled && !legacy,
-                        amount = liveFrost.floatValue,
+                        amount = liveIntensity.floatValue,
                         hdrEnabled = settings.displaySetting.hdrEffectsEnabled,
                     ),
                 content = content,

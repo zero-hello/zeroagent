@@ -40,6 +40,7 @@ internal data class NativeGlassCompletion(
     val pressGlow: NativeGlassPressGlow? = null,
     val specializeMenuTint: Boolean = false,
     val outputAlpha: Float = 1f,
+    val intensity: Float = io.github.neoruaa.glasmio.core.DefaultGlassIntensity,
 )
 
 /** A present capability keeps its shader topology even when no member is pressed. */
@@ -122,7 +123,10 @@ internal fun configureNativeGlassCompletion(
     shader.setFloatUniform("nativeClearFraction", clear)
     shader.setFloatUniform("nativeEdgeAlpha", completion.edgeAlpha.coerceIn(0f, 1f))
     if (setOutputAlpha) shader.setFloatUniform("nativeOutputAlpha", completion.outputAlpha.coerceIn(0f, 1f))
-    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha, completion.highlightAngle)
+    // Sharpen the two directional lobes in output pixels, never widen the rim with density.
+    val strength = completion.intensity
+    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha * (.55f + .62f * strength),
+        completion.highlightAngle, minOf(density, 1.5f), .50f + .45f * strength)
     val highlightClear = if (completion.recipe.tint != null) 0f else if (completion.sourceRecipe?.tint != null)
         clear * (1f - completion.sourceAlpha.coerceIn(0f, 1f)) else clear
     scope.cachedResource("Glasmio.NativeCompletion.Highlight") { NativeVibrantColorMatrix.HighlightInterpolation() }
@@ -226,7 +230,7 @@ uniform float2 nativeTextureOrigin;
 uniform float nativeClearFraction;
 uniform float nativeEdgeAlpha;
 uniform float nativeKeyThreshold;
-uniform float2 nativeTopHighlight;
+uniform float4 nativeTopHighlight;
 uniform float4 nativeIdleColor;
 uniform float4 nativeOverlayColor;
 """
@@ -463,8 +467,8 @@ private const val NativeGlassCompletionSharedOpticalArguments = """(samplePoint,
     if (!opticalOnly) {
         float tintMask = 0.0;
         float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
-            ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeOutputDensity,
-                nativeTopHighlight.y, .75) * nativeTopHighlight.x : 0.0;
+            ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
+                nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
         float3 original = float3(0.0);
         if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {
             originalRaw = nativeAtlasBilinear(samplePoint, 0);
@@ -503,8 +507,8 @@ private const val NativeGlassCompletionFilteredArguments = """(samplePoint,
 
 private const val NativeGlassCompletionAfterTintMask = """
     float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
-        ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeOutputDensity,
-            nativeTopHighlight.y, .75) * nativeTopHighlight.x : 0.0;
+        ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
+            nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     // With a live shadow, even mix(shadowResult, faceResult, 1) can round against its RGB.
@@ -513,8 +517,8 @@ private const val NativeGlassCompletionAfterTintMask = """
 
 private const val NativeGlassCompletionAfterTintMaskWithoutShadow = """
     float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
-        ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeOutputDensity,
-            nativeTopHighlight.y, .75) * nativeTopHighlight.x : 0.0;
+        ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
+            nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {

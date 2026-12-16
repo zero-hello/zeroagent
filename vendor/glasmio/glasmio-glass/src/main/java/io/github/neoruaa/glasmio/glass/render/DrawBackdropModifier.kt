@@ -432,6 +432,8 @@ private class DrawBackdropNode(
         object : BackdropEffectScopeImpl() {
 
             // Observed inside observeEffects, only for native control lenses.
+            override val controlLensIntensity: Float
+                get() = this@DrawBackdropNode.currentValueOf(LocalGlassAppearance).resolvedGlassIntensity
             override val controlLensDiffusion: Float
                 get() = this@DrawBackdropNode.currentValueOf(LocalGlassAppearance).resolvedGlassDiffusion
             override val supportsNativeControlLensConsumerSharing: Boolean get() = true

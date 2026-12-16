@@ -146,7 +146,7 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         check(compose.activity.resources.displayMetrics.density == 3f)
         val label = compose.activity.getString(R.string.zero_glass_strength, (amount * 100).toInt())
         compose.onNodeWithText(label).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.zero_glass_preview_calendar)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.zero_glass_preview_share)).assertIsDisplayed()
         capture(screenshot)
     }
 

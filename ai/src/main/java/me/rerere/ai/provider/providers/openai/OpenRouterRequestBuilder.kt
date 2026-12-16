@@ -18,6 +18,7 @@ import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.ModelType
+import me.rerere.ai.provider.withCatalogCapabilities
 import me.rerere.ai.provider.OpenRouterRouting
 import me.rerere.ai.ui.ImageAspectRatio
 import me.rerere.ai.ui.ImageGenerationItem
@@ -141,13 +142,10 @@ fun openRouterModelFromJson(modelObj: JsonObject): Model? {
         abilities = abilities,
         contextLength = modelObj["context_length"]?.jsonPrimitive?.intOrNull,
         supportedParameters = supported,
-        supportedReasoningEfforts = strList(modelObj, "supported_reasoning_efforts").ifEmpty {
-            strList(modelObj["reasoning"] as? JsonObject, "supported_efforts")
-        },
         // OpenRouter pricing values are strings of USD-per-token.
         pricePromptPerToken = pricing?.get("prompt")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull(),
         priceCompletionPerToken = pricing?.get("completion")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull(),
-    )
+    ).let { if (type == ModelType.CHAT && Modality.IMAGE !in outputModalities) it.withCatalogCapabilities(modelObj) else it }
 }
 
 /**

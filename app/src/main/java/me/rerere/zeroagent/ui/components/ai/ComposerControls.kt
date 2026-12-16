@@ -55,6 +55,7 @@ internal fun ComposerActionRow(
     modifier: Modifier = Modifier,
     onLongSend: (() -> Unit)? = null,
     voiceModifier: Modifier = Modifier,
+    modelControls: (@Composable (choose: (() -> Unit) -> Unit) -> Unit)? = null,
     input: @Composable (Modifier) -> Unit = { Spacer(it) },
 ) {
     Column(modifier.fillMaxWidth().testTag("composer_actions")) {
@@ -89,6 +90,7 @@ internal fun ComposerActionRow(
                 aboveAnchorGap = with(LocalDensity.current) {
                     12.dp + (composerHeight.intValue.toDp() - 48.dp).coerceAtLeast(0.dp) / 2
                 },
+                modelControls = modelControls,
                 actions = listOf(
                     ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_photos), ZeroIcons.Image, onClick = onPickPhotos),
                     ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_files), ZeroIcons.File, onClick = onPickFiles),

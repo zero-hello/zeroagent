@@ -444,3 +444,25 @@ private fun plainMail(json: String): String {
         put("plainText", plainParts(payload, 0).joinToString("\n"))
     }.toString()
 }
+
+/** Same operations as the live connector, including per-account permission variants. */
+internal fun googleRegistryEntries(): List<RegistryTool> {
+    val services = mapOf("gmail" to "Gmail", "drive" to "雲端硬碟", "calendar" to "日曆", "tasks" to "工作清單", "contacts" to "聯絡人", "docs_sheets" to "雲端文件", "youtube" to "YouTube")
+    val verbs = mapOf(
+        "search" to "搜尋內容", "read" to "讀取信件", "create_draft" to "建立草稿", "send" to "傳送郵件",
+        "metadata" to "取得檔案資訊", "read_text" to "讀取文字", "create" to "新增項目", "update" to "更新檔案",
+        "trash" to "移到垃圾桶", "events" to "查詢行程", "free_busy" to "查詢忙碌時段", "create_event" to "建立活動",
+        "update_event" to "修改活動", "delete_event" to "刪除活動", "lists" to "列出工作清單", "list" to "列出工作項目",
+        "complete" to "完成工作", "delete" to "刪除工作", "get_document" to "讀取文件", "append_document" to "附加文字",
+        "get_cells" to "讀取試算表儲存格", "update_cells" to "更新試算表儲存格", "subscriptions" to "查詢訂閱頻道",
+        "playlists" to "查詢播放清單", "video" to "查詢影片資料", "list_messages" to "列出信件", "trash_message" to "將信件移到垃圾桶",
+        "search_messages" to "搜尋信件", "read_message" to "讀取信件", "send_message" to "傳送信件", "list_events" to "列出行程",
+    )
+    return operations.map { spec ->
+        val name = services.getValue(spec.service) + verbs.getValue(spec.id)
+        val fields = spec.fields.map { it.name + if (it.required) "*" else "" } + if (spec.connectorPermission != null) listOf("account_email") else emptyList()
+        RegistryTool(spec.name, name, "Google 連接服務", if (spec.writes) "高・修改帳戶" else "中・讀取帳戶",
+            "使用${if (spec.connectorPermission == null) "已連結的 Google 服務" else "已個別授權的帳戶"}執行「$name」，受限於帳戶授權範圍。",
+            fields.joinToString("、").ifBlank { "無" }, false)
+    }
+}

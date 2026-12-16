@@ -87,7 +87,9 @@ fun BackdropEffectScope.nativeControlLens(
     val blurScale = if (tab) .25f else 1f
     val tabPlaneOnlyBlur = tab && scope.supportsNativeControlLensConsumerSharing
     val planeOnlyBlur = small || tabPlaneOnlyBlur
-    val belowAmount = style.railDisplacement(lift) * density
+    val strength = scope.controlLensIntensity
+    val travel = .45f + .92f * strength
+    val belowAmount = style.railDisplacement(lift) * density * travel
     // Preserve upstream source padding for every SmallVariant transition,
     // portal warp (17.5 pt) and Gaussian support. The output guard is independent.
     // Non-small indicators (TabBarIndicator, SegmentedIndicator) use a much smaller 9 pt below
@@ -247,15 +249,16 @@ fun BackdropEffectScope.nativeControlLens(
         shader.setFloatUniform("lensMaterialProgress", opticalProgress)
         shader.setFloatUniform("lensMaterialOpacity", materialOpacity)
         shader.setFloatUniform("lensFullyResting", if (fullyResting) 1f else 0f)
-        shader.setFloatUniform("lensHighlight", lift.coerceAtLeast(0f))
+        shader.setFloatUniform("lensHighlight", lift.coerceAtLeast(0f) * (.6f + .5f * strength))
         shader.setFloatUniform("lensHasContent", if (liftedContent != null) 1f else 0f)
         shader.setFloatUniform("lensHasBlur", if (blur > 0f) 1f else 0f)
         shader.setFloatUniform("lensBelowAmount", belowAmount)
-        shader.setFloatUniform("lensInner", (if (small) .18f * height else .1f * height) * opticalProgress,
-            (if (small) -.3f * height else -.15f * height) * opticalProgress)
-        shader.setFloatUniform("lensPortal", if (small) 0f else .16f * height * opticalProgress,
-            if (small) 0f else -.2f * height * opticalProgress)
-        shader.setFloatUniform("lensAberration", if (small) 0f else height / 19f * .24f * opticalProgress, height / 1.8f)
+        val wall = minOf(glassWallLimit(size.minDimension), (if (small) .19f else .15f) * height * (.54f + .46f * strength) * opticalProgress)
+        shader.setFloatUniform("lensInner", wall,
+            (if (small) -.3f * height else -.15f * height) * opticalProgress * travel)
+        shader.setFloatUniform("lensPortal", if (small) 0f else minOf(glassWallLimit(size.minDimension), .16f * height * opticalProgress),
+            if (small) 0f else -.2f * height * opticalProgress * travel)
+        shader.setFloatUniform("lensAberration", if (small) 0f else height / 19f * (.08f + .26f * strength) * opticalProgress, height / 1.8f)
         val headroom = ((scope.nativeGlassHeadroom - 1f) / .2f).coerceIn(0f, 1f)
         shader.setFloatUniform("lensKeyThreshold", cos((2f * Math.PI / 3f + (Math.PI / 2f - 2f * Math.PI / 3f) * headroom).toFloat()))
         shader.setFloatUniform("lensRingOpacity", (if (small) if (isDark) .14f else .1f else .1f) * materialOpacity)
@@ -358,7 +361,9 @@ internal fun BackdropEffectScope.nativeControlLensReferenceProducer(
     extract.setFloatUniform("cornerRadii", glassCornerRadii(shape, size, layoutDirection, this))
     extract.setFloatUniform("extractOrigin", padding, padding)
     extract.setFloatUniform("extractScale", blurScale)
-    val belowAmount = style.railDisplacement(lift) * density
+    val strength = scope.controlLensIntensity
+    val travel = .45f + .92f * strength
+    val belowAmount = style.railDisplacement(lift) * density * travel
     extract.setFloatUniform("extractWarp", if (small) 1f else 0f, belowAmount, 36.dp.toPx())
     val clipped = RenderEffect.createRuntimeShaderEffect(extract, "content")
     val sigma = blur * blurScale
@@ -1087,7 +1092,7 @@ private const val NativeControlLensMainSuffix = """
     float4 result = float4(actual.rgb - source.rgb * (1.0 - alpha), alpha);
     float3 fieldFull = float3(f.x / lensScale, f.yz);
     float mask = nativeCasdfHighlightCoverage(fieldFull.x, fieldFull.yz,
-        lensDensity / lensScale, 0.0, .75) * lensHighlight;
+        min(lensDensity / lensScale, 1.5), 0.0, .82) * lensHighlight;
     if (mask > 0.0) result = nativeControlOver(nativeVibrantColorMatrix(float4(0.0, 0.0, 0.0, mask), actual), result);
     if (lensSliderShadow > 0.0) {
         float d = glassDistance(p - float2(0.0, lensDensity));

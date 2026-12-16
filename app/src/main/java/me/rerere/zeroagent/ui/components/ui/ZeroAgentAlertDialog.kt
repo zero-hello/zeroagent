@@ -11,6 +11,18 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import me.rerere.zeroagent.R
+
+/** WindowManager owns the exit, even if the caller removes the whole composable in one frame. */
+@Composable
+internal fun ZeroWindowMotion(sheet: Boolean = false) {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    val style = if (sheet) R.style.ZeroGlassSheetMotion else R.style.ZeroGlassDialogMotion
+    SideEffect { if (window.attributes.windowAnimations != style) window.setWindowAnimations(style) }
+}
 
 /** Material's dialog layout and accessibility with the application's Material surface. */
 @Composable
@@ -33,7 +45,7 @@ fun ZeroAgentAlertDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = { ZeroWindowMotion(); confirmButton() },
         modifier = modifier.border(1.dp, me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle, shape),
         dismissButton = dismissButton,
         icon = icon,
@@ -58,6 +70,7 @@ fun ZeroAgentAlertDialog(
     content: @Composable () -> Unit,
 ) {
     androidx.compose.material3.BasicAlertDialog(onDismissRequest, modifier, properties) {
+        ZeroWindowMotion()
         androidx.compose.material3.Surface(
             modifier = Modifier,
             shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,

@@ -24,9 +24,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousCapsule
-import io.github.neoruaa.glasmio.core.DefaultGlassDiffusion
+import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
 import io.github.neoruaa.glasmio.core.LocalGlassAppearance
-import io.github.neoruaa.glasmio.core.normalizeGlassDiffusion
+import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
 import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider
@@ -54,7 +54,7 @@ enum class GlassRole { Header, Button, Composer, Menu, Preview }
 
 internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
-    val amount: Float = DefaultGlassDiffusion,
+    val amount: Float = DefaultGlassIntensity,
     val hdrEnabled: Boolean = true,
 )
 
@@ -74,9 +74,8 @@ internal fun zeroGlassHdrActive(): Boolean {
 internal fun Modifier.zeroGlassTopBlur(): Modifier {
     val backdrop = LocalZeroGlassBackdrop.current ?: return this
     if (!io.github.neoruaa.glasmio.core.supportsLiquidGlassShaders() || !LocalView.current.isHardwareAccelerated) return this
-    val degree = LocalZeroGlassSettings.current.amount.coerceIn(0f, 1f)
-    if (degree == 0f) return this
-    return progressiveBlurBackdrop(backdrop, progress = 1f, maxRadius = 20.dp * degree)
+    // The narrow status-bar protection is independent of lens strength.
+    return progressiveBlurBackdrop(backdrop, progress = 1f, maxRadius = 2.dp)
 }
 
 // Only the overlay receives a Backdrop. Deferred controls keep their list-owned state, but
@@ -109,7 +108,7 @@ fun ZeroGlassHost(
     val inline = remember { ZeroStripHost() }
     val settings = LocalZeroGlassSettings.current
     val appearance = LocalGlassAppearance.current.copy(
-        glassDiffusion = normalizeGlassDiffusion(settings.amount),
+        glassIntensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: settings.amount),
         liquidGlassEnabled = settings.enabled && LocalGlassAppearance.current.liquidGlassEnabled,
         reduceTransparency = !settings.enabled,
     )
@@ -188,22 +187,17 @@ fun ZeroGlassSurface(
         return
     }
     val appearance = LocalGlassAppearance.current
-    val diffusion = normalizeGlassDiffusion(amountOverride ?: settings.amount)
-    val material = if (diffusion <= .25f) NavigationGlassMaterial.Clear else when (role) {
-        GlassRole.Button, GlassRole.Preview -> NavigationGlassMaterial.Clear
-        GlassRole.Header, GlassRole.Composer -> NavigationGlassMaterial.RegularSmall
-        GlassRole.Menu -> NavigationGlassMaterial.RegularMedium
-    }
+    val intensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: amountOverride ?: settings.amount)
     GlasmioBackdropProvider(source) {
         CompositionLocalProvider(
-            LocalGlassAppearance provides appearance.copy(glassDiffusion = diffusion),
+            LocalGlassAppearance provides appearance.copy(glassIntensity = intensity),
             InsideGlassSurface provides true,
         ) {
             GlassSurface(
                 modifier = modifier,
                 backdrop = source,
                 shape = shape,
-                material = material,
+                material = NavigationGlassMaterial.Clear,
                 enabled = enabled,
                 contentAlignment = contentAlignment,
                 observeContentPress = action,

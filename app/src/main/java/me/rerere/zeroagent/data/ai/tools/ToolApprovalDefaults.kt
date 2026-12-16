@@ -262,7 +262,8 @@ object ToolApprovalDefaults {
         "keyboard_clear",
         "keyboard_set_cursor",
         "keyboard_select_range",
-    ) + GoogleServiceTools.names + (GoogleServiceTools.connectorNames - GoogleServiceTools.headlessReadNames)
+    ) + GoogleServiceTools.names + (GoogleServiceTools.connectorNames - GoogleServiceTools.headlessReadNames) +
+        AndroidActions.tools(null).map { it.name }
 
     /**
      * The hard floor: tools that require a fresh confirmation on **every single call**, no

@@ -25,6 +25,7 @@ internal fun ZeroGlassDialogContent(
     bottomBar: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    me.rerere.zeroagent.ui.components.ui.ZeroWindowMotion()
     var top by remember { mutableIntStateOf(0) }
     var bottom by remember { mutableIntStateOf(0) }
     ZeroGlassHost(
