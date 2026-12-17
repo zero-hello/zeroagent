@@ -151,8 +151,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import me.rerere.zeroagent.data.google.GoogleAccountRepository
-import me.rerere.zeroagent.data.google.ConnectorRegistry
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
@@ -208,8 +206,6 @@ class ZeroFlowSettingsScreenshotTest {
         val koin = startKoin {
             modules(module {
                 single { appScope }
-                single { GoogleAccountRepository(app, appScope) }
-                single { ConnectorRegistry(app) }
                 single { PebbleEngine.Builder().build() }
                 single { SettingsStore(app, get()) }
                 single { files }

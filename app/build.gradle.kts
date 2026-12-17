@@ -29,15 +29,6 @@ require(requestedApkAbi == null || requestedApkAbi in supportedApkAbis) {
 val localBuildProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
 }
-val googleConnectorClientId = localBuildProperties.getProperty("GOOGLE_OAUTH_CLIENT_ID", "")
-val googleConnectorOverrideId = localBuildProperties.getProperty("GOOGLE_OAUTH_OVERRIDE_CLIENT_ID", "")
-val googleClientIdPattern = Regex("[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com")
-require(listOf(googleConnectorClientId, googleConnectorOverrideId).all { it.isEmpty() || googleClientIdPattern.matches(it) })
-val googleConnectorScheme = if (googleConnectorClientId.isEmpty()) "app.zeroagent.oauth.disabled"
-    else "com.googleusercontent.apps.${googleConnectorClientId.substringBefore('.')}"
-val googleConnectorOverrideScheme = if (googleConnectorOverrideId.isEmpty()) googleConnectorScheme
-    else "com.googleusercontent.apps.${googleConnectorOverrideId.substringBefore('.')}"
-
 android {
     namespace = "me.rerere.zeroagent"
     compileSdk = 37
@@ -47,19 +38,12 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 72
-        versionName = "3.3.0"
+        versionCode = 73
+        versionName = "3.3.1"
 
-        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\"$googleConnectorClientId\"")
-        buildConfigField("String", "GOOGLE_OAUTH_REDIRECT_URI", "\"$googleConnectorScheme:/oauth2redirect\"")
-        buildConfigField("String", "GOOGLE_OAUTH_OVERRIDE_CLIENT_ID", "\"$googleConnectorOverrideId\"")
-        manifestPlaceholders["googleConnectorScheme"] = googleConnectorScheme
-        manifestPlaceholders["googleConnectorOverrideScheme"] = googleConnectorOverrideScheme
         val providerOAuthProperties = listOf(
             "CODEX_OAUTH_CLIENT_ID",
             "GROK_OAUTH_CLIENT_ID",
-            "GEMINI_OAUTH_CLIENT_ID",
-            "GEMINI_OAUTH_CLIENT_SECRET",
         )
         providerOAuthProperties.forEach { key ->
             val value = localBuildProperties.getProperty(key, "")
@@ -114,8 +98,6 @@ android {
             buildConfigField("String", "VERSION_NAME", "\"${android.defaultConfig.versionName}\"")
             buildConfigField("String", "VERSION_CODE", "\"${android.defaultConfig.versionCode}\"")
             buildConfigField("String", "UPDATE_API_URL", "\"\"")
-            // Public binaries cannot protect a confidential OAuth client secret.
-            buildConfigField("String", "GEMINI_OAUTH_CLIENT_SECRET", "\"\"")
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -419,7 +401,6 @@ dependencies {
     implementation(libs.play.services.location)
     // kotlinx.coroutines.tasks.await for Task<*> (was previously transitive via Firebase)
     implementation(libs.kotlinx.coroutines.play.services)
-    implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 
     // AndroidX Biometric (BiometricPrompt)

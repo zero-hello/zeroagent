@@ -279,30 +279,6 @@ fun sendSmsIntentTool(
     },
 )
 
-fun openWifiSettingsTool(
-    context: Context,
-    invocationContext: ToolInvocationContext = ToolInvocationContext.EMPTY,
-    streamer: InteractiveToolStreamer = InteractiveToolStreamer.NoOp,
-): Tool = Tool(
-    name = "open_wifi_settings",
-    description = """
-        Open the system WiFi Settings page so the user can connect to a network, forget one,
-        or toggle WiFi. Use when the user asks "open my WiFi settings" or you've detected
-        WiFi is off and the user wants to fix it.
-    """.trimIndent().replace("\n", " "),
-    parameters = { InputSchema.Obj(properties = buildJsonObject { }) },
-    needsApproval = { true },
-    execute = { _ ->
-        wakeScreenIfNeeded(context)
-        val intent = Intent(Settings.ACTION_WIFI_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val result = fireIntent(context, intent, action = "open_wifi_settings", summary = "Opened WiFi Settings")
-        streamer.streamIfHeadless(invocationContext, "OpenWifiSettings")
-        result
-    },
-)
-
 fun showLocationOnMapTool(
     context: Context,
     invocationContext: ToolInvocationContext = ToolInvocationContext.EMPTY,

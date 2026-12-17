@@ -55,7 +55,7 @@ internal fun ProviderSetting.isReadyForOnboarding(): Boolean {
         is ProviderSetting.Google -> apiKey.isNotBlank()
         is ProviderSetting.Claude -> apiKey.isNotBlank()
         is ProviderSetting.AICore, is ProviderSetting.LiteRtLocal, is ProviderSetting.LlamaCppLocal,
-        is ProviderSetting.Codex, is ProviderSetting.Grok, is ProviderSetting.GeminiOAuth -> true
+        is ProviderSetting.Codex, is ProviderSetting.Grok -> true
     }
 }
 

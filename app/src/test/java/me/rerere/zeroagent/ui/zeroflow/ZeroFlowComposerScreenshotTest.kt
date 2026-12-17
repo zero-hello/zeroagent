@@ -34,7 +34,6 @@ import me.rerere.zeroagent.data.db.dao.ManagedFileDAO
 import me.rerere.zeroagent.data.db.dao.WorkspaceDAO
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
 import me.rerere.zeroagent.data.files.FilesManager
-import me.rerere.zeroagent.data.google.GoogleAccountRepository
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.repository.FilesRepository
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
@@ -75,7 +74,6 @@ class ZeroFlowComposerScreenshotTest {
                 single { PebbleEngine.Builder().build() }
                 single { files }
                 single { SettingsStore(app, scope) }
-                single { GoogleAccountRepository(app, scope) }
                 single {
                     val manager = WorkspaceManager(app.filesDir.resolve("screenshot-workspaces"))
                     WorkspaceRepository(

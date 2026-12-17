@@ -76,13 +76,13 @@ class ZeroFlowToolApprovalScreenshotTest {
     }
 
     @Test
-    fun gmailApprovalAsksInChatAndOmitsReviewControls() {
+    fun externalAppApprovalAsksInChatAndOmitsReviewControls() {
         val tool = UIMessagePart.Tool(
-            toolCallId = "gmail-approval-fixture",
-            toolName = "gmail_list_messages",
-            input = """{"account_email":"zero@example.test"}""",
+            toolCallId = "externalApp-approval-fixture",
+            toolName = "launch_app",
+            input = """{"package_name":"com.example.app"}""",
             approvalState = ToolApprovalState.Pending,
-            metadata = buildJsonObject { put(CHAT_APPROVAL_METADATA, ChatPermission.GmailRead.name) },
+            metadata = buildJsonObject { put(CHAT_APPROVAL_METADATA, ChatPermission.ExternalApp.name) },
         )
         val question = checkNotNull(chatApprovalQuestion(listOf(tool))).text
         compose.setContent {
@@ -97,7 +97,7 @@ class ZeroFlowToolApprovalScreenshotTest {
         }
         compose.onNodeWithText(question.trim()).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.chat_message_tool_approve)).assertDoesNotExist()
-        capture("chat-tool-approval-gmail-conversation-dark")
+        capture("chat-tool-approval-externalApp-conversation-dark")
     }
 
     @OptIn(ExperimentalRoborazziApi::class)

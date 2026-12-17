@@ -5,7 +5,6 @@
     <string name="doctor_detail_probe_failed">診断失敗：%1$s：%2$s</string>
     <string name="doctor_fix_db_repair_failed">修復失敗：%1$s：%2$s</string>
     <string name="doctor_pill_failures">失敗</string>
-    <string name="gemini_refresh_failed">アカウント情報を更新できませんでした</string>
     <string name="grok_refresh_failed">アカウント情報を更新できませんでした</string>
     <string name="local_llm_hf_files_error_format">ファイル一覧を取得できません：%1$s</string>
     <string name="local_llm_hf_search_failed_format">検索失敗：%1$s</string>

@@ -34,6 +34,9 @@ const val DefaultGlassIntensity: Float = .85f
 fun normalizeGlassIntensity(value: Float): Float =
     value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DefaultGlassIntensity
 
+fun glassIntensityPercent(value: Float): Int =
+    kotlin.math.round(normalizeGlassIntensity(value) * 100f).toInt()
+
 // Diffusion and optical strength are independent. The optical slider never raises blur.
 const val DefaultGlassDiffusion: Float = 0f
 

@@ -504,11 +504,8 @@ private fun ChatPageContent(
             val layoutDirection = LocalLayoutDirection.current
             val listInset = PaddingValues(
                 start = innerPadding.calculateLeftPadding(layoutDirection),
-                top = if (topBarHeightPx > 0) {
-                    topBarHeight
-                } else {
-                    innerPadding.calculateTopPadding() + 64.dp
-                },
+                // Reserve the stacked avatar + title even on the first layout pass.
+                top = maxOf(topBarHeight, innerPadding.calculateTopPadding() + 96.dp) + 12.dp,
                 end = innerPadding.calculateRightPadding(layoutDirection),
                 bottom = maxOf(innerPadding.calculateBottomPadding(), composerHeight),
             )

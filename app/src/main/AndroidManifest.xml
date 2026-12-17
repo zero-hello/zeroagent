@@ -193,6 +193,7 @@
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
+        <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.SEND" />
@@ -256,36 +257,7 @@
           android:scheme="zeroagent" />
       </intent-filter>
     </activity>
-    <activity android:hardwareAccelerated="true"
-      android:name=".ui.activity.GoogleConnectorRedirectActivity"
-      android:exported="true"
-      android:excludeFromRecents="true"
-      android:taskAffinity="">
-      <intent-filter>
-        <action android:name="android.intent.action.VIEW" />
-        <category android:name="android.intent.category.DEFAULT" />
-        <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="${googleConnectorScheme}" />
-        <data android:scheme="${googleConnectorOverrideScheme}" />
-      </intent-filter>
-    </activity>
 
-    <activity android:hardwareAccelerated="true"
-      android:name=".ui.activity.GeminiOAuthRedirectActivity"
-      android:exported="true"
-      android:theme="@android:style/Theme.Translucent.NoTitleBar">
-      <intent-filter>
-        <action android:name="android.intent.action.VIEW" />
-
-        <category android:name="android.intent.category.DEFAULT" />
-        <category android:name="android.intent.category.BROWSABLE" />
-
-        <data
-          android:host="gemini"
-          android:path="/oauth"
-          android:scheme="zeroagent" />
-      </intent-filter>
-    </activity>
     <activity android:hardwareAccelerated="true"
       android:name="com.yalantis.ucrop.UCropActivity"
       android:theme="@style/Theme.AppCompat.Light.NoActionBar" />

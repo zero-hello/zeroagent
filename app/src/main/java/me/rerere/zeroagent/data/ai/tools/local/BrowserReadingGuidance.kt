@@ -122,7 +122,7 @@ internal fun routePublicWebTool(
     intent == PublicWebIntent.READ_LINK && toolName in externalAppTools && "web_fetch" in availableTools ->
         "Use web_fetch to read the supplied link. Open an external link only when the user asks to interact with the site."
     intent.searchFirst && PUBLIC_WEB_SEARCH_TOOL in availableTools && !searchAttempted &&
-        (toolName in publicPageReadTools || toolName == "scrape_web" || toolName in deviceTargets) ->
+        (toolName in publicPageReadTools || toolName in deviceTargets) ->
         "Call $PUBLIC_WEB_SEARCH_TOOL first to establish current public information before using this tool."
     intent == PublicWebIntent.SHOPPING_UNSPECIFIED && toolName in externalAppTools &&
         SHOPPING_DISCOVERY_TOOL in availableTools && !shoppingDiscoveryAttempted ->

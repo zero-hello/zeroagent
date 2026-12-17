@@ -22,7 +22,7 @@ fun toastTool(
 ): Tool = Tool(
     name = "show_toast",
     description = """
-        Show a brief toast popup over whatever is currently on screen.
+        Show a brief top banner in the foreground or a system toast in the background.
         Use sparingly — toasts are intrusive and only useful for short, momentary feedback.
     """.trimIndent().replace("\n", " "),
     parameters = {
@@ -41,13 +41,12 @@ fun toastTool(
         )
     },
     execute = {
-        wakeScreenIfNeeded(context)
         val params = it.jsonObject
         val text = params["text"]?.jsonPrimitive?.contentOrNull
             ?: error("text is required")
         val long = params["long"]?.jsonPrimitive?.booleanOrNull ?: false
         Handler(Looper.getMainLooper()).post {
-            me.rerere.zeroagent.ui.components.ui.TopNotice.post(
+            me.rerere.zeroagent.ui.components.ui.TopNotice.postToolResult(
                 context,
                 text,
                 if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT

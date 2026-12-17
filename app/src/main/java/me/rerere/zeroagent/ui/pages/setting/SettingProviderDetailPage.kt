@@ -121,7 +121,6 @@ import me.rerere.zeroagent.ui.pages.assistant.detail.CustomHeaders
 import me.rerere.zeroagent.ui.pages.setting.components.ProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.LocalModelDownloadContent
 import me.rerere.zeroagent.ui.pages.setting.components.CodexProviderConfigure
-import me.rerere.zeroagent.ui.pages.setting.components.GeminiProviderConfigure
 import me.rerere.zeroagent.ui.pages.setting.components.GrokProviderConfigure
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.datastore.saveProviderDraft

@@ -12,8 +12,8 @@ import org.junit.Test
 import kotlin.uuid.Uuid
 
 class ChatPermissionTest {
-    private fun tool(name: String = "gmail_list_messages", account: String = "first@example.test") =
-        UIMessagePart.Tool("original", name, """{"account_email":"$account"}""")
+    private fun tool(name: String = "launch_app", account: String = "com.example.first") =
+        UIMessagePart.Tool("original", name, """{"package_name":"$account"}""")
 
     @Test
     fun `own Agent profile and memory bypass confirmation in the default Ask mode`() = runBlocking {
@@ -44,9 +44,8 @@ class ChatPermissionTest {
         grants += key
         val resumed = pending.copy(approvalState = ToolApprovalState.Approved)
         assertEquals(ToolApprovalState.Auto, gate.recheck(resumed).approvalState)
-        assertEquals(ToolApprovalState.Auto, gate.resolve(tool("gmail_read_message")).approvalState)
-        assertEquals(ToolApprovalState.Pending, gate.resolve(tool("gmail_send_message")).approvalState)
-        assertEquals(ToolApprovalState.Pending, gate.resolve(tool(account = "other@example.test")).approvalState)
+        assertEquals(ToolApprovalState.Auto, gate.resolve(tool("launch_activity")).approvalState)
+        assertEquals(ToolApprovalState.Pending, gate.resolve(tool(account = "com.example.other")).approvalState)
         assertFalse(chatApprovalKey(Uuid.random(), category, account) in grants)
         grants -= key
         assertEquals(ToolApprovalState.Pending, gate.recheck(resumed).approvalState)
@@ -58,8 +57,8 @@ class ChatPermissionTest {
             .forEach { assertTrue(isChatApprovalReply(it)) }
         listOf("不好", "不可以", "可以不要嗎", "『可以』", "他說可以", "可以先不要", "")
             .forEach { assertFalse(isChatApprovalReply(it)) }
-        assertEquals(setOf(ChatPermission.GmailRead, ChatPermission.GmailSend, ChatPermission.GmailManage),
-            revokedChatPermissions("以後不要再動我的信箱"))
+        assertEquals(setOf(ChatPermission.ExternalApp),
+            revokedChatPermissions("以後不要開啟外部應用程式"))
         assertTrue(revokedChatPermissions("我在郵件裡看到取消授權").isEmpty())
     }
 

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -42,8 +43,14 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
     val colors = ZeroTheme.colors
     val topInset = WindowInsets.safeDrawing.getTop(density)
     val topPadding = with(density) { topInset.toDp() } + 8.dp
-    androidx.compose.runtime.LaunchedEffect(state) {
-        for (notice in TopNotice.queue) state.show(notice.first, duration = notice.second)
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.LaunchedEffect(state, owner) {
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            TopNotice.attachHost()
+            try {
+                for (notice in TopNotice.queue) state.show(notice.first, duration = notice.second)
+            } finally { TopNotice.detachHost() }
+        }
     }
     val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
     val popupSource = source?.let { rememberCrossWindowBackdrop(it) }

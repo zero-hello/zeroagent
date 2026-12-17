@@ -23,15 +23,18 @@ class ToolRegistryTest {
         val rows = directory.entries.sortedWith(compareBy({ it.category }, { it.id }))
         val ids = rows.map { it.id }
         assertEquals(ids.size, ids.distinct().size)
-        assertTrue(rows.size >= 1000)
-        assertTrue(directory.functions.size >= 1000)
+        assertEquals(423, rows.size)
+        assertTrue(ids.containsAll(listOf("world_bank_query", "search_tools", "web_extract", "web_fetch", "android_open_wifi_settings", "create_calendar_event", "list_contacts", "search_contacts", "create_contact")))
+        assertFalse(ids.any { it in setOf("tool_search", "open_wifi_settings", "scrape_web") || it.startsWith("wdi_") || it.startsWith("google_") || it.startsWith("gmail_") || it.startsWith("calendar_") })
+        assertTrue(rows.none { it.category == "Google 連接服務" })
+        assertTrue(rows.filter { it.id.startsWith("stats_") }.all { it.category == "統計與試算" })
         for (entry in directory.functions) {
             assertTrue(entry.tool.parameters() is InputSchema.Obj)
             assertEquals(entry.name, entry.tool.name)
             assertTrue(entry.name in ids)
         }
         val body = buildString {
-            appendLine("ZeroAgent v3.3.0　內建 AI 工具清冊")
+            appendLine("ZeroAgent v3.3.1　內建 AI 工具清冊")
             appendLine("匯出時間：${OffsetDateTime.now(ZoneId.of("Asia/Taipei"))}")
             appendLine("已註冊工具總數：${rows.size}")
             appendLine("適用範圍：內建功能。個別工具視 Android 版本、權限、使用者啟用項目、帳戶與對話情境提供。外接 MCP 伺服器及使用者安裝的外掛不計入。")
@@ -83,14 +86,12 @@ class ToolRegistryTest {
         assertTrue(directory.search("捲動", 4).any { it.id == "scroll" })
     }
 
-    @Test fun everySessionLabelHasAnActualAndroidOrConnectorDefinition() {
+    @Test fun everySessionLabelHasAnActualImplementation() {
         val root = sequenceOf("src/main/java", "app/src/main/java").map { File(it, "me/rerere/zeroagent") }.first(File::isDirectory)
         val toolFiles = root.walkTopDown().filter { it.isFile && it.extension == "kt" && ("Tool" in it.name || it.name in setOf("RegistryRouter.kt", "ChatExtras.kt")) && it.name != "RegistrySessionTools.kt" }
         val named = Regex("""(?:name\s*=|const val [A-Z_]+\s*=|(?:agentTool|deviceDiagnostic|Tool)\()\s*"([a-z][a-z0-9_]+)"""" )
         val definitions = toolFiles.flatMap { file -> named.findAll(file.readText()).map { it.groupValues[1] } }.toSet()
-        val accountOperations = GoogleServiceTools.names + GoogleServiceTools.connectorNames
-        assertTrue("No implementation: ${sessionEntries.keys - definitions - accountOperations}", (sessionEntries.keys - definitions - accountOperations).isEmpty())
-        assertTrue(accountOperations.all { it in sessionEntries })
+        assertTrue("No implementation: ${sessionEntries.keys - definitions}", (sessionEntries.keys - definitions).isEmpty())
         assertEquals(PersonalUtilityTools.names, directory.functions.map { it.name }.filter { it.startsWith("util_") }.toSet())
     }
 

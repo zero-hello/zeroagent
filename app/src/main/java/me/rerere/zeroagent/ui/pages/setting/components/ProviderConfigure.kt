@@ -130,7 +130,6 @@ fun ProviderConfigure(
 
             is ProviderSetting.Codex -> Unit
             is ProviderSetting.Grok -> Unit
-            is ProviderSetting.GeminiOAuth -> Unit
         }
     }
 }

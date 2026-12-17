@@ -13,7 +13,7 @@ internal fun isSimpleConversationTool(tool: UIMessagePart.Tool): Boolean {
     fun text(key: String): String? = (args[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
     fun hasShortContent(): Boolean = text("content")?.let { it.isNotBlank() && it.length <= 4_096 } == true
     return when (tool.toolName) {
-        "memory_index", "memory_read", "tool_search", "tool_open" -> true
+        "memory_index", "memory_read", "search_tools", "tool_open" -> true
         "memory_tool" -> args.keys == setOf("action", "content") && text("action") == "create" && hasShortContent()
         "memory_write" -> args.keys.all { it in setOf("file", "content", "mode") } &&
             ("mode" !in args || text("mode") == "append") && hasShortContent() &&

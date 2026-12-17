@@ -71,7 +71,6 @@ class ProviderManager(client: OkHttpClient, context: Context) {
             is ProviderSetting.LlamaCppLocal -> getProvider("local_llamacpp")
             is ProviderSetting.Codex -> getProvider("codex")
             is ProviderSetting.Grok -> getProvider("grok")
-            is ProviderSetting.GeminiOAuth -> getProvider("gemini_oauth")
         } as Provider<T>
     }
 }

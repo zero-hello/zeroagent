@@ -19,51 +19,55 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Public World Development Indicators. Each tool is bound to a single published indicator code. */
+/** One callable tool. Load the bundled WDI index on the first real query only. */
 internal class WorldBankTools(
     readCatalog: () -> List<String>,
     private val retrieve: suspend (HttpUrl) -> String = ::fetchWorldBankData,
 ) {
-    private data class Indicator(val code: String, val label: String, val topics: String) {
-        val toolName: String = "wdi_" + code.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_")
-        val source: String = "https://data.worldbank.org/indicator/$code"
+    private val indicators by lazy {
+        readCatalog().filter(String::isNotBlank).associate { line ->
+            val fields = line.split('\t', limit = 3)
+            require(fields.size == 3 && fields[0].matches(INDICATOR_CODE) && fields[1].isNotBlank())
+            fields[0].uppercase(Locale.ROOT) to (fields[0] to fields[1])
+        }
     }
 
     val entries: List<ToolCatalogEntry> by lazy {
-        readCatalog().filter(String::isNotBlank).map { line ->
-            val fields = line.split('\t', limit = 3)
-            require(fields.size == 3 && fields[0].matches(INDICATOR_CODE) && fields[1].isNotBlank())
-            Indicator(fields[0], fields[1], fields[2]).entry()
-        }.also { tools -> check(tools.distinctBy { it.name }.size == tools.size) }
-    }
-
-    private fun Indicator.entry(): ToolCatalogEntry {
-        val indicator = this
-        val summary = if (topics.isBlank()) label else "$label · $topics"
+        val summary = "世界銀行指標查詢：依指標代碼、國家或地區及起訖年份取得年度統計、更新日期與資料來源。"
         val tool = Tool(
-            name = toolName,
-            description = "World Bank indicator $code: $label. Get annual public statistics for up to 5 countries or regions. The result includes values, years, update date and source. Some places or years have no observations.",
+            name = "world_bank_query",
+            description = "$summary World Bank WDI. Example: SP.POP.TOTL for population, NY.GDP.MKTP.CD for GDP.",
             parameters = { indicatorSchema },
             needsApproval = { true },
             execute = { arguments ->
+                val raw = (arguments as? JsonObject)?.get("indicator_code") as? JsonPrimitive
+                val key = raw?.takeIf { it.isString }?.content?.trim()?.uppercase(Locale.ROOT)
+                val match = if (key != null && INDICATOR_CODE.matches(key)) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { indicators[key] }
+                } else null
+                if (match == null) return@Tool listOf(UIMessagePart.Text(worldBankError(
+                    "請提供有效的世界銀行指標代碼，例如 SP.POP.TOTL。", "https://data.worldbank.org/indicator"
+                ).toString()))
+                val (code, label) = match
+                val source = "https://data.worldbank.org/indicator/$code"
                 val result = try {
-                    val request = worldBankRequest(indicator.code, arguments, Year.now().value)
-                    val first = decodeWorldBankData(indicator.code, indicator.label, indicator.source, retrieve(request), request.toString())
+                    val request = worldBankRequest(code, arguments, Year.now().value)
+                    val first = decodeWorldBankData(code, label, source, retrieve(request), request.toString())
                     if ("error" !in first) first else {
                         val explicit = request.newBuilder().addQueryParameter("source", "2").build()
-                        decodeWorldBankData(indicator.code, indicator.label, indicator.source, retrieve(explicit), explicit.toString())
+                        decodeWorldBankData(code, label, source, retrieve(explicit), explicit.toString())
                     }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: IOException) {
-                    worldBankError(error.message ?: "World Bank is temporarily unavailable.", indicator.source)
+                    worldBankError(error.message ?: "World Bank is temporarily unavailable.", source)
                 } catch (_: IllegalArgumentException) {
-                    worldBankError("Use up to five ISO country or World Bank region codes and an optional year range of up to 26 years.", indicator.source)
+                    worldBankError("Use up to five ISO country or World Bank region codes and an optional year range of up to 26 years.", source)
                 }
                 listOf(UIMessagePart.Text(result.toString()))
             },
         )
-        return ToolCatalogEntry(toolName, summary, ToolCatalogSource.PUBLIC_DATA, tool)
+        listOf(ToolCatalogEntry(tool.name, summary, ToolCatalogSource.PUBLIC_DATA, tool))
     }
 }
 
@@ -72,9 +76,13 @@ private val REGION_CODE = Regex("[A-Za-z]{2,3}")
 private val YEAR = Regex("[0-9]{4}")
 private val BASE_URL = HttpUrl.Builder().scheme("https").host("api.worldbank.org").addPathSegment("v2").build()
 private const val MAX_WORLD_BANK_BYTES = 256 * 1024L
-private val allowedFields = setOf("countries", "start_year", "end_year")
+private val allowedFields = setOf("indicator_code", "countries", "start_year", "end_year")
 private val indicatorSchema = InputSchema.Obj(
     properties = buildJsonObject {
+        put("indicator_code", buildJsonObject {
+            put("type", "string")
+            put("description", "World Bank WDI code, e.g. SP.POP.TOTL")
+        })
         put("countries", buildJsonObject {
             put("type", "array")
             put("items", buildJsonObject { put("type", "string") })
@@ -87,7 +95,7 @@ private val indicatorSchema = InputSchema.Obj(
             })
         }
     },
-    required = listOf("countries"),
+    required = listOf("indicator_code", "countries"),
 )
 
 internal fun worldBankRequest(code: String, input: JsonElement, currentYear: Int): HttpUrl {

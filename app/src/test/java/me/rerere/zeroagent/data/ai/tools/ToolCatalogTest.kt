@@ -228,7 +228,7 @@ class ToolCatalogTest {
     @Test
     fun `factory returns the search and open tools`() {
         val tools = buildToolCatalogTools(catalogOf("t_1"), ToolActivationState())
-        assertEquals(listOf("tool_search", "tool_open"), tools.map { it.name })
+        assertEquals(listOf("search_tools", "tool_open"), tools.map { it.name })
     }
 
     @Test
@@ -238,18 +238,18 @@ class ToolCatalogTest {
     }
 
     @Test
-    fun `tool_search execute returns hits for a matching query`() = runBlocking {
+    fun `search_tools execute returns hits for a matching query`() = runBlocking {
         val tools = buildToolCatalogTools(catalogOf("mcp__vps__compute"), ToolActivationState())
-        val search = tools.first { it.name == "tool_search" }
+        val search = tools.first { it.name == "search_tools" }
         val parts = search.execute(buildJsonObject { put("query", "compute") })
         val text = (parts.single() as UIMessagePart.Text).text
         assertTrue(text.contains("mcp__vps__compute"))
     }
 
     @Test
-    fun `tool_search tolerates a missing query`() = runBlocking {
+    fun `search_tools tolerates a missing query`() = runBlocking {
         val tools = buildToolCatalogTools(catalogOf("t_1"), ToolActivationState())
-        val search = tools.first { it.name == "tool_search" }
+        val search = tools.first { it.name == "search_tools" }
         val parts = search.execute(JsonObject(emptyMap()))
         val text = (parts.single() as UIMessagePart.Text).text
         assertTrue(text.contains("\"returned\":0"))
@@ -278,13 +278,13 @@ class ToolCatalogTest {
         val parts = open.execute(JsonObject(emptyMap()))
         val text = (parts.single() as UIMessagePart.Text).text
         assertTrue(activation.active().isEmpty())
-        assertTrue(text.contains("tool_search"))
+        assertTrue(text.contains("search_tools"))
     }
 
     @Test
-    fun `tool_search accepts a json result that can be parsed back`() = runBlocking {
+    fun `search_tools accepts a json result that can be parsed back`() = runBlocking {
         val tools = buildToolCatalogTools(catalogOf("mcp__vps__compute"), ToolActivationState())
-        val search = tools.first { it.name == "tool_search" }
+        val search = tools.first { it.name == "search_tools" }
         val text = (search.execute(buildJsonObject { put("query", "compute") }).single() as UIMessagePart.Text).text
         val parsed = kotlinx.serialization.json.Json.parseToJsonElement(text).jsonObject
         assertEquals(1, parsed["total"]?.jsonPrimitive?.content?.toInt())

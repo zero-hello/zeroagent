@@ -43,7 +43,7 @@ object ModelParameterCapabilities {
             (parameter == "max_tokens" && "max_output_tokens" in model.supportedParameters)
         if (provider is ProviderSetting.OpenAI && (model.realtimeVoice.enabled || "realtime" in model.modelId.lowercase())) return parameter in setOf("system_prompt", "max_tokens")
         return when (provider) {
-            is ProviderSetting.Google, is ProviderSetting.GeminiOAuth -> parameter in setOf("temperature", "top_p", "top_k", "max_tokens", "system_prompt")
+            is ProviderSetting.Google -> parameter in setOf("temperature", "top_p", "top_k", "max_tokens", "system_prompt")
             is ProviderSetting.LiteRtLocal, is ProviderSetting.LlamaCppLocal -> parameter in setOf("temperature", "top_p", "top_k", "max_tokens", "system_prompt")
             is ProviderSetting.Claude -> parameter in setOf("temperature", "top_p", "top_k", "max_tokens", "system_prompt")
             is ProviderSetting.OpenAI -> parameter in setOf("max_tokens", "system_prompt") ||

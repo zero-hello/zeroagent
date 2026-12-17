@@ -68,35 +68,16 @@ geo_distance 地理距離 依兩組經緯度估算大圓距離
     "util_$id" to "$name：$detail。"
 }
 
-private val indicators = mapOf(
-    "ag" to "農業與土地", "bg" to "國際收支", "bm" to "進口支出", "bn" to "跨境收支", "bx" to "出口收入",
-    "cm" to "證券市場", "dc" to "開發融資", "dt" to "外債與援助", "eg" to "能源使用", "en" to "環境與排放",
-    "er" to "自然資源", "fb" to "銀行服務", "fd" to "金融發展", "fi" to "外匯存底", "fm" to "貨幣供給",
-    "fp" to "物價水準", "fr" to "利率與匯率", "fs" to "信貸市場", "fx" to "金融普及", "gb" to "研究支出",
-    "gc" to "政府財政", "gd" to "性別與工作", "gf" to "公共部門", "gov" to "政府治理", "hd" to "人力資本",
-    "ic" to "企業與營商環境", "ie" to "基礎建設", "ip" to "智慧財產與研究", "iq" to "制度品質", "is" to "交通運輸",
-    "it" to "網路與通訊", "lp" to "物流績效", "ms" to "公共支出", "ne" to "國民支出", "nv" to "產業附加價值",
-    "ny" to "國民所得與生產毛額", "pa" to "購買力與匯率", "per" to "社會保障", "px" to "出口價格", "se" to "教育",
-    "sg" to "性別平等", "sh" to "醫療健康", "si" to "貧窮與所得分配", "sl" to "就業與勞動市場", "sm" to "移民與難民",
-    "sn" to "國民儲蓄", "sp" to "人口結構", "st" to "觀光旅遊", "tg" to "貿易規模", "tm" to "進口貿易",
-    "tt" to "貿易條件", "tx" to "出口貿易", "vc" to "社會安全"
-)
-
 internal fun localizedSummary(entry: ToolCatalogEntry): String {
     val id = entry.name
     utilities[id]?.let { return it }
     sessionEntries[id]?.let { return "${it.name}：${it.description}" }
-    if (entry.source == ToolCatalogSource.PUBLIC_DATA && id.startsWith("wdi_")) {
-        val topic = indicators[id.removePrefix("wdi_").substringBefore('_')] ?: "發展指標"
-        val label = entry.summary.substringBefore(" · ")
-        return "$topic • $label：按國家和年份查詢世界銀行「$label」年度數值，供跨地區或歷年比較。"
-    }
     return entry.summary
 }
 
 internal fun registryRisk(id: String): String = when {
     id in pureIds -> "低・本機計算"
-    id.startsWith("wdi_") -> "中・外部查詢"
+    id == "world_bank_query" -> "中・外部查詢"
     id.startsWith("android_open_") -> "中・開啟設定"
     id.startsWith("android_") -> "中・系統操作"
     else -> sessionEntries[id]?.risk ?: "高・依授權執行"
@@ -105,10 +86,11 @@ internal fun registryRisk(id: String): String = when {
 internal fun describe(entry: ToolCatalogEntry): RegistryTool {
     val id = entry.name
     val category = when {
-        id.startsWith("wdi_") -> "世界銀行公開指標"
+        id == "world_bank_query" -> "世界銀行公開指標"
         id.startsWith("android_open_") -> "Android 設定"
         id.startsWith("android_") -> "系統與日常操作"
-        id.startsWith("matrix_") || id.startsWith("stats_") || id.startsWith("number_") || id.startsWith("math_") -> "數學與矩陣"
+        id.startsWith("stats_") -> "統計與試算"
+        id.startsWith("matrix_") || id.startsWith("number_") || id.startsWith("math_") -> "數學與矩陣"
         id.startsWith("util_date_") || id.startsWith("time_") || id.startsWith("util_time_") -> "日期與時間"
         id.endsWith("_convert") || id == "util_geo_distance" -> "單位與地理"
         id.startsWith("util_") && !Regex("^util_(text|json|base64|url|sha|markdown|set|list)").containsMatchIn(id) -> "統計與試算"

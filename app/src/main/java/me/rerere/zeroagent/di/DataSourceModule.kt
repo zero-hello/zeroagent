@@ -24,13 +24,8 @@ import me.rerere.zeroagent.data.codex.CodexCredentialStore
 import me.rerere.zeroagent.data.codex.CodexOAuthManager
 import me.rerere.zeroagent.data.codex.CodexProvider
 import me.rerere.zeroagent.data.grok.GrokAccountRepository
-import me.rerere.zeroagent.data.google.GoogleAccountRepository
 import me.rerere.zeroagent.data.grok.GrokCredentialStore
 import me.rerere.zeroagent.data.grok.GrokOAuthManager
-import me.rerere.zeroagent.data.gemini.GeminiAccountRepository
-import me.rerere.zeroagent.data.gemini.GeminiCredentialStore
-import me.rerere.zeroagent.data.gemini.GeminiOAuthManager
-import me.rerere.zeroagent.data.gemini.GeminiProvider
 import me.rerere.zeroagent.data.grok.GrokProvider
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.sync.BackupManager
@@ -64,7 +59,6 @@ import me.rerere.zeroagent.data.usage.UsageLedgerDatabaseFactory
 import me.rerere.zeroagent.data.usage.decorateForUsage
 
 val dataSourceModule = module {
-    single { GoogleAccountRepository(context = get(), scope = get<AppScope>()) }
     single {
         SettingsStore(context = get(), scope = get())
     }
@@ -289,17 +283,6 @@ val dataSourceModule = module {
             .build()
     }
 
-    single<OkHttpClient>(named("gemini")) {
-        OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.MINUTES)
-            .writeTimeout(120, TimeUnit.SECONDS)
-            .followSslRedirects(true)
-            .followRedirects(true)
-            .retryOnConnectionFailure(true)
-            .build()
-    }
-
     single {
         GrokAccountRepository(
             store = GrokCredentialStore(context = get(), json = get()),
@@ -315,23 +298,6 @@ val dataSourceModule = module {
             client = get(named("grok")),
             repository = get(),
             json = get(),
-        )
-    }
-
-    single {
-        GeminiAccountRepository(
-            store = GeminiCredentialStore(context = get(), json = get()),
-            client = get(named("gemini")),
-            json = get(),
-        )
-    }
-
-    single {
-        GeminiOAuthManager(
-            context = get(),
-            scope = get<AppScope>(),
-            client = get(named("gemini")),
-            repository = get(),
         )
     }
 
@@ -408,14 +374,6 @@ val dataSourceModule = module {
                     repository = get<GrokAccountRepository>(),
                     json = json,
                     scope = get(),
-                )
-            )
-            pm.registerProvider(
-                "gemini_oauth",
-                GeminiProvider(
-                    client = get(named("gemini")),
-                    repository = get<GeminiAccountRepository>(),
-                    json = json,
                 )
             )
         }

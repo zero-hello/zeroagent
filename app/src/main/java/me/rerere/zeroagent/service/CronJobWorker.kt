@@ -370,7 +370,7 @@ class CronJobWorker(
         ).copy(title = "[Scheduled] ${job.name}")
         conversationRepo.insertConversation(conv)
         chatService.initializeConversation(conv.id)
-        HeadlessConversations.mark(conv.id, allowScheduledConnectorReads = true)
+        HeadlessConversations.mark(conv.id)
         try {
             val reply = chatService.enqueueVoiceMessage(conv.id, CRON_DELIVERY_DIRECTIVE + "\n\n" + prompt)
             val result = withTimeoutOrNull(15L * 60_000L) { FinishedAgentReply(reply.await()) }

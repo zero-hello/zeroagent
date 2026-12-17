@@ -47,8 +47,10 @@ class ChatToolFactory(private val sources: ChatToolSources) {
     private suspend fun assemble(context: ChatToolContext, generation: GenerationOptions?): () -> List<Tool> {
         val surfaceAssistant = SubAgentSurface.assistantFor(context.conversationId) ?: context.assistant
         val headless = HeadlessConversations.isHeadless(context.conversationId)
-        val extras = sources.registryTools(surfaceAssistant, headless)
-        val publicData = if (headless) emptyList() else sources.publicDataTools()
+        val extras = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            sources.registryTools(surfaceAssistant, headless)
+        }
+        val publicData = if (headless) emptyList() else sources.publicDataTools().filterNot { it.name in surfaceAssistant.disabledLocalTools }
         val useRegistry = generation != null && extras != null && SubAgentSurface.assistantFor(context.conversationId) == null
         val local = sources.localTools(context.copy(assistant = surfaceAssistant))
         // Keep conversational affordances eager. Load device capabilities only when an active
@@ -85,26 +87,18 @@ class ChatToolFactory(private val sources: ChatToolSources) {
                 activation.restorePending(catalog, generation.pendingTools)
                 if (useRegistry) {
                     val direct = map { ToolCatalogEntry(it.name, it.description, ToolCatalogSource.LOCAL, it) }
-                    val pool = catalog.entries.filter { it.source != ToolCatalogSource.MCP } + direct
+                    val pool = catalog.entries + direct
                     addAll(registryRouter(pool, activation, direct.mapTo(hashSetOf()) { it.name }, pureIds))
                 }
-                addAll(buildToolCatalogTools(catalog, activation, replaceOldest = true))
+                val controls = buildToolCatalogTools(catalog, activation, replaceOldest = true)
+                addAll(controls.filterNot { useRegistry && it.name == "search_tools" })
                 activatedTools = { activation.active().mapNotNull { name -> catalog.entry(name)?.tool } }
             } else {
                 addAll((PersonalUtilityTools.entries + extras.orEmpty() + publicData).map { it.tool })
                 remote.forEach { (id, name, tool) -> add(buildMcpTool(id, name, tool)) }
             }
         }
-        sources.initializeExtensionTools()
-        val extensionTools = sources.bindExtensionTools()
-        return {
-            val extensions = extensionTools().filter { tool ->
-                !HeadlessConversations.isHeadless(context.conversationId) ||
-                    (HeadlessConversations.allowsScheduledConnectorReads(context.conversationId) &&
-                        tool.name in GoogleServiceTools.headlessReadNames)
-            }
-            SubAgentSurface.apply(context.conversationId, tools + activatedTools() + extensions)
-        }
+        return { SubAgentSurface.apply(context.conversationId, tools + activatedTools()) }
     }
 
     private companion object {

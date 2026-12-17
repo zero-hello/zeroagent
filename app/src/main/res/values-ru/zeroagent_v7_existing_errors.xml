@@ -5,7 +5,6 @@
     <string name="doctor_detail_probe_failed">Ошибка диагностики: %1$s: %2$s</string>
     <string name="doctor_fix_db_repair_failed">Ошибка восстановления: %1$s: %2$s</string>
     <string name="doctor_pill_failures">Ошибки</string>
-    <string name="gemini_refresh_failed">Не удалось обновить данные аккаунта</string>
     <string name="grok_refresh_failed">Не удалось обновить данные аккаунта</string>
     <string name="local_llm_hf_files_error_format">Не удалось получить список файлов: %1$s</string>
     <string name="local_llm_hf_search_failed_format">Ошибка поиска: %1$s</string>

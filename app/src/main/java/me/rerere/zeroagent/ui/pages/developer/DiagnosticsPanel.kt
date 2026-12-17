@@ -33,7 +33,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import me.rerere.zeroagent.diagnostics.DeviceResources
-import io.github.neoruaa.glasmio.core.LocalGlassAppearance
+import io.github.neoruaa.glasmio.core.glassIntensityPercent
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.neoruaa.glasmio.core.GlassInspection
 import kotlinx.coroutines.*
@@ -88,7 +94,7 @@ internal fun DiagnosticsHost(settings: Settings) {
         window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
         onDispose { window.removeOnFrameMetricsAvailableListener(listener) }
     }
-    val strength = LocalGlassAppearance.current.resolvedGlassIntensity
+    val strength = GlassInspection.intensityOverride.value ?: glass.amount
     val tier = when {
         !glass.enabled -> "Legacy"
         Build.VERSION.SDK_INT < 33 -> "RenderEffect"
@@ -96,9 +102,27 @@ internal fun DiagnosticsHost(settings: Settings) {
         else -> modeNames[GlassInspection.mode.ordinal]
     }
     val hdr = window.colorMode == android.content.pm.ActivityInfo.COLOR_MODE_HDR && view.display?.isHdr == true
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-        Text("$sample\nAPI ${Build.VERSION.SDK_INT} · $tier\n液態玻璃強度 ${(strength * 100).roundToInt()}% · HDR ${if (hdr) "開" else "關"}",
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 84.dp, end = 8.dp).background(Color(0xDE142033), MaterialTheme.shapes.medium).padding(8.dp),
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp)) {
+        val area = constraints
+        var card by remember { mutableStateOf(IntSize.Zero) }
+        var position by remember(area) { mutableStateOf<Offset?>(null) }
+        val right = (area.maxWidth - card.width).coerceAtLeast(0).toFloat()
+        val bottom = (area.maxHeight - card.height).coerceAtLeast(0).toFloat()
+        val initial by rememberUpdatedState(Offset(right, (bottom - with(androidx.compose.ui.platform.LocalDensity.current) { 104.dp.toPx() }).coerceAtLeast(0f)))
+        Text("$sample\nAPI ${Build.VERSION.SDK_INT} · $tier\n液態玻璃強度 ${glassIntensityPercent(strength)}% · HDR ${if (hdr) "開" else "關"}",
+            Modifier.onSizeChanged { card = it }.absoluteOffset {
+                val p = position ?: initial
+                IntOffset(p.x.coerceIn(0f, right).roundToInt(), p.y.coerceIn(0f, bottom).roundToInt())
+            }.pointerInput(area) {
+                detectDragGestures { change, delta ->
+                    change.consume()
+                    val p = (position ?: initial) + delta
+                    position = Offset(
+                        p.x.coerceIn(0f, (area.maxWidth - card.width).coerceAtLeast(0).toFloat()),
+                        p.y.coerceIn(0f, (area.maxHeight - card.height).coerceAtLeast(0).toFloat()),
+                    )
+                }
+            }.background(Color(0xDE142033), MaterialTheme.shapes.medium).padding(8.dp),
             color = Color(0xFFE8F7FF), fontSize = 11.sp, lineHeight = 15.sp)
     }
 }
@@ -154,8 +178,8 @@ private fun DeviceResources.describe(): String {
 
 @Composable
 internal fun OpticsPanel() {
-    val strength = LocalGlassAppearance.current.resolvedGlassIntensity
     val glass = LocalZeroGlassSettings.current
+    val strength = GlassInspection.intensityOverride.value ?: glass.amount
     var override by GlassInspection.intensityOverride
     DeveloperToggle("效能與光學 HUD", showHud) { showHud = it }
     DeveloperToggle("Backdrop 取樣邊界", GlassInspection.bounds.value) { GlassInspection.bounds.value = it }
@@ -168,11 +192,11 @@ internal fun OpticsPanel() {
             FilterChip(selected == mode, { GlassInspection.mode = mode }, { Text(modeNames[mode.ordinal], fontSize = 12.sp) }, enabled = available)
         }
     }
-    DeveloperToggle("覆寫液態玻璃強度 · ${(strength * 100).roundToInt()}%", override != null) { on ->
+    DeveloperToggle("覆寫液態玻璃強度 · ${glassIntensityPercent(strength)}%", override != null) { on ->
         override = if (on) glass.amount else null
     }
     if (override != null) {
-        Slider(value = strength, onValueChange = { override = it }, modifier = Modifier.fillMaxWidth())
+        Slider(value = strength, onValueChange = { override = glassIntensityPercent(it) / 100f }, modifier = Modifier.fillMaxWidth())
         Text("僅本次執行有效，關閉後恢復外觀設定。", style = MaterialTheme.typography.bodySmall)
     }
     if (!glass.enabled) Text("目前玻璃已關閉。", style = MaterialTheme.typography.bodySmall)
@@ -258,13 +282,13 @@ internal fun LogsPanel() {
     val window = LocalActivity.current?.window
     val metrics = androidx.compose.ui.platform.LocalConfiguration.current
     val glass = LocalZeroGlassSettings.current
-    val strength = LocalGlassAppearance.current.resolvedGlassIntensity
+    val strength = GlassInspection.intensityOverride.value ?: glass.amount
     val resources = resourceSample()
     val report = """ZeroAgent ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
 ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}
 ${Build.SUPPORTED_ABIS.joinToString()} · ${view.width} × ${view.height} · ${metrics.densityDpi} dpi
 ${view.display?.refreshRate} Hz · HDR display ${view.display?.isHdr} · window mode ${window?.colorMode}
-Glasmio ${GlassInspection.mode} · ${glass.enabled} · 液態玻璃強度 ${(strength * 100).roundToInt()}% · GPU ${view.isHardwareAccelerated}
+Glasmio ${GlassInspection.mode} · ${glass.enabled} · 液態玻璃強度 ${glassIntensityPercent(strength)}% · GPU ${view.isHardwareAccelerated}
 ${resources?.describe().orEmpty()}
 Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${context.filesDir.usableSpace / 1048576} MiB"""
     LaunchedEffect(owner, context) {

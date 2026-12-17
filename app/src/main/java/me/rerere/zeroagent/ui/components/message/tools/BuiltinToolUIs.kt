@@ -210,7 +210,7 @@ object SearchWebToolUI : ToolUIRenderer {
  * 网页抓取: 摘要显示 URL, 详情为各网页的 Markdown 内容
  */
 object ScrapeWebToolUI : ToolUIRenderer {
-    override val toolName: String = "scrape_web"
+    override val toolName: String = "web_extract"
 
     override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Search
 
@@ -942,7 +942,7 @@ object SendEmailIntentToolUI : ToolUIRenderer {
 }
 
 object OpenWifiSettingsToolUI : ToolUIRenderer {
-    override val toolName: String = "open_wifi_settings"
+    override val toolName: String = "android_open_wifi_settings"
 
     override fun icon(context: ToolUIContext): ImageVector = ZeroIcons.Settings
 

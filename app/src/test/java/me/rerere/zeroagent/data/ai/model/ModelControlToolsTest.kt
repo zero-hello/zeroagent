@@ -109,6 +109,5 @@ class ModelControlToolsTest {
         assertEquals("local_llamacpp", providerKind(ProviderSetting.LlamaCppLocal()))
         assertEquals("codex", providerKind(ProviderSetting.Codex()))
         assertEquals("grok", providerKind(ProviderSetting.Grok()))
-        assertEquals("gemini_oauth", providerKind(ProviderSetting.GeminiOAuth()))
     }
 }

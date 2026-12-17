@@ -740,7 +740,7 @@ private fun ChainOfThoughtScope.ExportedToolStep(
             stringResource(R.string.chat_message_tool_search_web, query)
         }
 
-        "scrape_web" -> stringResource(R.string.chat_message_tool_scrape_web)
+        "web_extract" -> stringResource(R.string.chat_message_tool_scrape_web)
         else -> stringResource(R.string.chat_message_tool_call_generic, tool.toolName)
     }
     ControlledChainOfThoughtStep(
@@ -756,7 +756,7 @@ private fun ChainOfThoughtScope.ExportedToolStep(
                     }
 
                     "search_web" -> ZeroIcons.Search
-                    "scrape_web" -> ZeroIcons.Globe
+                    "web_extract" -> ZeroIcons.Globe
                     else -> ZeroIcons.Tools
                 },
                 contentDescription = null,

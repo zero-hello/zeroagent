@@ -17,7 +17,6 @@ class ImageCapabilitiesTest {
     @Test fun disabledOrUnsupportedAdaptersAreExcluded() {
         assertFalse(ProviderSetting.OpenAI(enabled = false).supportsImageGeneration(image))
         assertFalse(ProviderSetting.Claude().supportsImageGeneration(image))
-        assertFalse(ProviderSetting.GeminiOAuth(enabled = true).supportsImageGeneration(image))
     }
     @Test fun editingRequiresAnImplementedEndpoint() {
         assertTrue(ProviderSetting.OpenAI().supportsImageGeneration(image, editing = true))

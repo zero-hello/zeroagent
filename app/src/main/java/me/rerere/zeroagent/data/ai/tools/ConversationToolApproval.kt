@@ -30,9 +30,7 @@ internal class ConversationToolApproval(
             return tool.copy(metadata = tool.metadata?.let { JsonObject(it - TOOL_REVIEW_METADATA) })
         }
         val permission = chatPermission(tool.toolName)
-        val scheduledRead = conversationId != null && HeadlessConversations.allowsScheduledConnectorReads(conversationId) &&
-            tool.toolName in GoogleServiceTools.headlessReadNames
-        if (permission != null && chatGrant != null && !scheduledRead) {
+        if (permission != null && chatGrant != null) {
             if (conversationId == null || HeadlessConversations.isHeadless(conversationId)) {
                 return tool.copy(approvalState = ToolApprovalState.Denied("這項操作須在聊天室中授權。"))
             }

@@ -43,7 +43,7 @@ object ToolApprovalDefaults {
      * so users can find it in the picker. A pure read (battery, brightness) does not need an
      * entry — nothing has to be configured for it to run.
      */
-    val DANGEROUS_TOOLS: Set<String> = setOf(
+    val DANGEROUS_TOOLS: Set<String> by lazy { setOf(
         // Shell / arbitrary code execution
         "termux_run_command",
         "termux_session_start",  // opens a persistent interactive shell; the meaningful consent moment
@@ -223,7 +223,6 @@ object ToolApprovalDefaults {
         "create_contact",
         "send_email_intent",
         "send_sms_intent",
-        "open_wifi_settings",
         "show_location_on_map",
 
 
@@ -262,8 +261,9 @@ object ToolApprovalDefaults {
         "keyboard_clear",
         "keyboard_set_cursor",
         "keyboard_select_range",
-    ) + GoogleServiceTools.names + (GoogleServiceTools.connectorNames - GoogleServiceTools.headlessReadNames) +
+    ) +
         AndroidActions.tools(null).map { it.name }
+    }
 
     /**
      * The hard floor: tools that require a fresh confirmation on **every single call**, no

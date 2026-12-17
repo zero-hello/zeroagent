@@ -10,7 +10,7 @@ internal fun buildIcebreakerPrompt(
 ): String {
     val greeting = if (firstPrimary) {
         """
-        Introduce yourself as $agentName. Briefly describe remembering preferences, scheduled automations, reading images and files, connecting Gmail and Google Calendar when authorized, and collaborating with other agents. Warmly ask what name the person would like to call you. Let them know keeping your current name is fine.
+        Introduce yourself as $agentName. Briefly describe remembering preferences, scheduled automations, reading images and files, and collaborating with other agents. Warmly ask what name the person would like to call you. Let them know keeping your current name is fine.
         """.trimIndent()
     } else "Ask what they would like help with."
     return """

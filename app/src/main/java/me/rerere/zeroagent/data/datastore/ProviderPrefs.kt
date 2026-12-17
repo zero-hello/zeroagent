@@ -86,6 +86,9 @@ internal object ProviderPrefs {
             JsonInstant.parseToJsonElement(raw) as? JsonArray
         }.getOrNull() ?: return emptyList()
         return array.mapNotNull { element ->
+            // Older backups can include the retired account provider alongside API-key models.
+            if ((element as? kotlinx.serialization.json.JsonObject)?.get("type") ==
+                kotlinx.serialization.json.JsonPrimitive("gemini_oauth")) return@mapNotNull null
             try {
                 JsonInstant.decodeFromJsonElement<ProviderSetting>(element)
             } catch (e: SerializationException) {

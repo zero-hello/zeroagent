@@ -48,7 +48,6 @@ object HeadlessConversations {
 
     private val ids: MutableSet<Uuid> = ConcurrentHashMap.newKeySet()
     private val autoApproveIds: MutableSet<Uuid> = ConcurrentHashMap.newKeySet()
-    private val scheduledConnectorIds: MutableSet<Uuid> = ConcurrentHashMap.newKeySet()
     @Volatile private var prefs: SharedPreferences? = null
 
     /**
@@ -79,8 +78,7 @@ object HeadlessConversations {
      * auto-approve. Use for cron / sub-agent / workflow / skill-tester /
      * external-automation flows.
      */
-    fun mark(conversationId: Uuid, allowScheduledConnectorReads: Boolean = false) {
-        if (allowScheduledConnectorReads) scheduledConnectorIds.add(conversationId)
+    fun mark(conversationId: Uuid) {
         ids.add(conversationId)
         autoApproveIds.add(conversationId)
         persistIds()
@@ -100,7 +98,6 @@ object HeadlessConversations {
     }
 
     fun unmark(conversationId: Uuid) {
-        scheduledConnectorIds.remove(conversationId)
         ids.remove(conversationId)
         autoApproveIds.remove(conversationId)
         persistIds()
@@ -113,7 +110,6 @@ object HeadlessConversations {
      */
     fun isHeadless(conversationId: Uuid): Boolean = conversationId in ids
 
-    fun allowsScheduledConnectorReads(conversationId: Uuid): Boolean = conversationId in scheduledConnectorIds
 
     /**
      * True if side-effecting tools should auto-approve in this conversation.
@@ -136,7 +132,6 @@ object HeadlessConversations {
     fun clearAll() {
         ids.clear()
         autoApproveIds.clear()
-        scheduledConnectorIds.clear()
         persistIds()
     }
 

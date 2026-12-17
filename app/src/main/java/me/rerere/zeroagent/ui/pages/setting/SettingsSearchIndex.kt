@@ -75,7 +75,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             descriptionRes = R.string.setting_page_providers_desc,
             groupRes = R.string.setting_page_group_models,
             route = Screen.SettingProvider,
-            altTitles = listOf(R.string.gemini_enable),
         ),
         SettingsSearchEntry(
             titleRes = R.string.setting_page_search_service,
@@ -109,12 +108,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             descriptionRes = R.string.zeroagent_lab_description,
             groupRes = R.string.setting_page_group_assistant,
             route = Screen.ZeroAgentLab,
-        ),
-        SettingsSearchEntry(
-            titleRes = R.string.google_workspace_title,
-            descriptionRes = R.string.google_workspace_extension_desc,
-            groupRes = R.string.setting_page_group_assistant,
-            route = Screen.GoogleWorkspace,
         ),
         SettingsSearchEntry(
             titleRes = R.string.setting_page_mcp,

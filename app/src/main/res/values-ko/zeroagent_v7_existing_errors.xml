@@ -37,7 +37,6 @@
     <string name="error_title_tool_unavailable">도구를 사용할 수 없습니다</string>
     <string name="error_title_translate_message">메시지 번역에 실패했습니다</string>
     <string name="export_import_failed">가져오기 실패: %s</string>
-    <string name="gemini_refresh_failed">계정 정보를 새로고침하지 못했습니다</string>
     <string name="grok_refresh_failed">계정 정보를 새로고침하지 못했습니다</string>
     <string name="imggen_page_delete_images_failed">삭제됨: %1$d개. 실패: %2$d개. 다시 시도하세요.</string>
     <string name="imggen_page_save_failed">저장 실패: %1$s</string>

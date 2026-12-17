@@ -34,7 +34,7 @@ class InitialAgentProfileTest {
 
     @Test fun `first greeting invites naming and keeps the decision with the model`() {
         val request = buildIcebreakerPrompt("ZeroAgent", "gentle", "Zero", "zh-TW", 18, firstPrimary = true)
-        assertTrue(request.contains("Gmail and Google Calendar"))
+        assertTrue(!request.contains("Gmail") && !request.contains("Google Calendar"))
         assertTrue(request.contains("ask what name"))
         assertTrue(FIRST_PRIMARY_NAMING_PROMPT.contains("update_agent_profile"))
         assertTrue(FIRST_PRIMARY_NAMING_PROMPT.contains("keep your current name"))

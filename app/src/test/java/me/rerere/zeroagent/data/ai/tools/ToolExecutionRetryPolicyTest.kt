@@ -43,7 +43,7 @@ class ToolExecutionRetryPolicyTest {
             "read_file", "read_sensor", "read_window_tree",
             "search_web", "search_contacts", "search_sms",
             "find_files", "find_node",
-            "scrape_web",
+            "web_extract",
             // T-11: `web_extract` is GET-only, so it belongs here. `web_fetch` was REMOVED from
             // this list — its verb is an argument, see the `web_fetch` tests below.
             "web_extract",
@@ -56,7 +56,7 @@ class ToolExecutionRetryPolicyTest {
     @Test
     fun `read only tools without a safe prefix are eligible`() {
         val names = listOf(
-            "conversation_search", "recent_chats", "whisper_status", "tool_search",
+            "conversation_search", "recent_chats", "whisper_status", "search_tools",
             "notification_status", "keyboard_editor_info", "keyboard_read_field",
             "file_info", "keystore_list_keys", "keystore_verify",
             "workspace_read_file", "workspace_read_folder", "workspace_background_status",
@@ -185,7 +185,7 @@ class ToolExecutionRetryPolicyTest {
     fun `the argument gate is scoped to web_fetch and leaves every other tool alone`() {
         // A `method` argument means nothing to these tools — their eligibility comes from the
         // name, and they must not silently lose their retry because a caller passed one.
-        listOf("read_file", "list_files", "search_web", "scrape_web", "file_info").forEach { name ->
+        listOf("read_file", "list_files", "search_web", "web_extract", "file_info").forEach { name ->
             assertTrue(
                 "$name must stay retry-eligible",
                 ToolExecutionRetryPolicy.isIdempotentReadOnly(name, args("""{"method":"POST"}""")),

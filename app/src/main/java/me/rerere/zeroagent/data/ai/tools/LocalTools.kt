@@ -905,7 +905,6 @@ class LocalTools(
             tools.add(me.rerere.zeroagent.data.ai.tools.local.createContactTool(context, invocationContext, interactiveToolStreamer))
             tools.add(me.rerere.zeroagent.data.ai.tools.local.sendEmailIntentTool(context, invocationContext, interactiveToolStreamer))
             tools.add(me.rerere.zeroagent.data.ai.tools.local.sendSmsIntentTool(context, invocationContext, interactiveToolStreamer))
-            tools.add(me.rerere.zeroagent.data.ai.tools.local.openWifiSettingsTool(context, invocationContext, interactiveToolStreamer))
             tools.add(me.rerere.zeroagent.data.ai.tools.local.showLocationOnMapTool(context, invocationContext, interactiveToolStreamer))
         }
         if (options.contains(LocalToolOption.Workflows)) {

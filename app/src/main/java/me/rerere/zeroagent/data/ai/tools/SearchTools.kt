@@ -29,7 +29,7 @@ fun createSearchTools(settings: Settings): Set<Tool> {
                     each result's title, URL, publication date, and content before making a current claim.
                     Use the optional publication-date and domain filters only when they match the question.
                     If a date or primary source is missing, or sources conflict, run another focused search
-                    or use scrape_web to verify the most relevant source before answering.
+                    or use web_extract to verify the most relevant source before answering.
                     Generate focused keywords and run multiple searches if needed.
                     Today is ${LocalDate.now().toLocalString(true)}.
 
@@ -86,41 +86,5 @@ fun createSearchTools(settings: Settings): Set<Tool> {
             )
         )
 
-        val options = settings.searchServices.getOrElse(
-            index = settings.searchServiceSelected,
-            defaultValue = { SearchServiceOptions.DEFAULT })
-        val service = SearchService.getService(options)
-        if (service.scrapingParameters(options) != null) {
-            add(
-                Tool(
-                    name = "scrape_web",
-                    description = """
-                        Scrape a URL for detailed page content.
-                        Use this when the user requests content from a specific page, when search snippets are insufficient,
-                        or when a current claim needs verification against a specific source.
-                        Avoid using it for common questions unless the user asks.
-                        """.trimIndent(),
-                    parameters = {
-                        val options = settings.searchServices.getOrElse(
-                            index = settings.searchServiceSelected,
-                            defaultValue = { SearchServiceOptions.DEFAULT })
-                        val service = SearchService.getService(options)
-                        service.scrapingParameters(options)
-                    },
-                    execute = {
-                        val options = settings.searchServices.getOrElse(
-                            index = settings.searchServiceSelected,
-                            defaultValue = { SearchServiceOptions.DEFAULT })
-                        val service = SearchService.getService(options)
-                        val result = service.scrape(
-                            params = it.jsonObject,
-                            commonOptions = settings.searchCommonOptions,
-                            serviceOptions = options,
-                        ).getOrThrow().copy(retrievedAt = Clock.System.now().toString())
-                        val payload = JsonInstantPretty.encodeToJsonElement(result).jsonObject
-                        listOf(UIMessagePart.Text(payload.toString()))
-                    }
-                ))
-        }
     }
 }

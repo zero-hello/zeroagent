@@ -22,7 +22,7 @@ import me.rerere.ai.core.Tool
  * carrying the tools the live factory returns for **that group alone**. Grouping is the
  * caller's job because only the caller can construct the factory; ranking is not, and is not
  * re-implemented here — [LocalToolPalette.search] delegates to the very same [ToolCatalog]
- * scorer `tool_search` uses (via [ToolCatalog.matchAll] / [ToolCatalog.search]), so a palette
+ * scorer `search_tools` uses (via [ToolCatalog.matchAll] / [ToolCatalog.search]), so a palette
  * hit and a model-facing hit can never disagree about what "most relevant" means.
  *
  * A name offered by two groups is attributed to the **first** one in inventory order: the row

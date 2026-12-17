@@ -52,7 +52,7 @@ class ProviderSettingEditorTest {
     }
 
     @Test fun `providers without editable URLs retain the same instance`() {
-        listOf(ProviderSetting.AICore(), ProviderSetting.LiteRtLocal(), ProviderSetting.LlamaCppLocal(), ProviderSetting.Codex(), ProviderSetting.Grok(), ProviderSetting.GeminiOAuth()).forEach {
+        listOf(ProviderSetting.AICore(), ProviderSetting.LiteRtLocal(), ProviderSetting.LlamaCppLocal(), ProviderSetting.Codex(), ProviderSetting.Grok()).forEach {
             assertSame(it, it.resetBaseUrlToDefault())
             assertTrue(it.isUsingDefaultBaseUrl())
         }

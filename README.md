@@ -2,7 +2,7 @@
 
 ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模型服務，或下載相容的本機模型。支援文字聊天、附件、即時語音、記憶管理與內建終端機。
 
-**原始碼版本 v3.3.0 · versionCode 72 · Android 12 以上**
+**原始碼版本 v3.3.1 · versionCode 73 · Android 12 以上**
 
 [下載最新正式版 APK](https://github.com/zero-hello/zeroagent/releases/latest) · [AGPL-3.0 授權](LICENSE) · [來源與第三方聲明](SOURCE_NOTICE.md)
 
@@ -28,7 +28,7 @@ ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模�
 ## 工具與快速問答
 
 - 從快速設定加入「ZeroAgent 視覺問答」。授權擷取後圈選或框選範圍，按「詢問」才會把選區傳給畫面列出的模型。畫面與回答只保留在這次浮窗中，與聊天紀錄和記憶隔離。
-- 內建工具清冊收錄 1,407 項，包含 945 項世界銀行公開指標查詢與 462 項其他功能。每次搜尋最多掛載 6 項，實際可用範圍取決於裝置、權限及帳戶。
+- 內建 423 項工具，分為 17 類，以 `search_tools` 搜尋，每次最多掛載 6 項。世界銀行 945 個指標由 `world_bank_query` 按需查詢。裝置行事曆、通訊錄和 Wi-Fi 設定沿用 Android 權限。
 - 可從系統助理入口打開精簡面板。透過搜尋掛載工具，涉及權限的操作沿用對話核准流程。
 - 開發者選項分成五區，加入資源監測、光學調整、工具檢視、推理與工具追蹤。
 
@@ -60,6 +60,6 @@ ZeroAgent 是由 Zero 維護的 Android AI 助理。你可以使用自己的模�
 
 建置前先執行 `git submodule update --init --recursive`。發行自己的 APK 時，請使用自己的簽章，並透過 `ZEROAGENT_SIGNING_PROPERTIES` 指向倉庫外的簽章設定。不同簽章無法直接覆蓋安裝，切換前請先備份資料。
 
-如需自行建置 OAuth 功能，請在未納入版控的 `local.properties` 設定自己的相容 OAuth 用戶端。Google 連接器使用 `GOOGLE_OAUTH_CLIENT_ID`，其他登入分別使用 `CODEX_OAUTH_CLIENT_ID`、`GROK_OAUTH_CLIENT_ID`、`GEMINI_OAUTH_CLIENT_ID` 與 `GEMINI_OAUTH_CLIENT_SECRET`。GitHub 發行版不會內嵌 Gemini OAuth client secret，請使用 Gemini API Key。舊的 Gemini OAuth 登入與更新權杖需要本機開發版及自備憑證。Gmail／Calendar 的 Google 連接器使用獨立的授權流程。
+Gemini 使用 Google AI API 金鑰。Google 帳號登入與連接服務已移除。自行建置其他登入功能時，請在未納入版控的 `local.properties` 設定 `CODEX_OAUTH_CLIENT_ID` 或 `GROK_OAUTH_CLIENT_ID`。
 
 ZeroAgent 採 [GNU Affero General Public License v3.0](LICENSE)。第三方元件沿用各自的授權。

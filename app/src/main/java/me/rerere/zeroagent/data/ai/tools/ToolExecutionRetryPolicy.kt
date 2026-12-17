@@ -65,7 +65,6 @@ object ToolExecutionRetryPolicy {
         "read_",   // read_file / read_sensor / read_window_tree
         "search_", // search_web / search_contacts / search_sms
         "find_",   // find_files / find_node
-        "scrape_", // scrape_web
         // T-11: a "web_" prefix used to sit here (T-05), annotated "HTTP GET only". That was
         // wrong: `web_fetch` dispatches on its `method` argument and accepts
         // POST/PUT/PATCH/DELETE/HEAD as well as GET, so a prefix match classified a write as a
@@ -82,7 +81,7 @@ object ToolExecutionRetryPolicy {
         "conversation_search",
         "recent_chats",
         "whisper_status",
-        "tool_search",
+        "search_tools",
         "notification_status",
         "keyboard_editor_info",
         "keyboard_read_field",

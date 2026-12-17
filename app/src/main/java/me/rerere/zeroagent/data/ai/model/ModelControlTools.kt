@@ -69,7 +69,6 @@ internal fun providerKind(provider: ProviderSetting): String = when (provider) {
     is ProviderSetting.LlamaCppLocal -> "local_llamacpp"
     is ProviderSetting.Codex -> "codex"
     is ProviderSetting.Grok -> "grok"
-    is ProviderSetting.GeminiOAuth -> "gemini_oauth"
 }
 
 internal fun modelTypeWire(type: ModelType): String = when (type) {

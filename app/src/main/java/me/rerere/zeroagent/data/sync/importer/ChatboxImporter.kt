@@ -695,7 +695,6 @@ object ChatboxImporter {
         is ProviderSetting.LlamaCppLocal -> "llamacpp"
         is ProviderSetting.Codex -> "codex"
         is ProviderSetting.Grok -> "grok"
-        is ProviderSetting.GeminiOAuth -> "gemini_oauth"
     }
 
     private fun String.toMessageRole(): MessageRole? = when (this) {

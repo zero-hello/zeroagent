@@ -135,7 +135,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                 0 -> provider.builtIn && !provider.isLocalEngine() &&
                     (provider is ProviderSetting.OpenAI || provider is ProviderSetting.Google || provider is ProviderSetting.Claude)
                 1 -> provider.isLocalEngine()
-                else -> !provider.builtIn || provider is ProviderSetting.Codex || provider is ProviderSetting.Grok || provider is ProviderSetting.GeminiOAuth
+                else -> !provider.builtIn || provider is ProviderSetting.Codex || provider is ProviderSetting.Grok
             }
         }.sortedByDescending { it.enabled }
     }

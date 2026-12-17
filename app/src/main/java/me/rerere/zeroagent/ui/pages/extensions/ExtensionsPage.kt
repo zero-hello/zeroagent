@@ -11,9 +11,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -21,21 +18,16 @@ import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
-import me.rerere.zeroagent.data.google.ConnectorRegistry
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.theme.CustomColors
 import me.rerere.zeroagent.utils.plus
-import org.koin.compose.koinInject
 
 @Composable
 fun ExtensionsPage() {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val navController = LocalNavController.current
-    val googleRepository: ConnectorRegistry = koinInject()
-    val googleAccounts by googleRepository.accounts.collectAsStateWithLifecycle()
-    LaunchedEffect(googleRepository) { googleRepository.initialize() }
 
     Scaffold(
         topBar = {
@@ -59,12 +51,6 @@ fun ExtensionsPage() {
                     modifier = Modifier.padding(horizontal = 8.dp),
                     title = { Text(stringResource(R.string.extensions_page_section_extensions)) },
                 ) {
-                    item(
-                        onClick = { navController.navigate(Screen.GoogleWorkspace) },
-                        leadingContent = { Icon(ZeroIcons.Link, null) },
-                        headlineContent = { Text(stringResource(R.string.google_connectors_title)) },
-                        supportingContent = { Text(stringResource(R.string.google_connectors_manage, googleAccounts.count { !it.needsReconnect })) },
-                    )
                     item(
                         onClick = { navController.navigate(Screen.QuickMessages) },
                         leadingContent = { Icon(ZeroIcons.Bolt, null) },

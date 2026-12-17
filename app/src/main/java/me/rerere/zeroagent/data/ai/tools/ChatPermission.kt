@@ -10,22 +10,10 @@ import kotlin.uuid.Uuid
 internal const val CHAT_APPROVAL_METADATA = "zeroagent.chat_approval"
 
 internal enum class ChatPermission(val question: String) {
-    GmailRead("可以讓我查詢這個 Gmail 帳戶的郵件嗎？"),
-    GmailSend("可以讓我從這個 Gmail 帳戶寄送郵件嗎？"),
-    GmailManage("可以讓我整理這個 Gmail 帳戶的郵件嗎？"),
-    CalendarRead("可以讓我查看這個 Google Calendar 的行程嗎？"),
-    CalendarWrite("可以讓我在這個 Google Calendar 建立或修改行程嗎？"),
-    CalendarDelete("可以讓我在這個 Google Calendar 刪除行程嗎？"),
     ExternalApp("可以讓我開啟這個外部 App 嗎？"),
 }
 
 internal fun chatPermission(tool: String): ChatPermission? = when (tool) {
-    "gmail_search_messages", "gmail_read_message", "gmail_list_messages" -> ChatPermission.GmailRead
-    "gmail_send_message" -> ChatPermission.GmailSend
-    "gmail_trash_message" -> ChatPermission.GmailManage
-    "calendar_list_events" -> ChatPermission.CalendarRead
-    "calendar_create_event", "calendar_update_event" -> ChatPermission.CalendarWrite
-    "calendar_delete_event" -> ChatPermission.CalendarDelete
     "launch_app", "launch_activity" -> ChatPermission.ExternalApp
     else -> null
 }
@@ -35,7 +23,7 @@ internal fun chatApprovalTarget(tool: UIMessagePart.Tool): String? {
     fun text(key: String) = (input[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotBlank() }
     return if (chatPermission(tool.toolName) == ChatPermission.ExternalApp) {
         text("package_name") ?: text("app_name") ?: text("package") ?: text("app")
-    } else text("account_email")?.lowercase()
+    } else null
 }
 
 internal fun chatApprovalKey(agentId: Uuid, permission: ChatPermission, target: String) = "$agentId|${permission.name}|$target"
@@ -51,10 +39,6 @@ internal fun revokedChatPermissions(text: String): Set<ChatPermission> {
         !reply.startsWith("stop accessing") && !reply.startsWith("revoke")) return emptySet()
     return ChatPermission.entries.filterTo(mutableSetOf()) { permission ->
         when (permission) {
-            ChatPermission.GmailRead, ChatPermission.GmailSend, ChatPermission.GmailManage ->
-                listOf("信箱", "郵件", "gmail", "email").any { it in reply }
-            ChatPermission.CalendarRead, ChatPermission.CalendarWrite, ChatPermission.CalendarDelete ->
-                listOf("行程", "行事曆", "日曆", "calendar").any { it in reply }
             ChatPermission.ExternalApp -> listOf("外部", "應用程式", "app").any { it in reply }
         }
     }

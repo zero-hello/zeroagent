@@ -11,29 +11,34 @@ import org.junit.Test
 import java.io.File
 
 class WorldBankToolsTest {
-    @Test fun `every selected indicator has a unique callable name, real code, and approval requirement`() = runBlocking {
+    @Test fun `one lazy approved query supports the entire index`() = runBlocking {
         val rows = sequenceOf("src/main/assets", "app/src/main/assets")
             .map { File(it, "world_bank_indicators.tsv") }.first(File::isFile).readLines()
         val expected = rows.map { it.substringBefore('\t') }.toSet()
         val requested = mutableSetOf<String>()
-        val tools = WorldBankTools(readCatalog = { rows }, retrieve = { request ->
+        var reads = 0
+        val tools = WorldBankTools(readCatalog = { reads++; rows }, retrieve = { request ->
             assertEquals("api.worldbank.org", request.host)
             assertEquals("https", request.scheme)
             val id = request.pathSegments.last()
             requested += id
             """[{"sourceid":"2","lastupdated":"2026-11-11"},[{"indicator":{"id":"$id"},"date":"2022","value":42}]]"""
         }).entries
-        assertEquals(945, tools.size)
-        assertEquals(tools.size, tools.map { it.name }.toSet().size)
-        assertEquals(1_006, tools.size + PersonalUtilityTools.names.size)
-        val input = Json.parseToJsonElement("""{"countries":["BRA"],"start_year":2022,"end_year":2022}""")
-        for (entry in tools) {
+        val entry = tools.single()
+        assertEquals("world_bank_query", entry.name)
+        assertEquals(0, reads)
+        assertEquals(945, expected.size)
+        for (code in expected) {
+            val input = Json.parseToJsonElement("""{"indicator_code":"$code","countries":["BRA"],"start_year":2022,"end_year":2022}""")
             assertTrue(entry.tool.needsApproval(input))
             val output = entry.tool.execute(input).single() as UIMessagePart.Text
             val rowsOut = Json.parseToJsonElement(output.text).jsonObject["observations"] as JsonArray
             assertEquals("42", rowsOut.single().jsonObject.getValue("value").jsonPrimitive.content)
         }
+        assertEquals(1, reads)
         assertEquals(expected, requested)
+        val invalid = Json.parseToJsonElement("""{"indicator_code":"../bad","countries":["BRA"]}""")
+        assertTrue((entry.tool.execute(invalid).single() as UIMessagePart.Text).text.contains("error"))
     }
 
     @Test fun `query rejects untrusted strings and invalid ranges`() {

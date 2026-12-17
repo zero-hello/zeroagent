@@ -80,10 +80,10 @@ data class ToolOpenOutcome(
             append("Activated schemas become callable from your NEXT turn, not this one.")
             if (activated.isEmpty()) {
                 if (unknown.isEmpty() && alreadyActive.isEmpty() && rejectedOverCap.isEmpty()) {
-                    append(" No tool names were provided, so nothing was activated. Call tool_search")
+                    append(" No tool names were provided, so nothing was activated. Call search_tools")
                     append(" first to get exact names, then pass them in the names array.")
                 } else {
-                    append(" Nothing was activated. Retry: run tool_search first to get exact names,")
+                    append(" Nothing was activated. Retry: run search_tools first to get exact names,")
                     append(" then call tool_open with those names.")
                 }
             }
@@ -214,7 +214,7 @@ class ToolActivationState {
 /**
  * The two catalogue tools that replace a full schema dump.
  *
- * Returns exactly two tools: `tool_search` (find names, no schema) and `tool_open`
+ * Returns exactly two tools: `search_tools` (find names, no schema) and `tool_open`
  * (activate names, no schema). Real schemas surface only on the model's next turn,
  * which is what keeps the request small.
  */
@@ -224,7 +224,7 @@ fun buildToolCatalogTools(
     replaceOldest: Boolean = false,
 ): List<Tool> = listOf(
     Tool(
-        name = "tool_search",
+        name = "search_tools",
         description = """
             Search the tool catalog by keyword and return matching tool names with short
             summaries. Use this whenever you are unsure which tools exist. It returns
@@ -259,7 +259,7 @@ fun buildToolCatalogTools(
         name = "tool_open",
         description = """
             Activate tools by name so their schemas become callable. Names must be exact
-            matches returned by tool_search. Activation takes effect on your NEXT turn,
+            matches returned by search_tools. Activation takes effect on your NEXT turn,
             not the current one. Do not re-open a tool that is already active.
         """.trimIndent(),
         parameters = {
@@ -268,7 +268,7 @@ fun buildToolCatalogTools(
                     put("names", buildJsonObject {
                         put("type", "array")
                         put("items", buildJsonObject { put("type", "string") })
-                        put("description", "Exact tool names to activate, as returned by tool_search.")
+                        put("description", "Exact tool names to activate, as returned by search_tools.")
                     })
                 },
                 required = listOf("names"),
@@ -284,7 +284,7 @@ fun buildToolCatalogTools(
 /**
  * Full, untruncated, ranked match list — the single home of the scoring logic.
  *
- * [ToolCatalog.search] truncates it, and `tool_search` reuses it to compute the untruncated
+ * [ToolCatalog.search] truncates it, and `search_tools` reuses it to compute the untruncated
  * `total` without duplicating the scoring. P2-05 widened it from `private` to `internal` for one
  * more caller: [LocalToolPalette], the expert editor's palette. The 8-hit cap is a *response*
  * budget for a model, not a bound a human scrolling a list should inherit, so the palette ranks

@@ -23,7 +23,7 @@ class ChatToolFactoryTest {
         val schema = InputSchema.Obj(JsonObject(emptyMap()))
         sources.remote = listOf(Triple(id, "server", McpTool(name = "read", description = "Read data", inputSchema = schema, needsApproval = false)))
         val tools = generation(sources)
-        assertEquals(listOf("search", "local", "workspace", "memory", "skill", buildMcpToolName(id, "server", "read"), "tool_search", "tool_open"), tools.map { it.name })
+        assertEquals(listOf("search", "local", "workspace", "memory", "skill", buildMcpToolName(id, "server", "read"), "search_tools", "tool_open"), tools.map { it.name })
         val mcp = tools.single { it.name == buildMcpToolName(id, "server", "read") }
         assertTrue(mcp.needsApproval(JsonNull))
         assertSame(schema, mcp.parameters())
@@ -41,7 +41,7 @@ class ChatToolFactoryTest {
         assertEquals(listOf("local", "workspace", "memory", "skill"), generation(sources, context, search = false).map { it.name }.take(4))
         val rerun = ChatToolFactory(sources).createForRerun(context)
         assertEquals("search", rerun.first().name)
-        assertFalse(rerun.any { it.name in setOf("compact_context", "tool_search", "tool_open") })
+        assertFalse(rerun.any { it.name in setOf("compact_context", "search_tools", "tool_open") })
         assertTrue(rerun.last().name.startsWith("mcp__"))
     }
 
@@ -60,7 +60,7 @@ class ChatToolFactoryTest {
         val context = context(Assistant(toolSurfaceMode = ToolSurfaceMode.PROGRESSIVE_CATALOG))
         val activation = ToolActivationState()
         val first = generation(sources, context, activation = activation)
-        assertEquals(listOf("tool_search", "tool_open"), first.takeLast(2).map { it.name })
+        assertEquals(listOf("search_tools", "tool_open"), first.takeLast(2).map { it.name })
         val name = buildMcpToolName(id, "server", "read")
         activation.activate(ToolCatalog(listOf(ToolCatalogEntry(name, "Read", ToolCatalogSource.MCP, tool(name)))), listOf(name))
         assertEquals(name, generation(sources, context, activation = activation).last().name)
@@ -104,7 +104,7 @@ class ChatToolFactoryTest {
         val sources = Sources()
         sources.available = false
         val tools = generation(sources, context().copy(assistant = Assistant()), search = false)
-        assertEquals(listOf("local", "tool_search", "tool_open"), tools.map { it.name })
+        assertEquals(listOf("local", "search_tools", "tool_open"), tools.map { it.name })
         assertEquals(0, sources.skillLoads)
     }
 

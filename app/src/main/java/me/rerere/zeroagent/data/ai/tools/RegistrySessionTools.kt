@@ -13,7 +13,7 @@ internal val sessionEntries: Map<String, RegistryTool> by lazy {
             val detail = body.substringBeforeLast(' ')
             val fields = body.substringAfterLast(' ')
             val risk = when {
-                id in setOf("send_message", "search_tools", "invoke_tool", "tool_search", "tool_open", "get_time_info", "get_battery_status", "get_audio_info", "get_volume", "get_brightness", "get_android_platform", "get_device_memory", "get_network_health", "get_power_and_thermal_status", "get_display_configuration", "get_storage_info") -> "低・查詢"
+                id in setOf("send_message", "search_tools", "invoke_tool", "tool_open", "get_time_info", "get_battery_status", "get_audio_info", "get_volume", "get_brightness", "get_android_platform", "get_device_memory", "get_network_health", "get_power_and_thermal_status", "get_display_configuration", "get_storage_info") -> "低・查詢"
                 id.contains("delete") || id.contains("exec") || id.startsWith("run_") || id.contains("shell") || id.contains("install") || id.startsWith("send_") || id in setOf("termux_run_command", "eval_javascript", "mcp_set_tool_approval", "keyboard_type", "set_text", "notification_reply", "workflow_run", "workspace_run_background", "skill_get_content", "nfc_write_tag", "external_automation_add_trusted_package", "external_automation_set_enabled") -> "高・敏感操作"
                 else -> "中・依授權執行"
             }
@@ -23,7 +23,6 @@ internal val sessionEntries: Map<String, RegistryTool> by lazy {
     group("工具與對話", """
 search_tools 工具搜尋 以繁中或英文檢索並掛載符合當前對話權限的工具 query、limit
 invoke_tool 工具調用 依識別碼執行已掛載的純計算功能，受限動作需以原工具名稱另行呼叫 tool_id、arguments
-tool_search 目錄查詢 查詢可載入的工具名稱、摘要與來源 query
 tool_open 載入工具 將指定結構掛載至下一輪推理，可復原待審核動作 names
 set_chat_theme 對話配色 套用目前聊天室可用的主題或恢復預設配色 theme*
 send_message 對話進度 在目前聊天室顯示最多兩百八十字的進度更新 content*
@@ -109,7 +108,6 @@ create_calendar_event 行事曆活動 將標題、時間及地點帶入系統行
 create_contact 新增聯絡人 將聯絡資訊帶入系統通訊錄 姓名、電話、電子郵件
 send_email_intent 電郵草稿 開啟郵件應用並預填收件人與內文 收件人、主旨、內文
 send_sms_intent 簡訊草稿 開啟簡訊編輯畫面預填收件號碼和內容 號碼、內容
-open_wifi_settings Wi-Fi設定 開啟系統無線網路選擇與管理畫面 無
 show_location_on_map 地圖導航 在地圖應用上定位指定地址或座標 地點或經緯度
 take_photo 相機拍照 使用裝置相機擷取使用者確認的影像 拍攝設定
 record_audio 錄製音訊 啟用麥克風錄製指定時間的音訊 時長
@@ -152,7 +150,6 @@ list_zip_contents ZIP目錄 列出 ZIP 內項目而不解壓縮 路徑
 """)
     group("網路與模型", """
 search_web 網路搜尋 透過已設定搜尋服務查詢網頁 關鍵字
-scrape_web 網頁內容 擷取搜尋結果中的網頁文字 網址
 web_fetch HTTP請求 向允許的網址發出請求並讀取回應 網址、方法
 web_extract 網頁解析 擷取公開網頁主要文字與標題 網址
 download_file 下載檔案 將允許的下載內容保存到本機 網址、目的地
@@ -243,5 +240,5 @@ keystore_decrypt 資料解密 使用裝置安全儲存區中的金鑰解密已�
 keystore_delete_key 刪除裝置金鑰 移除指定別名的本機金鑰 別名
 keystore_list_keys 金鑰別名 列出此應用安全儲存區的金鑰別名 無
 """)
-    (items.values + googleRegistryEntries()).associateBy { it.id }
+    items.toMap()
 }

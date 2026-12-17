@@ -21,6 +21,14 @@ import kotlin.time.Duration.Companion.seconds
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
 
 internal object TopNotice {
+    // Lifecycle callbacks and tool notifications both run on the main thread.
+    private var activeHosts = 0
+    fun attachHost() { activeHosts++ }
+    fun detachHost() { activeHosts-- }
+    fun postToolResult(context: Context, message: String, duration: Int) {
+        if (activeHosts > 0) post(context, message, duration)
+        else android.widget.Toast.makeText(context.applicationContext, message, duration).show()
+    }
     val queue = Channel<Pair<String, Duration>>(8, BufferOverflow.DROP_OLDEST)
     fun post(message: String) { queue.trySend(message to 3.seconds) }
     fun post(context: Context, resource: Int, duration: Int) = post(context, context.getString(resource), duration)

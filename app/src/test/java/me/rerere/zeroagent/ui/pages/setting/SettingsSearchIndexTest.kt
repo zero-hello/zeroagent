@@ -27,10 +27,10 @@ class SettingsSearchIndexTest {
     }
 
     @Test
-    fun `Gemini account setup is discoverable through providers`() {
+    fun `provider search has no retired login alias`() {
         val entry = settingsSearchIndex(developerMode = false).single { it.route == Screen.SettingProvider }
 
-        assertTrue(entry.altTitles.contains(R.string.gemini_enable))
+        assertTrue(entry.altTitles.isEmpty())
     }
 
     @Test

@@ -72,10 +72,10 @@ class SettingsSearchPageTest {
     }
 
     @Test
-    fun GeminiAliasOpensProviderSettings() {
+    fun providerTitleOpensProviderSettings() {
         val (resources, stack) = showSearch()
         compose.onNodeWithTag("settings_search_input")
-            .performTextInput(resources.getString(R.string.gemini_enable))
+            .performTextInput(resources.getString(R.string.setting_page_providers))
         compose.onNode(hasText(resources.getString(R.string.setting_page_providers)) and
             hasClickAction() and !hasSetTextAction()).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(Screen.SettingProvider, stack.last()) }

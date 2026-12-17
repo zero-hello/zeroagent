@@ -26,15 +26,7 @@ class SearchToolsTest {
     }
 
     @Test
-    fun `exa scrape tool keeps url required and freshness optional`() {
-        val settings = Settings(
-            searchServices = listOf(SearchServiceOptions.ExaOptions()),
-            searchServiceSelected = 0,
-        )
-        val scrapeTool = createSearchTools(settings).single { it.name == "scrape_web" }
-        val schema = scrapeTool.parameters() as InputSchema.Obj
-
-        assertEquals(listOf("url"), schema.required)
-        assertTrue(schema.properties.containsKey("maxAgeHours"))
+    fun `search does not register another body extractor`() {
+        assertEquals(listOf("search_web"), createSearchTools(Settings()).map { it.name })
     }
 }

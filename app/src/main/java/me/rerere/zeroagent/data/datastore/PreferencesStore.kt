@@ -35,7 +35,6 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.ai.mcp.McpServerConfig
-import me.rerere.zeroagent.data.gemini.DENIED_MODEL_IDS
 import me.rerere.zeroagent.data.ai.prompts.DEFAULT_COMPRESS_PROMPT
 import me.rerere.zeroagent.data.ai.prompts.DEFAULT_OCR_PROMPT
 import me.rerere.zeroagent.data.ai.prompts.DEFAULT_SUGGESTION_PROMPT
@@ -81,18 +80,6 @@ enum class AutoCompactionThresholdMode {
 const val DEFAULT_CONTEXT_COMPACTION_TARGET_PERCENT = 1
 
 private const val TAG = "PreferencesStore"
-
-/**
- * `models` transform for the GeminiOAuth normalization branch below: de-duplicate by id, then
- * drop any entry whose modelId is in [DENIED_MODEL_IDS].
- *
- * The fetch-side filter in `GeminiProvider.fetchAvailableModels` only stops
- * `gemini-3.1-pro-high` being re-added; a copy already persisted before that filter existed
- * survives the merge in `mergeCodexModels` untouched. This runs on every settings load, so it
- * evicts the stale entry read-side, without a migration or rewriting the persisted JSON.
- */
-private fun dropDeniedGeminiOAuthModels(models: List<Model>): List<Model> =
-    models.distinctBy { model -> model.id }.filterNot { model -> model.modelId in DENIED_MODEL_IDS }
 
 private const val SETTINGS_STORE_NAME = "settings"
 
@@ -608,9 +595,6 @@ class SettingsStore internal constructor(
                             models = provider.models.distinctBy { model -> model.id }
                         )
 
-                        is ProviderSetting.GeminiOAuth -> provider.copy(
-                            models = dropDeniedGeminiOAuthModels(provider.models)
-                        )
                     }
                 },
                 assistants = settings.assistants.distinctBy { it.id }.map { assistant ->

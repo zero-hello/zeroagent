@@ -111,7 +111,6 @@ import com.dokar.sonner.rememberToasterState
 import kotlinx.serialization.Serializable
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.datastore.DEFAULT_CODEX_PROVIDER_ID
-import me.rerere.zeroagent.data.datastore.DEFAULT_GEMINI_OAUTH_PROVIDER_ID
 import me.rerere.zeroagent.data.db.DatabaseMigrationTracker
 import me.rerere.zeroagent.data.db.MigrationState
 import me.rerere.zeroagent.data.event.AppEvent
@@ -137,7 +136,6 @@ import me.rerere.zeroagent.ui.pages.chat.ChatPage
 import me.rerere.zeroagent.ui.pages.debug.DebugPage
 import me.rerere.zeroagent.ui.pages.developer.DeveloperPage
 import me.rerere.zeroagent.ui.pages.extensions.ExtensionsPage
-import me.rerere.zeroagent.ui.pages.extensions.GoogleWorkspacePage
 import me.rerere.zeroagent.ui.pages.extensions.PromptPage
 import me.rerere.zeroagent.ui.pages.extensions.QuickMessagesPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailPage
@@ -216,7 +214,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
 
     companion object {
         const val EXTRA_OPEN_CODEX_SETTINGS = "open_codex_settings"
-        const val EXTRA_OPEN_GEMINI_SETTINGS = "open_gemini_settings"
 
         // Accessed on the main thread and cleared when the Activity loses its resumed state.
         private var resumedActivity: WeakReference<RouteActivity>? = null
@@ -486,15 +483,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             val destination = Screen.SettingProviderDetail(DEFAULT_CODEX_PROVIDER_ID.toString())
             if (backStack.lastOrNull() != destination) backStack.add(destination)
             intent.removeExtra(EXTRA_OPEN_CODEX_SETTINGS)
-        }
-        if (intent.getBooleanExtra(me.rerere.zeroagent.ui.activity.GoogleConnectorRedirectActivity.EXTRA_OPEN_SETTINGS, false)) {
-            if (backStack.lastOrNull() != Screen.GoogleWorkspace) backStack.add(Screen.GoogleWorkspace)
-            intent.removeExtra(me.rerere.zeroagent.ui.activity.GoogleConnectorRedirectActivity.EXTRA_OPEN_SETTINGS)
-        }
-        if (intent.getBooleanExtra(EXTRA_OPEN_GEMINI_SETTINGS, false)) {
-            val destination = Screen.SettingProviderDetail(DEFAULT_GEMINI_OAUTH_PROVIDER_ID.toString())
-            if (backStack.lastOrNull() != destination) backStack.add(destination)
-            intent.removeExtra(EXTRA_OPEN_GEMINI_SETTINGS)
         }
         val destination = when (intent.action) {
             Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
@@ -1056,9 +1044,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 ExtensionsPage()
                             }
 
-                            entry<Screen.GoogleWorkspace>(metadata = settingsDetailMetadata) {
-                                GoogleWorkspacePage()
-                            }
 
                             entry<Screen.QuickMessages>(metadata = settingsDetailMetadata) {
                                 QuickMessagesPage()
@@ -1370,9 +1355,6 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object Extensions : Screen
-
-    @Serializable
-    data object GoogleWorkspace : Screen
 
     @Serializable
     data object QuickMessages : Screen

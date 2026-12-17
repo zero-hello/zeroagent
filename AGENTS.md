@@ -48,15 +48,9 @@ Android／Kotlin／Compose、Koin、Room、DataStore。產品 Web 伺服器與�
 - 內建終端機與 Agent 指令使用 Android 系統 Shell，不要求安裝外部 Termux App；保留第三方授權與來源證據，缺口如實標示。
 - 保留原始版權、AGPL 與第三方聲明，來源記於 SOURCE_NOTICE.md。產品維護者資訊不取代原著作權。
 
-## UI／UX 必用技能：App Designer Pro
+## UI／UX
 
-凡涉及 ZeroAgent 的 UI／UX（畫面、共用元件、排版、文案、導覽、動效及互動），開工前必須讀取本機 App Designer Pro 的 `SKILL.md` 與該步驟相關的 `references/` 檔案。套用下列 Android 轉譯規則，這些規則優先於技能原文的預設工具與視覺建議。
-
-技能入口：`E:\AndroidTools\private-skills\app-designer-pro\original\App Designer Pro\app-designer-pro\SKILL.md`。完整原件與 ZIP 備份留在 Git 倉庫外，禁止將付費套件內容納入提交或發行附件。
-
-1. **Android 實作與驗收**：使用既有 Jetpack Compose 與 Roborazzi／Robolectric 純 JVM 截圖測試渲染設計方向及成品。跳過 Mac／iOS 專屬指令、字體設定及原技能的 Chrome／Playwright 與模擬器渲染流程。全程沿用 ZeroFlow Typography：Manrope 用於拉丁字母、數字與標題，Noto Sans TC 用於中文，JetBrains Mono 用於程式碼、終端機與 Token 數據。
-2. **維持 ZeroFlow UI**：沿用 Zero Design System 的黑白灰階、低對比細線、淡橄欖綠狀態點、共用元件與彈簧過渡。深色表面以 `#0B0B0B`、`#141414`、`#1C1C1C` 分層，一般細線維持白色約 8%–12% 的透明度，避免疊套有框容器。保留 Android 導覽與安全區等原生行為，略過原技能的彩色主題、花俏插畫、Liquid Glass、動態取色與 Material 3 Expressive 預設外觀。
-3. **三方向比較與獨立視覺審查**：先用相同的真實情境或代表性測試資料，渲染核心受影響畫面的三個設計方向，在品牌規範內比較版面、資訊密度、主要焦點與互動，於 `DIRECTION.md` 記錄取捨後再正式實作。重設既有畫面時先保留改版前截圖及必須保留的功能清單。指派一位未參與設計或實作的 Visual Critic 子代理，沿用同一位完成各輪審查。評論員必須依 `references/slop.md` 與 `references/critique.md` 逐張開啟實際 PNG，查核資訊階層、對齊、裁切、對比、排版與文案，並用 ZeroFlow 品牌規範及 Android 原生行為解讀評分。保留各輪截圖，在 `CRITIQUE.md` 記錄評分、問題及修正結果。依 `critique.md` 進行至少兩輪審查。未達門檻或仍有缺陷時打回修正、重拍並重審。若達到技能的迭代上限，記錄未通過項目，不得標示已驗收。
+不使用 App Designer Pro。延續現有 ZeroFlow 排版、字體、動效及 Android 安全區。依使用者指定的裝置、驗收方式與輪數執行。
 
 ## 驗證與發布
 
@@ -64,7 +58,7 @@ Android／Kotlin／Compose、Koin、Room、DataStore。產品 Web 伺服器與�
 - 一次只跑一個 Gradle。所有本機 wrapper 指令加上 `--no-daemon --max-workers=2`，沿用 `gradle.properties` 的 3072 MB heap 與 384 MB metaspace 上限。用 `-PzeroAgentAbi=arm64-v8a` 或 `-PzeroAgentAbi=x86_64` 逐一建置，上一個程序退出後再啟動下一個。啟動前確認既有程序與日誌。
 - 依上方規則以純 JVM 完成 UI／UX 截圖驗收。另有裝置驗證需求時，使用既有 Android13_API33／API 33／x86_64 AVD；不得新建、wipe、覆寫 recovery snapshot 或安裝實體手機。測試前停建置，測後還原原狀態。缺少 Windows 工具或硬體時如實記錄。
 - 不使用真實 API 金鑰或付費服務進行測試；fixture、編譯與 APK 驗證不代表實帳戶、音訊、Root、GPU 或實機 UI 已驗收。
-- UI／UX 的 Visual Critic 依上方規則指派。其他多人分工僅依使用者當輪明確指示安排。主代理負責核心整合、測試、建置與發布。
+- 多人分工僅依使用者當輪明確指示安排。主代理負責核心整合、測試、建置與發布。
 - 發布完整對應來源到唯一授權倉庫 `https://github.com/zero-hello/zeroagent`，正式 Release：draft=false、prerelease=false、make_latest=true；標題僅用 ZeroAgent vX.Y.Z，說明使用繁體中文，附 APK、校驗檔與真實交付報告。
 - 發布一律明確指定 `https://github.com/zero-hello/zeroagent.git`，不得操作其他倉庫。維持正式倉庫的既有可見性。發布不含提交商店或安裝實體手機。
 - 憑證、token、.env、簽章私鑰、模型、使用者資料、快取與建置產物不得提交來源或放進 Release；GitHub token 與簽章設定只從 repo 外載入，不列印。

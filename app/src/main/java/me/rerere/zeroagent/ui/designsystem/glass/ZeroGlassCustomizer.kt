@@ -92,7 +92,7 @@ fun ZeroGlassCustomizer(
         derivedStateOf { outerList == null || (outerList.firstVisibleItemIndex == 0 && outerList.firstVisibleItemScrollOffset <= limit) }
     }
     val previewSettings = LocalZeroGlassSettings.current.copy(amount = displayValue)
-    val intensityLabel = stringResource(R.string.zero_glass_strength, (displayValue * 100).roundToInt())
+    val intensityLabel = stringResource(R.string.zero_glass_strength, io.github.neoruaa.glasmio.core.glassIntensityPercent(displayValue))
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PreviewWindow(
@@ -183,8 +183,9 @@ fun ZeroGlassCustomizer(
                             true
                         }.focusable(),
                     onValueChange = { next ->
-                        pending = next
-                        preview(next)
+                        val step = io.github.neoruaa.glasmio.core.glassIntensityPercent(next) / 100f
+                        pending = step
+                        preview(step)
                     },
                     onValueChangeFinished = {
                         val next = pending ?: displayed
