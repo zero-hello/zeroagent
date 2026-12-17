@@ -258,7 +258,7 @@ fun BackdropEffectScope.nativeControlLens(
             (if (small) -.3f * height else -.15f * height) * opticalProgress * travel)
         shader.setFloatUniform("lensPortal", if (small) 0f else minOf(glassWallLimit(size.minDimension), .16f * height * opticalProgress),
             if (small) 0f else -.2f * height * opticalProgress * travel)
-        shader.setFloatUniform("lensAberration", if (small) 0f else height / 19f * (.08f + .26f * strength) * opticalProgress, height / 1.8f)
+        shader.setFloatUniform("lensAberration", 0f, height / 1.8f)
         val headroom = ((scope.nativeGlassHeadroom - 1f) / .2f).coerceIn(0f, 1f)
         shader.setFloatUniform("lensKeyThreshold", cos((2f * Math.PI / 3f + (Math.PI / 2f - 2f * Math.PI / 3f) * headroom).toFloat()))
         shader.setFloatUniform("lensRingOpacity", (if (small) if (isDark) .14f else .1f else .1f) * materialOpacity)

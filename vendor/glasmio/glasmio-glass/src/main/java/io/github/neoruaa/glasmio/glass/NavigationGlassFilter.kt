@@ -637,19 +637,6 @@ float4 nativeAtlasFiltered(float2 coordinate, float3 field) {
         float4 sampleValue = nativeAtlasSample(address.xy, address.z);
         if (ray == 0) {
             inner = sampleValue;
-            // The same bounded CASDF normal steers all three bands. The centre has
-            // zero displacement, so it retains one native trilinear sample.
-            float2 bend = address.xy - coordinate;
-            float spread = nativeAtlasStrength * nativeAtlasStrength * .025;
-            float2 split = bend * spread;
-            if (dot(split, split) > .0064 && inner.a > .001) {
-                float4 redRay = nativeAtlasBilinear(address.xy - split, 0);
-                float4 blueRay = nativeAtlasBilinear(address.xy + split, 0);
-                if (redRay.a > .001 && blueRay.a > .001) {
-                    inner.r = redRay.r * inner.a / redRay.a;
-                    inner.b = blueRay.b * inner.a / blueRay.a;
-                }
-            }
         }
         else if (ray == 1) fillPair = sampleValue;
         else if (ray == 2) fillPair = (fillPair + sampleValue) * .5;
