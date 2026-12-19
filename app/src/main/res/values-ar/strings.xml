@@ -312,7 +312,6 @@
   <string name="chat_input_unsupported_file_type">نوع ملف غير مدعوم: %s</string>
   <string name="chat_message_add_favorite">إضافة إلى المفضلة</string>
   <string name="chat_message_remove_favorite">إزالة من المفضلة</string>
-  <string name="chat_message_tool_approve">موافقة</string>
   <string name="chat_message_tool_ask_questions">طرح %d أسئلة</string>
   <string name="chat_message_tool_call_generic">تم استدعاء الأداة %1$s</string>
   <string name="chat_message_tool_call_label">تم استدعاء الأداة %1$s</string>
@@ -324,10 +323,6 @@
   <string name="chat_message_tool_delete_memory">تم حذف ذاكرة</string>
   <string name="chat_message_tool_denied">مرفوض</string>
   <string name="chat_tool_image_cleaned">تم حذف لقطة الشاشة</string>
-  <string name="chat_message_tool_deny">رفض</string>
-  <string name="chat_message_tool_deny_dialog_hint">السبب (اختياري)</string>
-  <string name="chat_message_tool_deny_dialog_title">رفض تنفيذ الأداة</string>
-  <string name="chat_message_tool_schedule_job_warning">⏰ تعمل المهام المجدوَلة بشكل مستقل دون موافقة لكل أداة. الموافقة على هذا تتيح للمهمة العمل بوصول كامل للأدوات عند كل تشغيل. الأوامر المحظورة بواسطة HARDLINE تظل غير قابلة للتشغيل.</string>
   <string name="setting_page_tool_approvals_yolo_title">أنا غبي — الموافقة التلقائية على كل شيء</string>
   <string name="setting_page_tool_approvals_yolo_on">🚨 مُفعَّل. كل أداة تعمل دون مطالبة. حظر HARDLINE (rm -rf /، mkfs، shutdown …) لا يزال ساريًا.</string>
   <string name="setting_page_tool_approvals_yolo_off">مُعطَّل. الأدوات ذات الأثر الجانبي تطلب موافقة قبل التشغيل.</string>

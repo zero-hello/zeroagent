@@ -54,6 +54,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import me.rerere.highlight.LocalCodeHighlighter
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.data.datastore.withoutFactoryPrompt
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.richtext.HighlightCodeVisualTransformation
 import me.rerere.zeroagent.ui.components.ui.FormItem
@@ -966,8 +967,10 @@ internal fun GrokOptions(
             Text(stringResource(R.string.search_detail_system_prompt))
         }
     ) {
+        val legacyDefault = remember { SearchServiceOptions.GrokOptions().systemPrompt }
         OutlinedTextField(
-            value = options.systemPrompt,
+            value = remember(options.systemPrompt) { options.systemPrompt.withoutFactoryPrompt(legacyDefault) },
+            placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
             onValueChange = {
                 onUpdateOptions(options.copy(systemPrompt = it))
             },

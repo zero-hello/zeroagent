@@ -41,7 +41,7 @@ class TranslationHandler(
 
         if (!ModelRegistry.QWEN_MT.match(model.modelId)) {
             // Use regular translation with prompt
-            val prompt = settings.translatePrompt.applyPlaceholders(
+            val prompt = settings.translatePrompt.ifBlank { me.rerere.zeroagent.data.ai.prompts.DEFAULT_TRANSLATION_PROMPT }.applyPlaceholders(
                 "source_text" to sourceText,
                 "target_lang" to targetLanguage.toString(),
             )

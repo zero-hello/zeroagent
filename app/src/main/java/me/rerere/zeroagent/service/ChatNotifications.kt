@@ -61,27 +61,6 @@ internal class ChatNotifications(
         }
     }
 
-    fun sendToolApprovalRequiredNotification(
-        conversationId: Uuid,
-        senderName: String,
-        pendingTool: UIMessagePart.Tool,
-    ) {
-        val toolName = pendingTool.toolName
-            .removePrefix("mcp__")
-            .substringAfter("__", missingDelimiterValue = pendingTool.toolName.removePrefix("mcp__"))
-        context.sendNotification(
-            channelId = CHAT_COMPLETED_NOTIFICATION_CHANNEL_ID,
-            notificationId = 1,
-        ) {
-            title = senderName
-            content = "${context.getString(R.string.setting_mcp_page_needs_approval)}: $toolName"
-            autoCancel = true
-            useDefaults = true
-            category = NotificationCompat.CATEGORY_MESSAGE
-            contentIntent = getPendingIntent(context, conversationId)
-        }
-    }
-
     private fun getLiveUpdateNotificationId(conversationId: Uuid): Int {
         // +10000 keeps this space clear of the other fixed notification ids this app uses
         // (generation-done = 1; MediaPlaybackService FGS = 7001;

@@ -68,18 +68,8 @@ class ToolApprovalPreferences(private val context: Context) {
     private val K_BLACKLIST = stringSetPreferencesKey("tool_blacklist")
     private val K_CHAT_GRANTS = stringSetPreferencesKey("chat_approval_grants")
 
-    internal suspend fun hasChatGrant(key: String): Boolean = key in store.data.first()[K_CHAT_GRANTS].orEmpty()
-
-    internal suspend fun grantChatPermission(key: String) {
-        store.edit { it[K_CHAT_GRANTS] = it[K_CHAT_GRANTS].orEmpty() + key }
-    }
-
-    internal suspend fun revokeChatPermissions(prefixes: Set<String>) {
-        store.edit { prefs ->
-            prefs[K_CHAT_GRANTS] = prefs[K_CHAT_GRANTS].orEmpty().filterNot { key ->
-                prefixes.any { key.startsWith(it) }
-            }.toSet()
-        }
+    internal suspend fun clearObsoleteGrants() {
+        if (store.data.first().contains(K_CHAT_GRANTS)) store.edit { it.remove(K_CHAT_GRANTS) }
     }
 
     private val K_GLOBAL_YOLO = booleanPreferencesKey("global_auto_approve_yolo")

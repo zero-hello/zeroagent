@@ -29,7 +29,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
 import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
@@ -42,6 +41,7 @@ import me.rerere.zeroagent.utils.plus
 
 @Composable
 fun SettingAboutPage() {
+    var orbit by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val context = LocalContext.current
     val store: me.rerere.zeroagent.data.datastore.SettingsStore = org.koin.compose.koinInject()
@@ -78,10 +78,7 @@ fun SettingAboutPage() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ZeroAgentMark(
-                        modifier = Modifier.size(96.dp),
-                        contentDescription = stringResource(R.string.accessibility_app_logo),
-                    )
+                    OrbitLaunchMark { orbit = true }
 
                     Text(
                         text = "ZeroAgent",
@@ -156,4 +153,9 @@ fun SettingAboutPage() {
             }
         }
     }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = orbit,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = .94f),
+        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = .94f),
+    ) { OrbitExplorer { orbit = false } }
 }

@@ -17,6 +17,7 @@ internal data class AgentGroup(
     val name: String,
     val memberIds: List<Uuid>,
     val pinned: Boolean = false,
+    val mode: GroupMode = GroupMode.RELAY,
 )
 
 /** Each group uses its own ID as its conversation and ownership ID. */

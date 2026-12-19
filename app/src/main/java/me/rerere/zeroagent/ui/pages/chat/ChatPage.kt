@@ -601,9 +601,6 @@ private fun ChatPageContent(
                                 chatListState.requestScrollToItem(index)
                             }
                         },
-                        onToolApproval = { toolCallId, approved, reason, scope, toolName ->
-                            vm.handleToolApproval(toolCallId, approved, reason, scope, toolName)
-                        },
                         onToolAnswer = { toolCallId, answer ->
                             vm.handleToolAnswer(toolCallId, answer)
                         },
@@ -658,7 +655,6 @@ private fun ChatPageContent(
                             )
                         }
                     }
-                    val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
 
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { composerHeightPx = it.height }) {
                         if (subAgentStatus != null) {
@@ -714,11 +710,6 @@ private fun ChatPageContent(
                             onStartVoiceMode = onStartVoiceMode,
                             onUpdateChatModel = onUpdateChatModel,
                             state = inputState,
-                            messageQueue = messageQueue,
-                            onRemoveQueuedMessage = vm::removeQueuedMessage,
-                            onBeginEditQueuedMessage = vm::beginEditQueuedMessage,
-                            onFinishEditQueuedMessage = vm::finishEditQueuedMessage,
-                            onResumeMessageQueue = vm::resumeMessageQueue,
                             loading = loadingJob != null,
                             settings = setting,
                             assistant = assistant,
@@ -832,16 +823,16 @@ internal fun ChatHeaderFade(modifier: Modifier) {
     val paper = MaterialTheme.colorScheme.background
     val density = LocalDensity.current
     val fade = remember(inset, paper, density) {
-        // Only the system glyphs need a quiet background. The feather ends before
-        // the first control and is in the overlay, outside the sampled messages.
+        // Keep the page behind the status bar and floating title readable while scrolling.
+        // The feather is outside the sampled transcript so the lenses retain full refraction.
         Brush.verticalGradient(
-            colors = listOf(paper.copy(alpha = .94f), paper.copy(alpha = .42f), paper.copy(alpha = 0f))
+            colors = listOf(paper.copy(alpha = .96f), paper.copy(alpha = .78f), paper.copy(alpha = .62f), paper.copy(alpha = 0f))
                 .normalizeColorSpace(),
             startY = with(density) { (inset - 4.dp).coerceAtLeast(0.dp).toPx() },
-            endY = with(density) { (inset + 6.dp).toPx() },
+            endY = with(density) { (inset + 94.dp).toPx() },
         )
     }
-    Spacer(modifier.height(inset + 6.dp).background(fade))
+    Spacer(modifier.height(inset + 94.dp).background(fade))
 }
 
 @Composable
@@ -876,7 +867,10 @@ internal fun ChatRoomHeader(
             avatar()
             ZeroGlassSurface(role = GlassRole.Header, onClick = onSettings) {
                 Row(
-                    Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
+                    Modifier.heightIn(min = 28.dp).background(
+                        colors.surface.copy(alpha = .78f - .17f * me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings.current.resolvedIntensity),
+                        RoundedCornerShape(50),
+                    ).padding(horizontal = 12.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

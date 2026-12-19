@@ -86,7 +86,7 @@ object NotificationUtil {
     private fun liveProgress(context: Context, base: android.app.Notification): android.app.Notification =
         android.app.Notification.Builder.recoverBuilder(context, base)
             .setStyle(android.app.Notification.ProgressStyle().setProgressIndeterminate(true))
-            .setRequestPromotedOngoing(true)
+            // NotificationCompat already requested promotion on the base notification.
             .build()
 
     fun buildNotification(

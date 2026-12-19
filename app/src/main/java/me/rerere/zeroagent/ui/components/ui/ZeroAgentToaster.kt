@@ -2,15 +2,11 @@ package me.rerere.zeroagent.ui.components.ui
 
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
-import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import androidx.compose.foundation.layout.Arrangement
@@ -52,8 +48,7 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
             } finally { TopNotice.detachHost() }
         }
     }
-    val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
-    val popupSource = source?.let { rememberCrossWindowBackdrop(it) }
+    val popupSource = rememberPopupGlassSource()
     Toaster(
         state = state,
         darkTheme = darkTheme,
@@ -66,7 +61,7 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
         elevation = 0.dp,
         shape = { ContinuousRoundedRectangle(24.dp) },
         toastBox = { toast, content ->
-            CompositionLocalProvider(LocalZeroGlassBackdrop provides popupSource) {
+            PopupGlassScope(popupSource) {
                 ZeroGlassSurface(modifier = Modifier.dismissUp { state.dismiss(toast.id) }, role = GlassRole.Header, shape = ContinuousRoundedRectangle(24.dp), castShadow = true) {
                     content()
                 }

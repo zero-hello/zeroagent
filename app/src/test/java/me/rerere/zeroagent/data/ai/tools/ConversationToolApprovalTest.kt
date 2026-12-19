@@ -179,7 +179,7 @@ class ConversationToolApprovalTest {
     }
 
     @Test
-    fun `ask mode requires a new decision even for a previously authorized tool`() = runBlocking {
+    fun `ask mode allows scoped lookups but asks for file and browser access`() = runBlocking {
         inMode(ConversationAccessMode.ASK) { id ->
             val gate = ConversationToolApproval(
                 conversationId = id,
@@ -190,7 +190,12 @@ class ConversationToolApprovalTest {
                 canAutoApproveSimpleTool = { true },
                 isScopedReadApproved = { true },
             )
-            listOf("memory_read", "workspace_read_file", "browser_open").forEach { name ->
+            listOf("memory_read", "get_time_info", "search_tools", "get_battery_status").forEach { name ->
+                val lookup = tool(name = name, input = "{}")
+                assertEquals(ToolApprovalState.Auto, gate.resolve(lookup).approvalState)
+                assertEquals(ToolApprovalState.Auto, gate.recheck(lookup).approvalState)
+            }
+            listOf("delete_agent_memory", "workspace_read_file", "browser_open").forEach { name ->
                 val proposed = tool(name = name, input = "{}")
                 assertEquals(ToolApprovalState.Pending, gate.resolve(proposed).approvalState)
                 assertEquals(ToolApprovalState.Pending, gate.recheck(proposed).approvalState)
@@ -212,12 +217,14 @@ class ConversationToolApprovalTest {
     }
 
     @Test
-    fun `explicit human decisions and already executed tools remain unchanged`() = runBlocking {
+    fun `stored approval cannot resume but terminal decisions remain unchanged`() = runBlocking {
         inMode(ConversationAccessMode.ASSISTED) { id ->
             var reviews = 0
             val gate = gate(id, review = { reviews++; ToolReviewResult(true, "Approved.") })
+            val stale = tool(state = ToolApprovalState.Approved)
+            assertTrue(gate.resolve(stale).approvalState is ToolApprovalState.Denied)
+            assertTrue(gate.recheck(stale).approvalState is ToolApprovalState.Denied)
             listOf(
-                tool(state = ToolApprovalState.Approved),
                 tool(state = ToolApprovalState.Denied("No")),
                 tool(state = ToolApprovalState.Answered("yes")),
                 tool(state = ToolApprovalState.Pending),

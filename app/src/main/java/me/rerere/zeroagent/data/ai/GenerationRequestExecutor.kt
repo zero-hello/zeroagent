@@ -177,7 +177,11 @@ internal class GenerationRequestExecutor(
                 memoryPrompt = memoryPrompt,
                 recentChatsPrompt = recentChatsPrompt,
                 toolPrompts = toolPrompts,
-                systemAddendum = listOfNotNull(systemAddendum, publicWebGuidance.takeIf(String::isNotBlank)).joinToString("\n"),
+                systemAddendum = listOfNotNull(
+                    systemAddendum,
+                    publicWebGuidance.takeIf(String::isNotBlank),
+                    "目前環境：{{cur_date}}，{{locale}}，{{timezone}}，{{device_info}}，{{system_version}}。",
+                ).joinToString("\n"),
             )
             val systemParts = buildList {
                 if (stableSystem.isNotBlank()) add(UIMessagePart.Text(stableSystem))

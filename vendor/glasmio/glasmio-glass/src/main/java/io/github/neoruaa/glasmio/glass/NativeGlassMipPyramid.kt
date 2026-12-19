@@ -1589,6 +1589,7 @@ internal object InitialGlassPrograms {
     private val started = java.util.concurrent.atomic.AtomicBoolean()
     private val ready = java.util.concurrent.ConcurrentHashMap<String, io.github.neoruaa.glasmio.glass.render.RuntimeShader>()
     fun take(source: String) = ready.remove(source)
+    @androidx.annotation.RequiresApi(33)
     fun prepare() {
         if (!started.compareAndSet(false, true)) return
         for (source in listOf(NativeMipDownsampleShader, NativeMipAtlasDownsampleShader,

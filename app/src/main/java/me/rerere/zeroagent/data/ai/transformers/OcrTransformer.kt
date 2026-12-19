@@ -131,7 +131,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
             provider.generateText(
                 providerSetting = providerSetting,
                 messages = listOf(
-                    UIMessage.system(settings.ocrPrompt),
+                    UIMessage.system(settings.ocrPrompt.ifBlank { me.rerere.zeroagent.data.ai.prompts.DEFAULT_OCR_PROMPT }),
                     UIMessage(
                         role = MessageRole.USER,
                         parts = listOf(UIMessagePart.Image(part.url))

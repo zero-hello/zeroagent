@@ -122,7 +122,7 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                         item(
                             headlineContent = { Text(stringResource(R.string.zero_hdr_effects)) },
                             supportingContent = {
-                                val ratio = if (supportsHdr && sdk >= 34) display?.hdrSdrRatio else null
+                                val ratio = if (Build.VERSION.SDK_INT >= 34 && supportsHdr && display?.isHdrSdrRatioAvailable == true) display.hdrSdrRatio else null
                                 Text(if (ratio == null) stringResource(R.string.zero_hdr_unavailable)
                                     else stringResource(R.string.zero_hdr_display_ratio, ratio))
                             },

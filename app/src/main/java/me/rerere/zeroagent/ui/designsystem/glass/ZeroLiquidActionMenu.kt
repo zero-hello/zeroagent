@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -165,36 +167,42 @@ private fun LiquidMenu(
             pending = action
             close()
         }
-        modelControls?.invoke { choose(it) }
-        if (reactions.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth()) {
-                reactions.forEach { emoji ->
-                    Box(
-                        Modifier.weight(1f).height(44.dp)
-                            .semantics { selected = emoji == selectedReaction }
-                            .clickable(interactionSource = null, indication = null, role = Role.Button) {
-                                choose { onReact?.invoke(emoji) }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(emoji, style = if (emoji == selectedReaction) MaterialTheme.typography.headlineSmall
-                            else MaterialTheme.typography.titleLarge)
+        // The popup already owns the lens. Separate the text from busy chat rows inside its rim.
+        val intensity = LocalZeroGlassSettings.current.resolvedIntensity
+        Column(Modifier.fillMaxWidth().background(
+            ZeroTheme.colors.surface.copy(alpha = .87f - .15f * intensity), ContinuousRoundedRectangle(22.dp),
+        )) {
+            modelControls?.invoke { choose(it) }
+            if (reactions.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth()) {
+                    reactions.forEach { emoji ->
+                        Box(
+                            Modifier.weight(1f).height(44.dp)
+                                .semantics { selected = emoji == selectedReaction }
+                                .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                                    choose { onReact?.invoke(emoji) }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(emoji, style = if (emoji == selectedReaction) MaterialTheme.typography.headlineSmall
+                                else MaterialTheme.typography.titleLarge)
+                        }
                     }
                 }
             }
-        }
-        entries.forEach { entry ->
-            GlasmioMenuItem(
-                title = entry.title,
-                onClick = { choose(entry.onClick) },
-                destructive = entry.destructive,
-                checked = entry.checked,
-                rowHeight = 44.dp,
-                icon = {
-                    Icon(entry.icon, null, modifier = Modifier.size(20.dp),
-                        tint = if (entry.destructive) ZeroTheme.colors.destructive else ZeroTheme.colors.textPrimary)
-                },
-            )
+            entries.forEach { entry ->
+                GlasmioMenuItem(
+                    title = entry.title,
+                    onClick = { choose(entry.onClick) },
+                    destructive = entry.destructive,
+                    checked = entry.checked,
+                    rowHeight = 44.dp,
+                    icon = {
+                        Icon(entry.icon, null, modifier = Modifier.size(20.dp),
+                            tint = if (entry.destructive) ZeroTheme.colors.destructive else ZeroTheme.colors.textPrimary)
+                    },
+                )
+            }
         }
     }
 }

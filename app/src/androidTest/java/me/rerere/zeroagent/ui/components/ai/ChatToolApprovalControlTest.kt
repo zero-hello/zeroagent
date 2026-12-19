@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,24 +26,15 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ChatToolApprovalControlTest {
-    @Test fun oneTimeApprovalHasNoReusableGrantAndKeeps48dpTouchTarget() {
-        val scopes = mutableListOf<me.rerere.zeroagent.service.ChatService.ApprovalScope>()
-        var density = 1f
+    @Test fun pendingOperationHasNoButtonsOrReviewCard() {
         val tool = UIMessagePart.Tool("pending-call", "test_tool", "{}", approvalState = ToolApprovalState.Pending)
         compose.setContent {
-            density = LocalDensity.current.density
             Theme { ChainOfThought(steps = listOf(tool), forceExpanded = true) {
-                ChatMessageToolStep(tool = it,
-                    onToolApproval = { _, _, _, scope, _ -> scopes += scope })
+                ChatMessageToolStep(tool = it)
             } }
         }
-        compose.onNodeWithText(text(R.string.tool_approval_review)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.access_chat_grant)).assertDoesNotExist()
-        val approve = compose.onNodeWithText(text(R.string.chat_message_tool_approve))
-        val bounds = approve.fetchSemanticsNode().boundsInRoot
-        assertTrue(bounds.width >= 48f * density - 1f && bounds.height >= 48f * density - 1f)
-        approve.performClick()
-        compose.runOnIdle { assertEquals(listOf(me.rerere.zeroagent.service.ChatService.ApprovalScope.Once), scopes) }
+        compose.onAllNodes(hasClickAction() and hasText("接受", substring = true)).assertCountEquals(0)
+        compose.onAllNodes(hasClickAction() and hasText("拒絕", substring = true)).assertCountEquals(0)
     }
 
     @get:Rule val compose = createComposeRule()

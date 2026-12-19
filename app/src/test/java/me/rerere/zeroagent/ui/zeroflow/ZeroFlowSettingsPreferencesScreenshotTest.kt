@@ -95,7 +95,7 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         preview.performTouchInput { swipe(Offset(centerX, 42f), Offset(centerX, height * .9f)) }
         compose.runOnIdle { check(outer.value == 93) { "Outer scroll moved to "+outer.value } }
         repeat(8) { preview.performTouchInput { swipeUp() } }
-        compose.onNodeWithText(text(R.string.zero_glass_preview_travel)).assertIsDisplayed()
+        compose.onNodeWithText("晨霧").assertIsDisplayed()
         compose.runOnIdle { check(outer.value == 93) { "Outer scroll moved to "+outer.value } }
         repeat(8) { preview.performTouchInput { swipeDown() } }
         compose.runOnIdle { check(outer.value == 93) { "Outer scroll moved to "+outer.value } }

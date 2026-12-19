@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.data.datastore.withoutFactoryPrompt
 
 @Composable
 fun ConversationSystemPromptButton(
@@ -34,9 +35,10 @@ fun ConversationSystemPromptButton(
     onSystemPromptChange: (String?) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var editText by rememberSaveable(customSystemPrompt) {
-        mutableStateOf(customSystemPrompt ?: "")
+    val extraPrompt = androidx.compose.runtime.remember(customSystemPrompt) {
+        customSystemPrompt.orEmpty().withoutFactoryPrompt()
     }
+    var editText by rememberSaveable(extraPrompt) { mutableStateOf(extraPrompt) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -52,7 +54,7 @@ fun ConversationSystemPromptButton(
             )
             Spacer(Modifier.size(4.dp))
             Text(
-                text = if (!customSystemPrompt.isNullOrBlank()) {
+                text = if (extraPrompt.isNotBlank()) {
                     stringResource(R.string.chat_page_conversation_system_prompt) + " ✎"
                 } else {
                     stringResource(R.string.chat_page_conversation_system_prompt)
@@ -70,6 +72,7 @@ fun ConversationSystemPromptButton(
             ) {
                 OutlinedTextField(
                     value = editText,
+                    placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
                     onValueChange = { editText = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.chat_page_conversation_system_prompt_hint)) },
@@ -80,7 +83,7 @@ fun ConversationSystemPromptButton(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.align(Alignment.End),
                 ) {
-                    if (!customSystemPrompt.isNullOrBlank()) {
+                    if (extraPrompt.isNotBlank()) {
                         TextButton(
                             shapes = ButtonDefaults.shapes(), onClick = {
                                 editText = ""

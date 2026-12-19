@@ -12,22 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.tools.CHAT_APPROVAL_METADATA
 import me.rerere.zeroagent.data.ai.tools.ChatPermission
 import me.rerere.zeroagent.data.ai.tools.chatApprovalQuestion
-import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.ui.components.message.ChatMessageToolStep
 import me.rerere.zeroagent.ui.components.ui.ChainOfThought
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,36 +39,27 @@ class ZeroFlowToolApprovalScreenshotTest {
     @get:Rule val rules = withZeroFlowTestActivity(compose)
 
     @Test
-    fun otherPendingToolShowsInlineOneTimeApproval() {
+    fun pendingToolOnlyShowsItsNaturalQuestion() {
         val tool = UIMessagePart.Tool(
             toolCallId = "screenshot-tool-call",
             toolName = "fixture_read_notes",
             input = """{"title":"示範筆記"}""",
             approvalState = ToolApprovalState.Pending,
         )
-        var approval: Approval? = null
+        val question = checkNotNull(chatApprovalQuestion(listOf(tool))).text.trim()
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
                 Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(16.dp)) {
-                    ChainOfThought(steps = listOf(tool), forceExpanded = true) { step ->
-                        ChatMessageToolStep(
-                            tool = step,
-                            onToolApproval = { callId, approved, reason, scope, toolName ->
-                                approval = Approval(callId, approved, reason, scope, toolName)
-                            },
-                        )
+                    Column {
+                        ChainOfThought(steps = listOf(tool), forceExpanded = true) { step -> ChatMessageToolStep(tool = step) }
+                        Text(question)
                     }
                 }
             }
         }
-        compose.onNodeWithText(compose.activity.getString(R.string.tool_approval_review)).assertDoesNotExist()
-        val approve = compose.onNodeWithText(compose.activity.getString(R.string.chat_message_tool_approve))
-        approve.assertIsDisplayed()
-        capture("chat-tool-approval-inline-dark")
-        approve.performClick()
-        compose.runOnIdle {
-            assertEquals(Approval(tool.toolCallId, true, "", ChatService.ApprovalScope.Once, tool.toolName), approval)
-        }
+        compose.onNodeWithText(question).assertIsDisplayed()
+        compose.onNodeWithText("接受調用工具", substring = true).assertDoesNotExist()
+        capture("chat-tool-question-dark")
     }
 
     @Test
@@ -89,14 +76,14 @@ class ZeroFlowToolApprovalScreenshotTest {
             ZeroTheme.Provide(isDark = true) {
                 Column(Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(16.dp)) {
                     ChainOfThought(steps = listOf(tool), forceExpanded = true) { step ->
-                        ChatMessageToolStep(tool = step, onToolApproval = { _, _, _, _, _ -> error("Unexpected approval") })
+                        ChatMessageToolStep(tool = step)
                     }
                     Text(question.trim())
                 }
             }
         }
         compose.onNodeWithText(question.trim()).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.chat_message_tool_approve)).assertDoesNotExist()
+        compose.onNodeWithText("接受調用工具", substring = true).assertDoesNotExist()
         capture("chat-tool-approval-externalApp-conversation-dark")
     }
 
@@ -109,12 +96,4 @@ class ZeroFlowToolApprovalScreenshotTest {
         captureScreenRoboImage(target.absolutePath)
         check(target.isFile && target.length() > 0) { "No PNG produced at $target" }
     }
-
-    private data class Approval(
-        val callId: String,
-        val approved: Boolean,
-        val reason: String,
-        val scope: ChatService.ApprovalScope,
-        val toolName: String,
-    )
 }

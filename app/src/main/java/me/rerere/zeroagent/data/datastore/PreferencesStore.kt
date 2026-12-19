@@ -35,11 +35,6 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.ai.mcp.McpServerConfig
-import me.rerere.zeroagent.data.ai.prompts.DEFAULT_COMPRESS_PROMPT
-import me.rerere.zeroagent.data.ai.prompts.DEFAULT_OCR_PROMPT
-import me.rerere.zeroagent.data.ai.prompts.DEFAULT_SUGGESTION_PROMPT
-import me.rerere.zeroagent.data.ai.prompts.DEFAULT_TITLE_PROMPT
-import me.rerere.zeroagent.data.ai.prompts.DEFAULT_TRANSLATION_PROMPT
 import me.rerere.zeroagent.data.ai.prompts.LEARNING_MODE_PROMPT
 import me.rerere.zeroagent.data.datastore.migration.NamespaceMigration
 import me.rerere.zeroagent.data.datastore.migration.PreferenceStoreV1Migration
@@ -239,7 +234,7 @@ class SettingsStore internal constructor(
         // Uses the same DataStore singleton without starting settings flows or requiring Koin.
         internal suspend fun restoreBeforeInitialization(context: Context, settings: Settings) {
             require(!settings.init) { "Cannot restore uninitialized settings" }
-            persistSettings(context.settingsStore, settings, preserveLocalCredentials = true)
+            persistSettings(context.settingsStore, settings.userPromptsOnly(), preserveLocalCredentials = true)
         }
 
         private suspend fun persistSettings(
@@ -349,14 +344,14 @@ class SettingsStore internal constructor(
                 enableSuggestion = preferences[ENABLE_SUGGESTION] != false,
                 imageGenerationModelId = preferences[IMAGE_GENERATION_MODEL]?.let { runCatching { Uuid.parse(it) }.getOrNull() } ?: Uuid.random(),
                 videoGenerationModelId = preferences[VIDEO_GENERATION_MODEL]?.let { runCatching { Uuid.parse(it) }.getOrNull() } ?: Uuid.random(),
-                titlePrompt = preferences[TITLE_PROMPT] ?: DEFAULT_TITLE_PROMPT,
-                translatePrompt = preferences[TRANSLATION_PROMPT] ?: DEFAULT_TRANSLATION_PROMPT,
+                titlePrompt = preferences[TITLE_PROMPT] ?: "",
+                translatePrompt = preferences[TRANSLATION_PROMPT] ?: "",
                 translateThinkingBudget = preferences[TRANSLATE_THINKING_BUDGET] ?: 0,
-                suggestionPrompt = preferences[SUGGESTION_PROMPT] ?: DEFAULT_SUGGESTION_PROMPT,
+                suggestionPrompt = preferences[SUGGESTION_PROMPT] ?: "",
                 ocrModelId = preferences[OCR_MODEL]?.let { runCatching { Uuid.parse(it) }.getOrNull() } ?: Uuid.random(),
-                ocrPrompt = preferences[OCR_PROMPT] ?: DEFAULT_OCR_PROMPT,
+                ocrPrompt = preferences[OCR_PROMPT] ?: "",
                 compressModelId = preferences[COMPRESS_MODEL]?.let { runCatching { Uuid.parse(it) }.getOrNull() } ?: DEFAULT_AUTO_MODEL_ID,
-                compressPrompt = preferences[COMPRESS_PROMPT] ?: DEFAULT_COMPRESS_PROMPT,
+                compressPrompt = preferences[COMPRESS_PROMPT] ?: "",
                 assistantId = preferences[SELECT_ASSISTANT]?.let { runCatching { Uuid.parse(it) }.getOrNull() }
                     ?: DEFAULT_ASSISTANT_ID,
                 primaryChatAgentId = preferences[PRIMARY_CHAT_AGENT]?.let { Uuid.parseOrNull(it) },
@@ -626,7 +621,7 @@ class SettingsStore internal constructor(
                 quickMessages = settings.quickMessages.distinctBy { it.id },
             )
         }
-        .map { it.withModelProfiles() }
+        .map { it.userPromptsOnly().withModelProfiles() }
         .onEach {
             get<PebbleEngine>().templateCache.invalidateAll()
         }
@@ -657,7 +652,7 @@ class SettingsStore internal constructor(
      * back on the next app launch.
      */
     private suspend fun updateInternal(settings: Settings) {
-        val normalized = settings.withModelProfiles()
+        val normalized = settings.userPromptsOnly().withModelProfiles()
         persistSettings(dataStore, normalized, providerCipher = providerCipher)
         settingsFlow.value = normalized
     }
@@ -784,16 +779,16 @@ data class Settings(
     val fastModelReasoningLevel: ReasoningLevel = ReasoningLevel.AUTO,
     val imageGenerationModelId: Uuid = Uuid.random(),
     val videoGenerationModelId: Uuid = Uuid.random(),
-    val titlePrompt: String = DEFAULT_TITLE_PROMPT,
+    val titlePrompt: String = "",
     val translateModeId: Uuid = Uuid.random(),
-    val translatePrompt: String = DEFAULT_TRANSLATION_PROMPT,
+    val translatePrompt: String = "",
     val translateThinkingBudget: Int = 0,
     val enableSuggestion: Boolean = true,
-    val suggestionPrompt: String = DEFAULT_SUGGESTION_PROMPT,
+    val suggestionPrompt: String = "",
     val ocrModelId: Uuid = Uuid.random(),
-    val ocrPrompt: String = DEFAULT_OCR_PROMPT,
+    val ocrPrompt: String = "",
     val compressModelId: Uuid = Uuid.random(),
-    val compressPrompt: String = DEFAULT_COMPRESS_PROMPT,
+    val compressPrompt: String = "",
     val enableAutoCompaction: Boolean = false,
     val modelPersonaId: String = "general",
     val autoCompactionThresholdMode: AutoCompactionThresholdMode = AutoCompactionThresholdMode.PERCENT,
@@ -1156,21 +1151,7 @@ internal val DEFAULT_ASSISTANTS = listOf(
     Assistant(
         id = Uuid.parse("3d47790c-c415-4b90-9388-751128adb0a0"),
         name = "",
-        systemPrompt = """
-            You are a helpful assistant, called {{char}}, based on model {{model_name}}.
-
-            ## Info
-            - Date: {{cur_date}}
-            - Locale: {{locale}}
-            - Timezone: {{timezone}}
-            - Device Info: {{device_info}}
-            - System Version: {{system_version}}
-            - User Nickname: {{user}}
-
-            ## Hint
-            - If the user does not specify a language, reply in the user's primary language.
-            - Remember to use Markdown syntax for formatting, and use latex for mathematical expressions.
-        """.trimIndent(),
+        systemPrompt = "",
         enabledSkills = setOf("agent-core") + DEFAULT_AUTO_ENABLED_SKILLS,
     ),
 )

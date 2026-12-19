@@ -2,10 +2,33 @@ package me.rerere.zeroagent.data.groups
 
 import kotlin.uuid.Uuid
 
+internal enum class GroupMode { RELAY, CONSULT, DISPATCH }
+
 internal data class GroupSpeaker(val id: Uuid, val name: String, val instructions: String = "")
 
 internal object AgentGroupRouting {
     const val MAX_RELAY_ROUNDS = 4
+
+    /** Existing rooms keep their mention/relevance order. The first selected member leads dispatch. */
+    fun plan(mode: GroupMode, text: String, members: List<GroupSpeaker>): List<GroupSpeaker> {
+        val distinct = members.distinctBy(GroupSpeaker::id)
+        return when (mode) {
+            GroupMode.RELAY -> selectSpeakers(text, distinct)
+            GroupMode.CONSULT -> distinct
+            GroupMode.DISPATCH -> if (distinct.size < 2) distinct else distinct + distinct.first()
+        }
+    }
+
+    fun instruction(mode: GroupMode, index: Int, plan: List<GroupSpeaker>): String? = when (mode) {
+        GroupMode.RELAY -> null
+        GroupMode.CONSULT -> "針對同一問題獨立作答，列出依據與不確定處。此輪只提供建議，不執行操作。"
+        GroupMode.DISPATCH -> when (index) {
+            0 -> "你是主控。先拆解問題，向每名專家指派具體且不重複的工作：" +
+                plan.drop(1).dropLast(1).joinToString("、") { it.name } + "。此步只規劃，不執行操作。"
+            plan.lastIndex -> "你是主控。彙整各專家的實際回覆，明確標出分歧、未完成項目與最終建議。"
+            else -> "依主控的分工，只完成指派給你的部分，回報可核對的結果。"
+        }
+    }
 
     fun selectSpeakers(message: String, members: List<GroupSpeaker>): List<GroupSpeaker> {
         val distinct = members.distinctBy(GroupSpeaker::id)

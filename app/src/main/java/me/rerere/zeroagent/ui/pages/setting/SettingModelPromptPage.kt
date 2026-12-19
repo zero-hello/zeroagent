@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -35,6 +34,7 @@ import me.rerere.ai.core.ReasoningLevel
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.data.datastore.findModelById
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.data.datastore.withoutFactoryPrompt
 import me.rerere.zeroagent.data.ai.prompts.DEFAULT_COMPRESS_PROMPT
 import me.rerere.zeroagent.data.ai.prompts.DEFAULT_OCR_PROMPT
 import me.rerere.zeroagent.data.ai.prompts.DEFAULT_SUGGESTION_PROMPT
@@ -55,7 +55,6 @@ internal fun PromptSettingsPage(settings: Settings, vm: SettingVM, contentPaddin
         item {
             PromptSettingItem(
                 title = stringResource(R.string.setting_model_page_prompt_translation),
-                promptDescription = stringResource(R.string.setting_model_page_translate_prompt_vars),
                 promptValue = settings.translatePrompt,
                 onPromptChange = { vm.updateSettings { current -> current.copy(translatePrompt = it) } },
                 defaultPrompt = DEFAULT_TRANSLATION_PROMPT,
@@ -67,7 +66,6 @@ internal fun PromptSettingsPage(settings: Settings, vm: SettingVM, contentPaddin
         item {
             PromptSettingItem(
                 title = stringResource(R.string.setting_model_page_prompt_title),
-                promptDescription = stringResource(R.string.setting_model_page_suggestion_prompt_vars),
                 promptValue = settings.titlePrompt,
                 onPromptChange = { vm.updateSettings { current -> current.copy(titlePrompt = it) } },
                 defaultPrompt = DEFAULT_TITLE_PROMPT,
@@ -76,7 +74,6 @@ internal fun PromptSettingsPage(settings: Settings, vm: SettingVM, contentPaddin
         item {
             PromptSettingItem(
                 title = stringResource(R.string.setting_model_page_prompt_suggestion),
-                promptDescription = stringResource(R.string.setting_model_page_suggestion_prompt_vars),
                 promptValue = settings.suggestionPrompt,
                 onPromptChange = { vm.updateSettings { current -> current.copy(suggestionPrompt = it) } },
                 defaultPrompt = DEFAULT_SUGGESTION_PROMPT,
@@ -85,7 +82,6 @@ internal fun PromptSettingsPage(settings: Settings, vm: SettingVM, contentPaddin
         item {
             PromptSettingItem(
                 title = stringResource(R.string.setting_model_page_prompt_ocr),
-                promptDescription = stringResource(R.string.setting_model_page_ocr_prompt_vars),
                 promptValue = settings.ocrPrompt,
                 onPromptChange = { vm.updateSettings { current -> current.copy(ocrPrompt = it) } },
                 defaultPrompt = DEFAULT_OCR_PROMPT,
@@ -94,7 +90,6 @@ internal fun PromptSettingsPage(settings: Settings, vm: SettingVM, contentPaddin
         item {
             PromptSettingItem(
                 title = stringResource(R.string.setting_model_page_prompt_compress),
-                promptDescription = stringResource(R.string.setting_model_page_compress_prompt_vars),
                 promptValue = settings.compressPrompt,
                 onPromptChange = { vm.updateSettings { current -> current.copy(compressPrompt = it) } },
                 defaultPrompt = DEFAULT_COMPRESS_PROMPT,
@@ -106,7 +101,6 @@ internal fun PromptSettingsPage(settings: Settings, vm: SettingVM, contentPaddin
 @Composable
 private fun PromptSettingItem(
     title: String,
-    promptDescription: String,
     promptValue: String,
     onPromptChange: (String) -> Unit,
     defaultPrompt: String,
@@ -143,8 +137,9 @@ private fun PromptSettingItem(
     }
 
     if (showEditor) {
-        var editor by remember { mutableStateOf(TextFieldValue(promptValue)) }
-        var submitted by remember { mutableStateOf(promptValue) }
+        val initial = remember(promptValue, defaultPrompt) { promptValue.withoutFactoryPrompt(defaultPrompt) }
+        var editor by remember { mutableStateOf(TextFieldValue(initial)) }
+        var submitted by remember { mutableStateOf(initial) }
         val persist by rememberUpdatedState(onPromptChange)
 
         fun saveDraft() {
@@ -175,19 +170,15 @@ private fun PromptSettingItem(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    text = promptDescription,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 OutlinedTextField(
                     value = editor,
+                    placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
                     onValueChange = { editor = it },
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 15,
                 )
                 TextButton(shapes = ButtonDefaults.shapes(), onClick = {
-                    editor = TextFieldValue(defaultPrompt, selection = TextRange(defaultPrompt.length))
+                    editor = TextFieldValue("")
                     saveDraft()
                 }) {
                     Text(stringResource(R.string.setting_model_page_reset_to_default))

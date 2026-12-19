@@ -1,0 +1,4 @@
+<resources>
+    <string name="extra_prompt_placeholder">選填，留空使用內建預設</string>
+    <string name="command_center_title">Agent 指揮中心</string>
+</resources>

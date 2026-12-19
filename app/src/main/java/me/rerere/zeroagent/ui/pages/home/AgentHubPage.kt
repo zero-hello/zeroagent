@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import me.rerere.zeroagent.ui.designsystem.glass.LocalInlineGlassOpacity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -50,6 +52,12 @@ import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.data.groups.AgentGroup
 import me.rerere.zeroagent.data.groups.AgentGroupStore
+import me.rerere.zeroagent.data.groups.GroupMode
+import me.rerere.zeroagent.ui.pages.chat.title
+import me.rerere.zeroagent.data.datastore.findModelById
+import me.rerere.zeroagent.ui.components.ai.label
+import com.kyant.capsule.ContinuousRoundedRectangle
+import me.rerere.zeroagent.data.ai.tools.LocalToolOption
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.data.model.Conversation
@@ -62,7 +70,6 @@ import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.components.ui.UserContactAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.pages.setting.SettingsGlyph
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
@@ -82,6 +89,18 @@ import java.time.format.DateTimeFormatter
 import kotlin.uuid.Uuid
 
 private enum class HubTab { Chats, Team, Me }
+
+/** The card faces are recorded outside the transitioning list, so fade them on the same clock. */
+@Composable
+private fun HubSections(tab: HubTab, modifier: Modifier, content: @Composable (HubTab) -> Unit) {
+    val spec = tween<Float>(180, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+    val faces = animateFloatAsState(if (tab == HubTab.Team) 1f else 0f, spec, label = "Command center glass")
+    Crossfade(tab, modifier, animationSpec = spec, label = "Hub section") { visible ->
+        CompositionLocalProvider(LocalInlineGlassOpacity provides if (visible == HubTab.Team) faces else null) {
+            content(visible)
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +133,9 @@ internal fun AgentHubContent(
     }
     var search by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var showActivity by rememberSaveable { mutableStateOf(true) }
+    var schedulePicker by rememberSaveable { mutableStateOf(false) }
+    var groupMode by rememberSaveable { mutableStateOf(GroupMode.RELAY) }
+    var modeEditorId by rememberSaveable { mutableStateOf<String?>(null) }
     var create by rememberSaveable { mutableStateOf(false) }
     var createGroup by rememberSaveable { mutableStateOf(false) }
     val groupStore = remember(context) { AgentGroupStore.get(context) }
@@ -170,7 +191,7 @@ internal fun AgentHubContent(
     }
     val title = when (tab) {
         HubTab.Chats -> R.string.agent_hub_chats
-        HubTab.Team -> R.string.zero_hub_team
+        HubTab.Team -> R.string.command_center_title
         HubTab.Me -> R.string.agent_hub_me
     }
     val colors = MaterialTheme.colorScheme
@@ -186,18 +207,13 @@ internal fun AgentHubContent(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                Crossfade(
-                    targetState = tab,
-                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
-                    animationSpec = tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                    label = "Hub section",
-                ) { visibleTab ->
-                    val enabledSchedules = if (visibleTab == HubTab.Team) {
+                HubSections(tab, Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize()) { visibleTab ->
+                    val schedules = if (visibleTab == HubTab.Team) {
                         val scheduleRepository: ScheduledJobRepository = koinInject()
                         val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
-                        val schedules by scheduleFlow.collectAsStateWithLifecycle(emptyList())
-                        remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
-                    } else emptyMap()
+                        scheduleFlow.collectAsStateWithLifecycle(emptyList()).value
+                    } else emptyList()
+                    val enabledSchedules = remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
                     LazyColumn(
                         Modifier.fillMaxSize().nestedScroll(dockFor(visibleTab).nestedScrollConnection),
                         userScrollEnabled = visibleTab == tab,
@@ -265,56 +281,57 @@ internal fun AgentHubContent(
                                 }
                             }
                             HubTab.Team -> {
-                                item(key = "team-activity") {
-                                    OutlinedButton(
-                                        onClick = { showActivity = !showActivity },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(stringResource(if (showActivity) R.string.zero_hub_hide_activity else R.string.zero_hub_show_activity))
-                                        Icon(if (showActivity) ZeroIcons.Up else ZeroIcons.Down, null, Modifier.padding(start = 6.dp))
-                                    }
-                                }
-                                if (showActivity) item(key = "team-chart") { Box(Modifier.animateItem()) { AutomationActivityChart() } }
-                                item(key = "team-title") {
-                                    Text(stringResource(R.string.zero_hub_agents), style = MaterialTheme.typography.titleLarge)
-                                }
                                 val teamAgents = settings.assistants.filter(Assistant::isChatAgent)
                                     .sortedByDescending { it.id == settings.primaryChatAgentId }
-                                if (teamAgents.isEmpty()) item(key = "team-empty") {
-                                    Text(stringResource(R.string.zero_hub_empty_agents), color = colors.onSurfaceVariant)
+                                item(key = "team-activity") {
+                                    CommandSchedulePanel(schedules, teamAgents,
+                                        onFailure = { scope.launch { snackbar.showSnackbar(failure) } })
                                 }
-                                items(teamAgents.chunked(2), key = { row -> "team-agents-${row.first().id}" }) { row ->
+                                item(key = "team-title") { Text("專家庫", style = MaterialTheme.typography.titleLarge) }
+                                items((teamAgents + listOf<Assistant?>(null)).chunked(2), key = { row -> "team-agents-${row.first()?.id}" }) { row ->
                                     Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         row.forEach { assistant ->
-                                            TeamAgentCard(
-                                                assistant = assistant,
-                                                primary = assistant.id == settings.primaryChatAgentId,
-                                                enabledCount = enabledSchedules[assistant.id.toString()] ?: 0,
-                                                modifier = Modifier.weight(1f),
-                                                onClick = { navigator.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true } },
-                                            )
+                                            if (assistant == null) {
+                                                TeamCreateCard(Modifier.weight(1f)) { create = true }
+                                            } else {
+                                                val model = settings.findModelById(assistant.chatModelId) ?: settings.getCurrentChatModel()
+                                                TeamAgentCard(
+                                                    assistant = assistant,
+                                                    primary = assistant.id == settings.primaryChatAgentId,
+                                                    modelName = model?.let { it.displayName.ifBlank { it.modelId } } ?: "預設模型",
+                                                    enabledCount = enabledSchedules[assistant.id.toString()] ?: 0,
+                                                    modifier = Modifier.weight(1f),
+                                                    onClick = { launchChat(assistant) },
+                                                    onConfigure = { navigator.navigate(Screen.ChatAgentProfile(assistant.id.toString())) { launchSingleTop = true } },
+                                                )
+                                            }
                                         }
                                         if (row.size == 1) Spacer(Modifier.weight(1f))
                                     }
                                 }
-                                item(key = "team-groups-title") {
-                                    Text(stringResource(R.string.zero_hub_groups), style = MaterialTheme.typography.titleLarge)
-                                }
+                                item(key = "team-groups-title") { Text("協作室", style = MaterialTheme.typography.titleLarge) }
                                 if (groups.isEmpty()) item(key = "team-groups-empty") {
-                                    Text(stringResource(R.string.zero_hub_empty_groups), color = colors.onSurfaceVariant)
+                                    TeamJoinCard(teamAgents.size, onCreateAgent = { create = true }, onGroup = { createGroup = true })
                                 }
                                 items(groups.sortedByDescending(AgentGroup::pinned), key = { "team-group-${it.id}" }) { group ->
                                     val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
-                                    HubGroup {
-                                        HubRow(
-                                            icon = ZeroIcons.Chat,
-                                            title = R.string.zero_hub_groups,
-                                            titleOverride = group.name,
-                                            detail = pluralStringResource(R.plurals.zero_hub_member_count, members.size, members.size),
-                                            leading = { GroupAvatar(members) },
-                                        ) { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } }
+                                    CommandCard(Modifier.fillMaxWidth(), shape = ContinuousRoundedRectangle(22.dp),
+                                        onClick = { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } }) {
+                                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            GroupAvatar(members)
+                                            Column(Modifier.weight(1f)) {
+                                                Text(group.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${group.mode.title} · ${members.size} 位成員", style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.onSurfaceVariant)
+                                            }
+                                            IconButton(onClick = { modeEditorId = group.id.toString() }) {
+                                                Icon(ZeroIcons.Settings, "切換協作模式", Modifier.size(18.dp))
+                                            }
+                                        }
                                     }
                                 }
+                                item(key = "team-extensions") { ExtensionStatus(settings) }
                             }
                             HubTab.Me -> {
                                 item(key = "profile") {
@@ -359,8 +376,9 @@ internal fun AgentHubContent(
                             description = stringResource(R.string.agent_hub_create),
                             modifier = Modifier.align(Alignment.CenterEnd),
                             actions = listOf(
-                                ZeroLiquidMenuAction(stringResource(R.string.agent_hub_create), ZeroIcons.User) { create = true },
-                                ZeroLiquidMenuAction(stringResource(R.string.zero_hub_create_group), ZeroIcons.Puzzle) { createGroup = true },
+                                ZeroLiquidMenuAction("建立專屬 Agent", ZeroIcons.User) { create = true },
+                                ZeroLiquidMenuAction("建立協作群組", ZeroIcons.Puzzle) { createGroup = true },
+                                ZeroLiquidMenuAction("新增排程或工作流", ZeroIcons.Clock) { schedulePicker = true },
                             ),
                         )
                     }
@@ -400,12 +418,33 @@ internal fun AgentHubContent(
             onCreate = { launchChat(it, isNewAgent = true) },
         )
     }
+    if (schedulePicker) CommandSchedulePicker(
+        agents = settings.assistants.filter(Assistant::isChatAgent).sortedByDescending { it.id == settings.primaryChatAgentId },
+        onDismiss = { schedulePicker = false }, onCreateAgent = { schedulePicker = false; create = true },
+        onFailure = { scope.launch { snackbar.showSnackbar(failure) } },
+    )
+    modeEditorId?.let { key -> groups.firstOrNull { it.id.toString() == key }?.let { group ->
+        CommandGroupModePicker(group, saving, onDismiss = { modeEditorId = null }) { mode ->
+            if (!saving) {
+                saving = true
+                scope.launch {
+                    try {
+                        groupStore.find(group.id)?.let { groupStore.save(it.copy(mode = mode)) }
+                        modeEditorId = null
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { modeEditorId = null; snackbar.showSnackbar(failure) }
+                    finally { saving = false }
+                }
+            }
+        }
+    } }
     if (createGroup) GroupEditorSheet(settings.assistants.filter(Assistant::isChatAgent), saving = saving,
+        initialMode = groupMode, onModeChange = { groupMode = it },
         onDismiss = { createGroup = false }, onSave = { name, ids ->
             if (!saving) {
                 saving = true
                 scope.launch {
-                    val group = AgentGroup(name = name, memberIds = ids)
+                    val group = AgentGroup(name = name, memberIds = ids, mode = groupMode)
                     try {
                         repository.insertConversation(Conversation(id = group.id, assistantId = group.id, title = name, messageNodes = emptyList()))
                         try {
@@ -509,46 +548,26 @@ private fun HubRow(
 private fun TeamAgentCard(
     assistant: Assistant,
     primary: Boolean,
+    modelName: String,
     enabledCount: Int,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
     onClick: () -> Unit,
+    onConfigure: () -> Unit,
 ) {
-    val name = agentContactName(assistant, stringResource(R.string.agent_hub_default_name))
     val colors = MaterialTheme.colorScheme
-    Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(22.dp)) {
-        Column(
-            Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                ZeroFlowAvatar(name, assistant.avatar, Modifier.size(52.dp))
-                if (primary) {
-                    Text(
-                        stringResource(R.string.zero_hub_primary),
-                        Modifier.clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 7.dp, vertical = 3.dp),
-                        color = colors.onPrimaryContainer,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                    )
-                }
+    val name = agentContactName(assistant, stringResource(R.string.agent_hub_default_name))
+    CommandCard(modifier.heightIn(min = 154.dp), shape = ContinuousRoundedRectangle(22.dp), onClick = onClick) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                ZeroFlowAvatar(name, assistant.avatar, Modifier.size(42.dp))
+                IconButton(onClick = onConfigure) { Icon(ZeroIcons.Settings, "設定 $name", Modifier.size(19.dp)) }
             }
-            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                stringResource(R.string.zero_hub_agent_role),
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                pluralStringResource(R.plurals.zero_hub_enabled_automations, enabledCount, enabledCount),
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(if (primary) "$name · 主要" else name, style = MaterialTheme.typography.titleSmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(modelName, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${assistant.reasoningLevel.label()} · $enabledCount 項排程", style = MaterialTheme.typography.labelSmall,
+                maxLines = 2, color = colors.primary, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -564,6 +583,7 @@ private fun CreateAgentPage(
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
+    var specialty by rememberSaveable { mutableStateOf<ExpertPreset?>(null) }
     val draftId = rememberSaveable { Uuid.random().toString() }
     var modelId by rememberSaveable { mutableStateOf<String?>(null) }
     var avatar by remember { mutableStateOf<Avatar>(Avatar.Dummy) }
@@ -594,6 +614,8 @@ private fun CreateAgentPage(
                                 id = Uuid.parse(draftId),
                                 name = name.trim(),
                                 systemPrompt = prompt.trim(),
+                                agentIdentity = specialty?.role.orEmpty(),
+                                localTools = listOf(LocalToolOption.TimeInfo) + specialty?.tools.orEmpty(),
                                 chatModelId = modelId?.let { Uuid.parse(it) },
                                 avatar = avatar,
                                 useAssistantAvatar = avatar != Avatar.Dummy,
@@ -619,6 +641,16 @@ private fun CreateAgentPage(
                 Modifier.size(80.dp),
                 onUpdate = { avatar = it },
             )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ExpertPreset.entries.forEach { preset ->
+                    FilterChip(specialty == preset, onClick = {
+                        val next = preset.takeUnless { specialty == it }
+                        if (name.isBlank() || name == specialty?.title) name = next?.title.orEmpty()
+                        specialty = next
+                    }, label = { Text(preset.title) })
+                }
+            }
+            specialty?.let { Text(it.role, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             OutlinedTextField(
                 name, { name = it.take(80) }, Modifier.fillMaxWidth(), singleLine = true,
                 enabled = !saving,
@@ -631,6 +663,7 @@ private fun CreateAgentPage(
                 enabled = !saving,
                 shape = RoundedCornerShape(16.dp),
                 label = { Text(stringResource(R.string.agent_hub_personality)) },
+                placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
             )
             Text(stringResource(R.string.agent_hub_model), Modifier.align(Alignment.Start), style = MaterialTheme.typography.labelLarge)
             ModelSelector(modelId?.let { Uuid.parse(it) }, settings.providers, ModelType.CHAT, Modifier.fillMaxWidth(), allowClear = modelId != null) {

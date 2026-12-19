@@ -841,7 +841,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                         it.minimumDimension / (storage?.sourceDensity?.density ?: density)
                     }
                     ?: (size.minDimension / density)
-                val geometry = if (cachedGeometry == null || geometryExtent != extent) {
+                val geometry = if (cachedGeometry?.intensity != intensity || geometryExtent != extent) {
                     navigationGlassGeometryProfile(extent, opticalMaterial, intensity).also { cachedGeometry = it; geometryExtent = extent }
                 } else requireNotNull(cachedGeometry)
                 val height = if (refractionHeight.value.isFinite()) {

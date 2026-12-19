@@ -132,7 +132,6 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
     // `loading` (which is already narrowed to false for an executed tool and can't
     // answer that question - see the rerun-button gate below).
     generationActive: Boolean = loading,
-    onToolApproval: ((toolCallId: String, approved: Boolean, reason: String, scope: me.rerere.zeroagent.service.ChatService.ApprovalScope, toolName: String) -> Unit)? = null,
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
     onRerunTool: (suspend (toolCallId: String) -> me.rerere.zeroagent.service.ChatService.RerunToolResult)? = null,
 ) {
@@ -141,6 +140,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
         AskUserToolStep(tool = tool, loading = loading, onToolAnswer = onToolAnswer)
         return
     }
+    if (tool.isPending) return // The assistant asks for consent in ordinary chat text.
 
     val renderer = remember(tool.toolName) { ToolUIRegistry.resolve(tool.toolName) }
     val context = remember(tool, loading) {
@@ -228,154 +228,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                     color = if (failure || isDenied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        extra = if (isPending && onToolApproval != null &&
-            me.rerere.zeroagent.data.ai.tools.chatApprovalPrompt(tool) == null) {
-            {
-                // Per-row in-flight flag to debounce double-taps. Without this, two rapid
-                // clicks on Approve fire handleToolApproval twice — the second cancel()s
-                // the first's resume coroutine mid-flight, wastes the in-flight gen step,
-                // and can race the persisted state mutation. Keyed on toolCallId so a
-                // recomposition for a different tool doesn't carry the flag.
-                var inFlight by remember(tool.toolCallId, tool.toolName, tool.input) { mutableStateOf(false) }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.tool_approval_hint), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { showResult = true }) {
-                        Text(stringResource(R.string.tool_approval_details))
-                    }
-                    ToolReviewSummary(tool)
-                    // schedule_job is the one approval that AUTHORISES future autonomous
-                    // execution, not just one tool. Surface the consequence here so the
-                    // user knows what they're approving — every tool the cron prompt
-                    // invokes will run without prompts. (HARDLINE blocks still apply.)
-                    if (tool.toolName == "schedule_job") {
-                        Text(
-                            text = stringResource(R.string.chat_message_tool_schedule_job_warning),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        // Surface mode-specific detail so the user sees WHAT will run.
-                        val jobInput = tool.inputAsJson()
-                        val mode = jobInput.getStringContent("mode")
-                        if (mode == "direct") {
-                            val actions = runCatching {
-                                (jobInput as? JsonObject)?.get("actions")
-                                    ?.jsonArray
-                            }.getOrNull()
-                            if (actions != null) {
-                                Column {
-                                    actions.forEachIndexed { i, el ->
-                                        val obj = el as? JsonObject
-                                        val toolName = obj?.get("tool")?.jsonPrimitive?.contentOrNull ?: "?"
-                                        val args = obj?.get("args")?.toString().orEmpty()
-                                        val truncatedArgs = if (args.length > 120) args.take(120) + "…" else args
-                                        Text(
-                                            text = "  ${i + 1}. $toolName $truncatedArgs",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        } else if (mode == "llm") {
-                            val prompt = jobInput.getStringContent("prompt").orEmpty()
-                            if (prompt.isNotEmpty()) {
-                                val truncatedPrompt = if (prompt.length > 200) prompt.take(200) + "…" else prompt
-                                Text(
-                                    text = truncatedPrompt,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    // MCP control tools: render args via the redacting helper so headers
-                    // like Authorization / X-Api-Key never appear plainly in the approval
-                    // card. Generic args display would leak them (audit finding).
-                    if (tool.toolName.startsWith("mcp_")) {
-                        val mcpRendered = runCatching {
-                            (tool.inputAsJson() as? JsonObject)?.let {
-                                me.rerere.zeroagent.data.ai.mcp.control.McpApprovalRenderer
-                                    .render(tool.toolName, it)
-                            }
-                        }.getOrNull()
-                        if (!mcpRendered.isNullOrBlank()) {
-                            Text(
-                                text = mcpRendered,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    // Workflow_* mutators: human-readable approval body ("Create workflow X /
-                    // When: WiFi connects to HomeWiFi / Do: 1. ssh_exec_saved(host=home) / …").
-                    // Action arg values whose key is in the secret-redaction list are masked.
-                    if (me.rerere.zeroagent.workflow.tools.WorkflowApprovalRenderer.isWorkflowTool(tool.toolName)
-                        && tool.toolName !in setOf("workflow_list", "workflow_get")) {
-                        val workflowLabels = me.rerere.zeroagent.workflow.tools.workflowApprovalLabels(
-                            androidx.compose.ui.platform.LocalContext.current)
-                        val workflowRendered = runCatching {
-                            me.rerere.zeroagent.workflow.tools.WorkflowApprovalRenderer
-                                .renderPlain(tool.toolName, tool.input.ifBlank { "{}" }, workflowLabels)
-                        }.getOrNull()
-                        if (!workflowRendered.isNullOrBlank()) {
-                            Text(
-                                text = workflowRendered,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    // Grants remain bound to the original call and existing policy checks.
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
-                                if (inFlight) return@FilledTonalButton
-                                inFlight = true
-                                onToolApproval(
-                                    tool.toolCallId, true, "",
-                                    me.rerere.zeroagent.service.ChatService.ApprovalScope.Once,
-                                    tool.toolName,
-                                )
-                            },
-                            enabled = !inFlight,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Icon(
-                                imageVector = ZeroIcons.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.chat_message_tool_approve))
-                        }
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
-                                if (inFlight) return@TextButton
-                                inFlight = true
-                                onToolApproval(
-                                    tool.toolCallId, false, "",
-                                    me.rerere.zeroagent.service.ChatService.ApprovalScope.Once,
-                                    tool.toolName,
-                                )
-                            },
-                            enabled = !inFlight,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Icon(
-                                imageVector = ZeroIcons.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.chat_message_tool_deny))
-                        }
-                    }
-                }
-            }
-        } else {
-            null
-        },
+        extra = null,
         // Always clickable: upstream now lets the details sheet open before the tool
         // finishes, which also covers the #93 case (a parse failure leaves
         // context.content null even though the tool executed and has raw text worth
@@ -439,7 +292,9 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                     // itself refuses that case, but hiding the button keeps a click from
                     // spinning up just to be told no.
                     if (tool.isExecuted && !generationActive && onRerunTool != null &&
-                        me.rerere.zeroagent.data.ai.tools.chatPermission(tool.toolName) == null) {
+                        me.rerere.zeroagent.data.ai.tools.chatPermission(tool.toolName) == null &&
+                        !me.rerere.zeroagent.data.ai.tools.requiresExplicitSideEffectConfirmation(tool.toolName) &&
+                        tool.approvalState !is ToolApprovalState.Denied && tool.approvalState !is ToolApprovalState.Pending) {
                         val rerunScope = rememberCoroutineScope()
                         val toaster = LocalToaster.current
                         // "context" in this scope is the ToolUIContext passed to renderer.Preview

@@ -123,7 +123,7 @@ internal fun BackdropEffectScope.completeNativeFilteredGlass(
     val storage = this as BackdropEffectScopeImpl
     val resolvedCompletion = completion ?: NativeGlassCompletion(NavigationMaterialRecipe.resolve(isDark, material), isDark,
         if (material == NavigationGlassMaterial.Clear) 1f else 0f,
-        materialAlpha = alpha, edgeAlpha = alpha,
+        intensity = storage.controlLensIntensity, materialAlpha = alpha, edgeAlpha = alpha,
         idleColor = idleColor, overlayColor = overlayColor)
     val topology = resolvedCompletion.programTopology()
     val atlas = NativeGlassMipAtlas(base, storageSize, listOf(

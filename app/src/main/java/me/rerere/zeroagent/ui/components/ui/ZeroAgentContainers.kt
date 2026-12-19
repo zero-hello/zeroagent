@@ -15,7 +15,9 @@ import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroMenuHost
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalView
+import me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -184,30 +186,61 @@ fun ZeroAgentModalBottomSheet(
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
-    borderOnContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val outline = if (containerColor == Color.Transparent) Modifier
-        else Modifier.border(1.dp, ZeroTheme.colors.borderSubtle, shape)
-    val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
-    val popup = source?.let { rememberCrossWindowBackdrop(it) }
+    val popup = rememberPopupGlassSource()
+    val glass = popup != null && containerColor == ZeroTheme.colors.surface
     MaterialBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = if (borderOnContent) modifier else modifier.then(outline),
+        modifier = modifier,
         sheetState = sheetState, sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
-        shape = shape, containerColor = containerColor,
+        shape = shape, containerColor = if (glass) Color.Transparent else containerColor,
         contentColor = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
         tonalElevation = tonalElevation, scrimColor = scrimColor,
-        dragHandle = dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
+        dragHandle = if (glass) null else dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
     ) {
         ZeroWindowMotion(sheet = true)
-        CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup) {
-            if (borderOnContent) {
-                Column(Modifier.fillMaxWidth().then(outline), content = content)
-            } else {
-                content()
-            }
+        // Material applies offsets, insets and predictive-back transforms to the sheet.
+        // A border on its caller modifier stays at the old bounds and crosses the last row.
+        PopupGlassScope(popup) {
+            if (glass) {
+                PopupGlassBody(shape, containerColor) {
+                    Column(Modifier.fillMaxWidth()) {
+                        if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
+                        content()
+                    }
+                }
+            } else content()
         }
+    }
+}
+
+/** A popup owns its hit targets. Only the originating page's recorded content crosses windows. */
+@Composable
+internal fun rememberPopupGlassSource(): io.github.neoruaa.glasmio.glass.render.Backdrop? {
+    if (!LocalZeroGlassSettings.current.enabled || !LocalView.current.isHardwareAccelerated) return null
+    val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current ?: return null
+    return rememberCrossWindowBackdrop(source)
+}
+
+@Composable
+internal fun PopupGlassScope(
+    source: io.github.neoruaa.glasmio.glass.render.Backdrop?,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalZeroStripHost provides null, LocalZeroMenuHost provides null,
+        InsideGlassSurface provides false, LocalZeroGlassBackdrop provides source,
+        content = content,
+    )
+}
+
+@Composable
+internal fun PopupGlassBody(shape: Shape, color: Color, content: @Composable () -> Unit) {
+    val strength = LocalZeroGlassSettings.current.resolvedIntensity
+    ZeroGlassSurface(shape = shape, role = GlassRole.Menu) {
+        // Keep text legible over the source page without covering the refracting surface.
+        Box(Modifier.background(color.copy(alpha = .88f - .12f * strength), shape)) { content() }
     }
 }
 

@@ -59,7 +59,7 @@ class AuxJobRegistryTest {
             val suggestion = registry.launch(scope, conversationId, AuxJobKind.SUGGESTION) { awaitCancellation() }
             val otherTitle = registry.launch(scope, otherConversationId, AuxJobKind.TITLE) { awaitCancellation() }
 
-            // Mirrors ChatService.sendQueuedMessage / regenerateAtMessage calling
+            // Mirrors ChatService.sendChatMessage / regenerateAtMessage calling
             // auxJobs.cancelAll(conversationId) right before starting a new main generation.
             registry.cancelAll(conversationId)
 

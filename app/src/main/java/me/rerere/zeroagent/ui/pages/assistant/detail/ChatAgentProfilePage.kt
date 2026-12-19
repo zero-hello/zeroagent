@@ -22,7 +22,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.context.LocalNavController
+import me.rerere.zeroagent.Screen
+import me.rerere.zeroagent.data.datastore.getCurrentChatModel
+import me.rerere.zeroagent.data.datastore.findModelById
+import me.rerere.zeroagent.ui.components.ai.ReasoningButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +66,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.ModelType
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.data.datastore.withoutFactoryPrompt
 import me.rerere.zeroagent.data.ai.tools.local.createAgentScheduledJob
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.db.entity.ScheduledJobEntity
@@ -91,6 +97,7 @@ private enum class ProfileSection(val title: Int, val icon: ImageVector) {
 internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
     val id = Uuid.parseOrNull(rawId) ?: return
     val context = LocalContext.current
+    val navigator = LocalNavController.current
     val settings: SettingsStore = koinInject()
     val conversations: ConversationRepository = koinInject()
     val memories: MemoryRepository = koinInject()
@@ -207,14 +214,22 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     }
                 }
                 ProfileSection.Instructions -> item {
-                    var instructions by rememberSaveable(agent.systemPrompt) { mutableStateOf(agent.systemPrompt) }
+                    val extraPrompt = remember(agent.systemPrompt) { agent.systemPrompt.withoutFactoryPrompt() }
+                    var instructions by rememberSaveable(id.toString(), extraPrompt) { mutableStateOf(extraPrompt) }
                     OutlinedTextField(instructions, { instructions = it.take(12000) }, Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
                         label = { Text(stringResource(R.string.agent_profile_instructions)) }, minLines = 5, maxLines = 12)
-                    Button(onClick = { update { it.copy(systemPrompt = instructions) } }, enabled = instructions != agent.systemPrompt) {
+                    Button(onClick = { update { it.copy(systemPrompt = instructions) } }, enabled = instructions != extraPrompt) {
                         Text(stringResource(R.string.agent_profile_save))
                     }
                 }
                 ProfileSection.Memory -> item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("使用專屬記憶", Modifier.weight(1f))
+                        Switch(agent.enableMemory && !agent.useGlobalMemory, { enabled ->
+                            update { it.copy(enableMemory = enabled, useGlobalMemory = false) }
+                        })
+                    }
                     val memoryFlow = remember(id) { memories.getMemoriesOfAssistantFlow(id.toString()) }
                     val records by memoryFlow.collectAsStateWithLifecycle(emptyList())
                     Button(onClick = { editMemory = null to "" }) { Text(stringResource(R.string.agent_profile_memory_new)) }
@@ -267,11 +282,23 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     }
                 }
                 ProfileSection.Model -> {
+                    item("agent-bindings") {
+                        val model = state.findModelById(agent.chatModelId) ?: state.getCurrentChatModel()
+                        ProfileCard {
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("預設推理等級", Modifier.weight(1f))
+                                ReasoningButton(model = model, reasoningLevel = agent.reasoningLevel,
+                                    onUpdateReasoningLevel = { level -> update { it.copy(reasoningLevel = level) } })
+                            }
+                            ProfileRow(ZeroIcons.Settings, "本機工具 · ${agent.localTools.size}") { navigator.navigate(Screen.AssistantLocalTool(rawId)) }
+                            ProfileRow(ZeroIcons.Puzzle, "MCP 伺服器 · ${agent.mcpServers.size}") { navigator.navigate(Screen.AssistantMcp(rawId)) }
+                        }
+                    }
                     item {
                         Text(stringResource(R.string.agent_profile_model), style = MaterialTheme.typography.titleMedium)
                         ProfileCard {
                             ProfileRow(ZeroIcons.Brain, stringResource(R.string.agent_profile_default_model), checked = agent.chatModelId == null) {
-                                update { it.copy(chatModelId = null) }
+                                update { it.copy(chatModelId = null, reasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO) }
                             }
                         }
                     }
@@ -284,7 +311,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     ) { model ->
                         ProfileCard {
                             ProfileRow(ZeroIcons.Chip, model.displayName.ifBlank { model.modelId }, checked = agent.chatModelId == model.id) {
-                                update { it.copy(chatModelId = model.id) }
+                                update { it.copy(chatModelId = model.id, reasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO) }
                             }
                         }
                     }
@@ -420,11 +447,15 @@ private fun ProfileTextDialog(title: Int, value: String, limit: Int, onDismiss: 
 }
 
 @Composable
-private fun NewAgentScheduleDialog(id: Uuid, original: ScheduledJobEntity?, onDismiss: () -> Unit, onSave: (ScheduledJobEntity) -> Unit) {
+internal fun NewAgentScheduleDialog(
+    id: Uuid, original: ScheduledJobEntity?, onDismiss: () -> Unit,
+    presetName: String = "", presetTime: String = "", presetTask: String = "",
+    onSave: (ScheduledJobEntity) -> Unit,
+) {
     val (initialKind, initialTime) = remember(original) { agentScheduleForm(original) }
-    var title by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
-    var time by rememberSaveable { mutableStateOf(initialTime) }
-    var prompt by rememberSaveable { mutableStateOf(original?.prompt.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(original?.name ?: presetName) }
+    var time by rememberSaveable { mutableStateOf(presetTime.ifBlank { initialTime }) }
+    var prompt by rememberSaveable { mutableStateOf(original?.prompt ?: presetTask) }
     var kind by rememberSaveable { mutableStateOf(initialKind) }
     var invalid by rememberSaveable { mutableStateOf(false) }
     val kindOptions = listOf("daily" to R.string.agent_profile_daily, "weekly" to R.string.agent_profile_weekly,

@@ -372,7 +372,7 @@ class CronJobWorker(
         chatService.initializeConversation(conv.id)
         HeadlessConversations.mark(conv.id)
         try {
-            val reply = chatService.enqueueVoiceMessage(conv.id, CRON_DELIVERY_DIRECTIVE + "\n\n" + prompt)
+            val reply = chatService.sendVoiceMessage(conv.id, CRON_DELIVERY_DIRECTIVE + "\n\n" + prompt)
             val result = withTimeoutOrNull(15L * 60_000L) { FinishedAgentReply(reply.await()) }
                 ?: return finishRunLlm(false, conv.id) { chatService.stopGeneration(conv.id) }
             if (primary == null) return finishRunLlm(true, conv.id) { chatService.stopGeneration(conv.id) }

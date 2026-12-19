@@ -168,7 +168,7 @@ class GenerationLoop(
         interruptedSurface: InterruptedAgentSurface? = null,
         canAutoApproveSimpleTool: suspend (String) -> Boolean = { false },
         resolveTurnTools: (() -> List<Tool>)? = null,
-        chatGrant: (suspend (UIMessagePart.Tool) -> Boolean)? = null,
+        confirmedCall: suspend (Uuid, UIMessagePart.Tool, Boolean) -> Boolean = { _, _, _ -> false },
     ): Flow<GenerationChunk> {
       val runControl = AgentRunControl(onPause = onUserPause, onManualControlChanged = onManualControlChanged)
       return flow<GenerationChunk> {
@@ -326,7 +326,7 @@ class GenerationLoop(
                 isToolAutoApproved = isToolAutoApproved,
                 canReview = canReviewTool,
                 isScopedReadApproved = isScopedReadApproved,
-                chatGrant = chatGrant,
+                confirmedCall = confirmedCall,
                 canAutoApproveSimpleTool = canAutoApproveSimpleTool,
                 review = { tool ->
                     processingStatus.value = context.zeroAgentLocalizedContext().getString(
@@ -352,17 +352,13 @@ class GenerationLoop(
                 it.canResumeExecution
             } ?: emptyList()
 
-            // Mixed-state guard: if the last message has tools STILL in Pending (waiting
-            // on user approval keyboard) but nothing canResumeExecution, the existing
-            // path would call generateInternal and start a brand-new assistant turn,
-            // orphaning the Pending tool. Bail out instead and let handleToolApproval
-            // re-enter when the user taps the keyboard.
+            // A question ends this turn. The next authenticated input starts a new turn.
             if (pendingTools.isEmpty()) {
                 val lastHasPending = messages.lastOrNull()?.parts?.any { p ->
                     p is UIMessagePart.Tool && p.isPending
                 } == true
                 if (lastHasPending) {
-                    Log.i(TAG, "generateText: last message has Pending tools; waiting for approval, not regenerating")
+                    Log.i(TAG, "generateText: last message has Pending tools; a question ended this turn")
                     break
                 }
             }

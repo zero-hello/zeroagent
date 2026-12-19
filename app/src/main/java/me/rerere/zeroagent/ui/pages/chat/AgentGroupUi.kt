@@ -31,6 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.data.groups.AgentGroup
+import me.rerere.zeroagent.data.groups.GroupMode
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
@@ -51,6 +55,12 @@ internal fun GroupAvatar(members: List<Assistant>, modifier: Modifier = Modifier
     }
 }
 
+internal val GroupMode.title: String get() = when (this) {
+    GroupMode.RELAY -> "@點名接力"
+    GroupMode.CONSULT -> "多模型會診"
+    GroupMode.DISPATCH -> "主控派工"
+}
+
 @Composable
 internal fun GroupEditorSheet(
     agents: List<Assistant>,
@@ -59,10 +69,13 @@ internal fun GroupEditorSheet(
     onDismiss: () -> Unit,
     onSave: (name: String, memberIds: List<Uuid>) -> Unit,
     onSharedFiles: (() -> Unit)? = null,
+    onModeChange: ((GroupMode) -> Unit)? = null,
+    initialMode: GroupMode = GroupMode.RELAY,
 ) {
     var name by remember(group?.id) { mutableStateOf(group?.name.orEmpty()) }
     var selected by remember(group?.id) { mutableStateOf(group?.memberIds.orEmpty().toSet()) }
-    val members = agents.filter { it.id in selected }
+    val members = selected.mapNotNull { id -> agents.firstOrNull { it.id == id } }
+    var mode by remember(group?.id) { mutableStateOf(group?.mode ?: initialMode) }
     ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().imePadding(),
@@ -72,11 +85,30 @@ internal fun GroupEditorSheet(
             item(key = "title") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (members.isNotEmpty()) GroupAvatar(members)
-                    Text(if (group == null) "建立群組聊天" else "群組資訊", style = MaterialTheme.typography.titleLarge)
+                    Text(if (group == null) "建立協作群組" else "群組資訊 · ${group.mode.title}", style = MaterialTheme.typography.titleLarge)
                 }
             }
             item(key = "name") {
                 OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("群組名稱") }, singleLine = true)
+            }
+            if (onModeChange != null) item(key = "mode") {
+                Column {
+                    GroupMode.entries.forEach { option ->
+                        Row(Modifier.fillMaxWidth().selectable(mode == option, enabled = !saving, role = Role.RadioButton) {
+                            mode = option
+                            onModeChange(option)
+                        }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            RadioButton(selected = mode == option, onClick = null)
+                            Text(option.title, style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                    Text(when (mode) {
+                        GroupMode.DISPATCH -> "${members.firstOrNull()?.name ?: "第一位勾選的專家"}負責拆解任務與彙整結果。"
+                        GroupMode.CONSULT -> "讓每位專家各自回答同一個問題，並排比較觀點。"
+                        GroupMode.RELAY -> "用 @ 加上成員名稱，依點名順序接續作答。"
+                    }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             item(key = "selection") {
                 Text(if (members.size >= 2) "已選擇 ${members.size} 位成員" else "請選擇至少兩位 Agent", style = MaterialTheme.typography.labelLarge)

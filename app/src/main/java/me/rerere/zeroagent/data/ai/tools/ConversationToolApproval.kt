@@ -16,13 +16,22 @@ internal class ConversationToolApproval(
     private val review: suspend (UIMessagePart.Tool) -> ToolReviewResult,
     private val canAutoApproveSimpleTool: suspend (String) -> Boolean = { false },
     private val isScopedReadApproved: suspend (UIMessagePart.Tool) -> Boolean = { false },
-    private val chatGrant: (suspend (UIMessagePart.Tool) -> Boolean)? = null,
+    private val confirmedCall: suspend (Uuid, UIMessagePart.Tool, Boolean) -> Boolean = { _, _, _ -> false },
 ) {
     private data class Receipt(val name: String, val input: String, val access: ConversationAccessSnapshot)
     private val receipts = mutableMapOf<String, Receipt>()
 
-    suspend fun resolve(tool: UIMessagePart.Tool): UIMessagePart.Tool {
-        if (tool.approvalState != ToolApprovalState.Auto || tool.isExecuted) return tool
+    suspend fun resolve(tool: UIMessagePart.Tool): UIMessagePart.Tool = resolve(tool, claim = false)
+
+    private suspend fun resolve(tool: UIMessagePart.Tool, claim: Boolean): UIMessagePart.Tool {
+        if (tool.isExecuted) return tool
+        if (tool.approvalState == ToolApprovalState.Approved) {
+            if (tool.executionStartedAt != null || conversationId == null || HeadlessConversations.isHeadless(conversationId) ||
+                HardlineCommandGuard.checkTool(tool.toolName, tool.input) != null || !confirmedCall(conversationId, tool, claim)
+            ) return tool.copy(approvalState = ToolApprovalState.Denied("此操作已失效，請再次說明需求。"))
+            return tool
+        }
+        if (tool.approvalState != ToolApprovalState.Auto) return tool
         HardlineCommandGuard.checkTool(tool.toolName, tool.input)?.let { reason ->
             return tool.copy(approvalState = ToolApprovalState.Denied("blocked by safety floor (hardline): $reason"))
         }
@@ -30,20 +39,23 @@ internal class ConversationToolApproval(
             return tool.copy(metadata = tool.metadata?.let { JsonObject(it - TOOL_REVIEW_METADATA) })
         }
         val permission = chatPermission(tool.toolName)
-        if (permission != null && chatGrant != null) {
+        if (permission != null) {
             if (conversationId == null || HeadlessConversations.isHeadless(conversationId)) {
                 return tool.copy(approvalState = ToolApprovalState.Denied("這項操作須在聊天室中授權。"))
             }
             if (chatApprovalTarget(tool) == null) {
                 return tool.copy(approvalState = ToolApprovalState.Denied("請先指定要操作的帳戶或 App。"))
             }
-            if (chatGrant.invoke(tool)) return tool.copy(metadata = tool.metadata?.let { JsonObject(it - CHAT_APPROVAL_METADATA) })
             return tool.copy(
                 approvalState = ToolApprovalState.Pending,
                 metadata = JsonObject(tool.metadata.orEmpty() + (CHAT_APPROVAL_METADATA to JsonPrimitive(permission.name))),
             )
         }
         val access = conversationId?.let(ConversationAccess::snapshot)
+        if (conversationId != null && !HeadlessConversations.isHeadless(conversationId) &&
+            isSimpleConversationTool(tool) && canAutoApproveSimpleTool(tool.toolName) &&
+            ConversationAccess.snapshot(conversationId) == access
+        ) return tool.copy(metadata = tool.metadata?.let { JsonObject(it - TOOL_REVIEW_METADATA) })
         if (access?.mode == ConversationAccessMode.ASK && !HeadlessConversations.isHeadless(conversationId) &&
             tool.toolName != ToolApprovalPolicy.ASK_USER_TOOL_NAME
         ) {
@@ -51,10 +63,6 @@ internal class ConversationToolApproval(
                 withReview(tool, ToolReviewResult(false, ""), "changed")
             } else tool.copy(approvalState = ToolApprovalState.Pending)
         }
-        if (conversationId != null && !HeadlessConversations.isHeadless(conversationId) &&
-            isSimpleConversationTool(tool) && canAutoApproveSimpleTool(tool.toolName) &&
-            ConversationAccess.snapshot(conversationId) == access
-        ) return tool.copy(metadata = tool.metadata?.let { JsonObject(it - TOOL_REVIEW_METADATA) })
         if (requiresExplicitSideEffectConfirmation(tool.toolName)) {
             val state = if (conversationId == null || HeadlessConversations.isHeadless(conversationId)) {
                 ToolApprovalState.Denied("需要使用者在對話中確認後才能執行此操作。")
@@ -97,9 +105,7 @@ internal class ConversationToolApproval(
     }
 
     suspend fun recheck(tool: UIMessagePart.Tool): UIMessagePart.Tool {
-        if (tool.approvalState == ToolApprovalState.Approved && chatPermission(tool.toolName) != null && chatGrant != null) {
-            return resolve(tool.copy(approvalState = ToolApprovalState.Auto))
-        }
+        if (tool.approvalState == ToolApprovalState.Approved) return resolve(tool, claim = true)
         if (tool.approvalState != ToolApprovalState.Auto || tool.isExecuted) return tool
         val receipt = receipts[tool.toolCallId]
         // Receipts are transient, exact-call evidence, never inferred from stored metadata.

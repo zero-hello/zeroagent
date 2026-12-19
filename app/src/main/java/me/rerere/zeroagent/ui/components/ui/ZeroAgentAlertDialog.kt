@@ -1,8 +1,14 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,7 +30,7 @@ internal fun ZeroWindowMotion(sheet: Boolean = false) {
     SideEffect { if (window.attributes.windowAnimations != style) window.setWindowAnimations(style) }
 }
 
-/** Material's dialog layout and accessibility with the application's Material surface. */
+/** Title and actions keep their measured height when the dialog body reaches the window limit. */
 @Composable
 fun ZeroAgentAlertDialog(
     onDismissRequest: () -> Unit,
@@ -43,22 +49,50 @@ fun ZeroAgentAlertDialog(
     properties: DialogProperties = DialogProperties(),
 ) {
 
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = { ZeroWindowMotion(); confirmButton() },
-        modifier = modifier.border(1.dp, me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle, shape),
-        dismissButton = dismissButton,
-        icon = icon,
-        title = title,
-        text = text,
-        shape = shape,
-        containerColor = containerColor,
-        iconContentColor = iconContentColor,
-        titleContentColor = titleContentColor,
-        textContentColor = textContentColor,
-        tonalElevation = tonalElevation,
-        properties = properties,
-    )
+    MeasuredDialog(onDismissRequest, modifier, properties, shape, containerColor, tonalElevation) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (icon != null) Box(Modifier.align(Alignment.CenterHorizontally)) {
+                CompositionLocalProvider(LocalContentColor provides iconContentColor) { icon() }
+            }
+            if (title != null) Box(Modifier.align(if (icon != null) Alignment.CenterHorizontally else Alignment.Start)) {
+                CompositionLocalProvider(LocalContentColor provides titleContentColor) {
+                    ProvideTextStyle(MaterialTheme.typography.headlineSmall, title)
+                }
+            }
+            if (text != null) Box(Modifier.weight(1f, fill = false)) {
+                CompositionLocalProvider(LocalContentColor provides textContentColor) {
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium, text)
+                }
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeasuredDialog(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    properties: DialogProperties,
+    shape: Shape,
+    color: Color,
+    elevation: Dp,
+    content: @Composable () -> Unit,
+) {
+    val popup = rememberPopupGlassSource()
+    val glass = popup != null && color == ZeroTheme.colors.surface
+    BasicAlertDialog(onDismissRequest, modifier, properties) {
+        ZeroWindowMotion()
+        PopupGlassScope(popup) {
+            Surface(shape = shape, color = if (glass) Color.Transparent else color,
+                contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = elevation) {
+                if (glass) PopupGlassBody(shape, color, content) else content()
+            }
+        }
+    }
 }
 
 /** Custom-content dialogs retain the same shared shape and backdrop as standard confirmations. */
@@ -69,14 +103,6 @@ fun ZeroAgentAlertDialog(
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit,
 ) {
-    androidx.compose.material3.BasicAlertDialog(onDismissRequest, modifier, properties) {
-        ZeroWindowMotion()
-        androidx.compose.material3.Surface(
-            modifier = Modifier,
-            shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
-            color = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.surface,
-            border = BorderStroke(1.dp, me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle),
-            content = content,
-        )
-    }
+    MeasuredDialog(onDismissRequest, modifier, properties, MaterialTheme.shapes.extraLarge,
+        ZeroTheme.colors.surface, 0.dp, content)
 }

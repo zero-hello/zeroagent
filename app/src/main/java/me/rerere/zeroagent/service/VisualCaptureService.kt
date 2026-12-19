@@ -35,9 +35,23 @@ class VisualCaptureService : Service() {
     @Synchronized
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) { stopCapture(); return START_NOT_STICKY }
-        if (projection != null || stopping) return START_NOT_STICKY
+        if (projection != null || stopping) {
+            if (intent?.action == ONCE) {
+                val request = pending.get()
+                if (request != null && request.id == intent.getStringExtra(REQUEST_ID)) {
+                    request.frame.completeExceptionally(IllegalStateException("已有畫面分享正在執行"))
+                }
+            }
+            return START_NOT_STICKY
+        }
         if (intent?.action == ONCE) {
-            singleFrame = pending.getAndSet(null) ?: run { stopSelf(); return START_NOT_STICKY }
+            // A delayed service start must not deliver a prior screen to a newer question.
+            val request = pending.get()
+            if (request == null || request.id != intent.getStringExtra(REQUEST_ID)) {
+                stopSelfResult(startId)
+                return START_NOT_STICKY
+            }
+            singleFrame = request.frame
             if (singleFrame?.isActive != true) { stopSelf(); return START_NOT_STICKY }
             singleFrame?.invokeOnCompletion { Handler(Looper.getMainLooper()).post { stopCapture() } }
         }
@@ -95,7 +109,7 @@ class VisualCaptureService : Service() {
             reader = this
             setOnImageAvailableListener({ source ->
                 synchronized(this@VisualCaptureService) {
-                if (stopping || reader !== source) return@synchronized
+                if (stopping || reader !== source || singleFrame?.isActive == false) return@synchronized
                 try {
                 source.acquireLatestImage()?.use { image ->
                     val now = SystemClock.elapsedRealtime()
@@ -131,10 +145,13 @@ class VisualCaptureService : Service() {
     private fun resize(width: Int, height: Int, handler: Handler) {
         if (stopping || display == null || width <= 0 || height <= 0) return
         val old = reader
-        val next = createReader(width, height, handler)
-        display?.resize(next.width, next.height, resources.displayMetrics.densityDpi)
-        display?.surface = next.surface
-        old?.close()
+        try {
+            val next = createReader(width, height, handler)
+            display?.resize(next.width, next.height, resources.displayMetrics.densityDpi)
+            display?.surface = next.surface
+        } finally {
+            if (reader !== old) old?.close()
+        }
     }
 
     @Synchronized
@@ -154,18 +171,23 @@ class VisualCaptureService : Service() {
     override fun onDestroy() { stopCapture(); super.onDestroy() }
 
     companion object {
-        private val pending = java.util.concurrent.atomic.AtomicReference<kotlinx.coroutines.CompletableDeferred<ByteArray>?>()
+        private const val REQUEST_ID = "request_id"
+        private class CaptureRequest(val frame: kotlinx.coroutines.CompletableDeferred<ByteArray>) {
+            val id = java.util.UUID.randomUUID().toString()
+        }
+        private val pending = java.util.concurrent.atomic.AtomicReference<CaptureRequest?>()
         private const val ONCE = "app.zeroagent.visual.ONCE"
         suspend fun captureOnce(context: android.content.Context, data: Intent): ByteArray {
             val frame = kotlinx.coroutines.CompletableDeferred<ByteArray>()
-            check(!state.value.active && pending.compareAndSet(null, frame)) { "已有畫面分享正在執行" }
+            val request = CaptureRequest(frame)
+            check(!state.value.active && pending.compareAndSet(null, request)) { "已有畫面分享正在執行" }
             try {
                 context.startForegroundService(Intent(context, VisualCaptureService::class.java)
-                    .setAction(ONCE).putExtra("capture_data", data).putExtra("capture_code", Activity.RESULT_OK))
+                    .setAction(ONCE).putExtra(REQUEST_ID, request.id).putExtra("capture_data", data).putExtra("capture_code", Activity.RESULT_OK))
                 return kotlinx.coroutines.withTimeoutOrNull(10000L) { frame.await() }
                     ?: error("等候畫面逾時，請再次授權")
             } finally {
-                pending.compareAndSet(frame, null)
+                pending.compareAndSet(request, null)
                 frame.cancel()
             }
         }

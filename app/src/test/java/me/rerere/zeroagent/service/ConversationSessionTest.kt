@@ -11,7 +11,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import me.rerere.ai.ui.UIMessagePart
+import kotlinx.coroutines.sync.withLock
 import me.rerere.zeroagent.data.model.Conversation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,105 +23,7 @@ import kotlin.uuid.Uuid
 
 class ConversationSessionTest {
     @Test
-    fun `stop does not resume queued approval when predecessor cancels immediately`() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val id = Uuid.random()
-        val session = ConversationSession(id, Conversation.ofId(id), scope, {})
-        try {
-            var saved = false
-            val first = scope.launch(start = CoroutineStart.LAZY) { awaitCancellation() }
-            session.setJob(first)
-            val second = scope.launch(start = CoroutineStart.LAZY) {
-                afterPreviousGeneration(first) { saved = true }
-            }
-            session.setJob(second, cancelPrevious = false)
-            session.cancelJobs().forEach { it.join() }
-            assertFalse(saved)
-            assertTrue(first.isCancelled)
-            assertTrue(second.isCancelled)
-        } finally {
-            session.cleanup()
-            scope.cancel()
-        }
-    }
-
-    @Test
-    fun `queued approvals preserve a decision while its save is suspended`() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val id = Uuid.random()
-        val completions = mutableListOf<Throwable?>()
-        val session = ConversationSession(id, Conversation.ofId(id), scope, {},
-            { _, cause -> completions.add(cause) })
-        try {
-            val save = CompletableDeferred<Unit>()
-            val decisions = mutableListOf<String>()
-            val first = scope.launch(start = CoroutineStart.LAZY) {
-                afterPreviousGeneration(null) {
-                    save.await()
-                    decisions.add("A")
-                }
-            }
-            session.setJob(first, cancelPrevious = false)
-            val second = scope.launch(start = CoroutineStart.LAZY) {
-                afterPreviousGeneration(first) { decisions.add("B") }
-            }
-            session.setJob(second, cancelPrevious = false)
-            assertTrue(first.isActive)
-            assertTrue(decisions.isEmpty())
-            save.complete(Unit)
-            second.join()
-            assertEquals(listOf("A", "B"), decisions)
-            assertEquals(listOf<Throwable?>(null), completions)
-            assertNull(session.getJob())
-        } finally {
-            session.cleanup()
-            scope.cancel()
-        }
-    }
-
-    @Test
-    fun `stopping queued approvals waits for all predecessors to stop`() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val id = Uuid.random()
-        val session = ConversationSession(id, Conversation.ofId(id), scope, {})
-        try {
-            val cleanup = CompletableDeferred<Unit>()
-            val first = scope.launch(start = CoroutineStart.LAZY) {
-                afterPreviousGeneration(null) {
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        withContext(NonCancellable) { cleanup.await() }
-                    }
-                }
-            }
-            session.setJob(first, cancelPrevious = false)
-            val second = scope.launch(start = CoroutineStart.LAZY) {
-                afterPreviousGeneration(first) { error("Must not execute") }
-            }
-            session.setJob(second, cancelPrevious = false)
-            val third = scope.launch(start = CoroutineStart.LAZY) {
-                afterPreviousGeneration(second) { error("Must not execute") }
-            }
-            session.setJob(third, cancelPrevious = false)
-            val stopped = session.cancelJobs()
-            assertTrue(first.isCancelled)
-            assertTrue(second.isCancelled)
-            assertFalse(third.isCompleted)
-            cleanup.complete(Unit)
-            stopped.forEach { it.join() }
-            assertTrue(third.isCompleted)
-            assertTrue(first.isCompleted)
-            assertTrue(second.isCompleted)
-            assertNull(session.getJob())
-        } finally {
-            session.cleanup()
-            scope.cancel()
-        }
-    }
-
-    @Test
-    fun `replaced job finishing late cannot clear successor or advance queue`() = runBlocking {
+    fun `replaced job finishing late cannot clear successor`() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val completions = mutableListOf<Throwable?>()
         val id = Uuid.random()
@@ -161,6 +63,52 @@ class ConversationSessionTest {
     }
 
     @Test
+    fun admissionIsVisibleUntilTheModelJobTakesOver() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val id = Uuid.random()
+        val session = ConversationSession(id, Conversation.ofId(id), scope, {})
+        try {
+            val start = CompletableDeferred<Unit>()
+            val model = scope.launch(start = CoroutineStart.LAZY) { awaitCancellation() }
+            val admission = scope.launch {
+                session.beginSend(kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]!!)
+                start.await()
+                session.setJob(model)
+            }
+            assertSame(admission, session.generationJob.value)
+            start.complete(Unit)
+            admission.join()
+            assertSame(model, session.generationJob.value)
+            session.cancelJobs().forEach { it.join() }
+            assertNull(session.generationJob.value)
+        } finally {
+            session.cleanup()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun removingTheTaskCancelsEverySenderAndPreventsLateModelStartup() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val id = Uuid.random()
+        val session = ConversationSession(id, Conversation.ofId(id), scope, {})
+        try {
+            val senders = List(2) { scope.launch { awaitCancellation() }.also(session::beginSend) }
+            session.cancelAttendedWork().forEach { it.join() }
+            assertTrue(senders.all { it.isCancelled })
+            var started = false
+            val late = scope.launch(start = CoroutineStart.LAZY) { started = true }
+            session.startAdmittedJob(senders.first(), late)
+            assertTrue(late.isCancelled)
+            assertFalse(started)
+            assertNull(session.generationJob.value)
+        } finally {
+            session.cleanup()
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun `instant completion does not leave a stale generation job`() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val id = Uuid.random()
@@ -176,15 +124,26 @@ class ConversationSessionTest {
     }
 
     @Test
-    fun `pending messages retain session even when queue is paused and page has no references`() {
+    fun `direct send joins prior stream cleanup and preserves each user turn`() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val id = Uuid.random()
         val session = ConversationSession(id, Conversation.ofId(id), scope, {})
+        val writes = mutableListOf<String>()
         try {
+            suspend fun submit(text: String) = session.interactiveSend.withLock {
+                session.cancelJobs().forEach { it.join() }
+                writes += text
+                session.setJob(scope.launch(start = CoroutineStart.LAZY) {
+                    try { awaitCancellation() } finally { writes += "partial:$text" }
+                })
+            }
+            submit("first")
+            submit("second")
+            submit("third")
+            assertEquals(listOf("first", "partial:first", "second", "partial:second", "third"), writes)
+            assertTrue(session.isGenerating)
+            session.cancelJobs().forEach { it.join() }
             assertFalse(session.isInUse)
-            session.messageQueue.enqueue(listOf(UIMessagePart.Text("next")))
-            session.messageQueue.pause()
-            assertTrue(session.isInUse)
         } finally {
             session.cleanup()
             scope.cancel()

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.*
 import me.rerere.zeroagent.R
+import me.rerere.zeroagent.data.datastore.withoutFactoryPrompt
 import me.rerere.zeroagent.ui.components.ui.SelectTextField
 import me.rerere.zeroagent.ui.components.ui.Switch
 
@@ -27,7 +28,8 @@ fun ModelGenerationControls(model: Model, provider: ProviderSetting?, onChange: 
     fun change(fn: (ModelGenerationSettings) -> ModelGenerationSettings) = onChange(model.copy(generation = fn(g)))
     Text(stringResource(R.string.zeroagent11_model_parameters), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.zeroagent11_model_parameters_hint), style = MaterialTheme.typography.bodySmall)
-    me.rerere.zeroagent.ui.designsystem.ZeroTextField(value = g.systemPrompt, debouncePersistence = true, onValueChange = { text -> change { it.copy(systemPrompt = text) } },
+    me.rerere.zeroagent.ui.designsystem.ZeroTextField(value = remember(g.systemPrompt) { g.systemPrompt.withoutFactoryPrompt() }, debouncePersistence = true, onValueChange = { text -> change { it.copy(systemPrompt = text) } },
+        placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
         label = { Text(stringResource(R.string.zeroagent11_system_prompt)) }, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 10)
     NumericModelParameter(model.id.toString(), "temperature", stringResource(R.string.zeroagent11_temperature), g.temperature?.toString().orEmpty(),
         ModelParameterCapabilities.supports(model, provider, "temperature"), 0.0..if (provider is ProviderSetting.Claude) 1.0 else 2.0) { value -> change { it.copy(temperature = value?.toFloat()) } }

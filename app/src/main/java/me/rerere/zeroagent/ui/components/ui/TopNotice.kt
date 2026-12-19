@@ -67,13 +67,17 @@ internal fun TopSnackbar(host: SnackbarHostState) {
             current.dismiss()
         }
     }
-    if (motion.currentState || motion.targetState) Popup(popupPositionProvider = remember { object : PopupPositionProvider {
+    if (!motion.currentState && !motion.targetState) return
+    val source = rememberPopupGlassSource()
+    Popup(popupPositionProvider = remember { object : PopupPositionProvider {
         override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
             IntOffset((windowSize.width - popupContentSize.width) / 2, 0)
     } }) {
         Box(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), contentAlignment = Alignment.TopCenter) {
             AnimatedVisibility(motion, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
-                data?.let { entry -> ZeroToast(entry, Modifier.dismissUp { entry.dismiss() }) }
+                PopupGlassScope(source) {
+                    data?.let { entry -> ZeroToast(entry, Modifier.dismissUp { entry.dismiss() }) }
+                }
             }
         }
     }

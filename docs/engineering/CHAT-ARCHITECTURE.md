@@ -13,9 +13,11 @@
 | 供應商型別轉換、網址、預設值、重設 | `data/provider/ProviderSettingEditor.kt` | `Focused`：`ProviderConfigureConvertToTest`、`ProviderSettingEditorTest` |
 | 遠端供應商的共用名稱、金鑰、網址欄位 | `ui/pages/setting/components/ProviderConnectionFields.kt`；供應商條件仍在 `ProviderConfigure.kt` | `Device`：`ProviderConnectionFieldsTest` |
 | Overlay、自動返回、提示、截圖清理 | `data/ai/GenerationPlatformEffects.kt`（契約／純判斷）、`AndroidGenerationPlatformEffects.kt`（適配）；Koin 在 `di/DataSourceModule.kt` | `Focused`：`GenerationPlatformEffectsTest`、`AgentRunControlTest`、`ScreenshotLedgerTest` |
-| 會話、佇列、鎖與壓縮觸發 | `service/ChatService.kt`、`service/ConversationSession.kt` | session／queue／compaction JVM，核心修改再跑 `Full` |
-| 待送、編輯與排程共用佇列 | `service/ChatOutgoingQueue.kt`，共用 `ConversationSession` 及 `ChatDraftStore` | `MessageQueueTest`、`CronJobWorkerLlmAwaitTest` |
-| 訊息與附件前處理、回收及超限重試 | `service/ChatInputPreprocessing.kt`、`QueuedAttachmentCleanup.kt`、`ChatContextRetry.kt` | `QueuedAttachmentCleanupTest`、`ChatContextRetryTest` |
+| 會話、插話取消、鎖與壓縮觸發 | `service/ChatService.kt`、`service/ConversationSession.kt` | session／compaction JVM，核心修改再跑 `Full` |
+| 直接發送、編輯與排程 | `ChatService.sendChatMessage`、`ConversationSession`，編輯中草稿由 `ChatDraftStore` 保存 | `ConversationSessionTest`、`CronJobWorkerLlmAwaitTest` |
+| 敏感操作的下一則回覆 | `data/ai/tools/SpokenConsent.kt`、`ChatPermission.kt` | `ChatPermissionTest`、`ConversationToolApprovalTest` |
+| 專家協作、派工與同題會診 | `data/groups/AgentGroupRouting.kt`、`ChatService.runGroupTurn` | `AgentGroupRoutingTest` |
+| 訊息與附件前處理、回收及超限重試 | `service/ChatInputPreprocessing.kt`、`ChatContextRetry.kt` | `ChatContextRetryTest` |
 | 串流節流、dirty marker、持久化鎖與清理 | `service/StreamingConversationPersistence.kt`；快照保護及 Room 寫入仍在 ChatService | `StreamingConversationPersistenceTest`、`ChatServiceTest` |
 | 壓縮 view、來源／tail 選擇、prefix 失效 | `service/ConversationCompactionCoordinator.kt`；會話鎖由 ChatService 提供 | compaction planner／view／模型選擇 JVM，`Full` |
 | 壓縮模型請求、map／reduce、來源邊界校驗 | `service/ConversationCompactionGenerator.kt` | compaction planner／view／模型選擇 JVM，`Full` |
@@ -35,7 +37,7 @@
 
 | 狀態 | 原持有者與生命週期 |
 | --- | --- |
-| 工作、佇列、會話／壓縮鎖與壓縮輸入 | `ChatService`；沿用既有對話／工作生命週期 |
+| 工作、口頭確認、會話／壓縮鎖與壓縮輸入 | `ChatService`；沿用既有對話／工作生命週期 |
 | 持久化鎖、dirty marker、節流及清理 | `StreamingConversationPersistence`；ChatService 明確保存與串流寫入共用同一 owner |
 | Progressive catalog 的 `ToolActivationState` | `ChatService` 的對話狀態；factory 延遲取得並移除已消失的 MCP 名稱，不自行快取或重設 |
 | 本次執行的暫停／取消與 Overlay owner | `GenerationLoop` 的 `AgentRunControl`；適配層只轉交同一個 owner 與暫停回呼 |

@@ -24,7 +24,20 @@ internal fun Settings.assistantForChatModel(model: Model, conversationAssistantI
     val modelProfile = assistantForModel(model)
     val agent = assistants.firstOrNull { it.id == conversationAssistantId && it.isChatAgent } ?: return modelProfile
     return modelProfile.copy(
+        id = agent.id,
         name = agent.name,
+        isChatAgent = true,
+        reasoningLevel = agent.reasoningLevel.takeIf {
+            agent.chatModelId == model.id && it != me.rerere.ai.core.ReasoningLevel.AUTO
+        } ?: modelProfile.reasoningLevel,
+        mcpServers = agent.mcpServers,
+        localTools = agent.localTools,
+        disabledLocalTools = modelProfile.disabledLocalTools + agent.disabledLocalTools,
+        enabledSkills = agent.enabledSkills,
+        enableMemory = agent.enableMemory,
+        useGlobalMemory = false,
+        workspaceId = agent.workspaceId,
+        coldMemoryDir = agent.coldMemoryDir,
         agentIdentity = agent.agentIdentity,
         systemPrompt = listOf(modelProfile.systemPrompt, agent.systemPrompt)
             .filter(String::isNotBlank).distinct().joinToString("\n\n"),

@@ -94,6 +94,24 @@ class ZeroLiquidDockScreenshotTest {
             cancel()
         }
         first.assertIsSelected()
+        compose.runOnIdle { check(selections.isEmpty()) }
+    }
+
+    @Test
+    fun horizontalDragKeepsTrackingOutsideTheBarUntilRelease() {
+        setDock()
+        val first = compose.onNodeWithContentDescription("對話")
+        val last = compose.onNodeWithContentDescription("我的")
+        val distance = last.fetchSemanticsNode().boundsInRoot.center.x - first.fetchSemanticsNode().boundsInRoot.center.x
+        first.performTouchInput {
+            down(center)
+            moveTo(center + Offset(distance / 2f, 0f))
+            moveTo(center + Offset(distance, -height.toFloat()))
+        }
+        first.assertIsSelected()
+        first.performTouchInput { up() }
+        last.assertIsSelected()
+        compose.runOnIdle { check(selections == listOf(2)) }
     }
 
     @Test

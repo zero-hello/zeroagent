@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousCapsule
 import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
 import io.github.neoruaa.glasmio.core.LocalGlassAppearance
-import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
+import io.github.neoruaa.glasmio.core.resolveGlassIntensity
 import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider
@@ -56,11 +56,14 @@ internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
     val amount: Float = DefaultGlassIntensity,
     val hdrEnabled: Boolean = true,
-)
+) {
+    val resolvedIntensity: Float
+        get() = resolveGlassIntensity(amount)
+}
 
 internal val LocalZeroGlassSettings = compositionLocalOf { ZeroGlassSettings() }
 internal val LocalZeroGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-private val InsideGlassSurface = staticCompositionLocalOf { false }
+internal val InsideGlassSurface = staticCompositionLocalOf { false }
 internal val LocalZeroHdrDisplayOverride = staticCompositionLocalOf<Boolean?> { null }
 
 @Composable
@@ -108,7 +111,7 @@ fun ZeroGlassHost(
     val inline = remember { ZeroStripHost() }
     val settings = LocalZeroGlassSettings.current
     val appearance = LocalGlassAppearance.current.copy(
-        glassIntensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: settings.amount),
+        glassIntensity = settings.resolvedIntensity,
         liquidGlassEnabled = settings.enabled && LocalGlassAppearance.current.liquidGlassEnabled,
         reduceTransparency = !settings.enabled,
     )
@@ -132,8 +135,11 @@ fun ZeroGlassHost(
                     Box(Modifier.matchParentSize()) {
                         LocalZeroToastSources.current?.Register()
                         inline.Overlay()
-                        slots.entries.forEach { entry -> key(entry) { entry.value.invoke(this) } }
-                        overlayContent()
+                        // A list action's local zIndex must never outrank the input/header or a menu.
+                        if (slots.entries.isNotEmpty()) Box(Modifier.matchParentSize()) {
+                            slots.entries.forEach { entry -> key(entry) { entry.value.invoke(this) } }
+                        }
+                        Box(Modifier.matchParentSize(), content = overlayContent)
                         menus.Overlay()
                     }
                 }
@@ -148,7 +154,6 @@ fun ZeroGlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = ContinuousCapsule,
     contentAlignment: Alignment = Alignment.Center,
-    amountOverride: Float? = null,
     castShadow: Boolean = false,
     role: GlassRole = GlassRole.Header,
     enabled: Boolean = true,
@@ -171,23 +176,28 @@ fun ZeroGlassSurface(
             onLongClick = onLongClick,
             surface = { glyphs ->
                 ZeroGlassSurface(
-                    Modifier.fillMaxSize(), shape, contentAlignment, amountOverride,
+                    Modifier.fillMaxSize(), shape, contentAlignment,
                     castShadow = castShadow, role = role, enabled = enabled, content = glyphs,
                 )
             },
-            content = content,
+            content = {
+                CompositionLocalProvider(InsideGlassSurface provides true) { content() }
+            },
         )
         return
     }
     val nested = InsideGlassSurface.current
-    val source = page ?: LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
+    val source = if (nested) null else page ?: LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
     if (nested || source == null || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
-        val background = if (nested || settings.enabled) Modifier else Modifier.background(ZeroTheme.colors.surfaceElevated, shape)
+        val background = if (nested) Modifier else Modifier.background(
+            ZeroTheme.colors.surfaceElevated.copy(alpha = if (settings.enabled) 1f - .12f * settings.resolvedIntensity else 1f),
+            shape,
+        )
         Box(modifier.withAction(enabled, onClick, onLongClick).then(background), contentAlignment = contentAlignment, content = content)
         return
     }
     val appearance = LocalGlassAppearance.current
-    val intensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: amountOverride ?: settings.amount)
+    val intensity = settings.resolvedIntensity
     GlasmioBackdropProvider(source) {
         CompositionLocalProvider(
             LocalGlassAppearance provides appearance.copy(glassIntensity = intensity),

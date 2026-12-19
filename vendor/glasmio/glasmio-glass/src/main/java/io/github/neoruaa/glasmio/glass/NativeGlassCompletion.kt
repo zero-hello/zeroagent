@@ -40,7 +40,7 @@ internal data class NativeGlassCompletion(
     val pressGlow: NativeGlassPressGlow? = null,
     val specializeMenuTint: Boolean = false,
     val outputAlpha: Float = 1f,
-    val intensity: Float = io.github.neoruaa.glasmio.core.DefaultGlassIntensity,
+    val intensity: Float,
 )
 
 /** A present capability keeps its shader topology even when no member is pressed. */

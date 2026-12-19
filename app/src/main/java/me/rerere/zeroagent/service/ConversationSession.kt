@@ -4,15 +4,12 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.withContext
 import me.rerere.zeroagent.data.model.Conversation
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.uuid.Uuid
@@ -29,13 +26,8 @@ class ConversationSession(
 ) {
     // 会话状态
     val state = MutableStateFlow(initial)
-    val messageQueue = MessageQueue()
+    internal val consent = me.rerere.zeroagent.data.ai.tools.SpokenConsent(id)
     internal val interactiveSend = Mutex()
-
-    // 从队列取出到写入会话历史之间，附件仍需作为有效引用保留。
-    @Volatile
-    var submittingMessage: QueuedMessage? = null
-        internal set
 
     // 原子引用计数
     private val refCount = AtomicInteger(0)
@@ -46,11 +38,28 @@ class ConversationSession(
     // 生成任务（内聚在 session 中）
     private val _generationJob = MutableStateFlow<Job?>(null)
     private val activeJobs = mutableSetOf<Job>()
-    val generationJob: StateFlow<Job?> = _generationJob.asStateFlow()
-    val isGenerating: Boolean get() = _generationJob.value?.isActive == true
+    // Observers (especially external automation) subscribe immediately after send(). Keep
+    // the session busy throughout database admission, even before a model job exists.
+    private val admissions = linkedSetOf<Job>()
+    private val visibleWork = MutableStateFlow<Job?>(null)
+    val generationJob: StateFlow<Job?> = visibleWork.asStateFlow()
+    val isGenerating: Boolean get() = visibleWork.value?.isActive == true
+
+    @Synchronized
+    internal fun beginSend(job: Job) {
+        admissions += job
+        visibleWork.value = job
+        job.invokeOnCompletion {
+            synchronized(this) {
+                admissions.remove(job)
+                if (visibleWork.value === job) {
+                    visibleWork.value = admissions.lastOrNull() ?: _generationJob.value
+                }
+            }
+        }
+    }
     val isInUse: Boolean
-        get() = refCount.get() > 0 || _generationJob.value != null ||
-                messageQueue.state.value.messages.isNotEmpty()
+        get() = refCount.get() > 0 || visibleWork.value != null
 
     // 空闲检查任务
     private var idleCheckJob: Job? = null
@@ -89,15 +98,17 @@ class ConversationSession(
     fun setJob(job: Job?, cancelPrevious: Boolean = true) {
         val previous = _generationJob.value
         _generationJob.value = job
+        if (admissions.isEmpty()) visibleWork.value = job
         if (cancelPrevious) previous?.cancel()
         if (job != null) activeJobs.add(job)
         job?.invokeOnCompletion { cause ->
             synchronized(this) {
                 activeJobs.remove(job)
-                // Also propagate cancellation when a queued coroutine never entered its body.
+                // A cancelled continuation may never enter its coroutine body.
                 if (!cancelPrevious && cause is CancellationException) previous?.cancel()
                 // A replaced job must not clear or advance its successor.
                 if (_generationJob.compareAndSet(job, null)) {
+                    if (admissions.isEmpty()) visibleWork.value = null
                     onGenerationFinished(id, cause)
                     if (refCount.get() <= 0) scheduleIdleCheck()
                 }
@@ -106,11 +117,26 @@ class ConversationSession(
         job?.start()
     }
 
+    // Task removal can race a database write. Register and start only if the sender
+    // still owns a live admission while holding the same monitor as cancellation.
+    @Synchronized
+    internal fun startAdmittedJob(sender: Job, generation: Job) {
+        if (sender in admissions && sender.isActive) setJob(generation) else generation.cancel()
+    }
+
+    @Synchronized
+    internal fun cancelAttendedWork(): List<Job> {
+        consent.clear()
+        val senders = admissions.toList()
+        senders.asReversed().forEach { it.cancel() }
+        return senders + cancelJobs()
+    }
+
     fun getJob(): Job? = _generationJob.value
 
     @Synchronized
     fun cancelJobs(): List<Job> = activeJobs.toList().also { jobs ->
-        // Cancel waiters first so a predecessor finishing cannot start the next approval.
+        // Cancel continuations before the generation they depend on.
         jobs.asReversed().forEach { it.cancel() }
     }
 
@@ -132,20 +158,10 @@ class ConversationSession(
     @Synchronized
     fun cleanup() {
         _generationJob.value = null
-        cancelJobs()
+        visibleWork.value = null
+        cancelAttendedWork()
+        admissions.clear()
         idleCheckJob?.cancel()
         idleCheckJob = null
-    }
-}
-
-/** Serialize approval saves without cancelling earlier decisions; stopping cancels the whole chain. */
-internal suspend fun afterPreviousGeneration(previous: Job?, block: suspend () -> Unit) {
-    try {
-        previous?.join()
-        block()
-    } catch (e: CancellationException) {
-        previous?.cancel()
-        withContext(NonCancellable) { previous?.join() }
-        throw e
     }
 }

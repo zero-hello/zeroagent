@@ -161,7 +161,7 @@ fun SettingProviderDetailPage(
     val provider = draft.provider
     val store = koinInject<SettingsStore>()
     val view = LocalView.current
-    val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val toaster = LocalToaster.current
     var explicitModel by remember(id) { mutableStateOf<Model?>(null) }
     var verifying by remember(id) { mutableStateOf(false) }
@@ -200,12 +200,12 @@ fun SettingProviderDetailPage(
         scope.launch {
             try {
                 store.update { it.saveProviderDraft(submitted) }
-                toaster.show(context.getString(R.string.setting_provider_page_save_success), type = ToastType.Success)
+                toaster.show(resources.getString(R.string.setting_provider_page_save_success), type = ToastType.Success)
                 if (onClose != null) onClose() else navController.popBackStack()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                toaster.show(context.getString(R.string.provider_save_failed), type = ToastType.Error)
+                toaster.show(resources.getString(R.string.provider_save_failed), type = ToastType.Error)
             } finally {
                 saving = false
             }

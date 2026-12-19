@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import me.rerere.ai.ui.UIMessagePart
-import kotlin.uuid.Uuid
 
 internal const val CHAT_APPROVAL_METADATA = "zeroagent.chat_approval"
 
@@ -26,34 +25,48 @@ internal fun chatApprovalTarget(tool: UIMessagePart.Tool): String? {
     } else null
 }
 
-internal fun chatApprovalKey(agentId: Uuid, permission: ChatPermission, target: String) = "$agentId|${permission.name}|$target"
-
 internal fun isChatApprovalReply(text: String): Boolean {
     val reply = text.trim().trimEnd('。', '！', '!', '.', '，', ',').trim().lowercase()
-    return reply in setOf("好", "好的", "好啊", "可以", "行", "沒問題", "沒问题", "同意", "可以啊", "好，請幫我", "以後這類都可以直接幫我查", "yes", "yes please", "go ahead", "sure", "ok", "okay")
+    return reply in setOf("好", "好的", "好啊", "可以", "行", "沒問題", "沒问题", "同意", "可以啊", "好，請幫我", "確認", "確認執行", "請執行", "請繼續", "好，執行", "可以執行", "確定", "同意執行", "執行", "yes", "yes please", "go ahead", "sure", "ok", "okay")
 }
 
-internal fun revokedChatPermissions(text: String): Set<ChatPermission> {
-    val reply = text.trim().lowercase()
-    if (!reply.startsWith("以後不要") && !reply.startsWith("撤銷") && !reply.startsWith("取消授權") &&
-        !reply.startsWith("stop accessing") && !reply.startsWith("revoke")) return emptySet()
-    return ChatPermission.entries.filterTo(mutableSetOf()) { permission ->
-        when (permission) {
-            ChatPermission.ExternalApp -> listOf("外部", "應用程式", "app").any { it in reply }
-        }
-    }
-}
-
-internal fun chatApprovalPrompt(tool: UIMessagePart.Tool): Pair<ChatPermission, String>? {
-    if (!tool.isPending || tool.executionStartedAt != null) return null
-    val permission = chatPermission(tool.toolName) ?: return null
-    if (tool.metadata?.get(CHAT_APPROVAL_METADATA) != JsonPrimitive(permission.name)) return null
-    return permission to (chatApprovalTarget(tool) ?: return null)
-}
+internal fun needsSpokenConsent(tool: UIMessagePart.Tool): Boolean =
+    tool.isPending && !tool.isExecuted && tool.executionStartedAt == null &&
+        tool.toolName != ToolApprovalPolicy.ASK_USER_TOOL_NAME
 
 internal fun chatApprovalQuestion(tools: List<UIMessagePart.Tool>): UIMessagePart.Text? {
-    val (permission, target) = tools.firstNotNullOfOrNull(::chatApprovalPrompt) ?: return null
-    return UIMessagePart.Text("\n\n${permission.question}（$target）你可以直接回覆「可以」。之後這類操作我會記住你的同意。")
+    val tool = tools.firstOrNull(::needsSpokenConsent) ?: return null
+    val action = when (tool.toolName) {
+        "launch_app", "launch_activity" -> "開啟外部 App"
+        "set_chat_theme" -> "更改這個聊天室的主題"
+        "clipboard_tool" -> "存取裝置剪貼簿"
+        "delete_file", "batch_delete" -> "刪除檔案，這可能無法復原"
+        "delete_agent_memory" -> "刪除這則記憶"
+        "send_sms", "send_sms_intent" -> "傳送簡訊，可能產生費用"
+        "send_email_intent" -> "開啟郵件草稿"
+        "create_directory" -> "建立資料夾"
+        "create_contact" -> "新增聯絡人"
+        "create_calendar_event" -> "新增行事曆事件"
+        "write_text_file", "write_binary_file" -> "寫入檔案，可能覆蓋原內容"
+        "copy_file", "batch_copy" -> "複製檔案"
+        "move_file", "batch_move" -> "移動檔案"
+        "run_root_command" -> "以 Root 權限執行指令，可能改變系統狀態"
+        "shizuku_exec" -> "透過 Shizuku 執行系統指令"
+        "termux_run_command", "termux_session_start" -> "在 Termux 執行指令"
+        "ssh_exec", "ssh_exec_saved" -> "在遠端主機執行 SSH 指令"
+        else -> "使用「${tool.toolName}」操作"
+    }
+    val input = runCatching { Json.parseToJsonElement(tool.input) as? JsonObject }.getOrNull()
+    val fields = listOf("package_name", "app_name", "package", "app", "path", "paths", "file", "filename", "source",
+        "destination", "target", "phone", "phone_number", "number", "to", "host", "title", "name", "theme", "command", "cmd")
+    val detail = fields.mapNotNull { key ->
+        val value = (input?.get(key) as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        if (Regex("(?i)password|token|secret|api[_-]?key|bearer|authorization|sk-|://[^/]+@").containsMatchIn(value)) {
+            return@mapNotNull "[已隱藏敏感內容]"
+        }
+        value.replace(Regex("[\\p{Cc}\\p{Cf}]"), " ").let { if (it.length > 300) it.take(300) + "…" else it }
+    }.joinToString(" → ").let { if (it.isBlank()) "" else "（$it）" }
+    return UIMessagePart.Text("\n\n我準備$action$detail。可以執行這一次嗎？請回覆「可以」或「不要」。")
 }
 
-internal fun isOwnAgentProfileTool(name: String) = name in setOf("update_agent_profile", "save_agent_memory", "delete_agent_memory")
+internal fun isOwnAgentProfileTool(name: String) = name in setOf("update_agent_profile", "save_agent_memory")

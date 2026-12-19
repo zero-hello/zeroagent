@@ -97,7 +97,7 @@ internal fun ComposerActionRow(
                 ),
             )
             input(Modifier.weight(1f))
-            // A new draft can be queued while the current answer is still streaming.
+            // Send interrupts the active turn. Stop remains available without sending.
             if (loading && hasDraft) {
                 GlassComposerAction(ComposerPrimary.Send, true, Modifier, null, onStop, onSend, onLongSend)
             }

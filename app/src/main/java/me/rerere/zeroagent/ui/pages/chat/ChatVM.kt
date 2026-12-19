@@ -251,16 +251,6 @@ class ChatVM(
 
     fun clearAllErrors() = chatService.clearAllErrors()
 
-    val messageQueue = chatService.getMessageQueueFlow(_conversationId)
-
-    fun removeQueuedMessage(id: Uuid) = chatService.removeQueuedMessage(_conversationId, id)
-
-    fun beginEditQueuedMessage(id: Uuid) = chatService.beginEditQueuedMessage(_conversationId, id)
-
-    fun finishEditQueuedMessage(id: Uuid, parts: List<UIMessagePart>?) =
-        chatService.finishEditQueuedMessage(_conversationId, id, parts)
-
-    fun resumeMessageQueue() = chatService.resumeMessageQueue(_conversationId)
 
     // 生成完成
     val generationDoneFlow: SharedFlow<Uuid> = chatService.generationDoneFlow
@@ -386,29 +376,11 @@ class ChatVM(
         chatService.regenerateAtMessage(_conversationId, message, regenerateAssistantMsg, excludedContext)
     }
 
-    fun handleToolApproval(
-        toolCallId: String,
-        approved: Boolean,
-        reason: String = "",
-        scope: me.rerere.zeroagent.service.ChatService.ApprovalScope =
-            me.rerere.zeroagent.service.ChatService.ApprovalScope.Once,
-        toolName: String? = null,
-    ) {
-        chatService.handleToolApproval(
-            conversationId = _conversationId,
-            toolCallId = toolCallId,
-            approved = approved,
-            reason = reason,
-            scope = scope,
-            toolName = toolName,
-        )
-    }
-
     fun handleToolAnswer(
         toolCallId: String,
         answer: String,
     ) {
-        chatService.handleToolApproval(_conversationId, toolCallId, approved = true, answer = answer)
+        chatService.answerUserQuestion(_conversationId, toolCallId, answer)
     }
 
     suspend fun rerunTool(toolCallId: String): me.rerere.zeroagent.service.ChatService.RerunToolResult =

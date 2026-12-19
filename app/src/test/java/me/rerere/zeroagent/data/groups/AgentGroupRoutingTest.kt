@@ -16,6 +16,21 @@ import kotlin.uuid.Uuid
 @RunWith(RobolectricTestRunner::class)
 @Config(application = android.app.Application::class, sdk = [35])
 class AgentGroupRoutingTest {
+    @Test fun modesPreserveMemberOrderAndLegacyRooms() {
+        val a = GroupSpeaker(Uuid.random(), "甲")
+        val b = GroupSpeaker(Uuid.random(), "乙")
+        val members = listOf(a, b, a)
+        assertEquals(listOf(a, b, a), AgentGroupRouting.plan(GroupMode.DISPATCH, "@乙", members))
+        assertEquals(listOf(a, b), AgentGroupRouting.plan(GroupMode.CONSULT, "@乙", members))
+        assertEquals(listOf(b), AgentGroupRouting.plan(GroupMode.RELAY, "@乙", members))
+        val legacy = JsonInstant.decodeFromString<AgentGroup>("""{"name":"群組","memberIds":["${a.id}","${b.id}"]}""")
+        assertEquals(GroupMode.RELAY, legacy.mode)
+        for (mode in GroupMode.entries) {
+            val room = legacy.copy(mode = mode)
+            assertEquals(room, JsonInstant.decodeFromString<AgentGroup>(JsonInstant.encodeToString(room)))
+        }
+    }
+
     @Test fun `an explicit or directly named member replies alone`() {
         val first = GroupSpeaker(Uuid.random(), "6767")
         val second = GroupSpeaker(Uuid.random(), "小白")

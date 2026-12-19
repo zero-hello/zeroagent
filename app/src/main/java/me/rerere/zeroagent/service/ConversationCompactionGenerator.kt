@@ -118,7 +118,7 @@ internal class ConversationCompactionGenerator(
                 appendLine()
                 appendLine()
                 append(
-                    settings.compressPrompt.applyPlaceholders(
+                    settings.compressPrompt.ifBlank { me.rerere.zeroagent.data.ai.prompts.DEFAULT_COMPRESS_PROMPT }.applyPlaceholders(
                         "content" to contentToCompress,
                         "target_tokens" to requestedTargetTokens.toString(),
                         "additional_context" to if (additionalPrompt.isNotBlank()) {

@@ -33,7 +33,9 @@ suspend fun AwaitPointerEventScope.awaitHorizontalControlGesture(
     while (true) {
         val event = awaitPointerEvent()
         val pointer = event.changes.firstOrNull { it.id == pointerId } ?: return
-        if (!capture && pointer.isConsumed) return
+        // Compose delivers ACTION_CANCEL as an already-consumed synthetic up.
+        // Keep captured moves outside the hit box, but never commit that release.
+        if (pointer.isConsumed && (!capture || !pointer.pressed)) return
         if (event.changes.size > 1) tapCandidate = false
         val position = pointer.position + handoffOffset
         val delta = pointer.position - pointer.previousPosition

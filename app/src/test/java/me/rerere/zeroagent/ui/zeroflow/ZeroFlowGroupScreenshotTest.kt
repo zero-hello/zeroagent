@@ -14,6 +14,7 @@ import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.Settings
+import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.db.AppDatabase
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.repository.FilesRepository
@@ -64,9 +65,11 @@ import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.model.toMessageNode
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import me.rerere.zeroagent.ui.pages.chat.ChatSharedFilesContent
 import me.rerere.zeroagent.ui.pages.chat.GroupEditorSheet
 import me.rerere.zeroagent.ui.pages.chat.GroupRoomHeader
+import me.rerere.zeroagent.ui.pages.chat.title
 import me.rerere.zeroagent.ui.pages.chat.sharedChatFiles
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -91,7 +94,7 @@ class ZeroFlowGroupScreenshotTest {
     @Test fun compactGroupEditorCanReachSave() {
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
-                Surface(Modifier.fillMaxSize()) {
+                ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = { Surface(Modifier.fillMaxSize()) {} }) {
                     Box {
                         GroupRoomHeader(group, agents.take(3), {}, {}, {}, {})
                         GroupEditorSheet(agents, group, onDismiss = {}, onSave = { _, _ -> }, onSharedFiles = {})
@@ -99,7 +102,7 @@ class ZeroFlowGroupScreenshotTest {
                 }
             }
         }
-        compose.onNodeWithText("群組資訊").assertIsDisplayed()
+        compose.onNodeWithText("群組資訊 · ${group.mode.title}").assertIsDisplayed()
         capture("group-editor-compact")
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("儲存變更"))
         compose.onNodeWithText("儲存變更").assertIsDisplayed().assertIsEnabled()
@@ -142,7 +145,12 @@ class ZeroFlowGroupScreenshotTest {
         val scope = AppScope()
         val database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
         val files = FilesManager(app, FilesRepository(database.managedFileDao()), scope)
-        startKoin { modules(module { single { files } }) }
+        startKoin {
+            modules(module {
+                single { files }
+                single { SettingsStore(app, scope) }
+            })
+        }
         try {
             var stopped = false
             compose.setContent {
@@ -154,7 +162,7 @@ class ZeroFlowGroupScreenshotTest {
                         LocalToaster provides rememberToasterState(),
                         LocalTTSState provides IdleTts,
                     ) {
-                        Surface(Modifier.fillMaxSize()) {
+                        ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = { Surface(Modifier.fillMaxSize()) {} }) {
                             Column {
                                 GroupRoomHeader(group, members, {}, {}, {}, {})
                                 Column(
@@ -190,6 +198,7 @@ class ZeroFlowGroupScreenshotTest {
             compose.waitForIdle()
             compose.onAllNodesWithContentDescription(compose.activity.getString(R.string.stop), useUnmergedTree = true)
                 .assertCountEquals(1)
+            compose.onNodeWithTag("composer_send").assertIsDisplayed().assertIsEnabled()
             compose.onNodeWithTag("composer_stop").assertIsDisplayed()
             capture("group-conversation-working-stop")
             compose.onNodeWithTag("composer_stop").performClick()

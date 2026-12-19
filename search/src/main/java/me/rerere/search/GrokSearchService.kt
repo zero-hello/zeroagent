@@ -25,6 +25,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 private const val TAG = "GrokSearchService"
+private const val DEFAULT_PROMPT = "You are a helpful search assistant. Search the web to find accurate and up-to-date information for the user's query. Provide a comprehensive answer with citations."
 
 object GrokSearchService : SearchService<SearchServiceOptions.GrokOptions> {
     override val name: String = "Grok"
@@ -72,7 +73,7 @@ object GrokSearchService : SearchService<SearchServiceOptions.GrokOptions> {
                 put("input", buildJsonArray {
                     add(buildJsonObject {
                         put("role", JsonPrimitive("system"))
-                        put("content", JsonPrimitive(serviceOptions.systemPrompt))
+                        put("content", JsonPrimitive(serviceOptions.systemPrompt.ifBlank { DEFAULT_PROMPT }))
                     })
                     add(buildJsonObject {
                         put("role", JsonPrimitive("user"))

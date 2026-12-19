@@ -43,7 +43,8 @@ import androidx.compose.ui.unit.dp
 /** Keep the page's actions in the Scaffold foreground while its list scrolls underneath. */
 internal class ZeroStripHost {
     private class Slot(val content: State<@Composable BoxScope.() -> Unit>) {
-        var touch: InteractiveHighlight? = null
+        var touch by mutableStateOf<InteractiveHighlight?>(null)
+        var opacity: State<Float>? = null
         val lifted = androidx.compose.runtime.derivedStateOf {
             touch?.let { it.isPressed || kotlin.math.abs(it.pressProgress) > .001f || it.offset.getDistanceSquared() > .25f } == true
         }
@@ -69,6 +70,9 @@ internal class ZeroStripHost {
                 }
                 size = anchor.size
                 offset = root.localPositionOf(anchor, Offset.Zero)
+            } else {
+                // A transition can detach a lazy item before its slot is disposed.
+                visible = Rect.Zero
             }
         }
     }
@@ -122,6 +126,7 @@ internal class ZeroStripHost {
             }
         }
         slot.touch = touch
+        slot.opacity = LocalInlineGlassOpacity.current
         Box(
             modifier.then(if (onClick != null && onLongClick == null) Modifier.captureGlassPress(clickSource, onClick) else Modifier)
                 .withAction(enabled, onClick, onLongClick, clickSource)
@@ -160,6 +165,7 @@ internal class ZeroStripHost {
                             val panel = measurables.single().measure(Constraints.fixed(size.width, size.height))
                             layout(constraints.maxWidth, constraints.maxHeight) {
                                 panel.placeWithLayer(0, 0) {
+                                    alpha = slot.opacity?.value ?: 1f
                                     translationX = slot.offset.x
                                     translationY = slot.offset.y
                                 }
@@ -172,6 +178,7 @@ internal class ZeroStripHost {
     }
 }
 
+internal val LocalInlineGlassOpacity = staticCompositionLocalOf<State<Float>?> { null }
 internal val LocalInlineHighlight = staticCompositionLocalOf<InteractiveHighlight?> { null }
 internal val LocalZeroStripHost = staticCompositionLocalOf<ZeroStripHost?> { null }
 

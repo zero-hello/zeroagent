@@ -7,7 +7,7 @@
     <string name="update_manual_available">找到新版本。</string>
     <string name="update_manual_no_compatible_apk">找到新版本，但沒有適合這台裝置的安裝檔。</string>
     <string name="update_manual_failed">無法檢查更新。請確認網路連線後再試一次。</string>
-    <string name="update_bundled_changes">• 优化浮动按钮回弹与玻璃预览。\n\n• Agent 默认使用应用图标，可从相册选图或恢复默认。\n\n• 启动时在后台预热玻璃着色器。</string>
+    <string name="update_bundled_changes">发送新消息即可打断回复。敏感操作改在对话中确认，Agent 指挥中心可管理专家、协作与排程，并修复了菜单边框和自定义提示词显示。</string>
     <string name="update_apk_ready">更新檔已就緒。</string>
     <string name="update_install_ready_apk">立即安裝</string>
 </resources>

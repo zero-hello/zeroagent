@@ -48,7 +48,10 @@ class ZeroGlassHardwareTest {
         val degree = mutableFloatStateOf(0f)
         val density = mutableFloatStateOf(3f)
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density.floatValue)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density.floatValue),
+                LocalZeroGlassSettings provides ZeroGlassSettings(amount = degree.floatValue),
+            ) {
                 ZeroTheme.Provide(isDark = true) {
                     ZeroGlassHost(Modifier.size(200.dp, 110.dp).testTag("boundary"), sampledContent = {
                         // A high-contrast stripe grid exposes changes in the bevel and preserves a centred fiducial.
@@ -60,7 +63,7 @@ class ZeroGlassHardwareTest {
                         })
                     }, overlayContent = {
                         ZeroGlassSurface(Modifier.align(Alignment.Center).size(112.dp, 56.dp),
-                            role = GlassRole.Preview, amountOverride = degree.floatValue) {}
+                            role = GlassRole.Preview) {}
                     })
                 }
             }

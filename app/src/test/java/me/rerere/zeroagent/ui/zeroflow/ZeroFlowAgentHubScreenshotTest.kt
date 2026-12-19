@@ -126,10 +126,12 @@ class ZeroFlowAgentHubScreenshotTest {
         val createActions = compose.onAllNodesWithContentDescription(text(R.string.agent_hub_create))
         val header = createActions.fetchSemanticsNodes().withIndex().minBy { it.value.boundsInWindow.top }.index
         createActions[header].performClick()
-        compose.onNodeWithText(text(R.string.agent_hub_create)).assertIsDisplayed()
+        compose.onNodeWithText("建立專屬 Agent").assertIsDisplayed()
+        compose.onNodeWithText("建立協作群組").assertIsDisplayed()
+        compose.onNodeWithText("新增排程或工作流").assertIsDisplayed()
         capture("agent-hub-create-menu")
 
-        compose.onNodeWithText(text(R.string.agent_hub_create)).performClick()
+        compose.onNodeWithText("建立專屬 Agent").performClick()
         compose.onNodeWithText(text(R.string.skill_detail_page_create)).assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.zero_hub_required_name)).assertIsDisplayed()
         capture("agent-hub-create-page")
@@ -140,11 +142,17 @@ class ZeroFlowAgentHubScreenshotTest {
         compose.onNodeWithContentDescription(text(R.string.cancel)).performClick()
 
         compose.onNodeWithContentDescription(text(R.string.zero_hub_team)).performClick()
-        compose.onNodeWithText(text(R.string.zero_automation_activity_week)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.zero_hub_primary)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.command_center_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.zero_automation_activity_week)).assertDoesNotExist()
+        compose.onNodeWithText("尚無排程").assertIsDisplayed()
+        compose.onNodeWithText("每日重點").assertIsDisplayed()
+        compose.onNodeWithText("狀態檢查").assertIsDisplayed()
+        compose.onNodeWithText("定時提醒").assertIsDisplayed()
+        compose.onNodeWithText("專案助理 · 主要").assertIsDisplayed()
+        compose.onNodeWithText("建立專家").assertIsDisplayed()
         capture("agent-hub-team")
-        compose.onNodeWithText(text(R.string.zero_hub_hide_activity)).performClick()
-        compose.onNodeWithText(text(R.string.zero_hub_show_activity)).assertIsDisplayed()
+        compose.onNodeWithText("快速組隊").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("擴充能力").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.agent_hub_me)).performClick()
         compose.onNodeWithText("Zero").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.settings)).assertIsDisplayed()
@@ -188,7 +196,10 @@ class ZeroFlowAgentHubScreenshotTest {
         }
         compose.setContent {
             ZeroTheme.Provide(isDark = true) {
-                CompositionLocalProvider(LocalToaster provides rememberToasterState()) {
+                CompositionLocalProvider(
+                    LocalNavController provides Navigator(mutableListOf(Screen.AgentHub)),
+                    LocalToaster provides rememberToasterState(),
+                ) {
                     ChatAgentProfilePage(settings.assistantId.toString()) {}
                 }
             }

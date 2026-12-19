@@ -157,7 +157,6 @@ fun ChatMessage(
     onToggleFavorite: (() -> Unit)? = null,
     onTranslate: ((UIMessage, Locale) -> Unit)? = null,
     onClearTranslation: (UIMessage) -> Unit = {},
-    onToolApproval: ((toolCallId: String, approved: Boolean, reason: String, scope: me.rerere.zeroagent.service.ChatService.ApprovalScope, toolName: String) -> Unit)? = null,
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
     onRerunTool: (suspend (toolCallId: String) -> me.rerere.zeroagent.service.ChatService.RerunToolResult)? = null,
     turnFooter: TurnFooter? = null,
@@ -262,7 +261,6 @@ fun ChatMessage(
                         loading = loading,
                         generationActive = generationActive,
                         model = model,
-                        onToolApproval = onToolApproval,
                         onToolAnswer = onToolAnswer,
                         onRerunTool = onRerunTool,
                         onUserMessageClick = if (message.role == MessageRole.USER) onEdit else null,
@@ -409,7 +407,6 @@ private fun MessagePartsBlock(
     personalMemoryUpdated: Boolean,
     loading: Boolean,
     generationActive: Boolean = loading,
-    onToolApproval: ((toolCallId: String, approved: Boolean, reason: String, scope: me.rerere.zeroagent.service.ChatService.ApprovalScope, toolName: String) -> Unit)? = null,
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
     onRerunTool: (suspend (toolCallId: String) -> me.rerere.zeroagent.service.ChatService.RerunToolResult)? = null,
     onUserMessageClick: (() -> Unit)? = null,
@@ -483,17 +480,16 @@ private fun MessagePartsBlock(
     // `remember(parts)` compares structurally, which is cheap here: these are data classes, and
     // the bulk of a streaming part is one string whose length differs on every delta, so the
     // comparison short-circuits without walking the text.
-    val groupedParts = remember(parts) { parts.groupMessageParts() }
+    val groupedParts = remember(parts) {
+        parts.filterNot { it is UIMessagePart.Tool && me.rerere.zeroagent.data.ai.tools.needsSpokenConsent(it) }
+            .groupMessageParts()
+    }
     groupedParts.fastForEach { block ->
         when (block) {
             is MessagePartBlock.ThinkingBlock -> {
                 if (block.steps.isNotEmpty()) {
                     val isReasoningOnlyBlock = block.steps.fastAll { it is ThinkingStep.ReasoningStep }
-                    // Force-expand whenever any tool step is awaiting approval. Without
-                    // this, on 3+ pending tool calls only the last 2 rows are visible
-                    // and the first sits hidden behind the "show more" arrow — easy to
-                    // miss when the agent is asking for the user's go-ahead.
-                    val hasPendingApproval = block.steps.any {
+                    val hasQuestion = block.steps.any {
                         it is ThinkingStep.ToolStep &&
                             it.tool.approvalState is ToolApprovalState.Pending
                     }
@@ -519,7 +515,7 @@ private fun MessagePartsBlock(
                         modifier = Modifier.contentReveal(),
                         steps = block.steps,
                         collapsedAdaptiveWidth = isReasoningOnlyBlock,
-                        forceExpanded = hasPendingApproval,
+                        forceExpanded = hasQuestion,
                         collapsedVisibleCount = if (showSummary) 0 else 2,
                         collapsedSummary = summary,
                         cardColors = CardDefaults.cardColors(
@@ -544,7 +540,6 @@ private fun MessagePartsBlock(
                                         tool = step.tool,
                                         loading = loading && !step.tool.isExecuted,
                                         generationActive = generationActive,
-                                        onToolApproval = onToolApproval,
                                         onToolAnswer = onToolAnswer,
                                         onRerunTool = onRerunTool,
                                     )

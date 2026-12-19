@@ -73,6 +73,7 @@ import me.rerere.zeroagent.ui.designsystem.ZeroAppearance
 import me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard
 import me.rerere.zeroagent.ui.designsystem.ZeroQuotePreviewCard
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import me.rerere.zeroagent.ui.hooks.ChatInputState
 import me.rerere.zeroagent.ui.hooks.CustomTtsState
 import me.rerere.zeroagent.service.AgentAppDisplay
@@ -297,7 +298,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
                         LocalTTSState provides IdleTts,
                     ) {
                         val focus = LocalFocusManager.current
-                        Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
+                        ZeroGlassHost(Modifier.fillMaxSize().background(ZeroTheme.colors.background), sampledContent = {
                             ChatList(
                                 innerPadding = PaddingValues(top = 100.dp, bottom = 75.dp),
                                 conversation = remember(messages) { conversation.updateCurrentMessages(messages) },
@@ -307,6 +308,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
                                 settings = settings,
                                 appPreviewState = appPreviewState,
                             )
+                        }) {
                             ChatRoomHeader(agent, onBack = {}, onSettings = { focus.clearFocus() })
                             Box(Modifier.align(Alignment.BottomCenter).testTag("chat-screenshot-composer")) {
                                 ChatInput(

@@ -44,7 +44,9 @@ class ChatServiceModelSelectionTest {
         val shared = Model(modelId = "shared", generation = ModelGenerationSettings(systemPrompt = "Shared rules"))
         val first = Assistant(name = "Scout", systemPrompt = "Research carefully", agentIdentity = "Researcher",
             isChatAgent = true, chatModelId = shared.id, icebreakerPending = true)
-        val second = Assistant(name = "Editor", systemPrompt = "Improve clarity", isChatAgent = true, chatModelId = shared.id)
+        val second = Assistant(name = "Editor", systemPrompt = "Improve clarity", isChatAgent = true,
+            chatModelId = shared.id, localTools = listOf(LocalToolOption.DeviceDiagnostics),
+            enableMemory = true, useGlobalMemory = false)
         val settings = Settings(init = false, chatModelId = shared.id, assistantId = first.id,
             assistants = listOf(legacy, first, second),
             providers = listOf(ProviderSetting.OpenAI(models = listOf(shared))))
@@ -63,8 +65,14 @@ class ChatServiceModelSelectionTest {
         assertEquals("Researcher", firstProfile.agentIdentity)
         assertEquals("Shared rules\n\nResearch carefully", firstProfile.systemPrompt)
         assertEquals("Shared rules\n\nImprove clarity", secondProfile.systemPrompt)
-        assertEquals(legacy.id, firstProfile.id)
-        assertEquals(legacy.localTools, secondProfile.localTools)
+        // Sharing a provider model must not share a memory owner or grant another profile's tools.
+        assertEquals(first.id, firstProfile.id)
+        assertEquals(second.id, secondProfile.id)
+        assertEquals(first.localTools, firstProfile.localTools)
+        assertEquals(listOf(LocalToolOption.DeviceDiagnostics), secondProfile.localTools)
+        assertTrue(secondProfile.enableMemory)
+        assertFalse(secondProfile.useGlobalMemory)
+        assertEquals(legacy.localTools, reloaded.assistantForModel(model).localTools)
     }
 
     @Test fun explicitConversationOverrideIsPreservedForSubAgents() {

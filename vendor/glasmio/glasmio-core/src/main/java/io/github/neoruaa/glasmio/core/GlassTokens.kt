@@ -34,6 +34,10 @@ const val DefaultGlassIntensity: Float = .85f
 fun normalizeGlassIntensity(value: Float): Float =
     value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DefaultGlassIntensity
 
+/** Shared by native lenses, popup surfaces, fallback rendering and developer diagnostics. */
+fun resolveGlassIntensity(saved: Float): Float =
+    normalizeGlassIntensity(GlassInspection.intensityOverride.value ?: saved)
+
 fun glassIntensityPercent(value: Float): Int =
     kotlin.math.round(normalizeGlassIntensity(value) * 100f).toInt()
 
@@ -60,7 +64,7 @@ data class GlassAppearance(
         get() = !reduceTransparency
 
     val resolvedGlassIntensity: Float
-        get() = normalizeGlassIntensity(GlassInspection.intensityOverride.value ?: glassIntensity)
+        get() = resolveGlassIntensity(glassIntensity)
 
     val resolvedGlassDiffusion: Float
         get() = normalizeGlassDiffusion(glassDiffusion)

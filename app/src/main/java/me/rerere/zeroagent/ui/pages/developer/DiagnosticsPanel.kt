@@ -94,7 +94,7 @@ internal fun DiagnosticsHost(settings: Settings) {
         window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
         onDispose { window.removeOnFrameMetricsAvailableListener(listener) }
     }
-    val strength = GlassInspection.intensityOverride.value ?: glass.amount
+    val strength = glass.resolvedIntensity
     val tier = when {
         !glass.enabled -> "Legacy"
         Build.VERSION.SDK_INT < 33 -> "RenderEffect"
@@ -179,7 +179,7 @@ private fun DeviceResources.describe(): String {
 @Composable
 internal fun OpticsPanel() {
     val glass = LocalZeroGlassSettings.current
-    val strength = GlassInspection.intensityOverride.value ?: glass.amount
+    val strength = glass.resolvedIntensity
     var override by GlassInspection.intensityOverride
     DeveloperToggle("效能與光學 HUD", showHud) { showHud = it }
     DeveloperToggle("Backdrop 取樣邊界", GlassInspection.bounds.value) { GlassInspection.bounds.value = it }
@@ -282,7 +282,7 @@ internal fun LogsPanel() {
     val window = LocalActivity.current?.window
     val metrics = androidx.compose.ui.platform.LocalConfiguration.current
     val glass = LocalZeroGlassSettings.current
-    val strength = GlassInspection.intensityOverride.value ?: glass.amount
+    val strength = glass.resolvedIntensity
     val resources = resourceSample()
     val report = """ZeroAgent ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
 ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}

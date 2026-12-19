@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.data.repository
 
+import me.rerere.zeroagent.data.datastore.withoutFactoryPrompt
+
 import android.content.Context
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -481,7 +483,6 @@ class ConversationRepository(
         // leave the conversation still present but unsearchable (matches insert/update,
         // which already index only after their transaction completes).
         drafts.remove(conversation.id)
-        drafts.clearUnsent(conversation.id)
         messageFtsManager.deleteConversation(conversation.id.toString())
         filesManager.deleteChatFiles(conversation.files.filterNot { hasFileReference(it.toString()) })
     }
@@ -543,7 +544,7 @@ class ConversationRepository(
             assistantId = conversation.assistantId.toString(),
             chatSuggestions = JsonInstant.encodeToString(conversation.chatSuggestions),
             isPinned = conversation.isPinned,
-            customSystemPrompt = conversation.customSystemPrompt ?: "",
+            customSystemPrompt = conversation.customSystemPrompt.orEmpty().withoutFactoryPrompt(),
             modeInjectionIds = JsonInstant.encodeToString(conversation.modeInjectionIds),
             lorebookIds = JsonInstant.encodeToString(conversation.lorebookIds),
             workspaceCwd = conversation.workspaceCwd ?: "",
@@ -559,13 +560,15 @@ class ConversationRepository(
         return Conversation(
             id = Uuid.parse(conversationEntity.id),
             title = conversationEntity.title,
-            messageNodes = messageNodes.filter { it.messages.isNotEmpty() },
+            messageNodes = messageNodes.filter { it.messages.isNotEmpty() }.map { node ->
+                if (node.selectIndex in node.messages.indices) node else node.copy(selectIndex = 0)
+            },
             createAt = Instant.ofEpochMilli(conversationEntity.createAt),
             updateAt = Instant.ofEpochMilli(conversationEntity.updateAt),
             assistantId = Uuid.parse(conversationEntity.assistantId),
             chatSuggestions = JsonInstant.decodeFromString(conversationEntity.chatSuggestions),
             isPinned = conversationEntity.isPinned,
-            customSystemPrompt = conversationEntity.customSystemPrompt.ifEmpty { null },
+            customSystemPrompt = conversationEntity.customSystemPrompt.withoutFactoryPrompt().ifEmpty { null },
             modeInjectionIds = JsonInstant.decodeFromString(conversationEntity.modeInjectionIds),
             lorebookIds = JsonInstant.decodeFromString(conversationEntity.lorebookIds),
             workspaceCwd = conversationEntity.workspaceCwd.ifEmpty { null },

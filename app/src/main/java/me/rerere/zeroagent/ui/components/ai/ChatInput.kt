@@ -107,8 +107,6 @@ import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.files.importComposerAttachment
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.QuickMessage
-import me.rerere.zeroagent.service.MessageQueueState
-import me.rerere.zeroagent.service.QueuedMessage
 import me.rerere.zeroagent.ui.components.ai.completion.ChatCompletionContext
 import me.rerere.zeroagent.ui.components.ai.completion.ChatCompletionItem
 import me.rerere.zeroagent.ui.components.ai.completion.ChatCompletionList
@@ -146,11 +144,6 @@ fun ChatInput(
     onLongSendClick: () -> Unit,
     modifier: Modifier = Modifier,
     completionProviders: List<ChatCompletionProvider> = emptyList(),
-    messageQueue: MessageQueueState = MessageQueueState(),
-    onRemoveQueuedMessage: (Uuid) -> Unit = {},
-    onBeginEditQueuedMessage: (Uuid) -> QueuedMessage? = { null },
-    onFinishEditQueuedMessage: (Uuid, List<UIMessagePart>?) -> Unit = { _, _ -> },
-    onResumeMessageQueue: () -> Unit = {},
     onStartVoiceMode: (() -> Unit)? = null,
     onUpdateChatModel: (Model) -> Unit,
 ) {
@@ -257,13 +250,6 @@ fun ChatInput(
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            MessageQueuePanel(
-                state = messageQueue,
-                onRemove = onRemoveQueuedMessage,
-                onBeginEdit = onBeginEditQueuedMessage,
-                onFinishEdit = onFinishEditQueuedMessage,
-                onResume = onResumeMessageQueue,
-            )
             selectedQuote?.let { quote ->
                 me.rerere.zeroagent.ui.designsystem.ZeroQuotePreviewCard(
                     quote, stringResource(R.string.quick_chat_close), onRemoveQuote,

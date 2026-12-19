@@ -244,14 +244,15 @@ fun BackdropEffectScope.warmupNativeSheetGlass(
     val fraction = if (isDark) 1f else 0f
     val diffusion = normalizeGlassDiffusion(glassDiffusion)
     val recipe = NavigationMaterialRecipe.resolve(fraction, NavigationGlassMaterial.RegularLarge, glassDiffusion = diffusion)
+    val strength = (this as? BackdropEffectScopeImpl)?.controlLensIntensity ?: io.github.neoruaa.glasmio.core.DefaultGlassIntensity
     nativeNavigationGlassFilter(
-        profile = navigationGlassGeometryProfile(160f, NavigationGlassMaterial.RegularLarge),
+        profile = navigationGlassGeometryProfile(160f, NavigationGlassMaterial.RegularLarge, strength),
         isDark = isDark,
         blurRadiusOverridePx = null,
         refractionEnabled = true,
         clear = false,
         field = null,
-        completion = NativeGlassCompletion(recipe, isDark, 0f, shadow = null, darkFraction = fraction),
+        completion = NativeGlassCompletion(recipe, isDark, 0f, shadow = null, darkFraction = fraction, intensity = strength),
         darkFraction = fraction,
         glassDiffusion = diffusion,
     )
