@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import androidx.compose.ui.layout.onSizeChanged
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import androidx.compose.material3.FilterChip
@@ -453,10 +455,12 @@ private fun ModelList(
         onUpdateProvider(providerSetting.moveMove(from.index, to.index))
     }
 
-    Column(Modifier.fillMaxSize()) {
+    var footerHeight by remember { mutableStateOf(0) }
+    val clearance = with(androidx.compose.ui.platform.LocalDensity.current) { footerHeight.toDp() }
+    Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = clearance + 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = lazyListState
@@ -528,9 +532,10 @@ private fun ModelList(
                 }
             }
         }
+        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()
+            .onSizeChanged { footerHeight = it.height }.padding(horizontal = 12.dp, vertical = 8.dp), role = me.rerere.zeroagent.ui.designsystem.glass.GlassRole.Dock) {
         Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                .heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -556,6 +561,7 @@ private fun ModelList(
                 openPicker = openPicker,
                 onPickerOpened = onPickerOpened,
             )
+        }
         }
     }
 }

@@ -119,7 +119,7 @@ fun ZeroAgentTheme(
                         amount = liveIntensity.floatValue,
                         hdrEnabled = settings.displaySetting.hdrEffectsEnabled,
                     ),
-                content = content,
+                content = { me.rerere.zeroagent.ui.components.ui.GlassOverlayHost(content) },
             )
         }
     }

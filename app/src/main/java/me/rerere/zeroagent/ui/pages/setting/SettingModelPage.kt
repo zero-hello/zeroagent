@@ -21,11 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItem
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -89,28 +87,11 @@ fun SettingModelPage(vm: SettingVM = koinViewModel()) {
             )
         },
         bottomBar = {
-            BottomAppBar(
-                containerColor = CustomColors.cardColorsOnSurfaceContainer.containerColor
-            ) {
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 0,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    icon = { Icon(ZeroIcons.Brain, null) },
-                    label = { Text(stringResource(R.string.setting_model_page_tab_model)) }
-                )
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 1,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                    icon = { Icon(ZeroIcons.Edit, null) },
-                    label = { Text(stringResource(R.string.setting_model_page_tab_prompt)) }
-                )
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 2,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(2) } },
-                    icon = { Icon(ZeroIcons.Brain, null) },
-                    label = { Text(stringResource(R.string.model_persona_title)) },
-                )
-            }
+            me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                stringResource(R.string.setting_model_page_tab_model) to ZeroIcons.Brain,
+                stringResource(R.string.setting_model_page_tab_prompt) to ZeroIcons.Edit,
+                stringResource(R.string.model_persona_title) to ZeroIcons.Brain,
+            )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { contentPadding ->

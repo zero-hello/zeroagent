@@ -1,7 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -17,18 +16,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalView
-import me.rerere.zeroagent.R
-
-/** WindowManager owns the exit, even if the caller removes the whole composable in one frame. */
-@Composable
-internal fun ZeroWindowMotion(sheet: Boolean = false) {
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
-    val style = if (sheet) R.style.ZeroGlassSheetMotion else R.style.ZeroGlassDialogMotion
-    SideEffect { if (window.attributes.windowAnimations != style) window.setWindowAnimations(style) }
-}
 
 /** Title and actions keep their measured height when the dialog body reaches the window limit. */
 @Composable
@@ -82,15 +69,11 @@ private fun MeasuredDialog(
     elevation: Dp,
     content: @Composable () -> Unit,
 ) {
-    val popup = rememberPopupGlassSource()
-    val glass = popup != null && color == ZeroTheme.colors.surface
-    BasicAlertDialog(onDismissRequest, modifier, properties) {
-        ZeroWindowMotion()
-        PopupGlassScope(popup) {
-            Surface(shape = shape, color = if (glass) Color.Transparent else color,
-                contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = elevation) {
-                if (glass) PopupGlassBody(shape, color, content) else content()
-            }
+    GlassModal(onDismissRequest, outside = properties.dismissOnClickOutside, back = properties.dismissOnBackPress) {
+        val bounds = if (properties.usePlatformDefaultWidth) Modifier.widthIn(min = 280.dp, max = 560.dp) else Modifier
+        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(bounds.then(modifier), shape = shape,
+            role = me.rerere.zeroagent.ui.designsystem.glass.GlassRole.Panel) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
         }
     }
 }

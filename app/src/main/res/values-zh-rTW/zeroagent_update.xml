@@ -7,7 +7,7 @@
     <string name="update_manual_available">找到新版本。</string>
     <string name="update_manual_no_compatible_apk">找到新版本，但沒有適合這台裝置的安裝檔。</string>
     <string name="update_manual_failed">無法檢查更新。請確認網路連線後再試一次。</string>
-    <string name="update_bundled_changes">傳送新訊息即可插話。敏感操作改在對話中確認，Agent 指揮中心可管理專家、協作與排程，並修正選單邊框與自訂提示詞顯示。</string>
+    <string name="update_bundled_changes">液態玻璃強度同步調整折射與高光，更新懸浮底欄、選單、操作面板與頂部通知。在「關於」連點六次圖示，長按徽章即可引爆。</string>
     <string name="update_apk_ready">更新檔已就緒。</string>
     <string name="update_install_ready_apk">立即安裝</string>
 </resources>

@@ -7,7 +7,7 @@
     <string name="update_manual_available">A new version is available.</string>
     <string name="update_manual_no_compatible_apk">A new version is available, but there is no APK for this device.</string>
     <string name="update_manual_failed">Could not check for updates. Check your connection and try again.</string>
-    <string name="update_bundled_changes">Interrupt a reply by sending a new message. Confirm sensitive actions in chat, manage experts and schedules in the Agent Command Center, and explore the new About screen.</string>
+    <string name="update_bundled_changes">Glass intensity now changes refraction and highlights across menus, sheets and floating tabs. Tap the About icon six times, then hold the badge to trigger the new burst effect.</string>
     <string name="update_apk_ready">The update is ready to install.</string>
     <string name="update_install_ready_apk">Install now</string>
 </resources>

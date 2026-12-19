@@ -170,6 +170,7 @@ fun ModelSelector(
     modifier: Modifier = Modifier,
     onlyIcon: Boolean = false,
     allowClear: Boolean = false,
+    field: Boolean = false,
     onSelect: (Model) -> Unit
 ) {
     val state = rememberModelListState(
@@ -183,6 +184,7 @@ fun ModelSelector(
         modifier = modifier,
         onlyIcon = onlyIcon,
         allowClear = allowClear,
+        field = field,
         onClear = { onSelect(Model()) },
     )
 
@@ -198,6 +200,7 @@ internal fun ModelSelectorButton(
     modifier: Modifier = Modifier,
     onlyIcon: Boolean = false,
     allowClear: Boolean = false,
+    field: Boolean = false,
     onClear: () -> Unit = {},
 ) {
     val model = state.currentModel
@@ -210,7 +213,7 @@ internal fun ModelSelectorButton(
                 shapes = ButtonDefaults.shapes(), onClick = {
                     state.open()
                 },
-                modifier = modifier
+                modifier = if (field) modifier.weight(1f) else modifier
             ) {
                 model?.modelId?.let {
                     AutoAIIcon(
@@ -221,11 +224,13 @@ internal fun ModelSelectorButton(
                     )
                 }
                 Text(
+                    modifier = if (field) Modifier.weight(1f) else Modifier,
                     text = model?.displayName ?: stringResource(R.string.model_list_select_model),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall
                 )
+                if (field) Icon(ZeroIcons.Next, null, Modifier.size(18.dp))
             }
             if (allowClear && model != null) {
                 IconButton(

@@ -44,7 +44,7 @@ internal fun ToolInspector() {
     var menu by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ menu = true }) { Text("${category ?: "全部分類"} · ${visible.size}") }
-        DropdownMenu(menu, { menu = false }) {
+        me.rerere.zeroagent.ui.components.ui.GlassDropdown(menu, { menu = false }) {
             DropdownMenuItem({ Text("全部分類 · ${entries.size}") }, { category = null; menu = false; selected = null })
             categories.forEach { (name, count) ->
                 DropdownMenuItem({ Text("$name · $count") }, { category = name; menu = false; selected = null })

@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +41,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 
 /** Keep the page's actions in the Scaffold foreground while its list scrolls underneath. */
 internal class ZeroStripHost {
@@ -191,9 +193,11 @@ internal fun BoxScope.ZeroFloatingActionStrip(
 ) {
     val host = LocalZeroStripHost.current
     val actions: @Composable BoxScope.() -> Unit = {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (leadingContent != null) AnimatedVisibility(expanded) { leadingContent() }
-            content()
+        ZeroGlassSurface(modifier, role = GlassRole.Dock) {
+            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (leadingContent != null) AnimatedVisibility(expanded) { leadingContent() }
+                content()
+            }
         }
     }
     if (host == null) actions() else host.Register(Modifier.matchParentSize(), actions)

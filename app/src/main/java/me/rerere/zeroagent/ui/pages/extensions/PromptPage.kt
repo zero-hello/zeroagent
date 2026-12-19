@@ -43,8 +43,6 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.SwipeToDismissBox
@@ -113,24 +111,10 @@ fun PromptPage(vm: PromptVM = koinViewModel()) {
             )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 0,
-                    label = { Text(stringResource(R.string.prompt_page_mode_injection_tab)) },
-                    icon = { Icon(ZeroIcons.Sparkle, null) },
-                    onClick = {
-                        scope.launch { pagerState.animateScrollToPage(0) }
-                    }
-                )
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 1,
-                    label = { Text(stringResource(R.string.prompt_page_lorebook_tab)) },
-                    icon = { Icon(ZeroIcons.Book, null) },
-                    onClick = {
-                        scope.launch { pagerState.animateScrollToPage(1) }
-                    }
-                )
-            }
+            me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                stringResource(R.string.prompt_page_mode_injection_tab) to ZeroIcons.Sparkle,
+                stringResource(R.string.prompt_page_lorebook_tab) to ZeroIcons.Book,
+            )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = CustomColors.topBarColors.containerColor,
@@ -138,16 +122,18 @@ fun PromptPage(vm: PromptVM = koinViewModel()) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
                 .fillMaxSize()
         ) { page ->
             when (page) {
                 0 -> ModeInjectionTab(
+                    dockHeight = innerPadding.calculateBottomPadding(),
                     modeInjections = settings.modeInjections,
                     onUpdate = { vm.updateSettings(settings.copy(modeInjections = it)) }
                 )
 
                 1 -> LorebookTab(
+                    dockHeight = innerPadding.calculateBottomPadding(),
                     lorebooks = settings.lorebooks,
                     onUpdate = { vm.updateSettings(settings.copy(lorebooks = it)) }
                 )
@@ -158,6 +144,7 @@ fun PromptPage(vm: PromptVM = koinViewModel()) {
 
 @Composable
 private fun ModeInjectionTab(
+    dockHeight: androidx.compose.ui.unit.Dp,
     modeInjections: List<PromptInjection.ModeInjection>,
     onUpdate: (List<PromptInjection.ModeInjection>) -> Unit
 ) {
@@ -199,7 +186,7 @@ private fun ModeInjectionTab(
                     onExpand = { expanded = true },
                     onCollapse = { expanded = false }
                 ),
-            contentPadding = PaddingValues(16.dp) + PaddingValues(bottom = 128.dp),
+            contentPadding = PaddingValues(16.dp) + PaddingValues(bottom = dockHeight + 84.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = lazyListState
         ) {
@@ -252,7 +239,7 @@ private fun ModeInjectionTab(
             expanded = expanded,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .offset(y = -ScreenOffset),
+                .offset(y = -ScreenOffset - dockHeight),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
                     Icon(ZeroIcons.Download, null)
@@ -570,6 +557,7 @@ private fun getRoleLabel(role: MessageRole): String = when (role) {
 
 @Composable
 private fun LorebookTab(
+    dockHeight: androidx.compose.ui.unit.Dp,
     lorebooks: List<Lorebook>,
     onUpdate: (List<Lorebook>) -> Unit
 ) {
@@ -611,7 +599,7 @@ private fun LorebookTab(
                     onExpand = { expanded = true },
                     onCollapse = { expanded = false }
                 ),
-            contentPadding = PaddingValues(16.dp) + PaddingValues(bottom = 128.dp),
+            contentPadding = PaddingValues(16.dp) + PaddingValues(bottom = dockHeight + 84.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = lazyListState
         ) {
@@ -664,7 +652,7 @@ private fun LorebookTab(
             expanded = expanded,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .offset(y = -ScreenOffset),
+                .offset(y = -ScreenOffset - dockHeight),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
                     Icon(ZeroIcons.Download, null)

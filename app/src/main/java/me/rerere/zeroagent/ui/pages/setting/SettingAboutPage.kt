@@ -41,7 +41,7 @@ import me.rerere.zeroagent.utils.plus
 
 @Composable
 fun SettingAboutPage() {
-    var orbit by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var burst by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val context = LocalContext.current
     val store: me.rerere.zeroagent.data.datastore.SettingsStore = org.koin.compose.koinInject()
@@ -78,7 +78,7 @@ fun SettingAboutPage() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OrbitLaunchMark { orbit = true }
+                    BurstLaunchMark { burst = true }
 
                     Text(
                         text = "ZeroAgent",
@@ -154,8 +154,8 @@ fun SettingAboutPage() {
         }
     }
     androidx.compose.animation.AnimatedVisibility(
-        visible = orbit,
+        visible = burst,
         enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = .94f),
         exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = .94f),
-    ) { OrbitExplorer { orbit = false } }
+    ) { BadgeBurst { burst = false } }
 }

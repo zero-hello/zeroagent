@@ -610,7 +610,7 @@ float3 nativeAtlasRayAddress(float2 coordinate, float3 field, bool outer) {
     float amount = outer ? nativeAtlasLensParameters.w : nativeAtlasLensParameters.y;
     // Shape the shoulder, preserving the AIR endpoint and its zero derivative at the centre.
     float depth = clamp(-field.x * inverseHeight, 0.0, 1.0);
-    float curve = 1.0 - .38 * nativeAtlasStrength * (1.0 - depth);
+    float curve = 1.0 - .48 * nativeAtlasStrength * (1.0 - depth);
     float displacement = nativeGlassDisplacement(field.x, inverseHeight * curve, amount);
     float lod = nativeGlassLod(nativeAtlasRadii.x * nativeAtlasBlurOpacity(field.x + displacement));
     return float3(coordinate + field.yz * displacement, lod);

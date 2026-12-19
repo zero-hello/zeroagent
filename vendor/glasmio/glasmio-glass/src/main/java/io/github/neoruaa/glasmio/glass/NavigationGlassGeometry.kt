@@ -27,8 +27,8 @@ internal data class NavigationGlassGeometryProfile(
 /** Heights, including animated overrides, stay inside 38.5% of the local radius. */
 internal fun glassWallLimit(shortSide: Float): Float = shortSide.coerceAtLeast(0f) * .1925f
 
-internal fun glassWallScale(strength: Float): Float = .46f + .54f * strength
-internal fun glassTravelScale(strength: Float): Float = .18f + .82f * strength
+internal fun glassWallScale(strength: Float): Float = io.github.neoruaa.glasmio.core.glassOptics(strength).wall
+internal fun glassTravelScale(strength: Float): Float = io.github.neoruaa.glasmio.core.glassOptics(strength).travel
 
 /**
  * Bounded interpolation through the measured 50, 150 and 200 pt UIKit/SwiftUI specimens.
@@ -53,8 +53,8 @@ internal fun navigationGlassGeometryProfile(
         // Depth and travel are in points. The capture node applies density once.
         val depth = min(wallLimit, 24f) * glassWallScale(strength)
         val travel = min(extent * .92f, 51f) * glassTravelScale(strength)
-        NavigationGlassGeometryProfile(.75f, depth, travel, min(depth, 6.75f),
-            min(extent * .3f, 10.75f), scale, -extent * .5f, 1f, .5f, intensity = strength)
+        NavigationGlassGeometryProfile(io.github.neoruaa.glasmio.core.glassOptics(strength).frost, depth, travel, min(depth, 6.75f),
+            min(extent * .3f, 10.75f) * glassTravelScale(strength), scale, -extent * .5f, 1f, .5f, intensity = strength)
     } else {
         // The bounded 64..160 calibration matches all measured 50/150/200 pt specimens;
         // it is shared with the native shadow profile, not a recovered CPU chooser.

@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
@@ -196,22 +195,7 @@ private fun FullScreenTextEditor(
         mutableStateOf(state.text.toString())
     }
 
-    BasicAlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false
-        ),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 800.dp)
-                    .fillMaxHeight(0.9f),
-                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-            ) {
+    ZeroAgentModalBottomSheet(onDismissRequest = onDismiss, sheetMaxWidth = 800.dp, dragHandle = null) {
                 Column(
                     modifier = Modifier
                         .padding(8.dp)
@@ -249,7 +233,5 @@ private fun FullScreenTextEditor(
                         ),
                     )
                 }
-            }
-        }
     }
 }

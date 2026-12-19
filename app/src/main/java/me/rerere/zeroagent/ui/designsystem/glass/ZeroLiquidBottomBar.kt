@@ -104,3 +104,37 @@ fun ZeroLiquidBottomBar(
         }
     }
 }
+
+/** Sub-pages use the same native draggable lens as the root, without its detached search button. */
+@Composable
+internal fun PageDock(selected: Int, onSelect: (Int) -> Unit, vararg labels: Pair<String, ImageVector>) {
+    val items = labels.mapIndexed { index, (label, icon) -> GlasmioTabItem(index, label, SfSymbol.House, vector = icon) }
+    val view = LocalView.current
+    val source = LocalZeroGlassBackdrop.current
+    val expanded = remember { mutableFloatStateOf(0f) }
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        if (source != null && LocalZeroGlassSettings.current.enabled) {
+            io.github.neoruaa.glasmio.ui.GlasmioNavigationBar(items, selected,
+                onSelected = { view.zeroHaptic(ZeroHaptic.SelectionTick); onSelect(it) },
+                onExpand = {}, compactProgress = expanded, compactSize = 50.dp,
+                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(), backdrop = source)
+        } else {
+            ZeroGlassSurface(Modifier.fillMaxWidth(), role = GlassRole.Dock) {
+                Row { labels.forEachIndexed { index, label ->
+                    androidx.compose.material3.TextButton({ onSelect(index) }, Modifier.weight(1f)) {
+                        androidx.compose.material3.Text(label.first, fontWeight = if (index == selected) androidx.compose.ui.text.font.FontWeight.Bold else null)
+                    }
+                } }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ActionDock(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(modifier.navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        ZeroGlassSurface(Modifier.widthIn(max = 640.dp).fillMaxWidth(), role = GlassRole.Dock,
+            shape = com.kyant.capsule.ContinuousRoundedRectangle(30.dp), content = content)
+    }
+}

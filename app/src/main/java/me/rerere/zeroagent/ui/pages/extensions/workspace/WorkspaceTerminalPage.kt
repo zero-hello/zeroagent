@@ -36,6 +36,10 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.onSizeChanged
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -359,12 +363,11 @@ private fun WorkspaceTerminalTabContent(
     }
 
     val terminalBackground = ZeroTheme.colors.background.toArgb()
-    Column(modifier = modifier.background(ZeroTheme.colors.background)) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
+    var keysHeight by remember { mutableStateOf(76.dp) }
+    val keysDensity = androidx.compose.ui.platform.LocalDensity.current
+    // Reserve the actual key height so resizing the terminal never hides the cursor.
+    ZeroGlassHost(modifier = modifier, sampledContent = {
+        Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(bottom = keysHeight)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { viewContext ->
@@ -410,14 +413,20 @@ private fun WorkspaceTerminalTabContent(
                 )
             }
         }
-        TerminalExtraKeysBar(
-            controlDown = controlDown,
-            altDown = altDown,
-            onControlToggle = { controlDown = !controlDown },
-            onAltToggle = { altDown = !altDown },
-            onSendText = { tab.session.writeText(it) },
-        )
-    }
+    }, overlayContent = {
+        ZeroGlassSurface(
+            Modifier.align(Alignment.BottomCenter).onSizeChanged { keysHeight = with(keysDensity) { it.height.toDp() } }
+                .padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(), role = GlassRole.Dock,
+        ) {
+            TerminalExtraKeysBar(
+                controlDown = controlDown,
+                altDown = altDown,
+                onControlToggle = { controlDown = !controlDown },
+                onAltToggle = { altDown = !altDown },
+                onSendText = { tab.session.writeText(it) },
+            )
+        }
+    })
 }
 
 @Composable
@@ -431,7 +440,6 @@ private fun TerminalExtraKeysBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ZeroTheme.colors.surface)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -465,7 +473,7 @@ private fun TerminalExtraKey(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
         modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = selected },
         colors = ButtonDefaults.textButtonColors(
-            containerColor = if (selected) ZeroTheme.colors.accentOliveSubtle else ZeroTheme.colors.surfaceElevated,
+            containerColor = if (selected) ZeroTheme.colors.accentOliveSubtle else androidx.compose.ui.graphics.Color.Transparent,
             contentColor = ZeroTheme.colors.textPrimary,
         ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),

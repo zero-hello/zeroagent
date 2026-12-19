@@ -121,12 +121,13 @@ internal fun configureNativeGlassCompletion(
     shader.setFloatUniform("nativeOutputDensity", density)
     shader.setFloatUniform("nativeTextureOrigin", textureOrigin.x, textureOrigin.y)
     shader.setFloatUniform("nativeClearFraction", clear)
-    shader.setFloatUniform("nativeEdgeAlpha", completion.edgeAlpha.coerceIn(0f, 1f))
+    val optics = io.github.neoruaa.glasmio.core.glassOptics(completion.intensity)
+    shader.setFloatUniform("nativeEdgeAlpha", optics.edge * completion.edgeAlpha.coerceIn(0f, 1f))
     if (setOutputAlpha) shader.setFloatUniform("nativeOutputAlpha", completion.outputAlpha.coerceIn(0f, 1f))
     // Sharpen the two directional lobes in output pixels, never widen the rim with density.
     val strength = completion.intensity
-    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha * (.55f + .62f * strength),
-        completion.highlightAngle, minOf(density, 1.5f), .50f + .45f * strength)
+    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha * optics.highlight,
+        completion.highlightAngle, minOf(density, 1.5f), .15f + .85f * strength)
     val highlightClear = if (completion.recipe.tint != null) 0f else if (completion.sourceRecipe?.tint != null)
         clear * (1f - completion.sourceAlpha.coerceIn(0f, 1f)) else clear
     scope.cachedResource("Glasmio.NativeCompletion.Highlight") { NativeVibrantColorMatrix.HighlightInterpolation() }
@@ -154,11 +155,11 @@ internal fun configureNativeGlassCompletion(
         if (recipe.appearanceAlternate != null) updateNavigationMaterialUniforms(recipe, alpha, set)
         else updateNavigationMaterialEndpointUniforms(recipe, alpha, set)
     }
-    setRecipe(completion.recipe.forMinimumDimension(minimumDimension), completion.materialAlpha) { name, value ->
+    setRecipe(completion.recipe.forMinimumDimension(minimumDimension), completion.materialAlpha * (.17f + .83f * strength)) { name, value ->
         shader.setFloatUniform(name, value)
     }
     completion.sourceRecipe?.let { source ->
-        setRecipe(source, completion.sourceAlpha) { name, value -> shader.setFloatUniform("source_$name", value) }
+        setRecipe(source, completion.sourceAlpha * (.17f + .83f * strength)) { name, value -> shader.setFloatUniform("source_$name", value) }
     }
     completion.pressGlow?.let { glow ->
         val sample = glow.sample
@@ -469,6 +470,7 @@ private const val NativeGlassCompletionSharedOpticalArguments = """(samplePoint,
         float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
             ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
                 nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
+        highlightMask = min(highlightMask, 1.0);
         float3 original = float3(0.0);
         if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {
             originalRaw = nativeAtlasBilinear(samplePoint, 0);
@@ -509,6 +511,7 @@ private const val NativeGlassCompletionAfterTintMask = """
     float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
         ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
             nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
+        highlightMask = min(highlightMask, 1.0);
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     // With a live shadow, even mix(shadowResult, faceResult, 1) can round against its RGB.
@@ -519,6 +522,7 @@ private const val NativeGlassCompletionAfterTintMaskWithoutShadow = """
     float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
         ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
             nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
+        highlightMask = min(highlightMask, 1.0);
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {

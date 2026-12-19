@@ -578,7 +578,7 @@ private fun ImportProviderButton(
 private fun handleQRResult(
     result: QRResult,
     onAdd: (ProviderSetting) -> Unit,
-    toaster: com.dokar.sonner.ToasterState,
+    toaster: me.rerere.zeroagent.ui.components.ui.ToasterState,
     context: android.content.Context
 ) {
     runCatching {
@@ -617,7 +617,7 @@ private fun handleQRResult(
 private fun handleImageQRCode(
     uri: Uri,
     onAdd: (ProviderSetting) -> Unit,
-    toaster: com.dokar.sonner.ToasterState,
+    toaster: me.rerere.zeroagent.ui.components.ui.ToasterState,
     context: android.content.Context
 ) {
     runCatching {

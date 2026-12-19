@@ -164,12 +164,11 @@ fun ImageGenPage(
         HorizontalPager(
             state = pagerState,
             modifier = modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
         ) { page ->
             when (page) {
-                0 -> ImageGenScreen(vm = vm)
-                1 -> ImageGalleryScreen(vm = vm, isActive = pagerState.currentPage == 1)
+                0 -> androidx.compose.foundation.layout.Box(Modifier.padding(bottom = innerPadding.calculateBottomPadding())) { ImageGenScreen(vm = vm) }
+                1 -> ImageGalleryScreen(bottom = innerPadding.calculateBottomPadding(), vm = vm, isActive = pagerState.currentPage == 1)
             }
         }
     }
@@ -202,37 +201,10 @@ private fun BottomBar(
     pagerState: PagerState,
     scope: CoroutineScope
 ) {
-    NavigationBar {
-        NavigationBarItem(
-            selected = 0 == pagerState.currentPage,
-            label = {
-                Text(stringResource(R.string.imggen_page_title))
-            },
-            icon = {
-                Icon(ZeroIcons.Palette, null)
-            },
-            onClick = {
-                scope.launch {
-                    pagerState.animateScrollToPage(0)
-                }
-            }
-        )
-
-        NavigationBarItem(
-            selected = 1 == pagerState.currentPage,
-            label = {
-                Text(stringResource(R.string.imggen_page_gallery))
-            },
-            icon = {
-                Icon(ZeroIcons.Image, null)
-            },
-            onClick = {
-                scope.launch {
-                    pagerState.animateScrollToPage(1)
-                }
-            }
-        )
-    }
+    me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+        stringResource(R.string.imggen_page_title) to ZeroIcons.Palette,
+        stringResource(R.string.imggen_page_gallery) to ZeroIcons.Image,
+    )
 }
 
 @Composable
@@ -546,6 +518,7 @@ private fun ReferenceImagesRow(
 
 @Composable
 private fun ImageGalleryScreen(
+    bottom: androidx.compose.ui.unit.Dp,
     vm: ImgGenVM,
     isActive: Boolean,
 ) {
@@ -675,7 +648,7 @@ private fun ImageGalleryScreen(
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottom + 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize(),

@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.BottomSheetDefaults
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
@@ -32,8 +31,6 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.RadioButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
@@ -83,14 +80,14 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
         LargeFlexibleTopAppBar(
             colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,title = { Text(stringResource(R.string.zeroagent11_speech_services)) }, navigationIcon = { BackButton() })
     }, bottomBar = {
-        NavigationBar {
-            NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(ZeroIcons.Wave, null) }, label = { Text(stringResource(R.string.zeroagent11_voice_conversation)) })
-            NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(ZeroIcons.Volume, null) }, label = { Text(stringResource(R.string.zeroagent11_read_aloud)) })
-        }
+        me.rerere.zeroagent.ui.designsystem.glass.PageDock(tab, { tab = it },
+            stringResource(R.string.zeroagent11_voice_conversation) to ZeroIcons.Wave,
+            stringResource(R.string.zeroagent11_read_aloud) to ZeroIcons.Volume,
+        )
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             if (tab == 0) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = padding.calculateBottomPadding()).padding(vertical = 16.dp)) {
                     val voiceContext = androidx.compose.ui.platform.LocalContext.current
                     var filter by remember { mutableStateOf(me.rerere.zeroagent.data.voice.Rambler.enabled(voiceContext)) }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -108,7 +105,7 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
                 }
             } else {
                 AddTTSProviderButton { provider -> vm.updateSettings { current -> current.copy(ttsProviders = current.ttsProviders + provider, selectedTTSProviderId = current.selectedTTSProviderId ?: provider.id) } }
-                TTSProviderList(settings, vm::updateSettings, onEdit = { editing = it }, modifier = Modifier.weight(1f))
+                TTSProviderList(settings, vm::updateSettings, onEdit = { editing = it }, modifier = Modifier.weight(1f), bottom = padding.calculateBottomPadding())
             }
         }
     }
@@ -128,7 +125,7 @@ private fun TTSProviderList(
     settings: Settings,
     onUpdateSettings: (Settings) -> Unit,
     onEdit: (TTSProviderSetting) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier, bottom: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     val lazyListState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -142,7 +139,7 @@ private fun TTSProviderList(
         modifier = modifier
             .fillMaxSize()
             .imePadding(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottom),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         state = lazyListState
     ) {
@@ -394,7 +391,7 @@ private fun TTSProviderItem(
                         imageVector = ZeroIcons.Tools,
                         contentDescription = stringResource(R.string.setting_tts_page_more_options_content_description)
                     )
-                    DropdownMenu(
+                    me.rerere.zeroagent.ui.components.ui.GlassDropdown(
                         expanded = showDropdownMenu,
                         onDismissRequest = { showDropdownMenu = false }
                     ) {

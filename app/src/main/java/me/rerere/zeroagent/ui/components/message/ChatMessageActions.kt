@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.message
 
+import androidx.compose.foundation.background
+
 import me.rerere.zeroagent.ui.motion.statePulse
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -263,11 +265,13 @@ fun ChatMessageActionsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .82f), MaterialTheme.shapes.medium)
+                .padding(horizontal = 8.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 androidx.compose.material3.TextButton(onClick = { onDismissRequest(); onQuote() }) {
                     Text(stringResource(R.string.chat_quote_reply))
                 }
@@ -279,6 +283,7 @@ fun ChatMessageActionsSheet(
                 TextButton(onClick = { review.toggle(reviewNodeId); onDismissRequest() }) {
                     Text(if (review.has(reviewNodeId)) "移除待處理標記" else "標為待處理")
                 }
+            }
             }
             // Select and Copy
             Card(
@@ -292,7 +297,7 @@ fun ChatMessageActionsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier
-                        .padding(16.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                         .fillMaxWidth()
                 ) {
                     Icon(
@@ -351,7 +356,7 @@ fun ChatMessageActionsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier
-                        .padding(16.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                         .fillMaxWidth()
                 ) {
                     Icon(
@@ -378,7 +383,7 @@ fun ChatMessageActionsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier
-                        .padding(16.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                         .fillMaxWidth()
                 ) {
                     Icon(
@@ -414,7 +419,7 @@ fun ChatMessageActionsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier
-                        .padding(16.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                         .fillMaxWidth()
                 ) {
                     Icon(
@@ -476,7 +481,7 @@ fun ChatMessageActionsSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier
-                        .padding(16.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                         .fillMaxWidth()
                 ) {
                     Icon(

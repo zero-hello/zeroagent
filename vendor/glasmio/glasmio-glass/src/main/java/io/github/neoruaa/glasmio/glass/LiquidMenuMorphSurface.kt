@@ -107,7 +107,7 @@ fun LiquidMenuMorphSurface(
     val anchorBackdrop = sourceBackdrop?.let { rememberCrossWindowBackdrop(it) }
     // Suppress competing message glyphs under menu labels. Keep the source orb and rim sharp.
     val menuFrost = maxOf(navigationGlassFrostPoints(appearance.resolvedGlassDiffusion),
-        4.5f - 1.5f * appearance.resolvedGlassIntensity).dp
+        io.github.neoruaa.glasmio.core.glassOptics(appearance.resolvedGlassIntensity).panelFrost).dp
     val renderer = rememberGlassMorphRenderer(
         source, active = true, blurRadius = menuFrost,
         programs = shaderPrograms, materialPreset = NavigationGlassMaterial.RegularMedium, isDark = context.isDark,

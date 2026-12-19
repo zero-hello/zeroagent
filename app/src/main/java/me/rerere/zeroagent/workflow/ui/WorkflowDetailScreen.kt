@@ -131,10 +131,7 @@ fun WorkflowDetailScreen(
         },
         // Sticky bottom bar — keeps Run-now / Edit / Delete reachable as history grows.
         bottomBar = {
-            androidx.compose.material3.Surface(
-                tonalElevation = 3.dp,
-                color = CustomColors.topBarColors.containerColor,
-            ) {
+            me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier

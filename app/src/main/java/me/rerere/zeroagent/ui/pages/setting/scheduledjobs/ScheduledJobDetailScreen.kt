@@ -173,10 +173,7 @@ fun ScheduledJobDetailScreen(
         },
         // Sticky bottom bar so Run-now / Edit / Delete stay reachable as history grows.
         bottomBar = {
-            androidx.compose.material3.Surface(
-                tonalElevation = 0.dp,
-                color = CustomColors.topBarColors.containerColor,
-            ) {
+            me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier

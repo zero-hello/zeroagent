@@ -666,8 +666,11 @@ private fun CreateAgentPage(
                 placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
             )
             Text(stringResource(R.string.agent_hub_model), Modifier.align(Alignment.Start), style = MaterialTheme.typography.labelLarge)
-            ModelSelector(modelId?.let { Uuid.parse(it) }, settings.providers, ModelType.CHAT, Modifier.fillMaxWidth(), allowClear = modelId != null) {
-                if (!saving) modelId = it.id.takeIf { id -> settings.providers.any { provider -> provider.models.any { model -> model.id == id } } }?.toString()
+            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), role = me.rerere.zeroagent.ui.designsystem.glass.GlassRole.Dock) {
+                ModelSelector(modelId?.let { Uuid.parse(it) }, settings.providers, ModelType.CHAT,
+                    allowClear = modelId != null, field = true) {
+                    if (!saving) modelId = it.id.takeIf { id -> settings.providers.any { provider -> provider.models.any { model -> model.id == id } } }?.toString()
+                }
             }
         }
     }

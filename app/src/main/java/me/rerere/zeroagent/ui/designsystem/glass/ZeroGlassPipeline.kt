@@ -50,7 +50,7 @@ internal fun zeroGlassTier(sdk: Int): ZeroGlassTier = when {
 }
 
 /** Control lenses belong to their Glasmio components. These roles only describe floating surfaces. */
-enum class GlassRole { Header, Button, Composer, Menu, Preview }
+enum class GlassRole { Header, Button, Composer, Menu, Preview, Panel, Notice, Dock }
 
 internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
@@ -190,7 +190,7 @@ fun ZeroGlassSurface(
     val source = if (nested) null else page ?: LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
     if (nested || source == null || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
         val background = if (nested) Modifier else Modifier.background(
-            ZeroTheme.colors.surfaceElevated.copy(alpha = if (settings.enabled) 1f - .12f * settings.resolvedIntensity else 1f),
+            ZeroTheme.colors.surfaceElevated.copy(alpha = if (settings.enabled) .93f - .24f * settings.resolvedIntensity else 1f),
             shape,
         )
         Box(modifier.withAction(enabled, onClick, onLongClick).then(background), contentAlignment = contentAlignment, content = content)
@@ -198,6 +198,8 @@ fun ZeroGlassSurface(
     }
     val appearance = LocalGlassAppearance.current
     val intensity = settings.resolvedIntensity
+    val optics = io.github.neoruaa.glasmio.core.glassOptics(intensity)
+    val panel = role == GlassRole.Panel || role == GlassRole.Notice
     GlasmioBackdropProvider(source) {
         CompositionLocalProvider(
             LocalGlassAppearance provides appearance.copy(glassIntensity = intensity),
@@ -208,6 +210,13 @@ fun ZeroGlassSurface(
                 backdrop = source,
                 shape = shape,
                 material = NavigationGlassMaterial.Clear,
+                frostRadius = if (panel) optics.panelFrost.dp else optics.frost.dp,
+                faceVeil = ZeroTheme.colors.surface.copy(alpha = when {
+                    panel -> optics.panelVeil
+                    role == GlassRole.Dock -> .48f - .22f * intensity
+                    role == GlassRole.Header -> .38f - .25f * intensity
+                    else -> 0f
+                }),
                 enabled = enabled,
                 contentAlignment = contentAlignment,
                 observeContentPress = action,

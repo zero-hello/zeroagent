@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 
-/** Dialog windows have their own coordinate root. The controls and their source must share it. */
+/** Full-screen overlays sample their own content below both control bars. */
 @Composable
 internal fun ZeroGlassDialogContent(
     background: Color,
@@ -25,7 +25,6 @@ internal fun ZeroGlassDialogContent(
     bottomBar: @Composable () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    me.rerere.zeroagent.ui.components.ui.ZeroWindowMotion()
     var top by remember { mutableIntStateOf(0) }
     var bottom by remember { mutableIntStateOf(0) }
     ZeroGlassHost(

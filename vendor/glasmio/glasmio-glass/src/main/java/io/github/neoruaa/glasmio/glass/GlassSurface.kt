@@ -890,7 +890,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                 if (nativeOptics) {
                     nativeNavigationGlassFilter(
                         geometry, isDark,
-                        blurRadiusOverridePx = if (diffusion <= .25f && blurRadius.value != 0f) null else if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
+                        blurRadiusOverridePx = if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
                         refractionEnabled = appearance.usesRefraction,
                         clear = opticalMaterial == NavigationGlassMaterial.Clear,
                         field = nativeField,
@@ -1049,6 +1049,7 @@ fun GlassSurface(
     detailAction: Boolean = false,
     material: NavigationGlassMaterial? = null,
     frostRadius: Dp? = null,
+    faceVeil: Color = Color.Transparent,
     preserveBackdropColors: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -1249,7 +1250,7 @@ fun GlassSurface(
     } else {
         val containerColor = navigationSurfaceColor ?: surfaceColor
         remember(
-            surfaceBackdrop,
+            surfaceBackdrop, faceVeil,
             shapeProvider,
             containerColor,
             emphasis,
@@ -1306,6 +1307,7 @@ fun GlassSurface(
                 material = material,
                 materialTint = navigationSurfaceColor.takeIf { emphasis == GlassEmphasis.Regular },
                 blurRadius = frostRadius ?: Dp.Unspecified,
+                overlayColor = faceVeil,
                 preserveBackdropColors = preserveBackdropColors,
                 prominentTint = containerColor.copy(alpha = 1f).takeIf { emphasis == GlassEmphasis.Prominent },
                 luminanceState = luminance.takeIf { adaptive && inheritedLuminance == null },

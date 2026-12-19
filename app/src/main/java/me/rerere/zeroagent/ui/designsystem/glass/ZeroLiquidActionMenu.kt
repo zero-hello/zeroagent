@@ -22,7 +22,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import me.rerere.zeroagent.ui.components.ui.GlassDropdown
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
@@ -137,41 +139,25 @@ private fun LiquidMenu(
         onDispose { host?.menuClosed(owner) }
     }
     var expanded by remember { mutableStateOf(externalAnchor != null) }
-    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val rows = entries.size + (if (reactions.isEmpty()) 0 else 1) + (if (modelControls == null) 0 else 3)
-    GlasmioMenu(
-        expanded = expanded,
-        onExpandedChange = { open ->
-            if (open) host?.menuOpened(owner)
-            expanded = open
-        },
-        itemCount = rows,
-        modifier = modifier,
-        menuWidth = if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp,
-        alignToAnchorStart = aboveAnchorGap != null || externalAnchor != null,
-        aboveAnchorGap = aboveAnchorGap,
-        morphFromAnchor = true,
-        exportChildBackdrop = false,
-        externalAnchorBounds = externalAnchor,
-        anchor = anchor,
-        onClosed = {
-            host?.menuClosed(owner)
-            val action = pending
-            pending = null
-            onClosed()
-            action?.invoke()
-        },
-    ) { _, close ->
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }) {
+        anchor { host?.menuOpened(owner); expanded = true }
+    }
+    fun close() {
+        expanded = false
+        host?.menuClosed(owner)
+        onClosed()
+    }
+    GlassDropdown(expanded, ::close, fillPanel = true,
+        modifier = Modifier.width(if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp),
+        anchor = externalAnchor ?: bounds, gap = aboveAnchorGap ?: 6.dp, preferAbove = aboveAnchorGap != null,
+    ) {
         fun choose(action: () -> Unit) {
-            if (!expanded || pending != null) return
-            pending = action
+            if (!expanded) return
             close()
+            action()
         }
-        // The popup already owns the lens. Separate the text from busy chat rows inside its rim.
-        val intensity = LocalZeroGlassSettings.current.resolvedIntensity
-        Column(Modifier.fillMaxWidth().background(
-            ZeroTheme.colors.surface.copy(alpha = .87f - .15f * intensity), ContinuousRoundedRectangle(22.dp),
-        )) {
+        Column(Modifier.fillMaxWidth()) {
             modelControls?.invoke { choose(it) }
             if (reactions.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth()) {

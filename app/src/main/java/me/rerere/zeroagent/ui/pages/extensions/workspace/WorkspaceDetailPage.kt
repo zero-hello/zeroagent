@@ -36,14 +36,11 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -206,31 +203,21 @@ fun WorkspaceDetailPage(id: String) {
             )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 0,
-                    label = { Text(stringResource(R.string.workspace_detail_tab_basic)) },
-                    icon = { Icon(ZeroIcons.Settings, contentDescription = null) },
-                    onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                )
-                NavigationBarItem(
-                    selected = pagerState.currentPage == 1,
-                    label = { Text(stringResource(R.string.workspace_detail_tab_files)) },
-                    icon = { Icon(ZeroIcons.File, contentDescription = null) },
-                    onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                )
-            }
+            me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                stringResource(R.string.workspace_detail_tab_basic) to ZeroIcons.Settings,
+                stringResource(R.string.workspace_detail_tab_files) to ZeroIcons.File,
+            )
         },
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
-                .padding(innerPadding)
                 .fillMaxSize(),
         ) { page ->
             when (page) {
                 0 -> WorkspaceBasicPage(
+                    innerPadding = innerPadding,
                     workspace = state.workspace,
                     installProgress = installProgress,
                     onInstallRootfs = { showInstallDialog = true },
@@ -241,7 +228,7 @@ fun WorkspaceDetailPage(id: String) {
                 1 -> WorkspaceFilesPage(
                     state = state,
                     isActive = pagerState.currentPage == 1,
-                    contentPadding = PaddingValues(),
+                    contentPadding = innerPadding,
                     onSelectArea = vm::selectArea,
                     onGoUp = vm::goUp,
                     onToggleExpand = vm::toggleExpand,
@@ -427,6 +414,7 @@ fun WorkspaceDetailPage(id: String) {
 
 @Composable
 private fun WorkspaceBasicPage(
+    innerPadding: PaddingValues,
     workspace: WorkspaceEntity?,
     installProgress: RootfsInstallProgress?,
     onInstallRootfs: () -> Unit,
@@ -444,7 +432,7 @@ private fun WorkspaceBasicPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = innerPadding + PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -982,7 +970,7 @@ private fun WorkspaceFileCard(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
                 }
-                DropdownMenu(
+                me.rerere.zeroagent.ui.components.ui.GlassDropdown(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {

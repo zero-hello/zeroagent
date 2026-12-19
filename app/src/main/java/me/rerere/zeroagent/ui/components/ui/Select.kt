@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
@@ -82,13 +80,12 @@ fun <T> Select(
                 )
             }
         }
-        ExposedDropdownMenu(
+        me.rerere.zeroagent.ui.components.ui.GlassDropdown(
             expanded = expanded,
             onDismissRequest = {
                 expanded = false
             },
             modifier = Modifier,
-            containerColor = MenuDefaults.containerColor,
         ) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(
@@ -166,14 +163,13 @@ fun <T> SelectTextField(
             )
         }
 
-        DropdownMenu(
+        me.rerere.zeroagent.ui.components.ui.GlassDropdown(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             modifier = Modifier
                 .width(with(density) { anchorWidth.toDp() })
                 .heightIn(max = 320.dp)
                 ,
-            containerColor = MenuDefaults.containerColor,
         ) {
             options.forEachIndexed { index, option ->
                 val optionLabel = optionToString(option)

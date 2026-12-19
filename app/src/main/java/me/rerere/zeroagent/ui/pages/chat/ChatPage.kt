@@ -867,10 +867,7 @@ internal fun ChatRoomHeader(
             avatar()
             ZeroGlassSurface(role = GlassRole.Header, onClick = onSettings) {
                 Row(
-                    Modifier.heightIn(min = 28.dp).background(
-                        colors.surface.copy(alpha = .78f - .17f * me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings.current.resolvedIntensity),
-                        RoundedCornerShape(50),
-                    ).padding(horizontal = 12.dp, vertical = 3.dp),
+                    Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

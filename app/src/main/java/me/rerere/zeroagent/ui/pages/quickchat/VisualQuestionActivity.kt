@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -248,7 +249,7 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
                             TextButton({ choosing = true }, enabled = !busy) {
                                 Text(target.first.name + " · " + target.second.displayName.ifBlank { target.second.modelId } + "  ▾")
                             }
-                            DropdownMenu(choosing, { choosing = false }) {
+                            me.rerere.zeroagent.ui.components.ui.GlassDropdown(choosing, { choosing = false }) {
                                 choices.forEach { (p, m) -> DropdownMenuItem(text = { Text(p.name + " · " + m.displayName.ifBlank { m.modelId }) },
                                     onClick = { modelId = m.id; choosing = false; answer = "" }) }
                             }
