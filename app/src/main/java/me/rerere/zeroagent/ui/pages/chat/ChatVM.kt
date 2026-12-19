@@ -16,6 +16,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import me.rerere.zeroagent.data.model.toMessageNode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -302,10 +305,21 @@ class ChatVM(
      * @param content 消息内容
      * @param answer 是否触发消息生成，如果为false，则仅添加消息到消息列表中
      */
+    // UI-only projections. Only the service admits a turn and persists processed content.
+    private val sending = MutableStateFlow(emptyList<me.rerere.zeroagent.data.model.MessageNode>())
+    val displayConversation = combine(conversation, sending) { saved, pending ->
+        val missing = pending.filter { node -> saved.messageNodes.none { it.id == node.id } }
+        if (missing.isEmpty()) saved else saved.copy(messageNodes = saved.messageNodes + missing, chatSuggestions = emptyList())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, conversation.value)
+
     fun handleMessageSend(content: List<UIMessagePart>,answer: Boolean = true) {
         if (content.isEmptyInputMessage()) return
 
-        chatService.sendLocalChatMessage(_conversationId, content, answer)
+        val node = UIMessage(role = MessageRole.USER, parts = content).toMessageNode()
+        sending.update { it + node }
+        chatService.sendLocalChatMessage(_conversationId, content, answer, node) {
+            sending.update { it - node }
+        }
     }
 
     fun handleMessageEdit(parts: List<UIMessagePart>, messageId: Uuid) {

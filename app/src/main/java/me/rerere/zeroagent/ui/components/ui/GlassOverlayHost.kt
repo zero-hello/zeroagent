@@ -21,7 +21,17 @@ import com.kyant.capsule.ContinuousRoundedRectangle
 import me.rerere.zeroagent.ui.designsystem.glass.*
 import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.*
+import kotlinx.coroutines.Job
 
+internal val LocalModalExit = staticCompositionLocalOf<((() -> Unit) -> Unit)?> { null }
+private data class ModalMotion(val enter: State<Float>, val back: State<Float>)
+private val LocalModalMotion = staticCompositionLocalOf<ModalMotion?> { null }
 private class Portal(val body: State<@Composable (Boolean) -> Unit>)
 private class Layers { val stack = mutableStateListOf<Portal>() }
 private val LocalLayers = staticCompositionLocalOf<Layers?> { null }
@@ -71,6 +81,8 @@ internal fun GlassModal(
     scrim: Float = .48f,
     fullScreen: Boolean = false,
     sheet: Boolean = false,
+    anchored: Boolean = false,
+    sheetDrag: () -> Float = { 0f },
     content: @Composable BoxScope.() -> Unit,
 ) = PortalContent { top ->
     val focus = LocalFocusManager.current
@@ -78,37 +90,54 @@ internal fun GlassModal(
     val show = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onDismiss)
-    var closing by remember { mutableStateOf(false) }
-    fun close() {
-        if (!top || closing) return
-        closing = true
-        scope.launch {
-            show.animateTo(0f, spring(.94f, 840f))
-            latest()
-            closing = false
-            show.animateTo(1f, spring(.85f, 600f))
+    val gate = remember { OverlayGate() }
+    val exit: (() -> Unit) -> Unit = { after ->
+        if (top && gate.begin()) {
+            focus.clearFocus(force = true)
+            scope.launch {
+                try {
+                    show.animateTo(0f, spring(.78f, 510f, .008f))
+                    latest()
+                    after()
+                    // A caller can veto dismissal. Only restore a slot still mounted after disposal.
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    show.animateTo(1f, spring(OverlayPhysics.damping, OverlayPhysics.stiffness))
+                } finally { gate.reset() }
+            }
         }
     }
-    val preview = rememberZeroPredictiveDismiss(top) { if (back) close() }
-    LaunchedEffect(Unit) { show.animateTo(1f, spring(.82f, 570f)) }
+    val preview = rememberZeroPredictiveDismiss(top && back) { exit {} }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        if (!gate.closing) show.animateTo(1f, spring(OverlayPhysics.damping, OverlayPhysics.stiffness))
+    }
     LaunchedEffect(top) {
         if (top) { focus.clearFocus(); requester.requestFocus() }
     }
-    val tap by rememberUpdatedState { if (outside) close() }
+    val tap by rememberUpdatedState { if (outside) exit {} }
     Box(Modifier.fillMaxSize().then(if (!top) Modifier.semantics { hideFromAccessibility() } else Modifier)) {
-        Box(Modifier.matchParentSize().graphicsLayer { alpha = show.value.coerceIn(0f, 1f) * (1f - preview.value) }
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = show.value.coerceIn(0f, 1f) * (1f - .18f * preview.value) }
             .background(Color.Black.copy(alpha = scrim)).pointerInput(Unit) { detectTapGestures { tap() } })
         Box(Modifier.fillMaxSize().then(if (fullScreen) Modifier else Modifier.safeDrawingPadding().imePadding().padding(12.dp)),
             contentAlignment = alignment) {
-            Box(Modifier.graphicsLayer {
-                val visible = show.value * (1f - preview.value * .28f)
-                alpha = visible.coerceIn(0f, 1f)
-                scaleX = .94f + .06f * visible
-                scaleY = scaleX
-                if (sheet) translationY = size.height * .18f * (1f - visible)
-            }.focusRequester(requester).focusProperties { onExit = { cancelFocusChange() } }.focusGroup().focusable()
-                .semantics { dialog() },
-                content = content)
+            val motion = remember { ModalMotion(show.asState(), preview) }
+            val layer = if (anchored) Modifier else Modifier.graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                val visible = OverlayPhysics.progress(show.value, preview.value)
+                alpha = OverlayPhysics.alpha(show.value)
+                if (sheet) {
+                    translationY = OverlayPhysics.sheetOffset(visible, sheetDrag(), size.height, 64.dp.toPx())
+                } else {
+                    scaleX = OverlayPhysics.dialogScale(visible)
+                    scaleY = scaleX
+                    translationY = (1f - visible) * 28.dp.toPx()
+                }
+            }
+            CompositionLocalProvider(LocalModalMotion provides motion, LocalModalExit provides exit) {
+                Box(layer.focusRequester(requester).focusProperties { onExit = { cancelFocusChange() } }.focusGroup().focusable()
+                    .semantics { dialog() }, content = content)
+            }
         }
     }
 }
@@ -129,12 +158,26 @@ internal fun GlassDropdown(
     var bounds by remember { mutableStateOf<Rect?>(null) }
     if (anchor == null) Spacer(Modifier.size(0.dp).onGloballyPositioned { bounds = it.parentLayoutCoordinates?.boundsInWindow() })
     val rect = anchor ?: bounds ?: return
-    GlassModal(onDismissRequest, alignment = Alignment.TopStart, scrim = .32f) {
+    GlassModal(onDismissRequest, alignment = Alignment.TopStart, scrim = .32f, anchored = true) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         val top = WindowInsets.safeDrawing.getTop(density)
         val left = WindowInsets.safeDrawing.getLeft(density, androidx.compose.ui.platform.LocalLayoutDirection.current)
+        val motion = checkNotNull(LocalModalMotion.current)
+        val right = rect.center.x > androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width / 2f
+        val above = remember { mutableStateOf(preferAbove) }
         Layout(content = {
-            ZeroGlassSurface(Modifier.widthIn(min = 156.dp, max = 344.dp).then(modifier).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+            ZeroGlassSurface(Modifier.graphicsLayer {
+                val value = OverlayPhysics.progress(motion.enter.value, motion.back.value)
+                val up = above.value
+                transformOrigin = TransformOrigin(if (right) .92f else .08f, if (up) 1f else 0f)
+                compositingStrategy = CompositingStrategy.Offscreen
+                alpha = OverlayPhysics.alpha(motion.enter.value)
+                scaleX = .22f + .78f * value
+                scaleY = .15f + .85f * value
+                translationY = (if (up) 1f else -1f) * (gap.toPx() + rect.height * .5f) * (1f - value)
+                shape = ContinuousRoundedRectangle((26f + 46f * (1f - value).coerceIn(0f, 1f)).dp)
+                clip = true
+            }.widthIn(min = 156.dp, max = 344.dp).then(modifier).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
                 shape = ContinuousRoundedRectangle(26.dp), role = GlassRole.Panel, castShadow = true) {
                 val width = if (fillPanel) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max)
                 val viewport = if (scrollPanel) width.verticalScroll(rememberScrollState()) else width
@@ -144,8 +187,9 @@ internal fun GlassDropdown(
             val panel = nodes.single().measure(limits.copy(minWidth = 0, minHeight = 0))
             val pad = 12.dp.roundToPx()
             val below = rect.bottom.toInt() - top - pad + gap.roundToPx()
-            val above = rect.top.toInt() - top - pad - gap.roundToPx() - panel.height
-            val y = if (preferAbove || (below + panel.height > limits.maxHeight && above >= 0)) above else below
+            val aboveY = rect.top.toInt() - top - pad - gap.roundToPx() - panel.height
+            above.value = preferAbove || (below + panel.height > limits.maxHeight && aboveY >= 0)
+            val y = if (above.value) aboveY else below
             val x = (if (rect.center.x > limits.maxWidth / 2f) rect.right.toInt() - panel.width else rect.left.toInt()) - pad - left
             layout(limits.maxWidth, limits.maxHeight) {
                 panel.place(x.coerceIn(0, (limits.maxWidth - panel.width).coerceAtLeast(0)),
@@ -156,3 +200,61 @@ internal fun GlassDropdown(
 }
 
 @Composable internal fun hasNoticeLayer() = LocalLayers.current != null
+
+/** Coordinates the scrollable list and the whole pane in the same coordinate space. */
+@Composable
+internal fun MessageActionPane(onDismiss: () -> Unit, content: @Composable ColumnScope.(() -> Unit) -> Unit) {
+    var raw by remember { mutableFloatStateOf(0f) }
+    GlassModal(onDismiss, alignment = Alignment.BottomCenter, sheet = true, sheetDrag = { raw }, scrim = .46f) {
+        val exit = checkNotNull(LocalModalExit.current)
+        val dismiss by rememberUpdatedState { exit {} }
+        val scope = rememberCoroutineScope()
+        val density = LocalDensity.current.density
+        var height by remember { mutableIntStateOf(0) }
+        var rebound by remember { mutableStateOf<Job?>(null) }
+        fun move(delta: Float) {
+            rebound?.cancel()
+            raw += delta
+        }
+        fun settle(velocity: Float) {
+            if (OverlayPhysics.dismiss(raw, height.toFloat(), velocity, density)) {
+                dismiss()
+            } else {
+                rebound?.cancel()
+                rebound = scope.launch {
+                    androidx.compose.animation.core.animate(raw, 0f, velocity.coerceIn(-1400f, 1400f),
+                        spring(.72f, 440f)) { value, _ -> raw = value }
+                }
+            }
+        }
+        val connection = remember(density) { object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || raw <= 0 || available.y >= 0) return Offset.Zero
+                val delta = maxOf(-raw, available.y)
+                move(delta)
+                return Offset(0f, delta)
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+                move(available.y)
+                return Offset(0f, available.y)
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (raw == 0f) return Velocity.Zero
+                settle(available.y)
+                return Velocity(0f, available.y)
+            }
+        } }
+        ZeroGlassSurface(Modifier.widthIn(max = 640.dp).fillMaxWidth().onSizeChanged { height = it.height }
+            .nestedScroll(connection), shape = ContinuousRoundedRectangle(30.dp), role = GlassRole.Panel) {
+            Column(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().height(38.dp).draggable(rememberDraggableState { move(it) },
+                    Orientation.Vertical, onDragStopped = { settle(it) }), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(38.dp, 4.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .36f),
+                        ContinuousRoundedRectangle(2.dp)))
+                }
+                content { dismiss() }
+            }
+        }
+    }
+}

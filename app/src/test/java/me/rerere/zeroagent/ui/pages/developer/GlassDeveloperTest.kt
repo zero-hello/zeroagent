@@ -17,7 +17,7 @@ class GlassDeveloperTest {
                 assertEquals(forced, glass.resolvedGlassIntensity, 0f)
                 assertEquals(glass.resolvedGlassIntensity, settings.resolvedIntensity, 0f)
                 assertEquals(.37f, settings.amount, 0f)
-                assertEquals(.18f * forced, glass.resolvedGlassDiffusion, .0001f)
+                assertEquals(.11f - .075f * forced, glass.resolvedGlassDiffusion, .0001f)
             }
             GlassInspection.intensityOverride.value = null
             assertEquals(.37f, glass.resolvedGlassIntensity, 0f)

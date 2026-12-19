@@ -30,10 +30,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
-fun pressHighlightSpring() = spring(0.5f, 300f, 0.001f)
+fun pressHighlightSpring() = spring(.72f, 430f, 0.001f)
 
 /** Limit the touch light over bright content independently of the native flex spring. */
-val LocalClickGlowPeak = staticCompositionLocalOf { 1f }
+val LocalClickGlowPeak = staticCompositionLocalOf { .30f }
 
 class InteractiveHighlight(
     val animationScope: CoroutineScope,
@@ -43,7 +43,7 @@ class InteractiveHighlight(
     internal var pressAnimationSpec: ((isPressed: Boolean) -> AnimationSpec<Float>)? = null
     private val pressProgressAnimationSpec = pressHighlightSpring()
     private val positionAnimationSpec =
-        spring(0.5f, 300f, Offset.VisibilityThreshold)
+        spring(.72f, 430f, Offset.VisibilityThreshold)
 
     private val pressProgressAnimation =
         Animatable(0f, 0.001f)

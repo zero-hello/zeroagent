@@ -131,12 +131,11 @@ fun ZeroGlassCustomizer(
                     val glassEnabled = previewSettings.enabled && view.isHardwareAccelerated
                     val labelStyle = MaterialTheme.typography.labelLarge.copy(
                         shadow = if (glassEnabled) Shadow(
-                            color = Color(0x66F2F4F8), offset = Offset.Zero,
+                            color = Color(0x99071326), offset = Offset.Zero,
                             blurRadius = with(density) { 0.9.dp.toPx() },
                         ) else null,
                     )
-                    // Compact Clear controls apply a 3.33× dodge. Preserve the stripe colours
-                    // under the labels while keeping the full press lift and refraction.
+                    // The preview always uses the dark artwork, including in the light theme.
                     CompositionLocalProvider(LocalClickGlowPeak provides PreviewGlowPeak) {
                         Row(
                             Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),

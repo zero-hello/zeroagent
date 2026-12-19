@@ -152,10 +152,10 @@ private fun LiquidMenu(
         modifier = Modifier.width(if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp),
         anchor = externalAnchor ?: bounds, gap = aboveAnchorGap ?: 6.dp, preferAbove = aboveAnchorGap != null,
     ) {
+        val exit = me.rerere.zeroagent.ui.components.ui.LocalModalExit.current
         fun choose(action: () -> Unit) {
             if (!expanded) return
-            close()
-            action()
+            if (exit != null) exit(action) else { close(); action() }
         }
         Column(Modifier.fillMaxWidth()) {
             modelControls?.invoke { choose(it) }

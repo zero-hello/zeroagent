@@ -90,18 +90,6 @@ import kotlin.uuid.Uuid
 
 private enum class HubTab { Chats, Team, Me }
 
-/** The card faces are recorded outside the transitioning list, so fade them on the same clock. */
-@Composable
-private fun HubSections(tab: HubTab, modifier: Modifier, content: @Composable (HubTab) -> Unit) {
-    val spec = tween<Float>(180, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-    val faces = animateFloatAsState(if (tab == HubTab.Team) 1f else 0f, spec, label = "Command center glass")
-    Crossfade(tab, modifier, animationSpec = spec, label = "Hub section") { visible ->
-        CompositionLocalProvider(LocalInlineGlassOpacity provides if (visible == HubTab.Team) faces else null) {
-            content(visible)
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgentHubPage(selectedTab: MutableIntState = rememberSaveable { mutableIntStateOf(0) }) {
@@ -120,6 +108,7 @@ internal fun AgentHubContent(
 ) {
     val store: SettingsStore = koinInject()
     val repository: ConversationRepository = koinInject()
+    val conversationService: ChatService = koinInject()
     val context = LocalContext.current
     val jobs by conversationJobs.collectAsStateWithLifecycle(emptyMap())
     val navigator = LocalNavController.current
@@ -162,6 +151,7 @@ internal fun AgentHubContent(
                 }
                 val conversation = repository.ensurePrimaryAgentChat(store, assistant.id)
 
+                conversationService.ensureHydrated(conversation.id)
                 create = false
                 navigator.navigate(Screen.Chat(conversation.id.toString())) { launchSingleTop = true }
             } catch (e: CancellationException) {
@@ -207,7 +197,14 @@ internal fun AgentHubContent(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                HubSections(tab, Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize()) { visibleTab ->
+                androidx.compose.runtime.key(tab) {
+                val visibleTab = tab
+                val arrival = remember { androidx.compose.animation.core.Animatable(.978f) }
+                LaunchedEffect(tab) { arrival.animateTo(1f, androidx.compose.animation.core.spring(.74f, 480f)) }
+                Box(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().graphicsLayer {
+                    scaleX = arrival.value
+                    scaleY = arrival.value
+                }) {
                     val schedules = if (visibleTab == HubTab.Team) {
                         val scheduleRepository: ScheduledJobRepository = koinInject()
                         val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
@@ -361,6 +358,7 @@ internal fun AgentHubContent(
                             }
                         }
                     }
+                }
                 }
             },
             overlayContent = {

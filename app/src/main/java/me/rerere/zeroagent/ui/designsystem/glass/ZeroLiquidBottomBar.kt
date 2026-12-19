@@ -1,13 +1,11 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.*
@@ -52,20 +50,31 @@ fun ZeroLiquidBottomBar(
     val view = LocalView.current
     val keyboard = LocalSoftwareKeyboardController.current
     val inset = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)
-    AnimatedContent(
-        targetState = searching,
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.BottomCenter,
-        transitionSpec = {
-            // No horizontal page movement. Leave room for the existing raised lens.
-            ((fadeIn(tween(150, delayMillis = 65)) + scaleIn(tween(210), initialScale = .95f)) togetherWith
-                (fadeOut(tween(95)) + scaleOut(tween(140), targetScale = .97f)))
-                .using(SizeTransform(clip = false) { _, _ -> tween(200) })
-        },
-        label = "Dock search",
-    ) { showSearch ->
+    val focus = LocalFocusManager.current
+    val toolbar = LocalTextToolbar.current
+    var showSearch by remember { mutableStateOf(searching) }
+    val width = remember { Animatable(1f) }
+    var edit by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    fun releaseSearch() {
+        edit = TextFieldValue(query, TextRange(query.length))
+        toolbar.hide()
+        focus.clearFocus(force = true)
+        keyboard?.hide()
+    }
+    LaunchedEffect(searching) {
+        if (!searching && showSearch) releaseSearch()
+        if (searching != showSearch) {
+            width.animateTo(.17f, spring(.76f, 520f, .02f))
+            showSearch = searching
+        }
+        width.animateTo(1f, spring(.71f, 455f))
+    }
+    Box(modifier.fillMaxWidth().navigationBarsPadding().imePadding().graphicsLayer {
+        transformOrigin = TransformOrigin(.905f, .50f)
+        scaleX = width.value.coerceAtLeast(.12f)
+        scaleY = 1f - (1f - width.value) * .12f
+    }, contentAlignment = Alignment.BottomCenter) {
         if (showSearch) {
-            var edit by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
             GlasmioSearchToolbar(
                 query = if (edit.text == query) edit else TextFieldValue(query, TextRange(query.length)),
                 onQueryChange = {
@@ -73,10 +82,10 @@ fun ZeroLiquidBottomBar(
                     if (query != it.text) onQueryChange(it.text)
                 },
                 onSearch = { keyboard?.hide() },
-                onCancel = onSearchToggle,
+                onCancel = { releaseSearch(); onSearchToggle() },
                 cancelLabel = stringResource(android.R.string.cancel),
                 placeholder = stringResource(R.string.agent_hub_search),
-                modifier = inset.navigationBarsPadding().imePadding(),
+                modifier = inset,
             )
         } else {
             val tabs = remember(items) {
@@ -98,8 +107,7 @@ fun ZeroLiquidBottomBar(
                 onReselect = null,
                 compactProgress = navigationScroll?.compactProgress ?: expanded,
                 onExpand = { navigationScroll?.expand() },
-                modifier = inset.glasmioNavigationScrollHint(navigationScroll?.scrollHintProgress ?: expanded)
-                    .navigationBarsPadding(),
+                modifier = inset.glasmioNavigationScrollHint(navigationScroll?.scrollHintProgress ?: expanded),
             )
         }
     }

@@ -101,13 +101,13 @@ internal fun Modifier.nativeControlLensGeometry(
         NativeControlLensStyle.SwitchThumb -> restingWidth * (1f + (58f / 37f - 1f) * horizontal)
         NativeControlLensStyle.SliderThumb -> restingWidth * (1f + .55f * horizontal)
         NativeControlLensStyle.SegmentedIndicator -> restingWidth + 24.dp.toPx() * horizontal
-        NativeControlLensStyle.TabBarIndicator -> restingWidth + 16.dp.toPx() * horizontal
+        NativeControlLensStyle.TabBarIndicator -> restingWidth + 6.dp.toPx() * horizontal
     }.fastRoundToInt().coerceAtLeast(1)
     val height = when (style) {
         NativeControlLensStyle.SwitchThumb -> restingHeight * (1f + (38.333333f / 24f - 1f) * vertical)
         NativeControlLensStyle.SliderThumb -> restingHeight * (1f + .55f * vertical)
-        NativeControlLensStyle.SegmentedIndicator,
-        NativeControlLensStyle.TabBarIndicator -> restingHeight + 16.dp.toPx() * vertical
+        NativeControlLensStyle.SegmentedIndicator -> restingHeight + 16.dp.toPx() * vertical
+        NativeControlLensStyle.TabBarIndicator -> restingHeight + 2.dp.toPx() * vertical
     }.fastRoundToInt().coerceAtLeast(1)
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(restingWidth, restingHeight) {

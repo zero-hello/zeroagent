@@ -201,23 +201,26 @@ internal fun Modifier.holdForDictation(enabled: Boolean, controls: State<Dictati
                 }
                 true
             } ?: false
-            val dictation = controls.value ?: return@awaitEachGesture
-            if (endedEarly || !dictation.start()) return@awaitEachGesture
+            if (endedEarly) return@awaitEachGesture
+            // After the long-press threshold this gesture owns UP, even when the
+            // recognizer is absent or requesting permission. Never launch a call as well.
+            val dictation = controls.value
+            val started = dictation?.start() == true
             var released = false
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
                     pointer.consume()
-                    if (down.position.y - pointer.position.y >= cancelDistance || event.changes.count { it.pressed } > 1) break
+                    if (started && (down.position.y - pointer.position.y >= cancelDistance || event.changes.count { it.pressed } > 1)) break
                     if (!pointer.pressed) {
-                        dictation.release()
+                        if (started) dictation?.release()
                         released = true
                         break
                     }
                 }
             } finally {
-                if (!released) dictation.cancel()
+                if (started && !released) dictation?.cancel()
             }
         }
     }

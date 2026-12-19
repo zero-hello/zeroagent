@@ -128,13 +128,28 @@ internal fun rememberChatAttachmentPickerActions(
             enqueueAttachments(selectedUris)
         }
 
+    fun openDocuments(type: String) {
+        try {
+            filePickerLauncher.launch(arrayOf(type))
+        } catch (_: android.content.ActivityNotFoundException) {
+            toaster.show("裝置沒有可用的檔案選擇器", type = ToastType.Error)
+        } catch (_: SecurityException) {
+            toaster.show("系統拒絕開啟檔案選擇器", type = ToastType.Error)
+        }
+    }
     return ChatAttachmentPickerActions(
         onPickImage = {
             if (!preparingCrop && preCropTempFile == null) {
-                imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                try {
+                    imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    openDocuments("image/*")
+                } catch (_: SecurityException) {
+                    openDocuments("image/*")
+                }
             }
         },
-        onPickFile = { filePickerLauncher.launch(arrayOf("*/*")) },
+        onPickFile = { openDocuments("*/*") },
     )
 }
 

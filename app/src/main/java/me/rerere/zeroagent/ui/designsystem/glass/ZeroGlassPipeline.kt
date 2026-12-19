@@ -215,7 +215,8 @@ fun ZeroGlassSurface(
                     panel -> optics.panelVeil
                     role == GlassRole.Dock -> .48f - .22f * intensity
                     role == GlassRole.Header -> .38f - .25f * intensity
-                    else -> 0f
+                    role == GlassRole.Preview || role == GlassRole.Button -> .24f - .14f * intensity
+                    else -> .12f - .07f * intensity
                 }),
                 enabled = enabled,
                 contentAlignment = contentAlignment,

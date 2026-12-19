@@ -255,12 +255,13 @@ fun ChatMessageActionsSheet(
     onWebViewPreview: () -> Unit,
     onDismissRequest: () -> Unit,
     reviewNodeId: Uuid? = null,
+    reactions: List<String> = emptyList(),
+    selectedReaction: String? = null,
+    onReaction: (String) -> Unit = {},
 ) {
     val review = LocalPendingMessageReview.current
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-    ) {
+    val clipboardContext = androidx.compose.ui.platform.LocalContext.current
+    me.rerere.zeroagent.ui.components.ui.MessageActionPane(onDismissRequest) { onDismissRequest ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -269,10 +270,18 @@ fun ChatMessageActionsSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .82f), MaterialTheme.shapes.medium)
+            if (reactions.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                reactions.forEach { symbol ->
+                    androidx.compose.material3.IconButton(onClick = { onReaction(symbol); onDismissRequest() }) {
+                        Text(symbol, style = if (symbol == selectedReaction) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .72f), MaterialTheme.shapes.medium)
                 .padding(horizontal = 8.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                androidx.compose.material3.TextButton(onClick = { onDismissRequest(); onQuote() }) {
+                TextButton(onClick = { clipboardContext.copyMessageToClipboard(message); onDismissRequest() }) { Text(stringResource(R.string.copy)) }
+            androidx.compose.material3.TextButton(onClick = { onDismissRequest(); onQuote() }) {
                     Text(stringResource(R.string.chat_quote_reply))
                 }
                 if (onRegenerate != null) androidx.compose.material3.TextButton(onClick = { onDismissRequest(); onRegenerate() }) {

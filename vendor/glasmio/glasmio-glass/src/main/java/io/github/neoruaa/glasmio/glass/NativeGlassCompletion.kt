@@ -121,6 +121,7 @@ internal fun configureNativeGlassCompletion(
     shader.setFloatUniform("nativeOutputDensity", density)
     shader.setFloatUniform("nativeTextureOrigin", textureOrigin.x, textureOrigin.y)
     shader.setFloatUniform("nativeClearFraction", clear)
+    shader.setFloatUniform("nativeCaptionDark", completion.darkFraction.coerceIn(0f, 1f))
     val optics = io.github.neoruaa.glasmio.core.glassOptics(completion.intensity)
     shader.setFloatUniform("nativeEdgeAlpha", optics.edge * completion.edgeAlpha.coerceIn(0f, 1f))
     if (setOutputAlpha) shader.setFloatUniform("nativeOutputAlpha", completion.outputAlpha.coerceIn(0f, 1f))
@@ -229,6 +230,7 @@ uniform float nativeOutputScale;
 uniform float nativeOutputDensity;
 uniform float2 nativeTextureOrigin;
 uniform float nativeClearFraction;
+uniform float nativeCaptionDark;
 uniform float nativeEdgeAlpha;
 uniform float nativeKeyThreshold;
 uniform float4 nativeTopHighlight;
@@ -284,6 +286,12 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original, float4 shado
             faceResult.a = nativeIdleColor.a + faceResult.a * (1.0 - nativeIdleColor.a);
             faceResult.rgb = mix(faceResult.rgb, nativeOverlayColor.rgb, nativeOverlayColor.a);
             faceResult.a = nativeOverlayColor.a + faceResult.a * (1.0 - nativeOverlayColor.a);
+            // Neutral, local contrast compression before the rim. Never split RGB channels.
+            float lum = dot(faceResult.rgb, float3(.2126, .7152, .0722)) / max(faceResult.a, .0001);
+            float guard = smoothstep(.26, .93, lum) * nativeCaptionDark;
+            faceResult.rgb *= 1.0 - guard * .66;
+            faceResult.rgb = mix(faceResult.rgb, float3(.82) * faceResult.a,
+                (1.0 - nativeCaptionDark) * (1.0 - smoothstep(.04, .42, lum)) * .58);
             covered = mix(shadowResult, faceResult, coverage);
             covered.rgb *= 1.0 - ring;
             covered.a = covered.a * (1.0 - ring) + ring;
@@ -320,6 +328,12 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original,
             faceResult.a = nativeIdleColor.a + faceResult.a * (1.0 - nativeIdleColor.a);
             faceResult.rgb = mix(faceResult.rgb, nativeOverlayColor.rgb, nativeOverlayColor.a);
             faceResult.a = nativeOverlayColor.a + faceResult.a * (1.0 - nativeOverlayColor.a);
+            // Neutral, local contrast compression before the rim. Never split RGB channels.
+            float lum = dot(faceResult.rgb, float3(.2126, .7152, .0722)) / max(faceResult.a, .0001);
+            float guard = smoothstep(.26, .93, lum) * nativeCaptionDark;
+            faceResult.rgb *= 1.0 - guard * .66;
+            faceResult.rgb = mix(faceResult.rgb, float3(.82) * faceResult.a,
+                (1.0 - nativeCaptionDark) * (1.0 - smoothstep(.04, .42, lum)) * .58);
             covered = faceResult * coverage;
             covered.rgb *= 1.0 - ring;
             covered.a = covered.a * (1.0 - ring) + ring;

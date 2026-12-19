@@ -168,6 +168,7 @@ internal fun ChatPage(
 
     val setting by vm.settings.collectAsStateWithLifecycle()
     val conversation by vm.conversation.collectAsStateWithLifecycle()
+    val displayConversation by vm.displayConversation.collectAsStateWithLifecycle()
     val loadingJob by vm.conversationJob.collectAsStateWithLifecycle()
     val processingStatus by vm.processingStatus.collectAsStateWithLifecycle()
     val currentChatModel by vm.currentChatModel.collectAsStateWithLifecycle()
@@ -213,7 +214,7 @@ internal fun ChatPage(
     }
 
     val chatListState = rememberSaveable(id.toString(), saver = LazyListState.Saver) { LazyListState() }
-    val latestNodes by rememberUpdatedState(conversation.messageNodes)
+    val latestNodes by rememberUpdatedState(displayConversation.messageNodes)
     var consumedSearch by rememberSaveable(id.toString()) { mutableStateOf<String?>(null) }
     var initializedList by rememberSaveable(id.toString()) { mutableStateOf(false) }
     var searchHighlight by remember(id) { mutableStateOf<Uuid?>(null) }
@@ -442,7 +443,8 @@ private fun ChatPageContent(
             activeQuote = null
         }, onDismiss = { draftToMask = null })
     }
-    val lastSavedUserId = conversation.currentMessages.lastOrNull { it.role == me.rerere.ai.core.MessageRole.USER }?.id
+    val visibleConversation by vm.displayConversation.collectAsStateWithLifecycle()
+    val lastSavedUserId = visibleConversation.currentMessages.lastOrNull { it.role == me.rerere.ai.core.MessageRole.USER }?.id
     var observedUserId by remember(conversation.id) { mutableStateOf(lastSavedUserId) }
     LaunchedEffect(lastSavedUserId) {
         if (pendingSentCheck && lastSavedUserId != null && lastSavedUserId != observedUserId) {
@@ -533,9 +535,9 @@ private fun ChatPageContent(
                                 tool.executionStartedAt != null && !tool.isExecuted
                         }
                     } else null
-                    if (conversation.currentMessages.isNotEmpty() || loadingJob != null || errors.isNotEmpty()) ChatList(
+                    if (visibleConversation.currentMessages.isNotEmpty() || loadingJob != null || errors.isNotEmpty()) ChatList(
                         innerPadding = listInset,
-                        conversation = conversation,
+                        conversation = visibleConversation,
                         turnFooters = turnFooters,
                         state = chatListState,
                         searchHighlight = searchHighlight,
@@ -622,7 +624,7 @@ private fun ChatPageContent(
                     if (sentCheck) MotionIllustration(MotionArtwork.Success,
                         Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
                         description = "訊息已加入對話")
-                    if (conversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
+                    if (visibleConversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
                         setting.providers.none { it.isReadyForOnboarding() }
                     ) {
                             val cloudProviders = setting.providers.filter { it.acceptsOnboardingApiKey() }

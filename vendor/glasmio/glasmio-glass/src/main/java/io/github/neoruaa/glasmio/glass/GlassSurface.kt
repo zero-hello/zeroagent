@@ -175,22 +175,15 @@ fun GraphicsLayerScope.applyGlassDragScale(
     nativeButtonLift: Boolean = false,
     allowPressOvershoot: Boolean = false,
 ) {
-    val progress = if (allowPressOvershoot) pressProgress else pressProgress.coerceIn(0f, 1f)
-    val controlHeight = size.height.coerceAtLeast(1f)
-    val lift = if (nativeButtonLift) nativeFlexLiftPoints(size, density) * density / size.maxDimension.coerceAtLeast(1f)
-        else 4.dp.toPx() / controlHeight
-    val scale = lerp(1f, 1f + lift, progress)
-    val maxOffset = size.minDimension.coerceAtLeast(1f)
-    translationX = maxOffset * tanh(0.05f * offset.x / maxOffset)
-    translationY = maxOffset * tanh(0.05f * offset.y / maxOffset)
-    val maxDragScale = 4.dp.toPx() / controlHeight
-    val angle = atan2(offset.y, offset.x)
+    val progress = pressProgress.coerceIn(-.12f, 1.06f)
+    val edge = size.minDimension.coerceAtLeast(1f)
+    translationX = edge * .19f * tanh(.58f * offset.x / edge)
+    translationY = edge * .19f * tanh(.58f * offset.y / edge)
+    // Press compresses first, then floats. Pointer travel never changes the aspect ratio.
+    val t = progress.coerceIn(0f, 1f)
+    val scale = 1f + .038f * progress - .071f * sin(t * kotlin.math.PI.toFloat())
     scaleX = scale
     scaleY = scale
-    scaleX += maxDragScale * abs(cos(angle) * offset.x / size.maxDimension.coerceAtLeast(1f)) *
-        (size.width / controlHeight).fastCoerceAtMost(1f)
-    scaleY += maxDragScale * abs(sin(angle) * offset.y / size.maxDimension.coerceAtLeast(1f)) *
-        (controlHeight / size.width.coerceAtLeast(1f)).fastCoerceAtMost(1f)
 }
 
 /**

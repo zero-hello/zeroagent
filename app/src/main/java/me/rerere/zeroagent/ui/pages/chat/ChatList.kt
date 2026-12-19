@@ -249,7 +249,6 @@ private fun ChatListNormal(
 ) {
     val scope = rememberCoroutineScope()
     val loadingState by rememberUpdatedState(loading)
-    var isRecentScroll by remember { mutableStateOf(false) }
     var followLatest by remember(state) { mutableStateOf(!state.canScrollForward) }
     val motionEnabled = rememberMotionEnabled()
     val accessModes by me.rerere.zeroagent.data.ai.tools.ConversationAccess.modes.collectAsStateWithLifecycle()
@@ -341,12 +340,15 @@ private fun ChatListNormal(
         }
         LaunchedEffect(state, conversation.id, settings.displaySetting.enableAutoScroll) {
             var wasScrolling = false
+            var previousEnd = Int.MAX_VALUE
             snapshotFlow { state.layoutInfo to state.isScrollInProgress }.collect { (layout, scrolling) ->
-                if (wasScrolling && !scrolling) followLatest = !state.canScrollForward
+                val resized = layout.viewportEndOffset - layout.afterContentPadding != previousEnd
+                previousEnd = layout.viewportEndOffset - layout.afterContentPadding
+                if (wasScrolling && !scrolling && !resized) followLatest = !state.canScrollForward
                 wasScrolling = scrolling
                 if (scrolling || layout.totalItemsCount == 0) return@collect
                 if (!state.canScrollForward) followLatest = true
-                if (followLatest && state.canScrollForward && loadingState && settings.displaySetting.enableAutoScroll) {
+                if (followLatest && state.canScrollForward && (resized || (loadingState && settings.displaySetting.enableAutoScroll))) {
                     state.requestScrollToItem(layout.totalItemsCount - 1)
                 }
             }
@@ -355,18 +357,14 @@ private fun ChatListNormal(
             if (searchHighlight != null) followLatest = false
         }
 
-        // 判断最近是否滚动
-        LaunchedEffect(state.isScrollInProgress) {
-            if (state.isScrollInProgress) {
-                isRecentScroll = true
-                delay(1500)
-                isRecentScroll = false
-            } else {
-                delay(1500)
-                isRecentScroll = false
+        var lastUser by remember(conversation.id) { mutableStateOf(lastReadUserMessageId) }
+        LaunchedEffect(lastReadUserMessageId) {
+            if (lastReadUserMessageId != null && lastReadUserMessageId != lastUser) {
+                lastUser = lastReadUserMessageId
+                followLatest = true
+                state.requestScrollToItem(displayGroups.size)
             }
         }
-
         val captureProgress = LocalScrollCaptureInProgress.current
         val terminalMessageKey = displayGroups.lastOrNull()?.id
         val awayFromLatest by remember(state, terminalMessageKey) {
@@ -380,7 +378,7 @@ private fun ChatListNormal(
                 )
             }
         }
-        val showJump = !captureProgress && !selecting && !followLatest && awayFromLatest && (loading || !isRecentScroll)
+        val showJump = !captureProgress && !selecting && !followLatest && awayFromLatest && settings.displaySetting.showMessageJumper
         Column(Modifier.fillMaxSize()) {
             val topPadding = innerPadding.calculateTopPadding()
             if (appPreview != null) {
@@ -420,7 +418,8 @@ private fun ChatListNormal(
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.shapes.medium,
                     ) else Modifier
-                    Column(Modifier.animateItem().widthIn(max = AppLayout.chatWidth).fillMaxWidth()
+                    Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth()
+                        .then(me.rerere.zeroagent.ui.designsystem.zeroSentBubbleMotion(message.id))
                         .padding(top = if (joinsPrevious) 3.dp else 14.dp).then(highlightModifier)) {
                         if (showsTimestamp) {
                             Text(
@@ -591,25 +590,24 @@ private fun ChatListNormal(
 
         }
         ZeroForeground {
-            if (showJump && LocalZeroMenuHost.current?.isMenuVisible != true) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
-                    ZeroCapsuleButton(onClick = {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showJump && LocalZeroMenuHost.current?.isMenuVisible != true,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = innerPadding.calculateBottomPadding() + 8.dp),
+                enter = scaleIn(androidx.compose.animation.core.spring(.72f, 440f)),
+                exit = scaleOut(androidx.compose.animation.core.spring(.76f, 490f)),
+            ) {
+                me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(
+                    modifier = Modifier.size(36.dp), role = me.rerere.zeroagent.ui.designsystem.glass.GlassRole.Button,
+                    onClick = {
                         scope.launch {
-                            val lastItem = state.layoutInfo.totalItemsCount - 1
-                            if (lastItem >= 0) {
-                                if (motionEnabled) state.animateScrollToItem(lastItem) else state.scrollToItem(lastItem)
+                            val last = state.layoutInfo.totalItemsCount - 1
+                            if (last >= 0) {
+                                if (motionEnabled) state.animateScrollToItem(last) else state.scrollToItem(last)
                                 followLatest = true
                             }
                         }
-                    }) {
-                        Icon(ZeroIcons.Down, contentDescription = null, tint = colors.textPrimary)
-                        Text("回到最新回覆", color = colors.textPrimary)
-                    }
-                }
+                    },
+                ) { Icon(ZeroIcons.Down, stringResource(R.string.chat_page_scroll_to_bottom), Modifier.size(18.dp)) }
             }
             if (appPreview != null && appViewerVisible) {
                 AgentAppViewer(appPreview, { appViewerVisible = false }, onAppInstruction)
@@ -706,14 +704,6 @@ private fun ChatListNormal(
                         .map { it.currentMessage }
                 )
 
-
-                // 消息快速跳转
-                MessageJumper(
-                    show = isRecentScroll && !state.isScrollInProgress && settings.displaySetting.showMessageJumper && !captureProgress,
-                    onLeft = settings.displaySetting.messageJumperOnLeft,
-                    scope = scope,
-                    state = state
-                )
 
                 // Suggestion
                 if (conversation.chatSuggestions.isNotEmpty() && !captureProgress) {
@@ -947,53 +937,6 @@ private fun ChatSuggestionsRow(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.MessageJumper(
-    show: Boolean,
-    onLeft: Boolean,
-    scope: CoroutineScope,
-    state: LazyListState
-) {
-    AnimatedVisibility(
-        visible = show,
-        modifier = Modifier.align(if (onLeft) Alignment.CenterStart else Alignment.CenterEnd),
-        enter = slideInHorizontally(
-            initialOffsetX = { if (onLeft) -it * 2 else it * 2 },
-        ),
-        exit = slideOutHorizontally(
-            targetOffsetX = { if (onLeft) -it * 2 else it * 2 },
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IconButton(onClick = {
-                scope.launch { if (state.layoutInfo.totalItemsCount > 0) state.scrollToItem(0) }
-            }) { Icon(ZeroIcons.UpDouble, "跳到第一則訊息") }
-            IconButton(onClick = {
-                scope.launch {
-                    if (state.layoutInfo.totalItemsCount > 0) {
-                        state.animateScrollToItem((state.firstVisibleItemIndex - 1).coerceAtLeast(0))
-                    }
-                }
-            }) { Icon(ZeroIcons.Up, "上一則訊息") }
-            IconButton(onClick = {
-                scope.launch {
-                    val last = state.layoutInfo.totalItemsCount - 1
-                    if (last >= 0) state.animateScrollToItem((state.firstVisibleItemIndex + 1).coerceAtMost(last))
-                }
-            }) { Icon(ZeroIcons.Down, "下一則訊息") }
-            IconButton(onClick = {
-                scope.launch {
-                    val last = state.layoutInfo.totalItemsCount - 1
-                    if (last >= 0) state.scrollToItem(last)
-                }
-            }) { Icon(ZeroIcons.DownDouble, stringResource(R.string.chat_page_scroll_to_bottom)) }
         }
     }
 }

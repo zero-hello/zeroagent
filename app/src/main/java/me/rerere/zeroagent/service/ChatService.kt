@@ -881,8 +881,9 @@ class ChatService(
     fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) =
         sendChatMessage(conversationId, content, answer, localChatInput = false)
 
-    internal fun sendLocalChatMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) =
-        sendChatMessage(conversationId, content, answer, localChatInput = true)
+    internal fun sendLocalChatMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true,
+        outgoing: MessageNode? = null, onSettled: () -> Unit = {}) =
+        sendChatMessage(conversationId, content, answer, localChatInput = true, outgoing = outgoing, onSettled = onSettled)
 
     fun sendVoiceMessage(conversationId: Uuid, text: String): Deferred<String?> {
         val reply = CompletableDeferred<String?>()
@@ -897,8 +898,11 @@ class ChatService(
         answer: Boolean,
         localChatInput: Boolean,
         reply: CompletableDeferred<String?>? = null,
+        outgoing: MessageNode? = null,
+        onSettled: () -> Unit = {},
     ) {
         if (content.isEmptyInputMessage()) {
+            onSettled()
             reply?.complete(null)
             return
         }
@@ -933,8 +937,9 @@ class ChatService(
                                 authorAgentId = previous?.authorAgentId, authorAgentName = previous?.authorAgentName)
                         }
                         val processed = preprocessUserInputParts(content, assistant)
-                        val user = UIMessage(role = MessageRole.USER, parts = processed)
-                        val withUser = current.copy(chatSuggestions = emptyList(), messageNodes = current.messageNodes + user.toMessageNode() +
+                        val user = outgoing?.currentMessage?.copy(parts = processed) ?: UIMessage(role = MessageRole.USER, parts = processed)
+                        val node = outgoing?.copy(messages = listOf(user)) ?: user.toMessageNode()
+                        val withUser = current.copy(chatSuggestions = emptyList(), messageNodes = current.messageNodes + node +
                             listOfNotNull(continuation?.toMessageNode()))
                         if (sessions[conversationId] !== session) throw CancellationException("Conversation closed")
                         saveConversation(conversationId, withUser)
@@ -978,6 +983,8 @@ class ChatService(
                 reply?.completeExceptionally(e)
                 if (e is CancellationException) throw e
                 addError(e, conversationId, title = context.getString(R.string.error_title_send_message))
+            } finally {
+                onSettled()
             }
         }
     }

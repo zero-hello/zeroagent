@@ -33,7 +33,7 @@ internal fun zeroSentBubbleMotion(messageId: Uuid): Modifier {
     LaunchedEffect(transition, distance != null) {
         if (distance != null) {
             transition.consumed = true
-            progress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 185f))
+            progress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 430f))
         }
     }
     return Modifier.onGloballyPositioned { coordinates ->
@@ -42,8 +42,8 @@ internal fun zeroSentBubbleMotion(messageId: Uuid): Modifier {
         val remaining = 1f - progress.value
         val offset = distance
         if (offset != null) {
-            translationX = offset.x * remaining
-            translationY = offset.y * remaining
+            translationX = offset.x.coerceIn(-size.width * .06f, size.width * .06f) * remaining
+            translationY = offset.y.coerceIn(-18f * density, 18f * density) * remaining
         }
         alpha = (.7f + progress.value * .3f).coerceIn(0f, 1f)
         scaleX = 1f - .045f * remaining

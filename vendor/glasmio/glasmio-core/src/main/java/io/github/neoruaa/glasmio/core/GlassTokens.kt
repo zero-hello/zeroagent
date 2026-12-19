@@ -44,14 +44,14 @@ fun glassIntensityPercent(value: Float): Int =
 /** Single calibrated curve for AGSL, render-effect surfaces and low-power fallback. */
 @Immutable
 data class GlassOptics(val level: Float) {
-    val wall get() = .09f + .91f * level
-    val travel get() = .012f + .988f * level * (.70f + .30f * level)
-    val edge get() = .055f + .945f * level
-    val highlight get() = .055f + 1.42f * level
-    val frost get() = .35f + 1.45f * level
-    val panelFrost get() = 6f + 3f * level
-    val diffusion get() = .18f * level
-    val panelVeil get() = .76f - .22f * level
+    val wall get() = .28f + .72f * level
+    val travel get() = .10f + .90f * level * (.70f + .30f * level)
+    val edge get() = .38f + .62f * level
+    val highlight get() = .42f + .64f * level
+    val frost get() = 1.25f - .55f * level
+    val panelFrost get() = 5.8f - 2.6f * level
+    val diffusion get() = .11f - .075f * level
+    val panelVeil get() = .58f - .22f * level
 }
 fun glassOptics(value: Float) = GlassOptics(normalizeGlassIntensity(value))
 
