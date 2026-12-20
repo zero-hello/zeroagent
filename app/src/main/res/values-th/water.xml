@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_hub_chats">แชต</string>
+    <string name="command_center_title">ศูนย์ควบคุม</string>
+    <string name="agent_hub_me">ฉัน</string>
+    <string name="settings">การตั้งค่า</string>
+    <string name="zero_settings_home">หน้าหลัก</string>
+    <string name="zeroagent_language">ภาษาของแอป</string>
+    <string name="zeroagent_language_system">ภาษาของระบบ</string>
+    <string name="zero_appearance_glass">รูปลักษณ์และวัสดุ</string>
+    <string name="setting_page_preferences_ui">อินเทอร์เฟซ</string>
+    <string name="setting_page_preferences_general">การโต้ตอบ</string>
+    <string name="setting_page_preferences_notification">การแจ้งเตือน</string>
+    <string name="setting_model_page_title">การตั้งค่าโมเดล</string>
+    <string name="setting_page_providers">ผู้ให้บริการ</string>
+    <string name="setting_page_search_service">การค้นหา</string>
+    <string name="zeroagent11_speech_services">บริการเสียง</string>
+    <string name="setting_page_preferences_network">เครือข่าย</string>
+    <string name="setting_page_group_appearance">รูปลักษณ์และการโต้ตอบ</string>
+    <string name="setting_page_group_models">โมเดลและเสียง</string>
+    <string name="setting_page_group_assistant">ผู้ช่วยและระบบอัตโนมัติ</string>
+    <string name="setting_page_group_device">อุปกรณ์</string>
+    <string name="setting_page_group_data">ข้อมูล</string>
+    <string name="zeroagent_settings_workspace">พื้นที่ทำงานและงาน</string>
+    <string name="agent_hub_skills">ทักษะ</string>
+    <string name="agent_hub_app_automation">แอปอัตโนมัติ</string>
+    <string name="agent_hub_tasks">งาน</string>
+    <string name="agent_hub_workflows">เวิร์กโฟลว์</string>
+    <string name="agent_hub_data">ความจำและข้อมูล</string>
+    <string name="setting_page_permissions">สิทธิ์</string>
+    <string name="backup_page_title">สำรองข้อมูล</string>
+    <string name="setting_files_page_title">ไฟล์</string>
+    <string name="setting_page_doctor">การวินิจฉัย</string>
+    <string name="doctor_fix_clear_cache">ล้างแคช</string>
+    <string name="setting_page_about">เกี่ยวกับ</string>
+    <string name="model_list_select_model">เลือกโมเดล</string>
+    <string name="send">ส่ง</string>
+    <string name="cancel">ยกเลิก</string>
+    <string name="zeroagent8_gradient">พื้นหลังแบบเคลื่อนไหว</string>
+    <string name="zero_hdr_effects">แสง HDR</string>
+</resources>

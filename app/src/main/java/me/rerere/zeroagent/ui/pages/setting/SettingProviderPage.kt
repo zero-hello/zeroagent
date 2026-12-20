@@ -84,7 +84,6 @@ import io.github.g00fy2.quickie.ScanQRCode
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
-import me.rerere.zeroagent.data.datastore.reorderVisibleProviders
 import me.rerere.zeroagent.data.datastore.isLocalEngine
 import me.rerere.zeroagent.data.datastore.RECOMMENDED_PROVIDERS
 import me.rerere.zeroagent.data.provider.supportsPixelAICore
@@ -101,8 +100,6 @@ import me.rerere.zeroagent.ui.theme.CustomColors
 import me.rerere.zeroagent.utils.ImageUtils
 import me.rerere.zeroagent.utils.plus
 import org.koin.androidx.compose.koinViewModel
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.uuid.Uuid
 
 @Composable
@@ -138,14 +135,6 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                 else -> !provider.builtIn || provider is ProviderSetting.Codex || provider is ProviderSetting.Grok
             }
         }.sortedByDescending { it.enabled }
-    }
-
-    val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-        // Reorder the list the user actually sees (enabled-first) and persist it, so a drag keeps
-        // its meaning under the sort. Only when no search filter is active: the visible list is
-        // then a subset, and writing its order back would drop the hidden providers.
-        vm.updateSettings(settings.copy(providers =
-            reorderVisibleProviders(settings.providers, filteredProviders, from.index, to.index)))
     }
 
     Scaffold(
@@ -233,43 +222,11 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                 state = lazyListState,
             ) {
                 items(filteredProviders, key = { it.id }) { provider ->
-                    ReorderableItem(
-                        state = reorderableState,
-                        key = provider.id
-                    ) { isDragging ->
-                        ProviderItem(
-                            modifier = Modifier
-                                .scale(if (isDragging) 0.95f else 1f)
-                                .fillMaxWidth(),
-                            provider = provider,
-                            dragHandle = {
-                                val haptic = LocalHapticFeedback.current
-                                IconButton(
-                                    onClick = {},
-                                    modifier = Modifier
-                                        .longPressDraggableHandle(
-                                            onDragStarted = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                            },
-                                            onDragStopped = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                            }
-                                        )
-                                ) {
-                                    Icon(
-                                        imageVector = ZeroIcons.Sort,
-                                        contentDescription = null
-                                    )
-                                }
-                            },
-                            onClick = {
-                                navController.navigate(Screen.SettingProviderDetail(providerId = provider.id.toString()))
-                            },
-                            onLongClick = {
-                                providerToDelete = provider
-                            }
-                        )
-                    }
+                    ProviderItem(
+                        modifier = Modifier.fillMaxWidth(), provider = provider,
+                        onClick = { navController.navigate(Screen.SettingProviderDetail(providerId = provider.id.toString())) },
+                        onLongClick = { providerToDelete = provider },
+                    )
                 }
             }
         }
@@ -655,7 +612,6 @@ internal fun AddButton(onAdd: (ProviderSetting) -> Unit) {
 internal fun ProviderItem(
     provider: ProviderSetting,
     modifier: Modifier = Modifier,
-    dragHandle: @Composable () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
 ) {
@@ -709,7 +665,6 @@ internal fun ProviderItem(
                     }
                 }
             }
-            dragHandle()
         }
     }
 }

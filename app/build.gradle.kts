@@ -4,6 +4,9 @@ import com.android.build.api.variant.HostTestBuilder
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.util.Properties
+import java.net.URI
+import java.security.MessageDigest
+import java.security.DigestInputStream
 
 plugins {
     alias(libs.plugins.android.application)
@@ -38,8 +41,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 79
-        versionName = "3.3.7"
+        versionCode = 81
+        versionName = "3.3.9"
 
         val providerOAuthProperties = listOf(
             "CODEX_OAUTH_CLIENT_ID",
@@ -250,7 +253,36 @@ val patchTerminalEmulator by tasks.registering(Zip::class) {
     from("src/main/cpp/termux/prebuilt") { into("jni") }
 }
 
+// Official Android build with statically linked ORT. Pin both release and artifact digest.
+val sherpaKws by tasks.registering {
+    val artifact = layout.buildDirectory.file("voice/sherpa-onnx-static-link-onnxruntime-2.0.4.aar")
+    val expected = "0a8a733aeec4da28f0a22375606ee1c7d8b9c7125babd707a9a0d4e3a3975087"
+    inputs.property("sha256", expected)
+    outputs.file(artifact)
+    doLast {
+        val target = artifact.get().asFile
+        val archive = File(target.parentFile, target.name + ".part")
+        target.parentFile.mkdirs()
+        try {
+            val offline = providers.gradleProperty("sherpaAar").orNull
+            val source = if (offline != null) File(offline).inputStream() else
+                URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-static-link-onnxruntime-2.0.4.aar").toURL().openConnection().apply {
+                    connectTimeout = 20000
+                    readTimeout = 90000
+                }.getInputStream()
+            val sha = MessageDigest.getInstance("SHA-256")
+            source.use { input -> archive.outputStream().use { output ->
+                DigestInputStream(input, sha).copyTo(output)
+            } }
+            check(sha.digest().joinToString("") { "%02x".format(it) } == expected) { "Sherpa AAR checksum mismatch" }
+            archive.copyTo(target, overwrite = true)
+        } finally { archive.delete() }
+    }
+}
+
 dependencies {
+    implementation(files(sherpaKws))
+    implementation("org.apache.commons:commons-compress:1.27.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.process)

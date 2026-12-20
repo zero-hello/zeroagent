@@ -62,8 +62,7 @@ internal fun ZeroChatModelSelector(model: Model?, providers: List<ProviderSettin
                     enter = fadeIn() + expandVertically(ZeroMotion.bouncy(), expandFrom = Alignment.Top),
                     exit = fadeOut() + shrinkVertically(ZeroMotion.fluid(), shrinkTowards = Alignment.Top)) {
                     val colors = ZeroTheme.colors
-                    Surface(Modifier.widthIn(min = 200.dp, max = 320.dp), shape = MaterialTheme.shapes.large,
-                        color = colors.surfaceElevated, border = BorderStroke(1.dp, colors.borderSubtle), shadowElevation = 4.dp) {
+                    me.rerere.zeroagent.ui.components.ui.GlassModelMenu(Modifier.widthIn(min = 200.dp, max = 320.dp)) {
                         LazyColumn(Modifier.heightIn(max = 360.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                             if (groups.isEmpty()) item {
                                 Text(stringResource(R.string.model_list_select_model), Modifier.padding(16.dp),

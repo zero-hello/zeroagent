@@ -438,7 +438,7 @@ private fun MessagePartsBlock(
     if (memoryChanged || personalMemoryUpdated) {
         val nav = me.rerere.zeroagent.ui.context.LocalNavController.current
         me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
-            onClick = { nav.navigate(me.rerere.zeroagent.Screen.ZeroAgentLab) }, selected = true,
+            onClick = { nav.navigate(assistant?.let { me.rerere.zeroagent.Screen.AssistantMemory(it.id.toString()) } ?: me.rerere.zeroagent.Screen.SettingModels) }, selected = true,
         ) { Text(stringResource(R.string.zeroflow_memory_updated)) }
     }
     val handleClickCitation: (String) -> Unit = remember {

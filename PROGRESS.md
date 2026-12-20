@@ -1,3 +1,11 @@
+## v3.3.9（81）｜恢復 v3.3.2 原版玻璃 · 2026-12-21
+
+- 公開標籤 v3.3.2（4180e75f）與本機 172dd2444 共用來源樹 29238a78。從該樹原樣取回 GlassSurface、NativeControlLens、NativeControlLensOptics、NavigationGlassFilter、NavigationGlassGeometry、NativeGlassRefraction 與 GlassBottomBar。七個 Git 物件、ZeroGlassCustomizer、Theme 及 ZeroGlassSurface 渲染段均核對相符。Glasmio 唯一差異為保留 HorizontalControlGesture 的取消事件防誤切修復。
+- 保留 v3.3.8 的數位助理、導航、定位、輸入、HDR、動態背景、圖標、語言與設定調整。確認彈窗、模型選單及 Sheet、Hey Zero 膠囊與回覆卡透過 ZeroGlassSurface 使用原始材質。AGENTS.md 已鎖定光學基準。
+- 完整 testDebugUnitTest 共 12 個模組，3,855 項通過，0 失敗，1 項因 Windows 帳號沒有建立符號連結的權限而略過。以原始碼與文字紀錄核對，未做畫面驗收。
+- 兩個正式 APK 各 28 個原生庫，16 KB ZIP 與 ELF LOAD 對齊、原憑證 v2/v3、除錯資訊移除、resources.arsc 未壓縮及 4-byte 對齊均通過。掃描 3,556 個 APK 項目，0 警示。
+- Android 15 測試裝置從 80 覆蓋安裝至 81，原安裝時間保留，兩次啟動與兩次系統助理喚出均未見崩潰，返回及點外部關閉通過，測後還原角色。使用正式 APK 的 x86_64 JNI 與通用版 GigaSpeech 模型離線解碼，三段合成 Hey Zero 命中兩段，兩段負樣本均未誤觸。未驗證實體麥克風、語音引擎或實機視覺效果。
+
 ## v3.3.7（79）｜還原 v3.3.2 液態玻璃 · 2026-12-20
 
 - v3.3.2 公開提交 4180e75f 與本機 172dd2444 的來源樹相同。原版渲染、參數、彈簧、搜尋、選單、通知、Sheet 與 Dialog 已還原。Glasmio 唯一保留的新版邏輯是已消耗的取消事件不切換分頁，避免取消拖曳誤觸。

@@ -187,26 +187,27 @@ fun ZeroAgentModalBottomSheet(
     borderOnContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val outline = if (containerColor == Color.Transparent) Modifier
-        else Modifier.border(1.dp, ZeroTheme.colors.borderSubtle, shape)
-    val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
-    val popup = source?.let { rememberCrossWindowBackdrop(it) }
+    val source = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
+    val glass = containerColor != Color.Transparent
     MaterialBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = if (borderOnContent) modifier else modifier.then(outline),
+        modifier = modifier,
         sheetState = sheetState, sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
-        shape = shape, containerColor = containerColor,
+        shape = shape, containerColor = Color.Transparent,
         contentColor = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
         tonalElevation = tonalElevation, scrimColor = scrimColor,
-        dragHandle = dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
+        dragHandle = if (glass) null else dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
     ) {
         ZeroWindowMotion(sheet = true)
-        CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup) {
-            if (borderOnContent) {
-                Column(Modifier.fillMaxWidth().then(outline), content = content)
-            } else {
-                content()
-            }
+        val popup = source?.let { rememberCrossWindowBackdrop(it) }
+        CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup,
+            me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface provides false) {
+            if (glass) ZeroGlassSurface(Modifier.fillMaxWidth(), shape = shape, role = GlassRole.Menu) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (dragHandle != null) Box(Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)) { dragHandle() }
+                    content()
+                }
+            } else content()
         }
     }
 }
@@ -233,4 +234,17 @@ fun ZeroAgentFloatingToolSheet(
             }
         },
     )
+}
+
+@Composable
+internal fun GlassModelMenu(modifier: Modifier, content: @Composable () -> Unit) {
+    val source = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
+    val popup = source?.let { rememberCrossWindowBackdrop(it) }
+    CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup,
+        me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface provides false) {
+        val shape = MaterialTheme.shapes.large
+        ZeroGlassSurface(modifier, shape = shape, role = GlassRole.Menu) {
+            content()
+        }
+    }
 }

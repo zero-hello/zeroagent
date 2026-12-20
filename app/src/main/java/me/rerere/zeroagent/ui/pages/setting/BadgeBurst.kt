@@ -235,10 +235,5 @@ internal fun BadgeBurst(onExit: () -> Unit) {
         Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp)) {
             ZeroGlassSurface(Modifier.size(76.dp, 44.dp), onClick = onExit) { Text("返回", color = Ice) }
         }
-        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 44.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("ZeroFlow  /  " + BuildConfig.VERSION_NAME + if (total > 0) "   × " + total else "", color = Signal, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-            Text("長按徽章過載釋放", color = Ice, fontSize = 14.sp)
-        }
     })
 }

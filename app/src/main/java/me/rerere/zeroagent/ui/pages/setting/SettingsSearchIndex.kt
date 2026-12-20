@@ -55,8 +55,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
         ),
 
         // Workspace actions are visible hub rows and searchable destinations.
-        SettingsSearchEntry(R.string.productivity_title, descriptionRes = R.string.productivity_desc,
-            groupRes = R.string.zeroagent_settings_workspace, route = Screen.Productivity()),
         SettingsSearchEntry(R.string.chat_quick_prompts, groupRes = R.string.zeroagent_settings_workspace, route = Screen.QuickMessages),
         SettingsSearchEntry(R.string.favorite_page_title, groupRes = R.string.zeroagent_settings_workspace, route = Screen.Favorite),
         SettingsSearchEntry(R.string.stats_page_title, groupRes = R.string.setting_page_group_data, route = Screen.Stats),
@@ -90,6 +88,11 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             altTitles = listOf(R.string.speech_page_title, R.string.zeroagent11_voice_conversation, R.string.zeroagent11_read_aloud),
         ),
         SettingsSearchEntry(
+            titleRes = R.string.hey_zero_title,
+            groupRes = R.string.setting_page_group_models,
+            route = Screen.VoiceAssistant,
+        ),
+        SettingsSearchEntry(
             titleRes = R.string.setting_page_preferences_network,
             descriptionRes = R.string.setting_page_preferences_network_desc,
             groupRes = R.string.setting_page_group_models,
@@ -102,12 +105,6 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
             descriptionRes = R.string.fun_features_description,
             groupRes = R.string.setting_page_group_assistant,
             route = Screen.SettingFun,
-        ),
-        SettingsSearchEntry(
-            titleRes = R.string.zeroagent_lab_title,
-            descriptionRes = R.string.zeroagent_lab_description,
-            groupRes = R.string.setting_page_group_assistant,
-            route = Screen.ZeroAgentLab,
         ),
         SettingsSearchEntry(
             titleRes = R.string.setting_page_mcp,

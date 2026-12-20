@@ -42,13 +42,15 @@ Android／Kotlin／Compose、Koin、Room、DataStore。產品 Web 伺服器與�
 - 使用者與維護者為 Zero；正式 checkout 是 E:\ZeroAgent，工具、快取、暫存、簽章與來源備份放在 E:\AndroidTools。所有工作寫入限 E 槽。保護使用者既有工具、私人資料與未提交變更。
 - 本輪起點是 v2.2.6、versionCode 41，minSdk 固定 31。後續版本由使用者指定，versionCode 必須遞增；不要沿用上游版本。
 - App 名稱為 ZeroAgent。Jetpack Compose 介面使用 ZeroFlow UI，採用 Zero Design System。共用元件、語意色彩、圓角和動態以 WORK_RULES.md 為準。
-- 獨立語音助理、Hey Zero 背景喚醒、產品 Web 伺服器、子代理設定檔及設定中的翻譯／圖片／影片入口已退役。保留一般通話、TTS、Agent 核心、對話圖片生成、AI API 與 OAuth 回呼。
+- 系統預設語音助理與選用的 Hey Zero 離線喚醒由 `voice/` 維護，待機預設關閉。產品 Web 伺服器、子代理設定檔及設定中的翻譯／圖片／影片入口已退役。保留一般通話、TTS、Agent 核心、對話圖片生成、AI API 與 OAuth 回呼。
 - 模型提示詞與生成參數屬於模型設定；ZeroAgent 是顯示品牌，不自動注入模型身分。能力依實際協定、端點、模型與裝置提供，未知能力不當成支援。
 - 保存工具存取模式與使用者授權；Root 必須重新確認實際權限有效。保留撤銷、執行前重查、headless 限制及先保存再執行的順序。
 - 內建終端機與 Agent 指令使用 Android 系統 Shell，不要求安裝外部 Termux App；保留第三方授權與來源證據，缺口如實標示。
 - 保留原始版權、AGPL 與第三方聲明，來源記於 SOURCE_NOTICE.md。產品維護者資訊不取代原著作權。
 
 ## UI／UX
+
+**永久鎖定**　`v3.3.2` 液態玻璃 AGSL 著色器與光學參數已定案封存（公開提交 `4180e75f`，本機等價提交 `172dd2444`）。除非使用者明確點名要求，未來任何版本更新嚴禁自行調整、重校或重寫折射、強度映射、透色、模糊、高光、邊框、底色透明度與透鏡取樣。新增玻璃元件直接共用原版材質。
 
 延續現有 ZeroFlow 排版、字體、動效及 Android 安全區。依使用者指定的裝置、驗收方式與輪數執行。
 

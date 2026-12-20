@@ -8,7 +8,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.graphics.graphicsLayer
 import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -196,12 +195,8 @@ internal fun AgentHubContent(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                Crossfade(
-                    targetState = tab,
-                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
-                    animationSpec = tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                    label = "Hub section",
-                ) { visibleTab ->
+                androidx.compose.runtime.key(tab) {
+                    val visibleTab = tab
                     val schedules = if (visibleTab == HubTab.Team) {
                         val scheduleRepository: ScheduledJobRepository = koinInject()
                         val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
@@ -209,7 +204,7 @@ internal fun AgentHubContent(
                     } else emptyList()
                     val enabledSchedules = remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
                     LazyColumn(
-                        Modifier.fillMaxSize().nestedScroll(dockFor(visibleTab).nestedScrollConnection),
+                        Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().nestedScroll(dockFor(visibleTab).nestedScrollConnection),
                         userScrollEnabled = visibleTab == tab,
                         state = when (visibleTab) {
                             HubTab.Chats -> chatsScroll
@@ -339,7 +334,7 @@ internal fun AgentHubContent(
                                 }
                                 item(key = "model") {
                                     HubGroup {
-                                        HubRow(ZeroIcons.Chip, R.string.agent_hub_local_models) { navigator.navigate(Screen.SettingModels) }
+                                        HubRow(ZeroIcons.Sparkle, R.string.setting_model_page_title) { navigator.navigate(Screen.SettingModels) }
                                     }
                                 }
                                 item(key = "options") {

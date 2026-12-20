@@ -4,14 +4,20 @@ ZeroAgent 由 Zero 維護。本產品修改自既有 AGPL-3.0 原始碼，匯入
 
 原始著作權聲明與第三方授權仍保留在各自的來源檔和授權文件中。LICENSE 是未修改的 GNU AGPL 第 3 版原文。產品名稱與維護者資訊不代表原始著作權轉移，也不宣稱 Zero 是所有原始程式碼的作者。此文件不主張另有書面授權或權利轉讓協議。
 
-ZeroAgent v3.2.1（versionCode 67）後的本次產品版本為 v3.2.2（versionCode 68）。第三方依賴的下載座標與舊資料辨識碼可能保留原有識別字，以確保可重現建置與資料相容；它們不是 ZeroAgent 的產品品牌或官方雲端服務。
+本次產品版本為 v3.3.9（versionCode 81）。第三方依賴的下載座標與舊資料辨識碼可能保留原有識別字，以確保可重現建置與資料相容；它們不是 ZeroAgent 的產品品牌或官方雲端服務。
 
 ## 產品功能與第三方邊界
 
-獨立系統語音助理、背景喚醒與產品 Web 伺服器已退役。一般原生語音通話、TTS、AI API 網路連線及 OAuth 本機回呼仍有各自用途；舊資料的相容處理不代表重新提供已移除功能。
+系統數位助理與選用的本機「Hey Zero」待機隨 v3.3.9 發布。產品 Web 伺服器已退役。一般原生語音通話、TTS、AI API 網路連線及 OAuth 本機回呼仍有各自用途。
 
 內建終端機使用 Android 系統 Shell，畫面沿用 Termux terminal-view／terminal-emulator 元件，不要求安裝 Termux App，也不將其描述為 Termux 官方產品。保留其 GPL 與既有第三方授權檔案；基本資訊工具 sysinfo 是本專案的 Shell 函式，並非 neofetch／fastfetch。模型權重與其他元件保留各自來源與授權。歷史 PRoot 來源查核資料保留於下方，不代表目前終端機使用 Linux rootfs。
 
+
+## 數位助理的第三方元件
+
+- [sherpa-onnx v2.0.4](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4) 採用 Apache-2.0。Android AAR 靜態連結 ONNX Runtime（MIT）。建置時由 `app/build.gradle.kts` 核對 AAR 的 SHA-256，離線建置可用 `-PsherpaAar` 指向同版檔案。
+- [GigaSpeech 離線關鍵字模型](https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2) 使用壓縮包內 README 所列的 Apache-2.0。模型由使用者選擇下載或匯入，未隨 APK 發送。`WakeModelStore.kt` 記錄來源、版本、壓縮包及各檔案 SHA-256。
+- Apache Commons Compress 1.27.1（Apache-2.0）用於讀取官方模型包。語音轉文字與朗讀依設備上的 Android 系統服務提供。
 
 ## 情境記憶的第三方元件
 

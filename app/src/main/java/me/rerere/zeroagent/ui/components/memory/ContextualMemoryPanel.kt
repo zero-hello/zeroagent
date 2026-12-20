@@ -48,7 +48,7 @@ fun ContextualMemoryPanel(
     CardGroup(title = { Text(stringResource(R.string.memory12_title)) }) {
         item(headlineContent = { Text(stringResource(R.string.memory_mood_enable)) },
             supportingContent = { Text(stringResource(R.string.memory_mood_privacy)) },
-            trailingContent = { Switch(checked = state.enabled, onCheckedChange = { if (it) consent = true else act { manager.setEnabled(false) } }) })
+            trailingContent = { Switch(checked = state.enabled, enabled = !consent, onCheckedChange = { if (it) consent = true else act { manager.setEnabled(false) } }) })
         if (state.enabled) item(headlineContent = { Text(stringResource(R.string.memory12_tone)) },
             supportingContent = { Text(stringResource(R.string.memory12_tone_hint)) },
             trailingContent = { Switch(state.tone, { act { manager.setTone(it) } }) })

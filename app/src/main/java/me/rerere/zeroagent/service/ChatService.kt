@@ -885,6 +885,15 @@ class ChatService(
         outgoing: MessageNode? = null, onSettled: () -> Unit = {}) =
         sendChatMessage(conversationId, content, answer, localChatInput = true, outgoing = outgoing, onSettled = onSettled)
 
+    internal fun stopVoiceTurn(conversationId: Uuid) {
+        val session = sessions[conversationId] ?: return
+        appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            session.interactiveSend.withLock {
+                if (sessions[conversationId] === session) stopGenerationIfCurrent(conversationId, expected = null)
+            }
+        }
+    }
+
     fun sendVoiceMessage(conversationId: Uuid, text: String): Deferred<String?> {
         val reply = CompletableDeferred<String?>()
         if (text.isBlank()) reply.complete(null)

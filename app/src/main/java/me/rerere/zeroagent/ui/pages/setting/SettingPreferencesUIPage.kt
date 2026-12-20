@@ -68,7 +68,7 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                 CardGroup(modifier = Modifier.padding(horizontal = 8.dp)) {
                     item(headlineContent = { Text(stringResource(R.string.zeroagent8_gradient)) },
                         supportingContent = { Text(stringResource(R.string.zeroagent8_gradient_hint)) },
-                        trailingContent = { Switch(checked = displaySetting.dynamicGradientBackground ?: settings.getCurrentAssistant().useGradientBackground,
+                        trailingContent = { Switch(checked = displaySetting.dynamicGradientBackground,
                             onCheckedChange = { updateDisplaySetting { copy(dynamicGradientBackground = it) } }) })
                 }
             }

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_hub_chats">Conversas</string>
+    <string name="command_center_title">Central de comando</string>
+    <string name="agent_hub_me">Eu</string>
+    <string name="settings">Configurações</string>
+    <string name="zero_settings_home">Início</string>
+    <string name="zeroagent_language">Idioma do aplicativo</string>
+    <string name="zeroagent_language_system">Idioma do sistema</string>
+    <string name="zero_appearance_glass">Aparência e materiais</string>
+    <string name="setting_page_preferences_ui">Interface</string>
+    <string name="setting_page_preferences_general">Interação</string>
+    <string name="setting_page_preferences_notification">Notificações</string>
+    <string name="setting_model_page_title">Configurações de modelos</string>
+    <string name="setting_page_providers">Provedores</string>
+    <string name="setting_page_search_service">Pesquisa</string>
+    <string name="zeroagent11_speech_services">Serviços de voz</string>
+    <string name="setting_page_preferences_network">Rede</string>
+    <string name="setting_page_group_appearance">Aparência e interação</string>
+    <string name="setting_page_group_models">Modelos e voz</string>
+    <string name="setting_page_group_assistant">Assistente e automação</string>
+    <string name="setting_page_group_device">Dispositivo</string>
+    <string name="setting_page_group_data">Dados</string>
+    <string name="zeroagent_settings_workspace">Área de trabalho e tarefas</string>
+    <string name="agent_hub_skills">Habilidades</string>
+    <string name="agent_hub_app_automation">Automação de aplicativos</string>
+    <string name="agent_hub_tasks">Tarefas</string>
+    <string name="agent_hub_workflows">Fluxos de trabalho</string>
+    <string name="agent_hub_data">Memória e dados</string>
+    <string name="setting_page_permissions">Permissões</string>
+    <string name="backup_page_title">Backup</string>
+    <string name="setting_files_page_title">Arquivos</string>
+    <string name="setting_page_doctor">Diagnóstico</string>
+    <string name="doctor_fix_clear_cache">Limpar cache</string>
+    <string name="setting_page_about">Sobre</string>
+    <string name="model_list_select_model">Escolher modelo</string>
+    <string name="send">Enviar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="zeroagent8_gradient">Fundo dinâmico</string>
+    <string name="zero_hdr_effects">Iluminação HDR</string>
+</resources>

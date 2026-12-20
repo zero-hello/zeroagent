@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.zeroagent.ui.theme.LocalGlassIntensityAdjustment
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
 import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassTier
-import me.rerere.zeroagent.ui.display.supportsZeroHdr
+import me.rerere.zeroagent.ui.display.supportsWaterHdr
 import me.rerere.zeroagent.ui.hooks.rememberColorMode
 import me.rerere.zeroagent.ui.theme.ColorMode
 import org.koin.androidx.compose.koinViewModel
@@ -48,7 +48,12 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     var colorMode by rememberColorMode()
     val display = LocalView.current.display
     val sdk = Build.VERSION.SDK_INT
-    val supportsHdr = supportsZeroHdr(sdk, display?.isHdr == true)
+    val supportsHdr = display.supportsWaterHdr()
+    androidx.compose.runtime.LaunchedEffect(supportsHdr, displaySettings.hdrEffectsEnabled) {
+        if (display != null && !supportsHdr && displaySettings.hdrEffectsEnabled) vm.updateSettings { current ->
+            current.copy(displaySetting = current.displaySetting.copy(hdrEffectsEnabled = false))
+        }
+    }
     val appearance = rememberZeroAppearance()
 
     val colors = ZeroTheme.colors
@@ -127,7 +132,7 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                                     else stringResource(R.string.zero_hdr_display_ratio, ratio))
                             },
                             trailingContent = {
-                                Switch(checked = displaySettings.hdrEffectsEnabled, onCheckedChange = { enabled ->
+                                Switch(enabled = supportsHdr, checked = supportsHdr && displaySettings.hdrEffectsEnabled, onCheckedChange = { enabled ->
                                     vm.updateSettings { current ->
                                         current.copy(displaySetting = current.displaySetting.copy(hdrEffectsEnabled = enabled))
                                     }

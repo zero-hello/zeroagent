@@ -1,8 +1,13 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.designsystem.glass.*
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
+import androidx.compose.ui.Alignment
+
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,22 +48,23 @@ fun ZeroAgentAlertDialog(
     properties: DialogProperties = DialogProperties(),
 ) {
 
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = { ZeroWindowMotion(); confirmButton() },
-        modifier = modifier.border(1.dp, me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle, shape),
-        dismissButton = dismissButton,
-        icon = icon,
-        title = title,
-        text = text,
-        shape = shape,
-        containerColor = containerColor,
-        iconContentColor = iconContentColor,
-        titleContentColor = titleContentColor,
-        textContentColor = textContentColor,
-        tonalElevation = tonalElevation,
-        properties = properties,
-    )
+    GlassDialogFrame(onDismissRequest, modifier, properties, shape) {
+        Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (icon != null) CompositionLocalProvider(LocalContentColor provides iconContentColor, content = icon)
+            if (title != null) CompositionLocalProvider(LocalContentColor provides titleContentColor) {
+                ProvideTextStyle(MaterialTheme.typography.titleLarge, title)
+            }
+            if (text != null) Box(Modifier.weight(1f, fill = false)) {
+                CompositionLocalProvider(LocalContentColor provides textContentColor) {
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium, text)
+                }
+            }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
+        }
+    }
 }
 
 /** Custom-content dialogs retain the same shared shape and backdrop as standard confirmations. */
@@ -69,14 +75,24 @@ fun ZeroAgentAlertDialog(
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit,
 ) {
-    androidx.compose.material3.BasicAlertDialog(onDismissRequest, modifier, properties) {
+    GlassDialogFrame(onDismissRequest, modifier, properties, MaterialTheme.shapes.extraLarge, content)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GlassDialogFrame(
+    dismiss: () -> Unit, modifier: Modifier, properties: DialogProperties, shape: Shape,
+    content: @Composable () -> Unit,
+) {
+    val capture = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
+    BasicAlertDialog(onDismissRequest = dismiss, modifier = modifier, properties = properties) {
         ZeroWindowMotion()
-        androidx.compose.material3.Surface(
-            modifier = Modifier,
-            shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
-            color = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.surface,
-            border = BorderStroke(1.dp, me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle),
-            content = content,
-        )
+        val backdrop = capture?.let { rememberCrossWindowBackdrop(it) }
+        CompositionLocalProvider(LocalZeroGlassBackdrop provides backdrop, LocalZeroStripHost provides null,
+            LocalContentColor provides ZeroTheme.colors.textPrimary, InsideGlassSurface provides false) {
+            ZeroGlassSurface(Modifier.fillMaxWidth(), shape = shape, role = GlassRole.Menu) {
+                Box(Modifier.fillMaxWidth()) { content() }
+            }
+        }
     }
 }

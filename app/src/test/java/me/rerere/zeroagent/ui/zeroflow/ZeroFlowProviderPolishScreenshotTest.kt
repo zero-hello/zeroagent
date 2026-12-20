@@ -144,8 +144,8 @@ class ZeroFlowProviderPolishScreenshotTest {
                     Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    ProviderItem(enabled, dragHandle = {}, onClick = {})
-                    ProviderItem(disabled, dragHandle = {}, onClick = {})
+                    ProviderItem(enabled, onClick = {})
+                    ProviderItem(disabled, onClick = {})
                 }
             }
         }

@@ -1,5 +1,13 @@
 # 專案架構
 
+## v3.3.9 數位助理與光學
+
+- 系統從 `res/xml/voice_interaction_service.xml` 找到 `voice/ZeroVoiceInteractionService`。使用者選定預設助理、允許錄音、啟用待機並安裝模型後才開啟 `SherpaWakeEngine`。`VoiceGate` 互斥管理待機、互動與試聽。
+- `ZeroVoiceInteractionSessionService` 建立 `ZeroVoiceInteractionSession`，由 Session 管理 Compose 視窗、生命週期與 `VoiceTurn`。隱藏時停止收音、回覆與朗讀，並依當前偏好恢復待機。
+- `LiveRecognition` 和 `VoiceEndpoint` 處理系統逐字辨識與停頓。`VoiceTurn` 經 `ChatService.sendVoiceMessage` 使用既有預設模型與權限政策。`SystemSpeech` 使用系統引擎，`SmartSystemTtsVoiceSelector` 選擇同語言且品質達 HIGH 的已安裝語音。
+- `WakeModelStore` 只接受符合 SHA-256 的 GigaSpeech 通用版壓縮包與指定檔案。來源與固定版本見 `SOURCE_NOTICE.md`。
+- `ZeroGlassPipeline` 管理頁面取樣和控制項。`GlassSurface`、`NativeGlassRefraction`、`NavigationGlassFilter`、底欄透鏡與強度映射沿用 v3.3.2 原始碼。彈窗、模型 Sheet 與 `VoicePanel` 共用 `ZeroGlassSurface`，光學基準見 `AGENTS.md`。分頁內容由 `AgentHubPage` 選取單一可見頁。
+
 ## v3.3.0 系統入口與工具路由
 
 - `VisualQuestionTile` 進入獨立的 `VisualQuestionActivity`。系統授權後，`VisualCaptureService.captureOnce` 交付一張畫面並停止投影。選區先換算回原圖座標，自由圈選只複製輪廓內的像素。這條路徑直接使用供應商的圖文請求，不建立對話、不掛載工具、不接觸記憶，也不把圖片寫入檔案。

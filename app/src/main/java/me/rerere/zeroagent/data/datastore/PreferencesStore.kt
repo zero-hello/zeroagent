@@ -1001,7 +1001,7 @@ data class DisplaySetting(
     val enableAutoScroll: Boolean = true,
     val enableLatexRendering: Boolean = true,
 
-    val dynamicGradientBackground: Boolean = true,
+    val dynamicGradientBackground: Boolean = false,
     val enableVolumeKeyScroll: Boolean = false,
     val volumeKeyScrollRatio: Float = 1.0f,
     val glassEnabled: Boolean = true,

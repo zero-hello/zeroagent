@@ -60,7 +60,6 @@ import me.rerere.zeroagent.ui.pages.favorite.FavoritePage
 import me.rerere.zeroagent.ui.pages.favorite.FavoriteVM
 import me.rerere.zeroagent.ui.pages.productivity.AutoModelPage
 import me.rerere.zeroagent.ui.pages.productivity.ConversationLinksPage
-import me.rerere.zeroagent.ui.pages.productivity.ProductivityPage
 import me.rerere.zeroagent.ui.pages.productivity.ProjectsPage
 import me.rerere.zeroagent.ui.pages.share.handler.ShareHandlerPage
 import me.rerere.zeroagent.ui.pages.share.handler.ShareHandlerVM
@@ -198,16 +197,6 @@ class ZeroFlowUtilityScreenshotTest {
         capture("utility-share-handler-light")
     }
 
-    @Test
-    fun productivityOpensTheSelectedUtilityRoute() {
-        val stack = mutableListOf<NavKey>(Screen.Productivity())
-        compose.setContent { UtilitySurface(Navigator(stack)) { ProductivityPage() } }
-        compose.onNodeWithText("效率工具").assertIsDisplayed()
-        val compare = compose.onNodeWithText("多模型比較").assertIsDisplayed()
-        capture("utility-productivity-dark")
-        compare.performClick()
-        compose.runOnIdle { check(stack.last() == Screen.ModelCompare) }
-    }
 
     @Test
     fun projectsShowsHowToCreateTheFirstProject() {

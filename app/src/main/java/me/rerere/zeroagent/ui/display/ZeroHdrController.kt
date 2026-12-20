@@ -12,6 +12,10 @@ internal const val MaximumHdrHeadroom = 1.65f
 
 internal fun supportsZeroHdr(sdk: Int, hasHdrDisplay: Boolean) = sdk >= 34 && hasHdrDisplay
 
+@Suppress("DEPRECATION")
+internal fun Display?.supportsWaterHdr(): Boolean = this != null && Build.VERSION.SDK_INT >= 34 &&
+    isHdr && (hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true) && isHdrSdrRatioAvailable
+
 internal fun desiredZeroHdrHeadroom(ratio: Float): Float =
     if (ratio.isFinite()) ratio.coerceIn(MinimumHdrHeadroom, MaximumHdrHeadroom) else MinimumHdrHeadroom
 
@@ -25,7 +29,7 @@ internal class ZeroHdrController(private val window: Window) {
     fun update(enabled: Boolean) {
         this.enabled = enabled
         val display = window.decorView.display
-        val active = Build.VERSION.SDK_INT >= 34 && enabled && display?.isHdr == true
+        val active = enabled && display.supportsWaterHdr()
         val mode = if (active) ActivityInfo.COLOR_MODE_HDR else ActivityInfo.COLOR_MODE_DEFAULT
         if (window.colorMode != mode) window.colorMode = mode
         if (Build.VERSION.SDK_INT >= 34) observe(if (active) display else null)

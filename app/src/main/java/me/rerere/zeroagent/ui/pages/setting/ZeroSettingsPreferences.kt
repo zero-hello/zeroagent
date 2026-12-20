@@ -232,7 +232,7 @@ private fun PreferenceChoice(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsDetail(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsDetail(title: String, content: @Composable ColumnScope.() -> Unit) {
     ZeroAgentScaffold(
         topBar = { CenterAlignedTopAppBar(title = { Text(title) }, navigationIcon = { BackButton() }) },
     ) { insets ->
@@ -248,7 +248,7 @@ private fun SettingsDetail(title: String, content: @Composable ColumnScope.() ->
 }
 
 @Composable
-private fun SettingsGroup(): Modifier {
+internal fun SettingsGroup(): Modifier {
     val shape = RoundedCornerShape(22.dp)
     return Modifier.fillMaxWidth().clip(shape)
         .background(ZeroTheme.colors.surface).border(1.dp, ZeroTheme.colors.borderSubtle, shape)
@@ -303,11 +303,10 @@ internal fun CacheSize(size: Long?) {
 
 @Composable
 internal fun ClearCacheDialog(clearing: Boolean, error: Boolean, onClose: () -> Unit, onConfirm: () -> Unit) {
-    Dialog(onDismissRequest = { if (!clearing) onClose() }) {
-        val shape = RoundedCornerShape(24.dp)
+    me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog(onDismissRequest = { if (!clearing) onClose() }) {
         val colors = ZeroTheme.colors
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(colors.surfaceElevated).border(1.dp, colors.borderSubtle, shape)
+            Modifier.fillMaxWidth()
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

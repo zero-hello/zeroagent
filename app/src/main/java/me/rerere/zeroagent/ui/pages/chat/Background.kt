@@ -17,7 +17,7 @@ import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 @Composable
 fun AssistantBackground(setting: Settings, modifier: Modifier) {
     val assistant = setting.getCurrentAssistant()
-    if (setting.displaySetting.dynamicGradientBackground ?: assistant.useGradientBackground) {
+    if (setting.displaySetting.dynamicGradientBackground) {
         MeshGradientBackground(modifier = modifier)
         return
     }

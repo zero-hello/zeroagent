@@ -79,7 +79,13 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
     var editing by remember { mutableStateOf<TTSProviderSetting?>(null) }
     Scaffold(topBar = {
         LargeFlexibleTopAppBar(
-            colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,title = { Text(stringResource(R.string.zeroagent11_speech_services)) }, navigationIcon = { BackButton() })
+            colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,title = { Text(stringResource(R.string.zeroagent11_speech_services)) }, navigationIcon = { BackButton() },
+            actions = {
+                if (tab == 1) AddTTSProviderButton { provider ->
+                    vm.updateSettings { current -> current.copy(ttsProviders = current.ttsProviders + provider,
+                        selectedTTSProviderId = current.selectedTTSProviderId ?: provider.id) }
+                }
+            })
     }, bottomBar = {
         me.rerere.zeroagent.ui.designsystem.glass.PageDock(tab, { tab = it },
             stringResource(R.string.zeroagent11_voice_conversation) to ZeroIcons.Wave,
@@ -105,7 +111,6 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
                     me.rerere.zeroagent.ui.pages.setting.components.VoiceConversationSettings(settings) { transform -> vm.updateSettings(transform) }
                 }
             } else {
-                AddTTSProviderButton { provider -> vm.updateSettings { current -> current.copy(ttsProviders = current.ttsProviders + provider, selectedTTSProviderId = current.selectedTTSProviderId ?: provider.id) } }
                 TTSProviderList(settings, vm::updateSettings, onEdit = { editing = it }, modifier = Modifier.weight(1f), bottom = padding.calculateBottomPadding())
             }
         }

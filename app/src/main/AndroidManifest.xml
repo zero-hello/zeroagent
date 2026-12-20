@@ -145,6 +145,18 @@
     android:theme="@style/Theme.ZeroAgent"
     android:networkSecurityConfig="@xml/network_security_config"
     tools:targetApi="37">
+    <service android:name=".voice.ZeroRecognitionService" android:exported="true"
+        android:permission="android.permission.BIND_VOICE_INTERACTION">
+      <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
+    </service>
+    <service android:name=".voice.ZeroVoiceInteractionService" android:exported="true"
+        android:permission="android.permission.BIND_VOICE_INTERACTION"
+        android:foregroundServiceType="microphone" android:stopWithTask="false">
+      <intent-filter><action android:name="android.service.voice.VoiceInteractionService" /></intent-filter>
+      <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction_service" />
+    </service>
+    <service android:name=".voice.ZeroVoiceInteractionSessionService" android:exported="true"
+        android:permission="android.permission.BIND_VOICE_INTERACTION" />
     <service android:name=".service.VisualQuestionTile" android:exported="true"
       android:label="ZeroAgent 視覺問答" android:icon="@drawable/ic_visual_question"
       android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">

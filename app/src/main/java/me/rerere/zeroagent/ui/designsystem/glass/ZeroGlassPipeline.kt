@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import me.rerere.zeroagent.ui.display.supportsWaterHdr
+
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -60,12 +62,12 @@ internal data class ZeroGlassSettings(
 
 internal val LocalZeroGlassSettings = compositionLocalOf { ZeroGlassSettings() }
 internal val LocalZeroGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-private val InsideGlassSurface = staticCompositionLocalOf { false }
+internal val InsideGlassSurface = staticCompositionLocalOf { false }
 internal val LocalZeroHdrDisplayOverride = staticCompositionLocalOf<Boolean?> { null }
 
 @Composable
 internal fun zeroGlassHdrActive(): Boolean {
-    val hdrDisplay = LocalZeroHdrDisplayOverride.current ?: (LocalView.current.display?.isHdr == true)
+    val hdrDisplay = LocalZeroHdrDisplayOverride.current ?: LocalView.current.display.supportsWaterHdr()
     return LocalZeroGlassSettings.current.hdrEnabled && supportsZeroHdr(Build.VERSION.SDK_INT, hdrDisplay)
 }
 
@@ -158,8 +160,8 @@ fun ZeroGlassSurface(
 ) {
     val settings = LocalZeroGlassSettings.current
     val page = LocalZeroGlassBackdrop.current
-    val action = role == GlassRole.Button || role == GlassRole.Header || role == GlassRole.Preview
-    val inline = LocalZeroStripHost.current
+    val action = role == GlassRole.Composer || role == GlassRole.Button || role == GlassRole.Header || role == GlassRole.Preview
+    val inline = LocalZeroStripHost.current.takeUnless { role == GlassRole.Button }
     if (settings.enabled && page == null && inline != null && !InsideGlassSurface.current) {
         // Move only the face and the glyph recording into the foreground, not the touch target.
         inline.Inline(
@@ -180,7 +182,8 @@ fun ZeroGlassSurface(
         return
     }
     val nested = InsideGlassSurface.current
-    val source = page ?: LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
+    val source = page ?: if (LocalZeroStripHost.current != null || nested) null else
+        LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
     if (nested || source == null || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
         val background = if (nested || settings.enabled) Modifier else Modifier.background(ZeroTheme.colors.surfaceElevated, shape)
         Box(modifier.withAction(enabled, onClick, onLongClick).then(background), contentAlignment = contentAlignment, content = content)

@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import me.rerere.zeroagent.ui.designsystem.BadgeTone
+
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.motion.*
@@ -117,7 +119,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                                     stackTrailing = false,
                                     leadingContent = {
                                         if (entry.route == Screen.SettingAbout) ZeroAgentMark(Modifier.size(36.dp))
-                                        else SettingsGlyph(settingsEntryIcon(entry.route))
+                                        else SettingsGlyph(settingsEntryIcon(entry.route), settingsTone(entry.route))
                                     },
                                     headlineContent = { Text(stringResource(entry.titleRes), Modifier.motionElement("title:${entry.route}")) },
                                     supportingContent = entry.descriptionRes?.let { desc -> {
@@ -137,7 +139,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                 CardGroup {
                     item(
                         onClick = { cacheOpen = true },
-                        leadingContent = { SettingsGlyph(ZeroIcons.Broom) },
+                        leadingContent = { SettingsGlyph(ZeroIcons.Broom, BadgeTone.Scarlet) },
                         headlineContent = { Text(stringResource(R.string.doctor_fix_clear_cache)) },
                         trailingContent = { CacheSize(cache.size) },
                     )
@@ -204,7 +206,7 @@ private fun ManualUpdateSetting(checker: UpdateChecker = koinInject()) {
     CardGroup {
         item(
             onClick = check.takeUnless { checking },
-            leadingContent = { SettingsGlyph(ZeroIcons.Refresh) },
+            leadingContent = { SettingsGlyph(ZeroIcons.Refresh, BadgeTone.Lagoon) },
             headlineContent = { Text(stringResource(R.string.update_manual_check)) },
             supportingContent = {
                 Text(stringResource(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -215,7 +217,44 @@ private fun ManualUpdateSetting(checker: UpdateChecker = koinInject()) {
 }
 
 @Composable
-internal fun SettingsGlyph(icon: ImageVector) = me.rerere.zeroagent.ui.designsystem.GlossyBadge(icon)
+internal fun SettingsGlyph(icon: ImageVector, tone: BadgeTone = me.rerere.zeroagent.ui.designsystem.badgeTone(icon)) =
+    me.rerere.zeroagent.ui.designsystem.GlossyBadge(icon, tone = tone)
+
+internal fun settingsTone(route: Screen) = when (route) {
+    Screen.SettingHome -> BadgeTone.Cobalt
+    Screen.SettingLanguage -> BadgeTone.Lagoon
+    Screen.SettingPreferencesTheme -> BadgeTone.Indigo
+    Screen.SettingPreferencesUI -> BadgeTone.Lake
+    Screen.SettingPreferencesGeneral -> BadgeTone.Amber
+    Screen.SettingPreferencesNotification -> BadgeTone.Coral
+    Screen.SettingModels -> BadgeTone.Violet
+    Screen.SettingProvider -> BadgeTone.Jade
+    Screen.SettingSearch -> BadgeTone.Sky
+    Screen.VoiceAssistant -> BadgeTone.Aurora
+    Screen.SettingSpeech -> BadgeTone.Rose
+    Screen.SettingPreferencesNetwork -> BadgeTone.Marine
+    Screen.SettingAccessibility -> BadgeTone.Lake
+    Screen.SettingFloatingBall -> BadgeTone.Indigo
+    Screen.SettingPermissions -> BadgeTone.Pine
+    Screen.SettingNotifications -> BadgeTone.Coral
+    Screen.SettingTermux -> BadgeTone.Slate
+    Screen.SettingRoot -> BadgeTone.Basalt
+    Screen.SettingSsh -> BadgeTone.Navy
+    Screen.SettingShizuku -> BadgeTone.Graphite
+    Screen.Backup -> BadgeTone.Amber
+    Screen.SettingFiles -> BadgeTone.Marine
+    Screen.SettingDoctor -> BadgeTone.Teal
+    Screen.SettingFun -> BadgeTone.Rose
+    Screen.SettingMcp -> BadgeTone.Violet
+    Screen.SettingWorkflows -> BadgeTone.Jade
+    Screen.SettingScheduledJobs -> BadgeTone.Cobalt
+    Screen.QuickMessages -> BadgeTone.Lake
+    Screen.TaskCenter -> BadgeTone.Indigo
+    Screen.Favorite -> BadgeTone.Rose
+    Screen.Stats -> BadgeTone.Sky
+    Screen.Log -> BadgeTone.Graphite
+    else -> me.rerere.zeroagent.ui.designsystem.badgeTone(settingsEntryIcon(route))
+}
 
 internal fun settingsEntryIcon(route: Screen) = when (route) {
     Screen.SettingHome -> ZeroIcons.Home
@@ -227,6 +266,7 @@ internal fun settingsEntryIcon(route: Screen) = when (route) {
     Screen.SettingModels -> ZeroIcons.Sparkle
     Screen.SettingProvider -> ZeroIcons.Brain
     Screen.SettingSearch -> ZeroIcons.Search
+    Screen.VoiceAssistant -> ZeroIcons.Mic
     Screen.SettingSpeech -> ZeroIcons.Volume
     Screen.SettingPreferencesNetwork -> ZeroIcons.Globe
     Screen.Assistant -> ZeroIcons.Eye

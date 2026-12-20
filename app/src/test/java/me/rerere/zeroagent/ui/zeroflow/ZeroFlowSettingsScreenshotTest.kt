@@ -89,7 +89,6 @@ import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillDetailVM
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillsPage
 import me.rerere.zeroagent.ui.pages.extensions.skills.SkillsVM
-import me.rerere.zeroagent.ui.pages.lab.ZeroAgentLabPage
 import me.rerere.zeroagent.ui.pages.log.LogPage
 import me.rerere.zeroagent.ui.pages.productivity.ModelComparePage
 import me.rerere.zeroagent.ui.pages.productivity.DocumentWorkbenchPage
@@ -351,7 +350,6 @@ class ZeroFlowSettingsScreenshotTest {
     @Test fun shizuku() = capture("settings-shizuku", R.string.setting_shizuku_title) { SettingShizukuPage() }
     @Test fun terminal() = capture("settings-terminal", R.string.embedded_terminal_title) { SettingTermuxPage(termux) }
     @Test fun speech() = capture("settings-speech", R.string.zeroagent11_speech_services) { SettingSpeechPage(settings) }
-    @Test fun lab() = capture("settings-lab", expected = { "ZeroAgent Lab" }) { ZeroAgentLabPage() }
     @Test
     fun developerOptions() {
         // This screen only reads settings. Stop the asynchronous collector before supplying its fixture.

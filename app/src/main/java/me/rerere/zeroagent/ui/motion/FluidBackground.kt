@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.motion
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.drawWithCache
+
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import android.graphics.RuntimeShader
 import android.os.Build
@@ -39,8 +42,9 @@ fun FluidBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
     }
     // Surface tones keep the moving background quiet behind chat controls.
     val colors = ZeroTheme.colors
-    val palette = remember(colors.background, colors.surface, colors.surfaceElevated) {
-        listOf(colors.background, colors.surfaceElevated, colors.surface, colors.surfaceElevated)
+    val palette = remember(colors.background) {
+        if (colors.background.luminance() < .45f) listOf(colors.background, Color(0xFF216DA0), Color(0xFF5A4A99), Color(0xFF127568))
+        else listOf(colors.background, Color(0xFF84BCFE), Color(0xFFB4A1F5), Color(0xFF75D9C9))
     }
     Box(modifier.fillMaxSize()) {
         if (Build.VERSION.SDK_INT >= 33) ShaderFluid(time, palette)
@@ -55,12 +59,14 @@ private fun ShaderFluid(time: State<Float>, palette: List<Color>) {
     val shader = remember { runCatching { RuntimeShader(FLUID_SHADER) }.getOrNull() }
     if (shader == null) { CanvasFluid(time, palette); return }
     val brush = remember(shader) { ShaderBrush(shader) }
-    Canvas(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().drawWithCache {
         shader.setFloatUniform("resolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
-        shader.setFloatUniform("time", time.value)
         palette.forEachIndexed { index, c -> shader.setColorUniform("c$index", c.toArgb()) }
-        drawRect(brush)
-    }
+        onDrawBehind {
+            shader.setFloatUniform("time", time.value)
+            drawRect(brush)
+        }
+    })
 }
 
 @Composable

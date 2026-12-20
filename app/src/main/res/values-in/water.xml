@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_hub_chats">Obrolan</string>
+    <string name="command_center_title">Pusat kendali</string>
+    <string name="agent_hub_me">Saya</string>
+    <string name="settings">Setelan</string>
+    <string name="zero_settings_home">Beranda</string>
+    <string name="zeroagent_language">Bahasa aplikasi</string>
+    <string name="zeroagent_language_system">Bahasa sistem</string>
+    <string name="zero_appearance_glass">Tampilan dan material</string>
+    <string name="setting_page_preferences_ui">Antarmuka</string>
+    <string name="setting_page_preferences_general">Interaksi</string>
+    <string name="setting_page_preferences_notification">Notifikasi</string>
+    <string name="setting_model_page_title">Setelan model</string>
+    <string name="setting_page_providers">Penyedia</string>
+    <string name="setting_page_search_service">Pencarian</string>
+    <string name="zeroagent11_speech_services">Layanan suara</string>
+    <string name="setting_page_preferences_network">Jaringan</string>
+    <string name="setting_page_group_appearance">Tampilan dan interaksi</string>
+    <string name="setting_page_group_models">Model dan suara</string>
+    <string name="setting_page_group_assistant">Asisten dan otomatisasi</string>
+    <string name="setting_page_group_device">Perangkat</string>
+    <string name="setting_page_group_data">Data</string>
+    <string name="zeroagent_settings_workspace">Ruang kerja dan tugas</string>
+    <string name="agent_hub_skills">Keterampilan</string>
+    <string name="agent_hub_app_automation">Otomatisasi aplikasi</string>
+    <string name="agent_hub_tasks">Tugas</string>
+    <string name="agent_hub_workflows">Alur kerja</string>
+    <string name="agent_hub_data">Memori dan data</string>
+    <string name="setting_page_permissions">Izin</string>
+    <string name="backup_page_title">Cadangan</string>
+    <string name="setting_files_page_title">File</string>
+    <string name="setting_page_doctor">Diagnostik</string>
+    <string name="doctor_fix_clear_cache">Hapus cache</string>
+    <string name="setting_page_about">Tentang</string>
+    <string name="model_list_select_model">Pilih model</string>
+    <string name="send">Kirim</string>
+    <string name="cancel">Batal</string>
+    <string name="zeroagent8_gradient">Latar dinamis</string>
+    <string name="zero_hdr_effects">Pencahayaan HDR</string>
+</resources>

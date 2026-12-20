@@ -518,7 +518,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             )
             else -> when {
                 intent.getBooleanExtra("open_new_chat", false) -> null.also { openPrimaryAgentChat(backStack) }
-                intent.getBooleanExtra("open_productivity", false) -> Screen.Productivity()
                 intent.getBooleanExtra("open_visual_assist", false) -> Screen.VisualAssist
                 else -> validConversationId(intent.getStringExtra("conversationId"))?.let { id ->
                     val handoff = me.rerere.zeroagent.ui.designsystem.ZeroAskHandoff
@@ -528,7 +527,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                 }
             }
         }
-        listOf("open_new_chat", "open_productivity", "open_visual_assist").forEach { intent.removeExtra(it) }
+        listOf("open_new_chat", "open_visual_assist").forEach { intent.removeExtra(it) }
         if (destination != null && backStack.lastOrNull() != destination) {
             backStack.add(destination)
         }
@@ -751,9 +750,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 )
                             }
 
-                            entry<Screen.ZeroAgentLab>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) {
-                                me.rerere.zeroagent.ui.pages.lab.ZeroAgentLabPage()
-                            }
                             entry<Screen.SettingFun>(metadata = settingsDetailMetadata) {
                                 me.rerere.zeroagent.ui.pages.setting.SettingFunPage()
                             }
@@ -929,6 +925,9 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 SettingSearchDetailPage(id)
                             }
 
+                            entry<Screen.VoiceAssistant>(metadata = settingsDetailMetadata) {
+                                me.rerere.zeroagent.voice.VoiceAssistantSettingsPage()
+                            }
                             entry<Screen.SettingSpeech>(metadata = settingsDetailMetadata) {
                                 SettingSpeechPage()
                             }
@@ -998,9 +997,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                                 me.rerere.zeroagent.ui.pages.chat.ZeroAgentTaskCenterPage()
                             }
 
-                            entry<Screen.Productivity>(metadata = settingsDetailMetadata) { key ->
-                                me.rerere.zeroagent.ui.pages.productivity.ProductivityPage(key.conversationId)
-                            }
                             entry<Screen.Projects> { key ->
                                 me.rerere.zeroagent.ui.pages.productivity.ProjectsPage(key.conversationId)
                             }
@@ -1153,16 +1149,10 @@ sealed interface Screen : NavKey {
     data object SettingFun : Screen
 
     @Serializable
-    data object ZeroAgentLab : Screen
-
-    @Serializable
     data object History : Screen
 
     @Serializable
     data object Favorite : Screen
-
-    @Serializable
-    data class Productivity(val conversationId: String? = null) : Screen
 
     @Serializable
     data class Projects(val conversationId: String? = null) : Screen
@@ -1288,6 +1278,9 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object SettingSpeech : Screen
+
+    @Serializable
+    data object VoiceAssistant : Screen
 
     @Serializable
     data object SettingMcp : Screen

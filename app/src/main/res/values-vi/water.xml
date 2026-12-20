@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agent_hub_chats">Trò chuyện</string>
+    <string name="command_center_title">Trung tâm điều khiển</string>
+    <string name="agent_hub_me">Tôi</string>
+    <string name="settings">Cài đặt</string>
+    <string name="zero_settings_home">Trang chủ</string>
+    <string name="zeroagent_language">Ngôn ngữ ứng dụng</string>
+    <string name="zeroagent_language_system">Ngôn ngữ hệ thống</string>
+    <string name="zero_appearance_glass">Giao diện và chất liệu</string>
+    <string name="setting_page_preferences_ui">Tùy chọn giao diện</string>
+    <string name="setting_page_preferences_general">Tương tác</string>
+    <string name="setting_page_preferences_notification">Thông báo</string>
+    <string name="setting_model_page_title">Cài đặt mô hình</string>
+    <string name="setting_page_providers">Nhà cung cấp</string>
+    <string name="setting_page_search_service">Tìm kiếm</string>
+    <string name="zeroagent11_speech_services">Dịch vụ giọng nói</string>
+    <string name="setting_page_preferences_network">Mạng</string>
+    <string name="setting_page_group_appearance">Giao diện và tương tác</string>
+    <string name="setting_page_group_models">Mô hình và giọng nói</string>
+    <string name="setting_page_group_assistant">Trợ lý và tự động hóa</string>
+    <string name="setting_page_group_device">Thiết bị</string>
+    <string name="setting_page_group_data">Dữ liệu</string>
+    <string name="zeroagent_settings_workspace">Không gian làm việc và tác vụ</string>
+    <string name="agent_hub_skills">Kỹ năng</string>
+    <string name="agent_hub_app_automation">Tự động hóa ứng dụng</string>
+    <string name="agent_hub_tasks">Tác vụ</string>
+    <string name="agent_hub_workflows">Quy trình</string>
+    <string name="agent_hub_data">Bộ nhớ và dữ liệu</string>
+    <string name="setting_page_permissions">Quyền</string>
+    <string name="backup_page_title">Sao lưu</string>
+    <string name="setting_files_page_title">Tệp</string>
+    <string name="setting_page_doctor">Chẩn đoán</string>
+    <string name="doctor_fix_clear_cache">Xóa bộ nhớ đệm</string>
+    <string name="setting_page_about">Giới thiệu</string>
+    <string name="model_list_select_model">Chọn mô hình</string>
+    <string name="send">Gửi</string>
+    <string name="cancel">Hủy</string>
+    <string name="zeroagent8_gradient">Nền động</string>
+    <string name="zero_hdr_effects">Ánh sáng HDR</string>
+</resources>

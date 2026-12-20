@@ -141,7 +141,7 @@ fun ZeroAnimatedSwitch(
         GlasmioSwitch(
             checked = checked,
             enabled = enabled,
-            handlesInput = onCheckedChange != null,
+            handlesInput = enabled && onCheckedChange != null,
             onCheckedChange = { next ->
                 if (onCheckedChange != null && next != checked) {
                     feedback(ZeroFeedbackEvent.Toggle)
