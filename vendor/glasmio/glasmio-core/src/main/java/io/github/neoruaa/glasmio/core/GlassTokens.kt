@@ -49,9 +49,9 @@ data class GlassOptics(val level: Float) {
     val edge get() = .38f + .62f * level
     val highlight get() = .42f + .64f * level
     val frost get() = 1.25f - .55f * level
-    val panelFrost get() = 5.8f - 2.6f * level
+    val panelFrost get() = 4.2f - 2.3f * level
     val diffusion get() = .11f - .075f * level
-    val panelVeil get() = .58f - .22f * level
+    val panelVeil get() = .55f - .24f * level
 }
 fun glassOptics(value: Float) = GlassOptics(normalizeGlassIntensity(value))
 

@@ -91,7 +91,7 @@ class ZeroFlowAgentHubScreenshotTest {
     fun listMenuCreateAndProfile() {
         val settings = configureHub()
         val jobs = flowOf(emptyMap<kotlin.uuid.Uuid, kotlinx.coroutines.Job?>())
-        compose.setContent {
+        compose.setZeroFlowContent {
             ZeroTheme.Provide(isDark = true) {
                 CompositionLocalProvider(
                     LocalNavController provides Navigator(mutableListOf(Screen.AgentHub)),
@@ -194,7 +194,7 @@ class ZeroFlowAgentHubScreenshotTest {
                 ),
             )
         }
-        compose.setContent {
+        compose.setZeroFlowContent {
             ZeroTheme.Provide(isDark = true) {
                 CompositionLocalProvider(
                     LocalNavController provides Navigator(mutableListOf(Screen.AgentHub)),
@@ -283,6 +283,7 @@ class ZeroFlowAgentHubScreenshotTest {
             modules(module {
                 single { store }
                 single { conversations }
+                single { inactiveChatService() }
                 single { files }
                 single { MemoryRepository(db.memoryDao()) }
                 single { ScheduledJobRepository(db.scheduledJobDao()) }

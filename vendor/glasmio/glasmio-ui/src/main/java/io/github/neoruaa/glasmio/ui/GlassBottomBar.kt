@@ -598,8 +598,8 @@ fun <T> GlasmioNavigationBar(
         }
         val pressProgressState = selectionMotion.pressProgressState
         val expandedWidth = fullWidthPx / density.density
-        val puffPressSpring = remember { spring<Float>(.72f, 430f, .001f) }
-        val puffReleaseSpring = remember { spring<Float>(.7f, 410f, .001f) }
+        val puffPressSpring = remember { spring<Float>(.59f, 17.6f * 17.6f, .001f) }
+        val puffReleaseSpring = remember { spring<Float>(.61f, 385f, .001f) }
         // Keep the in-flight spring running when only the platter's layout changes.
         val pressed = interactiveHighlight.isPressed
         val platterPuff = animateFloatAsState(

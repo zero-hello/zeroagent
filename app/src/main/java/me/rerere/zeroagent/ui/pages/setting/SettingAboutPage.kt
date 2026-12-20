@@ -118,14 +118,14 @@ fun SettingAboutPage() {
                                 }
                             }
                         },
-                        leadingContent = { Icon(ZeroIcons.Code, null) },
+                        leadingContent = { SettingsGlyph(ZeroIcons.Code) },
                         supportingContent = {
                             Text("${BuildConfig.VERSION_NAME} / ${BuildConfig.VERSION_CODE}")
                         },
                         headlineContent = { Text(stringResource(R.string.about_page_version)) },
                     )
                     item(
-                        leadingContent = { Icon(ZeroIcons.Phone, null) },
+                        leadingContent = { SettingsGlyph(ZeroIcons.Phone) },
                         supportingContent = {
                             Text("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} / Android ${android.os.Build.VERSION.RELEASE} / SDK ${android.os.Build.VERSION.SDK_INT}")
                         },
@@ -139,13 +139,13 @@ fun SettingAboutPage() {
                     modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
                     item(
-                        leadingContent = { Icon(ZeroIcons.Code, null) },
+                        leadingContent = { SettingsGlyph(ZeroIcons.Code) },
                         supportingContent = { Text("Zero") },
                         headlineContent = { Text(stringResource(R.string.zeroagent_maintainer)) },
                     )
                     item(
                         onClick = { context.openUrl("https://www.gnu.org/licenses/agpl-3.0.html") },
-                        leadingContent = { Icon(ZeroIcons.File, null) },
+                        leadingContent = { SettingsGlyph(ZeroIcons.File) },
                         supportingContent = { Text(stringResource(R.string.zeroagent6_license_notice)) },
                         headlineContent = { Text(stringResource(R.string.about_page_license)) },
                     )

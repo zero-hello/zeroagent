@@ -161,6 +161,7 @@ fun ChatMessage(
     turnFooter: TurnFooter? = null,
     joinsPreviousBubble: Boolean = false,
     joinsNextBubble: Boolean = false,
+    showReceipt: Boolean = false,
 ) {
     // node.selectIndex can be stale (e.g. after a branch/message was removed) or the
     // node can be empty; degrade to the last message, or render nothing, instead of
@@ -255,6 +256,10 @@ fun ChatMessage(
                             onClickCitation = {}
                         )
                     }
+                }
+                if (showReceipt && isUser && !message.parts.isEmptyUIMessage()) {
+                    Text(stringResource(R.string.chat_room_read), color = colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall)
                 }
             }
             if (isUser) {

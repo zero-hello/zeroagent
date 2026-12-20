@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.neoruaa.glasmio.glass.GlassMotionClock
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
@@ -34,6 +36,7 @@ internal class Banner(val message: String, val duration: Duration, val type: Toa
     val snackbar: SnackbarData? = null)
 
 class ToasterState {
+    internal var bannerVisible by mutableStateOf(false)
     internal var active by mutableStateOf<Banner?>(null)
         private set
     internal fun offer(next: Banner) {
@@ -65,26 +68,6 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
     }
 }
 
-// On very fast displays, wait until the next useful pulse before subscribing to the
-// platform clock. Repeatedly requesting and discarding frames also wakes the UI thread.
-internal fun noticeWaitMillis(hz: Float, elapsedNs: Long): Long {
-    if (!hz.isFinite() || hz <= 120.5f) return 0L
-    val pulse = (1_000_000_000.0 / hz).toLong()
-    val budget = if (hz > 240.5f) 16_666_667L else 8_333_333L
-    return (budget - pulse - elapsedNs.coerceAtLeast(0L)).coerceAtLeast(0L) / 1_000_000L
-}
-
-private class NoticeClock(private val display: MonotonicFrameClock, private val hz: Float) : MonotonicFrameClock {
-    private var last = 0L
-    override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
-        if (last != 0L) delay(noticeWaitMillis(hz, System.nanoTime() - last))
-        return display.withFrameNanos { time ->
-            last = time
-            onFrame(time)
-        }
-    }
-}
-
 @Composable
 internal fun NoticeLayer() {
     val state = LocalNoticeState.current
@@ -110,7 +93,7 @@ internal fun NoticeLayer() {
             val clock = coroutineContext[MonotonicFrameClock] ?: return progress.snapTo(target)
             val hz = view.display?.refreshRate ?: 60f
             val spec = if (target == 0f) spring<Float>(.96f, 760f) else spring(.83f, 520f)
-            if (hz > 120.5f) withContext(NoticeClock(clock, hz)) { progress.animateTo(target, spec) }
+            if (hz > 120.5f) withContext(GlassMotionClock(clock, hz)) { progress.animateTo(target, spec) }
             else progress.animateTo(target, spec)
         }
         if (active == null) {
@@ -127,23 +110,26 @@ internal fun NoticeLayer() {
         }
     }
     val item = rendered ?: return
+    DisposableEffect(state) {
+        state.bannerVisible = true
+        onDispose { state.bannerVisible = false }
+    }
+    val displayed by rememberUpdatedState(item)
     val source = LocalZeroToastSources.current?.current
     val colors = ZeroTheme.colors
     CompositionLocalProvider(LocalZeroGlassBackdrop provides source) {
-        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp).padding(top = 62.dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp).padding(top = 98.dp).clipToBounds(), contentAlignment = Alignment.TopCenter) {
             ZeroGlassSurface(Modifier.widthIn(max = 500.dp).graphicsLayer {
                 val p = progress.value
                 compositingStrategy = CompositingStrategy.ModulateAlpha
-                translationY = (p - 1f) * (size.height + 96.dp.toPx()) + drag + rebound.value
-                scaleX = .955f + .045f * p
-                scaleY = scaleX
+                translationY = (p - 1f) * size.height + drag + rebound.value
                 alpha = p.coerceIn(0f, 1f)
             }.graphicsLayer {
                 // Cache just the composed lens and label at the resting size. The parent moves that layer.
                 compositingStrategy = CompositingStrategy.Offscreen
-            }.semantics { liveRegion = LiveRegionMode.Polite }.pointerInput(item) {
+            }.semantics { liveRegion = LiveRegionMode.Polite }.pointerInput(state, item.message, item.type) {
                 detectVerticalDragGestures(onDragEnd = {
-                    if (drag < -18.dp.toPx()) state.dismiss(item) else settleDrag()
+                    if (drag < -18.dp.toPx()) state.dismiss(displayed) else settleDrag()
                 }, onDragCancel = ::settleDrag) { change, delta ->
                     change.consume(); drag = (drag + delta).coerceAtMost(0f)
                 }

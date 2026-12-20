@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
+import me.rerere.zeroagent.ui.components.ui.LocalNoticeState
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import kotlin.math.cos
 import kotlin.math.sin
@@ -26,7 +27,9 @@ import kotlin.math.sin
 @Composable
 fun FluidBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
     val time = remember { mutableFloatStateOf(0f) }
-    val motion = rememberMotionEnabled()
+    // Hold the last ambient frame while a banner is composited. The background
+    // resumes from the same phase without invalidating the full backdrop under the lens.
+    val motion = rememberMotionEnabled() && !LocalNoticeState.current.bannerVisible
     LaunchedEffect(motion) {
         if (!motion) return@LaunchedEffect
         var previous = withFrameNanos { it }
@@ -54,11 +57,13 @@ fun FluidBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
 private fun ShaderFluid(time: State<Float>, palette: List<Color>) {
     val shader = remember { runCatching { RuntimeShader(FLUID_SHADER) }.getOrNull() }
     if (shader == null) { CanvasFluid(time, palette); return }
-    val brush = remember(shader) { ShaderBrush(shader) }
+    val brush = remember(shader, palette) {
+        palette.forEachIndexed { index, color -> shader.setColorUniform("c$index", color.toArgb()) }
+        ShaderBrush(shader)
+    }
     Canvas(Modifier.fillMaxSize()) {
         shader.setFloatUniform("resolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
         shader.setFloatUniform("time", time.value)
-        palette.forEachIndexed { index, c -> shader.setColorUniform("c$index", c.toArgb()) }
         drawRect(brush)
     }
 }

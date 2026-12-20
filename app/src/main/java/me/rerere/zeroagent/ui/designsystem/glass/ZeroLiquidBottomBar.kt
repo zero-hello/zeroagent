@@ -3,7 +3,9 @@ package me.rerere.zeroagent.ui.designsystem.glass
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.foundation.layout.*
@@ -53,7 +55,7 @@ fun ZeroLiquidBottomBar(
     val focus = LocalFocusManager.current
     val toolbar = LocalTextToolbar.current
     var showSearch by remember { mutableStateOf(searching) }
-    val width = remember { Animatable(1f) }
+    val expansion = remember { Animatable(if (searching) 1f else 0f) }
     var edit by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     fun releaseSearch() {
         edit = TextFieldValue(query, TextRange(query.length))
@@ -63,18 +65,22 @@ fun ZeroLiquidBottomBar(
     }
     LaunchedEffect(searching) {
         if (!searching && showSearch) releaseSearch()
-        if (searching != showSearch) {
-            width.animateTo(.17f, spring(.76f, 520f, .02f))
-            showSearch = searching
-        }
-        width.animateTo(1f, spring(.71f, 455f))
+        if (searching) showSearch = true
+        expansion.animateTo(if (searching) 1f else 0f, spring(.64f, 380f, .003f))
+        if (!searching) showSearch = false
     }
-    Box(modifier.fillMaxWidth().navigationBarsPadding().imePadding().graphicsLayer {
-        transformOrigin = TransformOrigin(.905f, .50f)
-        scaleX = width.value.coerceAtLeast(.12f)
-        scaleY = 1f - (1f - width.value) * .12f
-    }, contentAlignment = Alignment.BottomCenter) {
+    Box(modifier.fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.BottomEnd) {
         if (showSearch) {
+            // Only the field's constraint changes. Keep the navigation labels full size.
+            val field = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp).layout { child, limits ->
+                val p = expansion.value.coerceIn(0f, 1.07f)
+                val d = 48.dp.roundToPx().coerceAtMost(limits.maxWidth)
+                val width = (d + (limits.maxWidth - d) * p).roundToInt()
+                val body = child.measure(Constraints.fixedWidth(width).copy(maxHeight = limits.maxHeight))
+                layout(width.coerceAtMost(limits.maxWidth), body.height) {
+                    body.placeRelative((limits.maxWidth - width).coerceAtMost(0), 0)
+                }
+            }
             GlasmioSearchToolbar(
                 query = if (edit.text == query) edit else TextFieldValue(query, TextRange(query.length)),
                 onQueryChange = {
@@ -85,9 +91,14 @@ fun ZeroLiquidBottomBar(
                 onCancel = { releaseSearch(); onSearchToggle() },
                 cancelLabel = stringResource(android.R.string.cancel),
                 placeholder = stringResource(R.string.agent_hub_search),
-                modifier = inset,
+                modifier = field,
+                enabled = searching,
+                autoFocus = searching,
+                morphProgress = expansion.value,
             )
-        } else {
+        }
+        val dockVisible by remember { derivedStateOf { expansion.value < .27f } }
+        if (dockVisible) {
             val tabs = remember(items) {
                 items.mapIndexed { index, item ->
                     GlasmioTabItem(index, item.label, SfSymbol.House, vector = item.icon)
@@ -107,7 +118,11 @@ fun ZeroLiquidBottomBar(
                 onReselect = null,
                 compactProgress = navigationScroll?.compactProgress ?: expanded,
                 onExpand = { navigationScroll?.expand() },
-                modifier = inset.glasmioNavigationScrollHint(navigationScroll?.scrollHintProgress ?: expanded),
+                modifier = inset.graphicsLayer {
+                    val t = (expansion.value / .27f).coerceIn(0f, 1f)
+                    translationY = t * 10.dp.toPx()
+                    alpha = 1f - t
+                }.glasmioNavigationScrollHint(navigationScroll?.scrollHintProgress ?: expanded),
             )
         }
     }

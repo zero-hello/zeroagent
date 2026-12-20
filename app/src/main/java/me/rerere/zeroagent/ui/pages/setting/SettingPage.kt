@@ -6,11 +6,8 @@ import me.rerere.zeroagent.ui.motion.*
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -31,10 +28,6 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentLavender
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentMint
-import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
 import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -222,22 +215,7 @@ private fun ManualUpdateSetting(checker: UpdateChecker = koinInject()) {
 }
 
 @Composable
-internal fun SettingsGlyph(icon: ImageVector) {
-    val colors = MaterialTheme.colorScheme
-    val accent = when (icon) {
-        ZeroIcons.Home, ZeroIcons.Wave, ZeroIcons.Sparkle, ZeroIcons.Brain, ZeroIcons.Chip -> ZeroAccentLavender
-        ZeroIcons.Database, ZeroIcons.Folder, ZeroIcons.Link, ZeroIcons.Puzzle, ZeroIcons.Clock, ZeroIcons.Box -> ZeroAccentMint
-        ZeroIcons.Heart, ZeroIcons.Bell, ZeroIcons.Volume, ZeroIcons.Broom -> ZeroStatusRed
-        else -> ZeroAccentBlue
-    }
-    val glyph = lerp(colors.onSurface, accent, .66f)
-    Box(
-        modifier = Modifier.size(36.dp).background(accent.copy(alpha = .18f), RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp), tint = glyph)
-    }
-}
+internal fun SettingsGlyph(icon: ImageVector) = me.rerere.zeroagent.ui.designsystem.GlossyBadge(icon)
 
 internal fun settingsEntryIcon(route: Screen) = when (route) {
     Screen.SettingHome -> ZeroIcons.Home
@@ -252,7 +230,7 @@ internal fun settingsEntryIcon(route: Screen) = when (route) {
     Screen.SettingSpeech -> ZeroIcons.Volume
     Screen.SettingPreferencesNetwork -> ZeroIcons.Globe
     Screen.Assistant -> ZeroIcons.Eye
-    is Screen.ModelMemory, is Screen.AssistantMemory -> ZeroIcons.Brain
+    is Screen.ModelMemory, is Screen.AssistantMemory -> ZeroIcons.Database
     Screen.Extensions -> ZeroIcons.Box
     Screen.SettingMcp -> ZeroIcons.Puzzle
     Screen.SettingWorkflows -> ZeroIcons.Link
@@ -267,8 +245,8 @@ internal fun settingsEntryIcon(route: Screen) = when (route) {
     Screen.SettingShizuku, Screen.SettingTermux -> ZeroIcons.Terminal
     Screen.SettingSsh -> ZeroIcons.Terminal
     Screen.Backup -> ZeroIcons.Database
-    Screen.SettingFiles -> ZeroIcons.Image
-    Screen.SettingDoctor -> ZeroIcons.Tools
+    Screen.SettingFiles -> ZeroIcons.Folder
+    Screen.SettingDoctor -> ZeroIcons.CheckCircle
     Screen.Log -> ZeroIcons.Book
     Screen.Developer -> ZeroIcons.Code
     else -> ZeroIcons.Book

@@ -41,6 +41,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.CoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -179,9 +182,9 @@ fun GraphicsLayerScope.applyGlassDragScale(
     val edge = size.minDimension.coerceAtLeast(1f)
     translationX = edge * .19f * tanh(.58f * offset.x / edge)
     translationY = edge * .19f * tanh(.58f * offset.y / edge)
-    // Press compresses first, then floats. Pointer travel never changes the aspect ratio.
-    val t = progress.coerceIn(0f, 1f)
-    val scale = 1f + .038f * progress - .071f * sin(t * kotlin.math.PI.toFloat())
+    // The spring crosses zero on release. Keep that velocity and use a uniform
+    // transform so a dragged microphone can never become a vertical bar.
+    val scale = 1f - .053f * progress
     scaleX = scale
     scaleY = scale
 }
@@ -585,7 +588,7 @@ internal fun Modifier.navigationLensSourceBackground(
                 wall,
                 travel,
                 depthEffect = press > 0.01f,
-                chromaticAberration = true,
+                chromaticAberration = false,
             )
         }
         if (isRuntimeShaderSupported() && innerShadows != null && Build.VERSION.SDK_INT < 36) {
@@ -900,8 +903,8 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                         if (appearance.usesRefraction && height > 0f && amount > 0f) {
                             if (contactShape != null && opticalCenter != null) {
                                 navigationContainerLens(contactShape, opticalCenter(), height, amount,
-                                    chromaticAberration = true)
-                            } else lens(height, amount, depthEffect = true, chromaticAberration = true)
+                                    chromaticAberration = false)
+                            } else lens(height, amount, depthEffect = true, chromaticAberration = false)
                         }
                     }
                     if (completion != null) nativeControlGlassImpl(isDark, materialPaintAlpha,
@@ -1061,7 +1064,17 @@ fun GlassSurface(
         resolvedStyle == GlassSurfaceStyle.Navigation && (navigationMaterial || accentDetailAction),
     )
     val brightness = LocalGlassSurfaceBrightness.current.coerceIn(0f, 1f)
-    val animationScope = rememberCoroutineScope()
+    val owner = rememberCoroutineScope()
+    val view = LocalView.current
+    // Retain the composition's Job. On very fast displays the glow, flex and release
+    // springs can share the same pulse without requesting hundreds of redraws a second.
+    val needsPressClock = contentHighlight == null && (onClick != null || observeContentPress)
+    val animationScope = if (!needsPressClock) owner else remember(owner, view) {
+        val hz = view.display?.refreshRate ?: 60f
+        val clock = owner.coroutineContext[MonotonicFrameClock]
+        if (hz > 120.5f && clock != null) CoroutineScope(owner.coroutineContext + GlassMotionClock(clock, hz))
+        else owner
+    }
     val density = LocalDensity.current
     val navigationFlexSize = remember(nativeNavigationFlex) {
         if (nativeNavigationFlex) mutableStateOf(Size.Zero) else null
@@ -1075,7 +1088,7 @@ fun GlassSurface(
                     else ((longDimension.toDouble() - 44.0) / 116.0).coerceIn(0.0, 1.0)
                     val response = if (pressed) .262 + (.314 - .262) * progress
                     else .4 + (.36 - .4) * progress
-                    val damping = if (pressed) .625f else (.375 + (.6 - .375) * progress).toFloat()
+                    val damping = if (pressed) .64f else .56f
                     spring(damping, (4.0 * PI * PI / (response * response)).toFloat(), .001f)
                 }
             }

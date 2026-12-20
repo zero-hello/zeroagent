@@ -185,15 +185,18 @@ class InteractiveHighlight(
 
     val modifier: Modifier = highlightModifier()
 
+    private fun followPointer(point: Offset) {
+        // Ignore subpixel jitter while holding. Keep measuring from the last painted
+        // point so even a slow drag still moves the highlight across the lens.
+        if (!isPressed || (point - positionAnimation.value).getDistanceSquared() < 1f) return
+        animationScope.launch(start = CoroutineStart.UNDISPATCHED) { positionAnimation.snapTo(point) }
+    }
+
     // A drag consumed by a parent scroll ends position tracking only. Clickable will
     // issue its matching PressInteraction.Cancel when the gesture leaves the button.
     val positionModifier: Modifier = Modifier.pointerInput(this@InteractiveHighlight) {
         inspectDragGestures { change, delta ->
-            if (delta != Offset.Zero && isPressed) {
-                animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    positionAnimation.snapTo(change.position)
-                }
-            }
+            if (delta != Offset.Zero) followPointer(change.position)
         }
     }
 
@@ -211,7 +214,7 @@ class InteractiveHighlight(
                     endPress()
                 }
             ) { change, _ ->
-                if (isPressed) animationScope.launch(start = CoroutineStart.UNDISPATCHED) { positionAnimation.snapTo(change.position) }
+                followPointer(change.position)
             }
         }
 }

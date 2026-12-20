@@ -116,7 +116,7 @@ class ZeroFlowComposerScreenshotTest {
             inputModalities = listOf(Modality.TEXT, Modality.AUDIO, Modality.VIDEO, Modality.IMAGE))
         var photoPicks = 0
         var filePicks = 0
-        compose.setContent {
+        compose.setZeroFlowContent {
             val nav = remember { Navigator(mutableListOf(Screen.Setting)) }
             ZeroTheme.Provide(isDark = dark) {
                 CompositionLocalProvider(

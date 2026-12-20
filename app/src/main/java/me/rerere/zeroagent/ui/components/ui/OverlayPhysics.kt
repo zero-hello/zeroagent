@@ -1,8 +1,20 @@
 package me.rerere.zeroagent.ui.components.ui
 
 internal object OverlayPhysics {
-    const val damping = .72f
-    const val stiffness = 430f
+    const val damping = .64f
+    const val stiffness = 390f
+
+    // The native menu has separate envelope and content channels. Keep the pivot stable
+    // while the long axis trails the width and the glass rebounds past the resting edge.
+    fun extent(source: Int, target: Int, progress: Float, horizontal: Boolean): Int {
+        val p = progress.coerceIn(-.07f, 1.09f)
+        val stretch = p * (1f - p) * (if (horizontal) .24f else -.16f)
+        return (source + (target - source) * (p + stretch)).toInt().coerceAtLeast(1)
+    }
+    fun reveal(progress: Float): Float {
+        val t = ((progress - .48f) / .47f).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
     fun progress(open: Float, back: Float) = open * (1f - .32f * back.coerceIn(0f, 1f))
     fun dialogScale(progress: Float) = .86f + .14f * progress
     fun alpha(open: Float) = (open * 3.4f).coerceIn(0f, 1f)

@@ -50,6 +50,7 @@ internal class ZeroStripHost {
         val lifted = androidx.compose.runtime.derivedStateOf {
             touch?.let { it.isPressed || kotlin.math.abs(it.pressProgress) > .001f || it.offset.getDistanceSquared() > .25f } == true
         }
+        var foregroundReady by mutableStateOf(false)
         var frame: LayoutCoordinates? = null
         var size by mutableStateOf(IntSize.Zero)
         var offset by mutableStateOf(Offset.Zero)
@@ -137,7 +138,12 @@ internal class ZeroStripHost {
                     slot.frame = it
                     slot.position(root)
                 }
-                .drawWithContent { glyphs.record { this@drawWithContent.drawContent() } },
+                .drawWithContent {
+                    glyphs.record { this@drawWithContent.drawContent() }
+                    // The first layout discovers the anchor. Keep its labels visible until
+                    // the sibling owns them, then remove them from the backdrop capture.
+                    if (!slot.foregroundReady) drawLayer(glyphs)
+                },
             contentAlignment = alignment,
             content = content,
         )
@@ -154,6 +160,10 @@ internal class ZeroStripHost {
                 key(slot) {
                     val size = slot.size
                     if (size.width > 0 && size.height > 0) {
+                        DisposableEffect(slot) {
+                            slot.foregroundReady = true
+                            onDispose { slot.foregroundReady = false }
+                        }
                         Layout(
                             modifier = Modifier.fillMaxSize().zIndex(if (slot.lifted.value) 1f else 0f).drawWithContent {
                                 val clip = slot.visible

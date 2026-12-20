@@ -309,6 +309,12 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original, float4 shado
         float4 light = nativeVibrantColorMatrix(float4(0.0, 0.0, 0.0, highlightMask), actual);
         completed = light + completed * (1.0 - light.a);
     }
+    // Relative composition can push a neutral edge into ochre against blue glass.
+    // Only cancel warmth introduced by the coating when the sampled light was cool.
+    float3 sampled = filtered.rgb / max(filtered.a, .0001);
+    float cool = smoothstep(-.012, .012, sampled.b - min(sampled.r, sampled.g));
+    float yellow = max(min(completed.r, completed.g) - completed.b, 0.0);
+    completed.b = min(completed.a, completed.b + yellow * cool);
     return completed;
 }
 half4 main(float2 coordinate) {
@@ -351,6 +357,12 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original,
         float4 light = nativeVibrantColorMatrix(float4(0.0, 0.0, 0.0, highlightMask), actual);
         completed = light + completed * (1.0 - light.a);
     }
+    // Relative composition can push a neutral edge into ochre against blue glass.
+    // Only cancel warmth introduced by the coating when the sampled light was cool.
+    float3 sampled = filtered.rgb / max(filtered.a, .0001);
+    float cool = smoothstep(-.012, .012, sampled.b - min(sampled.r, sampled.g));
+    float yellow = max(min(completed.r, completed.g) - completed.b, 0.0);
+    completed.b = min(completed.a, completed.b + yellow * cool);
     return completed;
 }
 half4 main(float2 coordinate) {

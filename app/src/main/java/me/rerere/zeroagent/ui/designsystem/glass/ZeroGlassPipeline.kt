@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousCapsule
 import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
 import io.github.neoruaa.glasmio.core.LocalGlassAppearance
+import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.core.defaultGlassColors
 import io.github.neoruaa.glasmio.core.resolveGlassIntensity
 import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
@@ -50,7 +52,7 @@ internal fun zeroGlassTier(sdk: Int): ZeroGlassTier = when {
 }
 
 /** Control lenses belong to their Glasmio components. These roles only describe floating surfaces. */
-enum class GlassRole { Header, Button, Composer, Menu, Preview, Panel, Notice, Dock }
+enum class GlassRole { Header, Button, Composer, Menu, Preview, Panel, Sheet, Notice, Dock }
 
 internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
@@ -103,12 +105,13 @@ internal fun BoxScope.ZeroForeground(content: @Composable BoxScope.() -> Unit) {
 fun ZeroGlassHost(
     modifier: Modifier = Modifier,
     sampledContentClipped: Boolean = false,
+    surfaceOwner: Any? = null,
     sampledContent: @Composable BoxScope.() -> Unit,
     overlayContent: @Composable BoxScope.() -> Unit,
 ) {
     val menus = remember { ZeroMenuHost() }
-    val slots = remember { ForegroundSlots() }
-    val inline = remember { ZeroStripHost() }
+    val slots = remember(surfaceOwner) { ForegroundSlots() }
+    val inline = remember(surfaceOwner) { ZeroStripHost() }
     val settings = LocalZeroGlassSettings.current
     val appearance = LocalGlassAppearance.current.copy(
         glassIntensity = settings.resolvedIntensity,
@@ -199,10 +202,18 @@ fun ZeroGlassSurface(
     val appearance = LocalGlassAppearance.current
     val intensity = settings.resolvedIntensity
     val optics = io.github.neoruaa.glasmio.core.glassOptics(intensity)
-    val panel = role == GlassRole.Panel || role == GlassRole.Notice
+    // The preview uses white captions over its own dark artwork in both app themes.
+    val preview = role == GlassRole.Preview
+    val palette = LocalGlassColors.current
+    val materialColors = if (preview) remember(palette.accent) { defaultGlassColors(true, palette.accent) } else palette
+    val veil = if (preview) androidx.compose.ui.graphics.Color(0xFF091831) else ZeroTheme.colors.surface
+    val panel = role == GlassRole.Panel || role == GlassRole.Notice || role == GlassRole.Sheet
     GlasmioBackdropProvider(source) {
         CompositionLocalProvider(
-            LocalGlassAppearance provides appearance.copy(glassIntensity = intensity),
+            LocalGlassColors provides materialColors,
+            LocalGlassAppearance provides appearance.copy(
+                glassIntensity = intensity, adaptiveColorScheme = !preview && appearance.adaptiveColorScheme,
+            ),
             InsideGlassSurface provides true,
         ) {
             GlassSurface(
@@ -210,12 +221,16 @@ fun ZeroGlassSurface(
                 backdrop = source,
                 shape = shape,
                 material = NavigationGlassMaterial.Clear,
+                preserveBackdropColors = role == GlassRole.Preview,
                 frostRadius = if (panel) optics.panelFrost.dp else optics.frost.dp,
-                faceVeil = ZeroTheme.colors.surface.copy(alpha = when {
-                    panel -> optics.panelVeil
+                faceVeil = veil.copy(alpha = when {
+                    preview -> .32f - .09f * intensity
+                    role == GlassRole.Sheet -> .69f - .15f * intensity
+                    role == GlassRole.Notice -> .62f - .12f * intensity
+                    role == GlassRole.Panel -> optics.panelVeil + .09f
                     role == GlassRole.Dock -> .48f - .22f * intensity
                     role == GlassRole.Header -> .38f - .25f * intensity
-                    role == GlassRole.Preview || role == GlassRole.Button -> .24f - .14f * intensity
+                    role == GlassRole.Button -> .24f - .14f * intensity
                     else -> .12f - .07f * intensity
                 }),
                 enabled = enabled,

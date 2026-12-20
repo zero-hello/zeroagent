@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Offset
+import kotlin.math.roundToInt
 import androidx.compose.ui.input.nestedscroll.*
 import kotlinx.coroutines.Job
 
@@ -42,7 +43,8 @@ internal fun <T> handlesBack(stack: List<T>, entry: T) = stack.lastOrNull() === 
 internal fun GlassOverlayHost(content: @Composable () -> Unit) {
     if (LocalLayers.current != null) return content()
     val layers = remember { Layers() }
-    CompositionLocalProvider(LocalLayers provides layers, LocalNoticeState provides remember { ToasterState() }) {
+    val notices = remember { ToasterState() }
+    CompositionLocalProvider(LocalLayers provides layers, LocalNoticeState provides notices) {
         Box(Modifier.fillMaxSize()) {
             val blocked = layers.stack.isNotEmpty()
             Box(Modifier.matchParentSize().then(if (blocked) Modifier.semantics { hideFromAccessibility() }
@@ -96,7 +98,7 @@ internal fun GlassModal(
             focus.clearFocus(force = true)
             scope.launch {
                 try {
-                    show.animateTo(0f, spring(.78f, 510f, .008f))
+                    show.animateTo(0f, spring(if (sheet) .84f else .68f, 455f, .006f))
                     latest()
                     after()
                     // A caller can veto dismissal. Only restore a slot still mounted after disposal.
@@ -164,33 +166,52 @@ internal fun GlassDropdown(
         val left = WindowInsets.safeDrawing.getLeft(density, androidx.compose.ui.platform.LocalLayoutDirection.current)
         val motion = checkNotNull(LocalModalMotion.current)
         val right = rect.center.x > androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width / 2f
-        val above = remember { mutableStateOf(preferAbove) }
+        // Expose the final height to the placement policy even while the viewport is tiny.
+        val restingHeight = remember { HorizontalAlignmentLine(::maxOf) }
+        val sourceWidth = rect.width.roundToInt().coerceAtLeast(1)
+        val sourceHeight = rect.height.roundToInt().coerceAtLeast(1)
         Layout(content = {
-            ZeroGlassSurface(Modifier.graphicsLayer {
-                val value = OverlayPhysics.progress(motion.enter.value, motion.back.value)
-                val up = above.value
-                transformOrigin = TransformOrigin(if (right) .92f else .08f, if (up) 1f else 0f)
-                compositingStrategy = CompositingStrategy.Offscreen
-                alpha = OverlayPhysics.alpha(motion.enter.value)
-                scaleX = .22f + .78f * value
-                scaleY = .15f + .85f * value
-                translationY = (if (up) 1f else -1f) * (gap.toPx() + rect.height * .5f) * (1f - value)
-                shape = ContinuousRoundedRectangle((26f + 46f * (1f - value).coerceIn(0f, 1f)).dp)
-                clip = true
-            }.widthIn(min = 156.dp, max = 344.dp).then(modifier).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
-                shape = ContinuousRoundedRectangle(26.dp), role = GlassRole.Panel, castShadow = true) {
+            ZeroGlassSurface(
+                modifier = Modifier.graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    // ContinuousRoundedRectangle clamps to half the short side at the source.
+                    shape = ContinuousRoundedRectangle(26.dp)
+                    clip = true
+                }.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
+                shape = ContinuousRoundedRectangle(26.dp), role = GlassRole.Panel, castShadow = true,
+            ) {
                 val width = if (fillPanel) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max)
                 val viewport = if (scrollPanel) width.verticalScroll(rememberScrollState()) else width
-                Column(viewport.padding(10.dp), content = content)
+                Box(Modifier.layout { measurable, limits ->
+                    // Measure once at the destination width. Only the glass's real viewport
+                    // changes; text, sliders and touch targets never inherit a scale matrix.
+                    val body = measurable.measure(limits.copy(minWidth = 0, minHeight = 0))
+                    val p = OverlayPhysics.progress(motion.enter.value, motion.back.value)
+                    val w = limits.constrainWidth(OverlayPhysics.extent(sourceWidth, body.width, p, true))
+                    val h = limits.constrainHeight(OverlayPhysics.extent(sourceHeight, body.height, p, false))
+                    layout(w, h, mapOf(restingHeight to body.height)) {
+                        val x = if (right) w - body.width else 0
+                        val y = if (preferAbove) h - body.height else 0
+                        body.placeWithLayer(x, y) {
+                            alpha = OverlayPhysics.reveal(p)
+                            translationY = (if (preferAbove) 1f else -1f) * (1f - p) * 12.dp.toPx()
+                        }
+                    }
+                }.widthIn(min = 156.dp, max = 344.dp).then(modifier)) {
+                    Column(viewport.padding(10.dp), content = content)
+                }
             }
         }) { nodes, limits ->
             val panel = nodes.single().measure(limits.copy(minWidth = 0, minHeight = 0))
             val pad = 12.dp.roundToPx()
-            val below = rect.bottom.toInt() - top - pad + gap.roundToPx()
-            val aboveY = rect.top.toInt() - top - pad - gap.roundToPx() - panel.height
-            above.value = preferAbove || (below + panel.height > limits.maxHeight && aboveY >= 0)
-            val y = if (above.value) aboveY else below
-            val x = (if (rect.center.x > limits.maxWidth / 2f) rect.right.toInt() - panel.width else rect.left.toInt()) - pad - left
+            val p = OverlayPhysics.progress(motion.enter.value, motion.back.value)
+            val room = limits.maxHeight - (rect.bottom.roundToInt() - top - pad + gap.roundToPx())
+            val finalHeight = panel[restingHeight].takeUnless { it == AlignmentLine.Unspecified } ?: panel.height
+            val up = preferAbove || (finalHeight > room && rect.top - top - pad > room)
+            val separation = ((sourceHeight + gap.toPx()) * p).roundToInt()
+            val y = (if (up) rect.bottom.roundToInt() - panel.height - separation
+                else rect.top.roundToInt() + separation) - top - pad
+            val x = (if (right) rect.right.roundToInt() - panel.width else rect.left.roundToInt()) - pad - left
             layout(limits.maxWidth, limits.maxHeight) {
                 panel.place(x.coerceIn(0, (limits.maxWidth - panel.width).coerceAtLeast(0)),
                     y.coerceIn(0, (limits.maxHeight - panel.height).coerceAtLeast(0)))
@@ -223,7 +244,7 @@ internal fun MessageActionPane(onDismiss: () -> Unit, content: @Composable Colum
                 rebound?.cancel()
                 rebound = scope.launch {
                     androidx.compose.animation.core.animate(raw, 0f, velocity.coerceIn(-1400f, 1400f),
-                        spring(.72f, 440f)) { value, _ -> raw = value }
+                        spring(.62f, 380f)) { value, _ -> raw = value }
                 }
             }
         }
@@ -246,7 +267,7 @@ internal fun MessageActionPane(onDismiss: () -> Unit, content: @Composable Colum
             }
         } }
         ZeroGlassSurface(Modifier.widthIn(max = 640.dp).fillMaxWidth().onSizeChanged { height = it.height }
-            .nestedScroll(connection), shape = ContinuousRoundedRectangle(30.dp), role = GlassRole.Panel) {
+            .nestedScroll(connection), shape = ContinuousRoundedRectangle(30.dp), role = GlassRole.Sheet) {
             Column(Modifier.fillMaxWidth()) {
                 Box(Modifier.fillMaxWidth().height(38.dp).draggable(rememberDraggableState { move(it) },
                     Orientation.Vertical, onDragStopped = { settle(it) }), contentAlignment = Alignment.Center) {

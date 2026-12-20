@@ -1,17 +1,30 @@
 package me.rerere.zeroagent.ui.components.ui
 
 import io.github.neoruaa.glasmio.core.glassOptics
+import io.github.neoruaa.glasmio.glass.glassFrameWaitMillis
 import org.junit.Assert.*
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
 class GlassOverlayTest {
+    @Test fun menuUsesSourceSizeAndUnscaledContentWithIndependentAxes() {
+        for (horizontal in listOf(true, false)) {
+            assertEquals(48, OverlayPhysics.extent(48, 280, 0f, horizontal))
+            assertEquals(280, OverlayPhysics.extent(48, 280, 1f, horizontal))
+            assertTrue(OverlayPhysics.extent(48, 280, 1.05f, horizontal) > 280)
+        }
+        assertTrue(OverlayPhysics.extent(48, 280, .5f, true) > OverlayPhysics.extent(48, 280, .5f, false))
+        assertEquals(0f, OverlayPhysics.reveal(.4f), 0f)
+        assertEquals(1f, OverlayPhysics.reveal(1.05f), 0f)
+        assertTrue((0..100).map { OverlayPhysics.reveal(it / 100f) }.zipWithNext().all { it.first <= it.second })
+    }
+
     @Test fun bannerUsesNativeCadenceUpTo120Hz() {
-        for (hz in listOf(60f, 90f, 120f, 120.01f, Float.NaN)) assertEquals(0L, noticeWaitMillis(hz, 0))
-        assertEquals(4L, noticeWaitMillis(240f, 0L))
-        assertEquals(14L, noticeWaitMillis(480f, 0L))
-        assertEquals(9L, noticeWaitMillis(480f, 5_000_000L))
-        assertEquals(0L, noticeWaitMillis(480f, 20_000_000L))
+        for (hz in listOf(60f, 90f, 120f, 120.01f, Float.NaN)) assertEquals(0L, glassFrameWaitMillis(hz, 0))
+        assertEquals(4L, glassFrameWaitMillis(240f, 0L))
+        assertEquals(14L, glassFrameWaitMillis(480f, 0L))
+        assertEquals(9L, glassFrameWaitMillis(480f, 5_000_000L))
+        assertEquals(0L, glassFrameWaitMillis(480f, 20_000_000L))
     }
     @Test fun onlyTopmostOwnerClosesOnBack() {
         val first = Any(); val second = Any()

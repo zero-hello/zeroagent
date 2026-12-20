@@ -68,7 +68,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import sun.misc.Unsafe
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -193,22 +192,15 @@ class ZeroFlowBackupScreenshotTest {
 
         chooseExport.performClick()
         compose.onNodeWithText("選擇要匯出的資料").assertIsDisplayed()
-        compose.onNodeWithText("外觀與閱讀設定").assertIsDisplayed()
+        compose.onNodeWithText("外觀與閱讀設定").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("匯出").assertIsNotEnabled()
         capture("backup-portable-export-chooser-dark", compose.onNode(isDialog()))
         compose.onNodeWithText("取消").performClick()
     }
 
-    private fun inactiveChatService(): ChatService {
-        // Reuse the constructor-free fixture pattern from ToolTestSupport. Opening the chooser
-        // reads the in-memory repository. ChatService is only used when applying a replacement.
-        val field = Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }
-        return (field.get(null) as Unsafe).allocateInstance(ChatService::class.java) as ChatService
-    }
-
     private fun showBackup(dark: Boolean, content: @Composable (BackupVM) -> Unit) {
         val backup = viewModels[BackupVM::class]
-        compose.setContent {
+        compose.setZeroFlowContent {
             val navigator = remember { Navigator(mutableListOf(Screen.Setting, Screen.Backup)) }
             ZeroTheme.Provide(isDark = dark) {
                 CompositionLocalProvider(

@@ -43,6 +43,7 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.GlossyBadge
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.pages.assistant.detail.NewAgentScheduleDialog
@@ -146,10 +147,18 @@ internal fun ExtensionStatus(settings: Settings) {
         Text("擴充能力", style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CommandCard(Modifier.weight(1f).heightIn(min = 48.dp), onClick = { navigator.navigate(Screen.SettingMcp) }) {
-                Text("MCP · $connected 已連線", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GlossyBadge(ZeroIcons.Box, 24.dp)
+                    Text("MCP · $connected 已連線", style = MaterialTheme.typography.labelMedium)
+                }
             }
             CommandCard(Modifier.weight(1f).heightIn(min = 48.dp), onClick = { navigator.navigate(Screen.Skills) }) {
-                Text("Skills · $skills 已啟用", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GlossyBadge(ZeroIcons.Puzzle, 24.dp)
+                    Text("Skills · $skills 已啟用", style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }

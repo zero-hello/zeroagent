@@ -71,6 +71,7 @@ import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.components.ui.UserContactAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.designsystem.GlossyBadge
 import me.rerere.zeroagent.ui.pages.setting.SettingsGlyph
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
@@ -194,6 +195,7 @@ internal fun AgentHubContent(
         containerColor = colors.background,
     ) { insets ->
         ZeroGlassHost(
+            surfaceOwner = tab,
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
@@ -350,7 +352,7 @@ internal fun AgentHubContent(
                                         HubRow(ZeroIcons.Puzzle, R.string.agent_hub_skills) { navigator.navigate(Screen.Skills) }
                                         HubRow(ZeroIcons.Phone, R.string.agent_hub_app_automation) { navigator.navigate(Screen.SettingAccessibility) }
                                         HubRow(ZeroIcons.Clock, R.string.agent_hub_tasks) { navigator.navigate(Screen.TaskCenter) }
-                                        HubRow(ZeroIcons.Pointer, R.string.agent_hub_workflows) { navigator.navigate(Screen.SettingWorkflows) }
+                                        HubRow(ZeroIcons.Link, R.string.agent_hub_workflows) { navigator.navigate(Screen.SettingWorkflows) }
                                         HubRow(ZeroIcons.Database, R.string.agent_hub_data) { navigator.navigate(Screen.Backup) }
                                         HubRow(ZeroIcons.Settings, R.string.settings) { navigator.navigate(Screen.Setting) }
                                     }
@@ -645,7 +647,13 @@ private fun CreateAgentPage(
                         val next = preset.takeUnless { specialty == it }
                         if (name.isBlank() || name == specialty?.title) name = next?.title.orEmpty()
                         specialty = next
-                    }, label = { Text(preset.title) })
+                    }, label = { Text(preset.title) }, leadingIcon = {
+                        GlossyBadge(when (preset) {
+                            ExpertPreset.Ops -> ZeroIcons.Terminal
+                            ExpertPreset.Personal -> ZeroIcons.CheckCircle
+                            ExpertPreset.Debug -> ZeroIcons.Code
+                        }, 24.dp)
+                    })
                 }
             }
             specialty?.let { Text(it.role, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }

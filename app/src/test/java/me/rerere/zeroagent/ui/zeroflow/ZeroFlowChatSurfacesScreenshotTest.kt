@@ -108,7 +108,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
         RuntimeEnvironment.setFontScale(1.3f)
         val provider = ProviderSetting.OpenAI(name = "範例供應商")
         var selected: ProviderSetting? = null
-        compose.setContent {
+        compose.setZeroFlowContent {
             ZeroTheme.Provide(isDark = false) {
                 Box(
                     Modifier.fillMaxSize().background(ZeroTheme.colors.background),
@@ -135,7 +135,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
 
     @Test
     fun markdownReplyKeepsTheHeadingQuoteAndTableReadable() {
-        compose.setContent {
+        compose.setZeroFlowContent {
             ChatSurface(isDark = true) {
                 ZeroHairlineCard(Modifier.fillMaxWidth()) {
                     MarkdownBlock(
@@ -163,7 +163,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
 
     @Test
     fun developerShowcaseDisplaysItsSemanticColorPalette() {
-        compose.setContent { ZeroUiTestScreen(onBack = {}) }
+        compose.setZeroFlowContent { ZeroUiTestScreen(onBack = {}) }
         compose.onNodeWithText(compose.activity.getString(R.string.zero_v6_showcase)).assertIsDisplayed()
         compose.onNodeWithText("surfaceElevated").assertIsDisplayed()
         compose.onNodeWithText("accentOlive").assertIsDisplayed()
@@ -180,7 +180,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
         val local = ProviderSetting.LiteRtLocal(enabled = true, models = listOf(localModel))
         var selected by mutableStateOf(cloudModel)
         compose.activityRule.scenario.onActivity { ZeroAppearance.get(it.applicationContext).updateSoundPreference(false) }
-        compose.setContent {
+        compose.setZeroFlowContent {
             ChatSurface(isDark = true) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     ZeroChatModelSelector(selected, listOf(cloud, local), onSelect = { selected = it })
@@ -206,7 +206,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
         RuntimeEnvironment.setFontScale(1.3f)
         val quote = "先搭車到市中心，再沿河散步。這段選取文字保留在引用預覽內，方便針對原文繼續提問。"
         val closeDescription = compose.activity.getString(R.string.quick_chat_close)
-        compose.setContent {
+        compose.setZeroFlowContent {
             ChatSurface(isDark = false) {
                 var showQuote by remember { mutableStateOf(true) }
                 if (showQuote) ZeroQuotePreviewCard(quote, closeDescription, onClose = { showQuote = false })
@@ -239,7 +239,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
     fun chatRoomKeepsCenteredAgentAndBackReachableOnSmallWindow() {
         var backPressed = false
         var settingsOpened = false
-        compose.setContent {
+        compose.setZeroFlowContent {
             ZeroTheme.Provide(isDark = true) {
                 Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background)) {
                     ChatRoomHeader("行動研究助理", { backPressed = true }, { settingsOpened = true }) {
@@ -289,7 +289,7 @@ class ZeroFlowChatSurfacesScreenshotTest {
                 label = "購物清單",
                 frame = externalAppFixtureFrame(),
             )
-            compose.setContent {
+            compose.setZeroFlowContent {
                 ZeroTheme.Provide(isDark = true) {
                     CompositionLocalProvider(
                         LocalSettings provides settings,
@@ -379,12 +379,13 @@ class ZeroFlowChatSurfacesScreenshotTest {
                         "Preview button=$previewButtonBounds, request=$requestBounds, read receipt=$receiptBounds"
                 }
                 expand.performClick()
-                compose.mainClock.advanceTimeByFrame()
+                // The same-window modal is registered after composition and enters on its own spring.
+                compose.mainClock.advanceTimeBy(600)
                 val collapse = compose.onNodeWithContentDescription(
                     compose.activity.getString(R.string.zeroflow_browser_collapse_view),
                 ).assertIsDisplayed()
                 collapse.performClick()
-                compose.mainClock.advanceTimeByFrame()
+                compose.mainClock.advanceTimeBy(600)
                 collapse.assertDoesNotExist()
                 expand.assertIsDisplayed()
                 compose.runOnIdle {
@@ -394,8 +395,8 @@ class ZeroFlowChatSurfacesScreenshotTest {
                 compose.mainClock.advanceTimeBy(500)
                 val replyBounds = compose.onNodeWithText(compose.activity.getString(R.string.chat_room_replying, agent.name))
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-                check(kotlin.math.abs(replyBounds.left - greetingBounds.left) <= 20f) {
-                    "Reply status should start beside its avatar near the message column: $replyBounds vs $greetingBounds"
+                check(kotlin.math.abs(replyBounds.left - 16f) <= 1f && replyBounds.left < greetingBounds.left) {
+                    "Reply status should use the list inset without reserving a second avatar: $replyBounds vs $greetingBounds"
                 }
                 capture("chat-room-agent-replying")
             } finally {

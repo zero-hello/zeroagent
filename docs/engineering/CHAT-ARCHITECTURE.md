@@ -34,7 +34,7 @@
 ## 依賴與狀態歸屬
 
 - 輸入列送出後，ChatVM.displayConversation 以暫存節點顯示正在提交的訊息。ChatService 在原有互斥區內中斷上一輪、處理內容並沿用節點與訊息 ID。只有服務層寫入正式紀錄。結束、錯誤或取消時移除對應暫存節點。
-- ChatList 讓已讀與訊息共同套用發送動畫。操作清單由 MessageActionPane 協調捲動，GlassModal 統一處理返回與退場。
+- ChatList 以 displayMessage.id 比對最後一筆使用者訊息，由 ChatMessage 在同一個內容欄繪製已讀。回覆中的提示列只顯示文字及進度，頭像由訊息負責。操作清單由 MessageActionPane 協調捲動，GlassModal 統一處理返回與退場。
 
 `ChatService` 建立型別化 `ChatToolContext`，呼叫 factory 的具名入口。Factory 只透過一個 `ChatToolSources` 介面取得工具；正式來源接既有 Repository／Manager，測試用 fake，沒有為每個 Repository 再加一層介面。壓縮以回呼傳入，factory 不依賴聊天服務。
 

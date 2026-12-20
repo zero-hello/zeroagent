@@ -429,7 +429,7 @@ class ZeroFlowSettingsScreenshotTest {
         open: (() -> Unit)? = null,
         page: @Composable () -> Unit,
     ) {
-        compose.setContent {
+        compose.setZeroFlowContent {
             val currentSettings by store.settingsFlow.collectAsState()
             val nav = remember { Navigator(mutableListOf(Screen.Setting)) }
             val toast = rememberToasterState()

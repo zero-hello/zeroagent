@@ -422,13 +422,10 @@ private fun ChatPageContent(
 
     val onUpdateChatModel: (Model) -> Unit = { model -> vm.setChatModel(model = model) }
 
-    var sentCheck by remember(conversation.id) { mutableStateOf(false) }
-    var pendingSentCheck by remember(conversation.id) { mutableStateOf(false) }
     var composerAnchor by remember(conversation.id) { mutableStateOf<Offset?>(null) }
     var pendingOrigin by remember(conversation.id) { mutableStateOf<Offset?>(null) }
     var sendMotion by remember(conversation.id) { mutableStateOf<me.rerere.zeroagent.ui.designsystem.ZeroSendMotion?>(null) }
     fun markOutgoingMessage() {
-        pendingSentCheck = true
         pendingOrigin = composerAnchor
     }
     val maskEnabled by remember(context) { LabPreferences.flow(context, "redaction", "false") }
@@ -447,14 +444,10 @@ private fun ChatPageContent(
     val lastSavedUserId = visibleConversation.currentMessages.lastOrNull { it.role == me.rerere.ai.core.MessageRole.USER }?.id
     var observedUserId by remember(conversation.id) { mutableStateOf(lastSavedUserId) }
     LaunchedEffect(lastSavedUserId) {
-        if (pendingSentCheck && lastSavedUserId != null && lastSavedUserId != observedUserId) {
-            pendingSentCheck = false
-            observedUserId = lastSavedUserId
-            sentCheck = true
+        if (pendingOrigin != null && lastSavedUserId != null && lastSavedUserId != observedUserId) {
             sendMotion = pendingOrigin?.let { me.rerere.zeroagent.ui.designsystem.ZeroSendMotion(lastSavedUserId, it) }
             pendingOrigin = null
             delay(1300)
-            sentCheck = false
             sendMotion = null
         }
         observedUserId = lastSavedUserId
@@ -621,9 +614,6 @@ private fun ChatPageContent(
                 },
                 overlayContent = {
                     ChatHeaderFade(Modifier.align(Alignment.TopCenter).fillMaxWidth())
-                    if (sentCheck) MotionIllustration(MotionArtwork.Success,
-                        Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding()).size(32.dp),
-                        description = "訊息已加入對話")
                     if (visibleConversation.currentMessages.isEmpty() && loadingJob == null && errors.isEmpty() &&
                         setting.providers.none { it.isReadyForOnboarding() }
                     ) {

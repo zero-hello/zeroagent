@@ -230,7 +230,7 @@ private fun PreviewWindow(
 private fun GlassPreviewBlock(index: Int) {
     val sky = Color(skies[index])
     val sea = Color(horizons[index])
-    val ivory = Color(0xFFFFF5E4)
+    val coolWhite = Color(0xFFF8FAFC)
     Column(
         Modifier.fillMaxWidth().height(302.dp).clipToBounds().drawWithCache {
             val w = size.width
@@ -252,12 +252,12 @@ private fun GlassPreviewBlock(index: Int) {
             onDrawBehind {
                 drawRect(horizon)
                 drawPath(planes, wall)
-                drawPath(planes, ivory.copy(alpha = .38f), style = Stroke(.75.dp.toPx()))
+                drawPath(planes, coolWhite.copy(alpha = .38f), style = Stroke(.75.dp.toPx()))
             }
         }.padding(24.dp), verticalArrangement = Arrangement.Bottom,
     ) {
-        Text("0${index + 1}   /   04", color = ivory, style = MaterialTheme.typography.labelLarge)
-        Text(previewLabels[index], color = ivory, style = MaterialTheme.typography.displaySmall)
+        Text("0${index + 1}   /   04", color = coolWhite, style = MaterialTheme.typography.labelLarge)
+        Text(previewLabels[index], color = coolWhite, style = MaterialTheme.typography.displaySmall)
     }
 }
 

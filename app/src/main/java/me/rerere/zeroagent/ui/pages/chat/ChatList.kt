@@ -106,7 +106,6 @@ import me.rerere.zeroagent.ui.components.ui.ListSelectableItem
 import me.rerere.zeroagent.ui.motion.ReplyWaitingDots
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
 import me.rerere.zeroagent.ui.components.ui.Tooltip
 import me.rerere.zeroagent.utils.plus
 import kotlin.math.roundToInt
@@ -445,6 +444,7 @@ private fun ChatListNormal(
                                 allowChatScope = allowChatScope,
                                 node = node,
                                 displayMessage = group.displayMessage,
+                                showReceipt = !selecting && group.displayMessage.id == lastReadUserMessageId,
                                 joinsPreviousBubble = joinsPrevious,
                                 joinsNextBubble = joinsNext,
                                 turnFooter = turnFooters[group.displayMessage.id.toString()],
@@ -489,15 +489,6 @@ private fun ChatListNormal(
                                 lastMessage = node.id == lastMessageNodeId,
                             )
                         }
-                        if (!selecting && node.currentMessage.id == lastReadUserMessageId) {
-                            Text(
-                                stringResource(R.string.chat_room_read),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.fillMaxWidth().padding(end = 38.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                            )
-                        }
                     }
                 }
 
@@ -522,7 +513,6 @@ private fun ChatListNormal(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    if (assistant != null) ZeroFlowAvatar(assistant.name, assistant.avatar, Modifier.size(24.dp))
                                     if (phase == ChatRoomPhase.REPLYING) {
                                         Text(
                                             stringResource(R.string.chat_room_replying, assistant?.name.orEmpty()),
