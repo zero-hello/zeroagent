@@ -32,7 +32,7 @@ class ZeroGlassPolishTest {
             val saved = json.decodeFromString<DisplaySetting>("""{"glass_intensity_level":$amount}""")
             val appearance = GlassAppearance(glassIntensity = saved.glassIntensity)
             assertEquals(amount, appearance.resolvedGlassIntensity, 0f)
-            assertEquals(.11f - .075f * appearance.resolvedGlassIntensity, appearance.resolvedGlassDiffusion, .0001f)
+            assertEquals(0f, appearance.resolvedGlassDiffusion, 0f)
         }
     }
 

@@ -1,8 +1,5 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,16 +38,15 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 
 /** Keep the page's actions in the Scaffold foreground while its list scrolls underneath. */
 internal class ZeroStripHost {
     private class Slot(val content: State<@Composable BoxScope.() -> Unit>) {
-        var touch by mutableStateOf<InteractiveHighlight?>(null)
-        var opacity: State<Float>? = null
+        var touch: InteractiveHighlight? = null
         val lifted = androidx.compose.runtime.derivedStateOf {
             touch?.let { it.isPressed || kotlin.math.abs(it.pressProgress) > .001f || it.offset.getDistanceSquared() > .25f } == true
         }
-        var foregroundReady by mutableStateOf(false)
         var frame: LayoutCoordinates? = null
         var size by mutableStateOf(IntSize.Zero)
         var offset by mutableStateOf(Offset.Zero)
@@ -73,9 +69,6 @@ internal class ZeroStripHost {
                 }
                 size = anchor.size
                 offset = root.localPositionOf(anchor, Offset.Zero)
-            } else {
-                // A transition can detach a lazy item before its slot is disposed.
-                visible = Rect.Zero
             }
         }
     }
@@ -129,7 +122,6 @@ internal class ZeroStripHost {
             }
         }
         slot.touch = touch
-        slot.opacity = LocalInlineGlassOpacity.current
         Box(
             modifier.then(if (onClick != null && onLongClick == null) Modifier.captureGlassPress(clickSource, onClick) else Modifier)
                 .withAction(enabled, onClick, onLongClick, clickSource)
@@ -138,12 +130,7 @@ internal class ZeroStripHost {
                     slot.frame = it
                     slot.position(root)
                 }
-                .drawWithContent {
-                    glyphs.record { this@drawWithContent.drawContent() }
-                    // The first layout discovers the anchor. Keep its labels visible until
-                    // the sibling owns them, then remove them from the backdrop capture.
-                    if (!slot.foregroundReady) drawLayer(glyphs)
-                },
+                .drawWithContent { glyphs.record { this@drawWithContent.drawContent() } },
             contentAlignment = alignment,
             content = content,
         )
@@ -160,10 +147,6 @@ internal class ZeroStripHost {
                 key(slot) {
                     val size = slot.size
                     if (size.width > 0 && size.height > 0) {
-                        DisposableEffect(slot) {
-                            slot.foregroundReady = true
-                            onDispose { slot.foregroundReady = false }
-                        }
                         Layout(
                             modifier = Modifier.fillMaxSize().zIndex(if (slot.lifted.value) 1f else 0f).drawWithContent {
                                 val clip = slot.visible
@@ -177,7 +160,6 @@ internal class ZeroStripHost {
                             val panel = measurables.single().measure(Constraints.fixed(size.width, size.height))
                             layout(constraints.maxWidth, constraints.maxHeight) {
                                 panel.placeWithLayer(0, 0) {
-                                    alpha = slot.opacity?.value ?: 1f
                                     translationX = slot.offset.x
                                     translationY = slot.offset.y
                                 }
@@ -190,7 +172,6 @@ internal class ZeroStripHost {
     }
 }
 
-internal val LocalInlineGlassOpacity = staticCompositionLocalOf<State<Float>?> { null }
 internal val LocalInlineHighlight = staticCompositionLocalOf<InteractiveHighlight?> { null }
 internal val LocalZeroStripHost = staticCompositionLocalOf<ZeroStripHost?> { null }
 
@@ -203,11 +184,9 @@ internal fun BoxScope.ZeroFloatingActionStrip(
 ) {
     val host = LocalZeroStripHost.current
     val actions: @Composable BoxScope.() -> Unit = {
-        ZeroGlassSurface(modifier, role = GlassRole.Dock) {
-            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (leadingContent != null) AnimatedVisibility(expanded) { leadingContent() }
-                content()
-            }
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (leadingContent != null) AnimatedVisibility(expanded) { leadingContent() }
+            content()
         }
     }
     if (host == null) actions() else host.Register(Modifier.matchParentSize(), actions)

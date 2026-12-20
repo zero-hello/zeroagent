@@ -24,6 +24,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -58,7 +59,7 @@ import java.io.File
 import kotlin.math.abs
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.components.ui.ZeroFullDialog as Dialog
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -183,41 +184,43 @@ fun ImagePreviewDialog(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            IconButton(onClick = {
-                                val image = images.getOrNull(state.currentPage) ?: return@IconButton
-                                lifecycleOwner.lifecycleScope.launch {
-                                    try {
-                                        toaster.show(localizedResources.getString(R.string.image_preview_saving))
-                                        filesManager.saveMessageImage(context, image)
-                                        toaster.show(
-                                            message = localizedResources.getString(R.string.image_preview_saved),
-                                            type = ToastType.Success,
-                                        )
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
+                        me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                                androidx.compose.material3.IconButton(onClick = {
+                                    val image = images.getOrNull(state.currentPage) ?: return@IconButton
+                                    lifecycleOwner.lifecycleScope.launch {
+                                        try {
+                                            toaster.show(localizedResources.getString(R.string.image_preview_saving))
+                                            filesManager.saveMessageImage(context, image)
+                                            toaster.show(
+                                                message = localizedResources.getString(R.string.image_preview_saved),
+                                                type = ToastType.Success,
+                                            )
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
+                                        }
                                     }
+                                }) {
+                                    Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
                                 }
-                            }) {
-                                Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
+                                androidx.compose.material3.IconButton(enabled = !sharing, onClick = {
+                                    val image = images.getOrNull(state.currentPage) ?: return@IconButton
+                                    sharing = true
+                                    lifecycleOwner.lifecycleScope.launch {
+                                        try {
+                                            sharePreviewImage(context, image)
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
+                                        } finally {
+                                            sharing = false
+                                        }
+                                    }
+                                }) { Icon(ZeroIcons.Share, stringResource(R.string.share)) }
                             }
-                            IconButton(enabled = !sharing, onClick = {
-                                val image = images.getOrNull(state.currentPage) ?: return@IconButton
-                                sharing = true
-                                lifecycleOwner.lifecycleScope.launch {
-                                    try {
-                                        sharePreviewImage(context, image)
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        toaster.show(localizedResources.getString(R.string.zero_v6_image_failed), type = ToastType.Error)
-                                    } finally {
-                                        sharing = false
-                                    }
-                                }
-                            }) { Icon(ZeroIcons.Share, stringResource(R.string.share)) }
                         }
                     }
                 },

@@ -2,29 +2,21 @@ package me.rerere.zeroagent.ui.pages.developer
 
 import io.github.neoruaa.glasmio.core.GlassAppearance
 import io.github.neoruaa.glasmio.core.GlassInspection
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings
 import org.junit.Assert.*
 import org.junit.Test
 
 class GlassDeveloperTest {
     @Test fun transientOpticalOverrideRestoresTheActualUserSetting() {
         val glass = GlassAppearance(glassIntensity = .37f)
-        val settings = ZeroGlassSettings(amount = glass.glassIntensity)
         val original = GlassInspection.intensityOverride.value
         try {
             for (forced in listOf(0f, .85f, 1f)) {
                 GlassInspection.intensityOverride.value = forced
                 assertEquals(forced, glass.resolvedGlassIntensity, 0f)
-                assertEquals(glass.resolvedGlassIntensity, settings.resolvedIntensity, 0f)
-                assertEquals(.37f, settings.amount, 0f)
-                assertEquals(.11f - .075f * forced, glass.resolvedGlassDiffusion, .0001f)
+                assertEquals(0f, glass.resolvedGlassDiffusion, 0f)
             }
             GlassInspection.intensityOverride.value = null
             assertEquals(.37f, glass.resolvedGlassIntensity, 0f)
-            for (intensity in listOf(-1f, 0f, .37f, .85f, 1f, 2f, Float.NaN)) {
-                assertEquals(glass.copy(glassIntensity = intensity).resolvedGlassIntensity,
-                    settings.copy(amount = intensity).resolvedIntensity, 0f)
-            }
         } finally { GlassInspection.intensityOverride.value = original }
     }
 

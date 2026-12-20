@@ -42,7 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.components.ui.ZeroFullDialog as Dialog
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -169,18 +169,20 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.isNotBlank() && session.sendText(text)) text = "" }),
                             placeholder = { Text(stringResource(R.string.zeroagent_voice_text)) })
                     }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                        ZeroIconButton(onClick = {
-                            if (state.responding) { session.interrupt(); feedback(ZeroFeedbackEvent.VoiceInterrupt) }
-                            else { session.muteInput(); feedback(ZeroFeedbackEvent.Toggle) }
-                        }) {
-                            Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
-                        }
-                        ZeroIconButton(onClick = { showText = !showText }) {
-                            Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_text))
-                        }
-                        ZeroIconButton(onClick = ::leaveVoice) {
-                            Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
+                    me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+                            androidx.compose.material3.IconButton(onClick = {
+                                if (state.responding) { session.interrupt(); feedback(ZeroFeedbackEvent.VoiceInterrupt) }
+                                else { session.muteInput(); feedback(ZeroFeedbackEvent.Toggle) }
+                            }) {
+                                Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
+                            }
+                            androidx.compose.material3.IconButton(onClick = { showText = !showText }) {
+                                Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_text))
+                            }
+                            androidx.compose.material3.IconButton(onClick = ::leaveVoice) {
+                                Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
+                            }
                         }
                     }
                 }

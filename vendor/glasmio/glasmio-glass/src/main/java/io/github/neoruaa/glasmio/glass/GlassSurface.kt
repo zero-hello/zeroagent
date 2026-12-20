@@ -41,9 +41,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.MonotonicFrameClock
-import androidx.compose.ui.platform.LocalView
-import kotlinx.coroutines.CoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -178,15 +175,22 @@ fun GraphicsLayerScope.applyGlassDragScale(
     nativeButtonLift: Boolean = false,
     allowPressOvershoot: Boolean = false,
 ) {
-    val progress = pressProgress.coerceIn(-.12f, 1.06f)
-    val edge = size.minDimension.coerceAtLeast(1f)
-    translationX = edge * .19f * tanh(.58f * offset.x / edge)
-    translationY = edge * .19f * tanh(.58f * offset.y / edge)
-    // The spring crosses zero on release. Keep that velocity and use a uniform
-    // transform so a dragged microphone can never become a vertical bar.
-    val scale = 1f - .053f * progress
+    val progress = if (allowPressOvershoot) pressProgress else pressProgress.coerceIn(0f, 1f)
+    val controlHeight = size.height.coerceAtLeast(1f)
+    val lift = if (nativeButtonLift) nativeFlexLiftPoints(size, density) * density / size.maxDimension.coerceAtLeast(1f)
+        else 4.dp.toPx() / controlHeight
+    val scale = lerp(1f, 1f + lift, progress)
+    val maxOffset = size.minDimension.coerceAtLeast(1f)
+    translationX = maxOffset * tanh(0.05f * offset.x / maxOffset)
+    translationY = maxOffset * tanh(0.05f * offset.y / maxOffset)
+    val maxDragScale = 4.dp.toPx() / controlHeight
+    val angle = atan2(offset.y, offset.x)
     scaleX = scale
     scaleY = scale
+    scaleX += maxDragScale * abs(cos(angle) * offset.x / size.maxDimension.coerceAtLeast(1f)) *
+        (size.width / controlHeight).fastCoerceAtMost(1f)
+    scaleY += maxDragScale * abs(sin(angle) * offset.y / size.maxDimension.coerceAtLeast(1f)) *
+        (controlHeight / size.width.coerceAtLeast(1f)).fastCoerceAtMost(1f)
 }
 
 /**
@@ -588,7 +592,7 @@ internal fun Modifier.navigationLensSourceBackground(
                 wall,
                 travel,
                 depthEffect = press > 0.01f,
-                chromaticAberration = false,
+                chromaticAberration = true,
             )
         }
         if (isRuntimeShaderSupported() && innerShadows != null && Build.VERSION.SDK_INT < 36) {
@@ -837,7 +841,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                         it.minimumDimension / (storage?.sourceDensity?.density ?: density)
                     }
                     ?: (size.minDimension / density)
-                val geometry = if (cachedGeometry?.intensity != intensity || geometryExtent != extent) {
+                val geometry = if (cachedGeometry == null || geometryExtent != extent) {
                     navigationGlassGeometryProfile(extent, opticalMaterial, intensity).also { cachedGeometry = it; geometryExtent = extent }
                 } else requireNotNull(cachedGeometry)
                 val height = if (refractionHeight.value.isFinite()) {
@@ -886,7 +890,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                 if (nativeOptics) {
                     nativeNavigationGlassFilter(
                         geometry, isDark,
-                        blurRadiusOverridePx = if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
+                        blurRadiusOverridePx = if (diffusion <= .25f && blurRadius.value != 0f) null else if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
                         refractionEnabled = appearance.usesRefraction,
                         clear = opticalMaterial == NavigationGlassMaterial.Clear,
                         field = nativeField,
@@ -903,8 +907,8 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                         if (appearance.usesRefraction && height > 0f && amount > 0f) {
                             if (contactShape != null && opticalCenter != null) {
                                 navigationContainerLens(contactShape, opticalCenter(), height, amount,
-                                    chromaticAberration = false)
-                            } else lens(height, amount, depthEffect = true, chromaticAberration = false)
+                                    chromaticAberration = true)
+                            } else lens(height, amount, depthEffect = true, chromaticAberration = true)
                         }
                     }
                     if (completion != null) nativeControlGlassImpl(isDark, materialPaintAlpha,
@@ -1045,7 +1049,6 @@ fun GlassSurface(
     detailAction: Boolean = false,
     material: NavigationGlassMaterial? = null,
     frostRadius: Dp? = null,
-    faceVeil: Color = Color.Transparent,
     preserveBackdropColors: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -1064,17 +1067,7 @@ fun GlassSurface(
         resolvedStyle == GlassSurfaceStyle.Navigation && (navigationMaterial || accentDetailAction),
     )
     val brightness = LocalGlassSurfaceBrightness.current.coerceIn(0f, 1f)
-    val owner = rememberCoroutineScope()
-    val view = LocalView.current
-    // Retain the composition's Job. On very fast displays the glow, flex and release
-    // springs can share the same pulse without requesting hundreds of redraws a second.
-    val needsPressClock = contentHighlight == null && (onClick != null || observeContentPress)
-    val animationScope = if (!needsPressClock) owner else remember(owner, view) {
-        val hz = view.display?.refreshRate ?: 60f
-        val clock = owner.coroutineContext[MonotonicFrameClock]
-        if (hz > 120.5f && clock != null) CoroutineScope(owner.coroutineContext + GlassMotionClock(clock, hz))
-        else owner
-    }
+    val animationScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val navigationFlexSize = remember(nativeNavigationFlex) {
         if (nativeNavigationFlex) mutableStateOf(Size.Zero) else null
@@ -1088,7 +1081,7 @@ fun GlassSurface(
                     else ((longDimension.toDouble() - 44.0) / 116.0).coerceIn(0.0, 1.0)
                     val response = if (pressed) .262 + (.314 - .262) * progress
                     else .4 + (.36 - .4) * progress
-                    val damping = if (pressed) .64f else .56f
+                    val damping = if (pressed) .625f else (.375 + (.6 - .375) * progress).toFloat()
                     spring(damping, (4.0 * PI * PI / (response * response)).toFloat(), .001f)
                 }
             }
@@ -1256,7 +1249,7 @@ fun GlassSurface(
     } else {
         val containerColor = navigationSurfaceColor ?: surfaceColor
         remember(
-            surfaceBackdrop, faceVeil,
+            surfaceBackdrop,
             shapeProvider,
             containerColor,
             emphasis,
@@ -1313,7 +1306,6 @@ fun GlassSurface(
                 material = material,
                 materialTint = navigationSurfaceColor.takeIf { emphasis == GlassEmphasis.Regular },
                 blurRadius = frostRadius ?: Dp.Unspecified,
-                overlayColor = faceVeil,
                 preserveBackdropColors = preserveBackdropColors,
                 prominentTint = containerColor.copy(alpha = 1f).takeIf { emphasis == GlassEmphasis.Prominent },
                 luminanceState = luminance.takeIf { adaptive && inheritedLuminance == null },

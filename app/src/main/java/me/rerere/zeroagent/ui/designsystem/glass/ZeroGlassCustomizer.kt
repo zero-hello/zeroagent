@@ -131,11 +131,12 @@ fun ZeroGlassCustomizer(
                     val glassEnabled = previewSettings.enabled && view.isHardwareAccelerated
                     val labelStyle = MaterialTheme.typography.labelLarge.copy(
                         shadow = if (glassEnabled) Shadow(
-                            color = Color(0x99071326), offset = Offset.Zero,
+                            color = Color(0x66F2F4F8), offset = Offset.Zero,
                             blurRadius = with(density) { 0.9.dp.toPx() },
                         ) else null,
                     )
-                    // The preview always uses the dark artwork, including in the light theme.
+                    // Compact Clear controls apply a 3.33× dodge. Preserve the stripe colours
+                    // under the labels while keeping the full press lift and refraction.
                     CompositionLocalProvider(LocalClickGlowPeak provides PreviewGlowPeak) {
                         Row(
                             Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
@@ -230,7 +231,7 @@ private fun PreviewWindow(
 private fun GlassPreviewBlock(index: Int) {
     val sky = Color(skies[index])
     val sea = Color(horizons[index])
-    val coolWhite = Color(0xFFF8FAFC)
+    val ivory = Color(0xFFFFF5E4)
     Column(
         Modifier.fillMaxWidth().height(302.dp).clipToBounds().drawWithCache {
             val w = size.width
@@ -252,12 +253,12 @@ private fun GlassPreviewBlock(index: Int) {
             onDrawBehind {
                 drawRect(horizon)
                 drawPath(planes, wall)
-                drawPath(planes, coolWhite.copy(alpha = .38f), style = Stroke(.75.dp.toPx()))
+                drawPath(planes, ivory.copy(alpha = .38f), style = Stroke(.75.dp.toPx()))
             }
         }.padding(24.dp), verticalArrangement = Arrangement.Bottom,
     ) {
-        Text("0${index + 1}   /   04", color = coolWhite, style = MaterialTheme.typography.labelLarge)
-        Text(previewLabels[index], color = coolWhite, style = MaterialTheme.typography.displaySmall)
+        Text("0${index + 1}   /   04", color = ivory, style = MaterialTheme.typography.labelLarge)
+        Text(previewLabels[index], color = ivory, style = MaterialTheme.typography.displaySmall)
     }
 }
 

@@ -417,8 +417,7 @@ private fun ChatListNormal(
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.shapes.medium,
                     ) else Modifier
-                    Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth()
-                        .then(me.rerere.zeroagent.ui.designsystem.zeroSentBubbleMotion(message.id))
+                    Column(Modifier.animateItem().widthIn(max = AppLayout.chatWidth).fillMaxWidth()
                         .padding(top = if (joinsPrevious) 3.dp else 14.dp).then(highlightModifier)) {
                         if (showsTimestamp) {
                             Text(
@@ -580,24 +579,25 @@ private fun ChatListNormal(
 
         }
         ZeroForeground {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showJump && LocalZeroMenuHost.current?.isMenuVisible != true,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = innerPadding.calculateBottomPadding() + 8.dp),
-                enter = scaleIn(androidx.compose.animation.core.spring(.72f, 440f)),
-                exit = scaleOut(androidx.compose.animation.core.spring(.76f, 490f)),
-            ) {
-                me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(
-                    modifier = Modifier.size(36.dp), role = me.rerere.zeroagent.ui.designsystem.glass.GlassRole.Button,
-                    onClick = {
+            if (showJump && LocalZeroMenuHost.current?.isMenuVisible != true) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
+                    ZeroCapsuleButton(onClick = {
                         scope.launch {
-                            val last = state.layoutInfo.totalItemsCount - 1
-                            if (last >= 0) {
-                                if (motionEnabled) state.animateScrollToItem(last) else state.scrollToItem(last)
+                            val lastItem = state.layoutInfo.totalItemsCount - 1
+                            if (lastItem >= 0) {
+                                if (motionEnabled) state.animateScrollToItem(lastItem) else state.scrollToItem(lastItem)
                                 followLatest = true
                             }
                         }
-                    },
-                ) { Icon(ZeroIcons.Down, stringResource(R.string.chat_page_scroll_to_bottom), Modifier.size(18.dp)) }
+                    }) {
+                        Icon(ZeroIcons.Down, contentDescription = null, tint = colors.textPrimary)
+                        Text("回到最新回覆", color = colors.textPrimary)
+                    }
+                }
             }
             if (appPreview != null && appViewerVisible) {
                 AgentAppViewer(appPreview, { appViewerVisible = false }, onAppInstruction)

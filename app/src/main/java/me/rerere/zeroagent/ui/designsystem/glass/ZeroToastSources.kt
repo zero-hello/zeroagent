@@ -15,7 +15,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import io.github.neoruaa.glasmio.glass.render.backdrops.LayerBackdrop
 import io.github.neoruaa.glasmio.glass.trackBackdropPosition
 
-/** The activity overlay reuses the largest active route capture. */
+/** Sonner opens a popup in a different Compose owner. Share only the route's existing capture. */
 internal class ZeroToastSources {
     private class Entry(val page: LayerBackdrop) {
         var area by mutableLongStateOf(0L)
@@ -36,7 +36,7 @@ internal class ZeroToastSources {
             onDispose { pages.remove(entry) }
         }
         // This transparent sibling always shares the exact origin, size and transform of the
-        // capture, including when routes animate under an open overlay.
+        // capture. Only the popup needs Glasmio's screen-space transform across owners.
         Spacer(Modifier.fillMaxSize().trackBackdropPosition(page).onSizeChanged {
             entry.area = it.width.toLong() * it.height
         })

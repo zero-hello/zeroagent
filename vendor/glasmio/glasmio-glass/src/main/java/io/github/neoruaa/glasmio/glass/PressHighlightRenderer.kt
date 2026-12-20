@@ -123,7 +123,7 @@ internal fun nativePressDodgeGain(isDark: Boolean, tint: Color?, clear: Boolean)
         val luma = (.2126f * rgb.red + .7152f * rgb.green + .0722f * rgb.blue).coerceIn(0f, 1f)
         .7f - .45f * luma.pow(1.25f)
     } else if (clear) .7f else if (isDark) .75f else .4f
-    return 1f / (1f - white * .16f)
+    return 1f / (1f - white)
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)

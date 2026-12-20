@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.scheduledjobs
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
 import androidx.compose.material3.ButtonDefaults
 
@@ -176,9 +179,7 @@ fun ScheduledJobDetailScreen(
             me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 ) {
                     Button(enabled = !requestingRun, onClick = { showRunConfirm = true }) {
                         Text(stringResource(R.string.setting_page_scheduled_jobs_run_now))

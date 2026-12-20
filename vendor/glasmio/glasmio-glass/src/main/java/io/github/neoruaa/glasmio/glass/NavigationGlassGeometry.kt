@@ -1,5 +1,6 @@
 package io.github.neoruaa.glasmio.glass
 
+import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
 import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -21,14 +22,14 @@ internal data class NavigationGlassGeometryProfile(
     val mainBlurAlpha0: Float,
     val mainBlurAlpha1: Float,
     val textCoverage: Float = 0f,
-    val intensity: Float,
+    val intensity: Float = 0f,
 )
 
 /** Heights, including animated overrides, stay inside 38.5% of the local radius. */
 internal fun glassWallLimit(shortSide: Float): Float = shortSide.coerceAtLeast(0f) * .1925f
 
-internal fun glassWallScale(strength: Float): Float = io.github.neoruaa.glasmio.core.glassOptics(strength).wall
-internal fun glassTravelScale(strength: Float): Float = io.github.neoruaa.glasmio.core.glassOptics(strength).travel
+internal fun glassWallScale(strength: Float): Float = .46f + .54f * strength
+internal fun glassTravelScale(strength: Float): Float = .18f + .82f * strength
 
 /**
  * Bounded interpolation through the measured 50, 150 and 200 pt UIKit/SwiftUI specimens.
@@ -37,24 +38,24 @@ internal fun glassTravelScale(strength: Float): Float = io.github.neoruaa.glasmi
 internal fun navigationGlassGeometryProfile(
     minimumDimension: Float,
     material: NavigationGlassMaterial? = null,
-    intensity: Float,
+    intensity: Float = DefaultGlassIntensity,
 ): NavigationGlassGeometryProfile {
     val extent = minimumDimension.takeIf { it.isFinite() && it > 0f } ?: 50f
     val scale = navigationGlassCaptureScale(extent)
     // All native and transitioning materials share the same wall limit.
     // A Regular panel can sit across two bubbles. Bound the optical travel by
     // its bevel so the same line cannot reappear as a second strip at the rim.
-    val strength = normalizeGlassIntensity(intensity)
     val wallLimit = glassWallLimit(extent)
     return if (material == NavigationGlassMaterial.Clear) {
         // Native refraction opacity gates only the second outer ray. Clear's inner ray
         // remains active at opacity zero, matching its observed magnified edge.
+        val strength = normalizeGlassIntensity(intensity)
         // Keep rays within the opposite edge, even on a compact 28 pt circle.
         // Depth and travel are in points. The capture node applies density once.
         val depth = min(wallLimit, 24f) * glassWallScale(strength)
         val travel = min(extent * .92f, 51f) * glassTravelScale(strength)
-        NavigationGlassGeometryProfile(io.github.neoruaa.glasmio.core.glassOptics(strength).frost, depth, travel, min(depth, 6.75f),
-            min(extent * .3f, 10.75f) * glassTravelScale(strength), scale, -extent * .5f, 1f, .5f, intensity = strength)
+        NavigationGlassGeometryProfile(.75f, depth, travel, min(depth, 6.75f),
+            min(extent * .3f, 10.75f), scale, -extent * .5f, 1f, .5f, intensity = strength)
     } else {
         // The bounded 64..160 calibration matches all measured 50/150/200 pt specimens;
         // it is shared with the native shadow profile, not a recovered CPU chooser.
@@ -66,13 +67,12 @@ internal fun navigationGlassGeometryProfile(
         val text = material == NavigationGlassMaterial.RegularSmall ||
             material == NavigationGlassMaterial.RegularMedium
         NavigationGlassGeometryProfile(
-            5f, min(wallLimit, 20f) * glassWallScale(strength), min(wallLimit, 16f) * glassTravelScale(strength),
-            min(wallLimit, 16f) * glassWallScale(strength), min(wallLimit, 10f) * glassTravelScale(strength), scale,
+            5f, min(wallLimit, 20f), min(wallLimit, 16f),
+            min(wallLimit, 16f), min(wallLimit, 10f), scale,
             mainBlurDistance0 = if (text) -min(6f, extent * .5f) else -extent * .5f,
             mainBlurAlpha0 = if (text) 1f else .8f * sizeProgress,
             mainBlurAlpha1 = if (text) .75f / 5f else .4f * sizeProgress,
             textCoverage = if (text) 1f else 0f,
-            intensity = strength,
         )
     }
 }
@@ -89,17 +89,16 @@ internal fun navigationGlassMorphProfile(
     source: NavigationGlassMaterial?,
     target: NavigationGlassMaterial?,
     progress: Float,
-    intensity: Float,
 ): NavigationGlassGeometryProfile {
-    val from = navigationGlassGeometryProfile(minimumDimension, source, intensity)
-    val to = navigationGlassGeometryProfile(minimumDimension, target, intensity)
+    val from = navigationGlassGeometryProfile(minimumDimension, source)
+    val to = navigationGlassGeometryProfile(minimumDimension, target)
     val t = progress.coerceIn(0f, 1f)
     fun mix(a: Float, b: Float) = a + (b - a) * t
     return NavigationGlassGeometryProfile(mix(from.blurRadius, to.blurRadius), mix(from.innerHeight, to.innerHeight),
         mix(from.innerAmount, to.innerAmount), mix(from.outerHeight, to.outerHeight), mix(from.outerAmount, to.outerAmount),
         mix(from.captureScale, to.captureScale), mix(from.mainBlurDistance0, to.mainBlurDistance0),
         mix(from.mainBlurAlpha0, to.mainBlurAlpha0), mix(from.mainBlurAlpha1, to.mainBlurAlpha1),
-        mix(from.textCoverage, to.textCoverage), intensity = from.intensity)
+        mix(from.textCoverage, to.textCoverage))
 }
 
 /** Scalar policy used by the capture node without allocating a profile on each frame. */

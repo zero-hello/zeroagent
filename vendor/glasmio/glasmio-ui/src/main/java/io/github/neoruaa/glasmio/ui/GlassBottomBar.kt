@@ -40,7 +40,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -263,7 +265,7 @@ internal fun navigationPlatterPressScale(
     // Normalize against the moving contour, including its overshoot, so the press
     // displacement follows the same geometry on both sides of the endpoint.
     val length = lerp(expandedLength, compactSize, compactProgress)
-    return navigationPressScale(length, lerp(expandedLift, compactLift, liftProgress), pressProgress).coerceIn(.985f, 1.025f)
+    return navigationPressScale(length, lerp(expandedLift, compactLift, liftProgress), pressProgress)
 }
 
 internal fun compactIconLateProgress(compactProgress: Float): Float {
@@ -278,7 +280,10 @@ internal fun navigationLensSourceColorFilter(
     if (colors.accent.alpha == 1f && colors.content.alpha == 1f) null else selectedFilter
 
 /**
- * Split-search tab bar. The indicator refracts the bar behind one live row of glyphs.
+ * iOS split-search tab bar with a separate native selected-content portal.
+ *
+ * The outer glass keeps the capsule-to-circle navigation morph. The indicator samples the
+ * actual material separately from the raw selected row, preserving each symbol's native metrics.
  * [onItemBoundsChanged] reports each visible item's interactive bounds in window coordinates.
  */
 @Composable
@@ -344,6 +349,7 @@ fun <T> GlasmioNavigationBar(
     val isLight = !materialContext.isDark
     val navigationInnerShadows = rememberNavigationInnerShadows(appearance.usesBackdrop, renderScale = 1f)
     val containerColor = colors.container
+    val tabsBackdrop = rememberLayerBackdrop()
     val ownBarBackdrop = rememberLayerBackdrop()
     val bottomContact = LocalBottomControlContact.current
     val sourceBackdrop = if (bottomContact == null) rememberCombinedBackdrop(backdrop, ownBarBackdrop)
@@ -598,8 +604,14 @@ fun <T> GlasmioNavigationBar(
         }
         val pressProgressState = selectionMotion.pressProgressState
         val expandedWidth = fullWidthPx / density.density
+        val platterLength = if (compactMode) compactSize.value else maxOf(expandedWidth, NavigationBarSurfaceHeight.value)
+        val flexSpringProgress = if (platterLength < 120f) 0f else ((platterLength - 44f) / 116f).coerceIn(0f, 1f)
         val puffPressSpring = remember { spring<Float>(.59f, 17.6f * 17.6f, .001f) }
-        val puffReleaseSpring = remember { spring<Float>(.61f, 385f, .001f) }
+        val puffReleaseSpring = remember(flexSpringProgress) {
+            val response = .4 + (.36 - .4) * flexSpringProgress
+            spring<Float>(lerp(.375f, .6f, flexSpringProgress),
+                (4.0 * kotlin.math.PI * kotlin.math.PI / (response * response)).toFloat(), .001f)
+        }
         // Keep the in-flight spring running when only the platter's layout changes.
         val pressed = interactiveHighlight.isPressed
         val platterPuff = animateFloatAsState(
@@ -608,13 +620,43 @@ fun <T> GlasmioNavigationBar(
             visibilityThreshold = .001f,
             label = "Navigation platter press",
         )
-        val selectedIconColorFilterState = remember(compactState, colors.accent, colors.content) {
+        val selectedIconColorFilterState: State<ColorFilter> = remember(
+            compactState,
+            selectionPressProgressState,
+            colors.accent,
+            colors.content,
+        ) {
             derivedStateOf {
-                ColorFilter.tint(androidx.compose.ui.graphics.lerp(colors.accent, colors.content, compactState.value))
+                val compactTint = androidx.compose.ui.graphics.lerp(
+                    colors.accent,
+                    colors.content,
+                    compactState.value,
+                )
+                ColorFilter.tint(
+                    androidx.compose.ui.graphics.lerp(
+                        compactTint,
+                        colors.content,
+                        selectionPressProgressState.value,
+                    ),
+                )
             }
+        }
+        val hiddenSelectedIconColorFilterState = navigationLensSourceColorFilter(
+            colors, selectedIconColorFilterState,
+        )
+        val lensSourceAccentFilter = remember(colors.accent) {
+            ColorFilter.tint(colors.accent)
+        }
+        val lensSourceAccentModifier = remember(lensSourceAccentFilter) {
+            Modifier.graphicsLayer(colorFilter = lensSourceAccentFilter)
         }
         val visibleTabContentScale = remember {
             { 1f }
+        }
+        val lensSourceTabContentScale = remember(selectionPressProgressState, compactState) {
+            {
+                lerp(1f, 1.16f, selectionPressProgressState.value)
+            }
         }
         val selectedContentLateScaleProvider: () -> Float = remember {
             { 1f }
@@ -723,6 +765,28 @@ fun <T> GlasmioNavigationBar(
                 appearance = appearance,
             )
         }
+        val hiddenLayerBackdropModifier = remember(tabsBackdrop) {
+            Modifier.layerBackdrop(tabsBackdrop).drawWithContent {
+                // LayerBackdrop draws once normally and once into its recording. This
+                // hidden source only needs the latter, with the same content and optics.
+                if (drawContext.graphicsLayer === tabsBackdrop.graphicsLayer) drawContent()
+            }
+        }
+        val hiddenSourceSizeModifier = remember(compactState, fullWidthPx, compactWidthPx, compactSize, density) {
+            Modifier.layout { measurable, constraints ->
+                val progress = compactState.value
+                val width = constraints.constrainWidth(
+                    morphSurfaceWidthPx(fullWidthPx, compactWidthPx, progress).roundToInt(),
+                )
+                val height = constraints.constrainHeight(lerp(
+                    NavigationBarSurfaceHeight.toPx(),
+                    compactSize.toPx(),
+                    progress,
+                ).roundToInt())
+                val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(width, height))
+                layout(width, height) { placeable.placeRelative(0, 0) }
+            }
+        }
         val indicatorPositionLayerBlock: GraphicsLayerScope.() -> Unit = remember(
             compactState,
             offsetAnimation,
@@ -803,6 +867,7 @@ fun <T> GlasmioNavigationBar(
         val indicatorBackdropModifier = if (hasSelection && !indicatorSettled) {
             remember(
                 sourceBackdrop,
+                tabsBackdrop,
                 compactState,
                 containerColor,
                 isLight,
@@ -823,6 +888,7 @@ fun <T> GlasmioNavigationBar(
                                     style = NativeControlLensStyle.TabBarIndicator,
                                     liftProgress = selectionPressProgressState.value,
                                     isDark = !isLight,
+                                    liftedContent = tabsBackdrop,
                                 )
                             }
                         },
@@ -845,6 +911,7 @@ fun <T> GlasmioNavigationBar(
         }
 
         // The platter's outermost-layer puff carries both ordinary content and the lens.
+        // The lifted source retains its additional per-item 1.16 transform.
         CompositionLocalProvider(
             LocalLiquidTabScale provides visibleTabContentScale,
             LocalViewConfiguration provides navigationViewConfiguration,
@@ -869,26 +936,6 @@ fun <T> GlasmioNavigationBar(
                         .then(if (appearance.usesBackdrop && !sharesContactSurface) Modifier.layerBackdrop(ownBarBackdrop, reuseContent = true) else Modifier)
                         .then(navigationGlassModifier)
                         .then(if (sharesContactSurface) Modifier else interactiveHighlight.modifier))
-                }
-            }
-            // Refract only the material. Icons and labels are drawn once above the moving lens.
-            if (hasSelection || compactMode) CompositionLocalProvider(LocalViewConfiguration provides navigationViewConfiguration) {
-                Box(
-                    modifier = Modifier
-                        .graphicsLayer(indicatorPositionLayerBlock)
-                        .then(indicatorSizeModifier)
-                        .testTag("zero-dock-lens"),
-                ) {
-                    Box(
-                        Modifier.fillMaxSize()
-                            .nativeControlLensGeometry(
-                                NativeControlLensStyle.TabBarIndicator,
-                                horizontalProgress = {
-                                    if (appearance.usesRefraction) selectionPressProgressState.value else 0f
-                                },
-                            )
-                            .then(indicatorBackdropModifier),
-                    )
                 }
             }
             Row(
@@ -964,6 +1011,83 @@ fun <T> GlasmioNavigationBar(
             }
         }
 
+        if (hasSelection && !indicatorSettled && appearance.usesRefraction) {
+            CompositionLocalProvider(
+                LocalLiquidTabScale provides lensSourceTabContentScale,
+                LocalViewConfiguration provides navigationViewConfiguration,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clearAndSetSemantics {}
+                        .alpha(0f)
+                        .then(hiddenLayerBackdropModifier)
+                        .then(hiddenSourceSizeModifier)
+                        .then(commonTransform)
+                        .graphicsLayer(pressLayerBlock)
+                        .padding(horizontal = 4.dp)
+                        .navigationContentPadding { 4.dp },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(lensSourceAccentModifier),
+                    ) {
+                        FullTabContent(
+                            items = stableItems,
+                            selectedKey = selectedKey,
+                            onSelected = onUserSelected,
+                            enabled = false,
+                            alpha = tabContentAlpha,
+                            selectedColorFilter = selectedIconColorFilterState,
+                            hideSelectedItem = true,
+                            expandedTabWidthPx = expandedTabWidthPx,
+                            labelMaxWidth = labelMaxWidth,
+                            compactTabWidthPx = compactInnerWidthPx / tabItems.size,
+                            compactProgress = compactState,
+                            selectedContentSource = true,
+                        )
+                        MorphingSelectedNavigationItem(
+                            item = selectedItem,
+                            compactProgress = compactState,
+                            fullWidthPx = fullWidthPx,
+                            compactWidthPx = compactWidthPx,
+                            itemCount = tabItems.size,
+                            selectedIndex = selectedIndex,
+                            isLtr = isLtr,
+                            horizontalInsetPx = paddingPx,
+                            expandedTabWidthPx = expandedTabWidthPx,
+                            selectedContentLateScale = selectedContentLateScaleProvider,
+                            labelAlpha = tabContentAlpha,
+                            selectedIconColorFilter = hiddenSelectedIconColorFilterState,
+                            contentColor = colors.content,
+                            selectedContentSource = true,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (hasSelection || compactMode) CompositionLocalProvider(LocalViewConfiguration provides navigationViewConfiguration) {
+            Box(
+                modifier = Modifier
+                    .graphicsLayer(indicatorPositionLayerBlock)
+                    .then(indicatorSizeModifier)
+                    .testTag("zero-dock-lens"),
+            ) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .nativeControlLensGeometry(
+                            NativeControlLensStyle.TabBarIndicator,
+                            horizontalProgress = {
+                                if (appearance.usesRefraction) selectionPressProgressState.value else 0f
+                            },
+                        )
+                        .then(indicatorBackdropModifier),
+                )
+            }
+        }
         if (!compactMode) CompositionLocalProvider(LocalViewConfiguration provides navigationViewConfiguration) {
             // Keep input stationary and full-width while the lens moves to the pressed tab.
             // Per-item click semantics and keyboard activation remain in the content row.

@@ -40,7 +40,7 @@ internal data class NativeGlassCompletion(
     val pressGlow: NativeGlassPressGlow? = null,
     val specializeMenuTint: Boolean = false,
     val outputAlpha: Float = 1f,
-    val intensity: Float,
+    val intensity: Float = io.github.neoruaa.glasmio.core.DefaultGlassIntensity,
 )
 
 /** A present capability keeps its shader topology even when no member is pressed. */
@@ -121,14 +121,12 @@ internal fun configureNativeGlassCompletion(
     shader.setFloatUniform("nativeOutputDensity", density)
     shader.setFloatUniform("nativeTextureOrigin", textureOrigin.x, textureOrigin.y)
     shader.setFloatUniform("nativeClearFraction", clear)
-    shader.setFloatUniform("nativeCaptionDark", completion.darkFraction.coerceIn(0f, 1f))
-    val optics = io.github.neoruaa.glasmio.core.glassOptics(completion.intensity)
-    shader.setFloatUniform("nativeEdgeAlpha", optics.edge * completion.edgeAlpha.coerceIn(0f, 1f))
+    shader.setFloatUniform("nativeEdgeAlpha", completion.edgeAlpha.coerceIn(0f, 1f))
     if (setOutputAlpha) shader.setFloatUniform("nativeOutputAlpha", completion.outputAlpha.coerceIn(0f, 1f))
     // Sharpen the two directional lobes in output pixels, never widen the rim with density.
     val strength = completion.intensity
-    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha * optics.highlight,
-        completion.highlightAngle, minOf(density, 1.5f), .15f + .85f * strength)
+    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha * (.55f + .62f * strength),
+        completion.highlightAngle, minOf(density, 1.5f), .50f + .45f * strength)
     val highlightClear = if (completion.recipe.tint != null) 0f else if (completion.sourceRecipe?.tint != null)
         clear * (1f - completion.sourceAlpha.coerceIn(0f, 1f)) else clear
     scope.cachedResource("Glasmio.NativeCompletion.Highlight") { NativeVibrantColorMatrix.HighlightInterpolation() }
@@ -156,11 +154,11 @@ internal fun configureNativeGlassCompletion(
         if (recipe.appearanceAlternate != null) updateNavigationMaterialUniforms(recipe, alpha, set)
         else updateNavigationMaterialEndpointUniforms(recipe, alpha, set)
     }
-    setRecipe(completion.recipe.forMinimumDimension(minimumDimension), completion.materialAlpha * (.17f + .83f * strength)) { name, value ->
+    setRecipe(completion.recipe.forMinimumDimension(minimumDimension), completion.materialAlpha) { name, value ->
         shader.setFloatUniform(name, value)
     }
     completion.sourceRecipe?.let { source ->
-        setRecipe(source, completion.sourceAlpha * (.17f + .83f * strength)) { name, value -> shader.setFloatUniform("source_$name", value) }
+        setRecipe(source, completion.sourceAlpha) { name, value -> shader.setFloatUniform("source_$name", value) }
     }
     completion.pressGlow?.let { glow ->
         val sample = glow.sample
@@ -230,7 +228,6 @@ uniform float nativeOutputScale;
 uniform float nativeOutputDensity;
 uniform float2 nativeTextureOrigin;
 uniform float nativeClearFraction;
-uniform float nativeCaptionDark;
 uniform float nativeEdgeAlpha;
 uniform float nativeKeyThreshold;
 uniform float4 nativeTopHighlight;
@@ -286,12 +283,6 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original, float4 shado
             faceResult.a = nativeIdleColor.a + faceResult.a * (1.0 - nativeIdleColor.a);
             faceResult.rgb = mix(faceResult.rgb, nativeOverlayColor.rgb, nativeOverlayColor.a);
             faceResult.a = nativeOverlayColor.a + faceResult.a * (1.0 - nativeOverlayColor.a);
-            // Neutral, local contrast compression before the rim. Never split RGB channels.
-            float lum = dot(faceResult.rgb, float3(.2126, .7152, .0722)) / max(faceResult.a, .0001);
-            float guard = smoothstep(.26, .93, lum) * nativeCaptionDark;
-            faceResult.rgb *= 1.0 - guard * .66;
-            faceResult.rgb = mix(faceResult.rgb, float3(.82) * faceResult.a,
-                (1.0 - nativeCaptionDark) * (1.0 - smoothstep(.04, .42, lum)) * .58);
             covered = mix(shadowResult, faceResult, coverage);
             covered.rgb *= 1.0 - ring;
             covered.a = covered.a * (1.0 - ring) + ring;
@@ -309,12 +300,6 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original, float4 shado
         float4 light = nativeVibrantColorMatrix(float4(0.0, 0.0, 0.0, highlightMask), actual);
         completed = light + completed * (1.0 - light.a);
     }
-    // Relative composition can push a neutral edge into ochre against blue glass.
-    // Only cancel warmth introduced by the coating when the sampled light was cool.
-    float3 sampled = filtered.rgb / max(filtered.a, .0001);
-    float cool = smoothstep(-.012, .012, sampled.b - min(sampled.r, sampled.g));
-    float yellow = max(min(completed.r, completed.g) - completed.b, 0.0);
-    completed.b = min(completed.a, completed.b + yellow * cool);
     return completed;
 }
 half4 main(float2 coordinate) {
@@ -334,12 +319,6 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original,
             faceResult.a = nativeIdleColor.a + faceResult.a * (1.0 - nativeIdleColor.a);
             faceResult.rgb = mix(faceResult.rgb, nativeOverlayColor.rgb, nativeOverlayColor.a);
             faceResult.a = nativeOverlayColor.a + faceResult.a * (1.0 - nativeOverlayColor.a);
-            // Neutral, local contrast compression before the rim. Never split RGB channels.
-            float lum = dot(faceResult.rgb, float3(.2126, .7152, .0722)) / max(faceResult.a, .0001);
-            float guard = smoothstep(.26, .93, lum) * nativeCaptionDark;
-            faceResult.rgb *= 1.0 - guard * .66;
-            faceResult.rgb = mix(faceResult.rgb, float3(.82) * faceResult.a,
-                (1.0 - nativeCaptionDark) * (1.0 - smoothstep(.04, .42, lum)) * .58);
             covered = faceResult * coverage;
             covered.rgb *= 1.0 - ring;
             covered.a = covered.a * (1.0 - ring) + ring;
@@ -357,12 +336,6 @@ float4 nativeCompletionAppearance(float4 filtered, float3 original,
         float4 light = nativeVibrantColorMatrix(float4(0.0, 0.0, 0.0, highlightMask), actual);
         completed = light + completed * (1.0 - light.a);
     }
-    // Relative composition can push a neutral edge into ochre against blue glass.
-    // Only cancel warmth introduced by the coating when the sampled light was cool.
-    float3 sampled = filtered.rgb / max(filtered.a, .0001);
-    float cool = smoothstep(-.012, .012, sampled.b - min(sampled.r, sampled.g));
-    float yellow = max(min(completed.r, completed.g) - completed.b, 0.0);
-    completed.b = min(completed.a, completed.b + yellow * cool);
     return completed;
 }
 half4 main(float2 coordinate) {
@@ -496,7 +469,6 @@ private const val NativeGlassCompletionSharedOpticalArguments = """(samplePoint,
         float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
             ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
                 nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
-        highlightMask = min(highlightMask, 1.0);
         float3 original = float3(0.0);
         if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {
             originalRaw = nativeAtlasBilinear(samplePoint, 0);
@@ -537,7 +509,6 @@ private const val NativeGlassCompletionAfterTintMask = """
     float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
         ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
             nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
-        highlightMask = min(highlightMask, 1.0);
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     // With a live shadow, even mix(shadowResult, faceResult, 1) can round against its RGB.
@@ -548,7 +519,6 @@ private const val NativeGlassCompletionAfterTintMaskWithoutShadow = """
     float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
         ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
             nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
-        highlightMask = min(highlightMask, 1.0);
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {

@@ -389,7 +389,7 @@ fun QuickChatPanel(
                 ) { requestClose() }
         )
 
-        QuickPanelFrame(
+        Surface(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .offset { IntOffset(0, with(density) { panelTop.roundToPx() }) }
@@ -415,6 +415,10 @@ fun QuickChatPanel(
                     indication = null,
                     onClick = {},
                 ),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            border = BorderStroke(1.dp, palette.borderSubtle),
         ) {
             Column(
                 modifier = Modifier
@@ -619,22 +623,6 @@ fun QuickChatPanel(
         }
     }
 }
-
-@Composable
-private fun QuickPanelFrame(modifier: Modifier, content: @Composable () -> Unit) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
-        // The optical source stays inside this panel. No other app's pixels are captured.
-        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost(
-            modifier = Modifier.fillMaxSize(),
-            sampledContent = {
-                Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface))
-                content()
-            },
-            overlayContent = {},
-        )
-    }
-}
-
 
 @Composable
 private fun StatusRow(text: String) {

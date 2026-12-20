@@ -33,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.components.ui.ZeroFullDialog as Dialog
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -139,8 +139,11 @@ internal fun AgentAppViewer(
             },
             bottomBar = {
                 Column {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-                        ZeroCapsuleButton(onClick = { AgentAppDisplay.manual(owner, !preview.manual) }, selected = preview.manual) {
+                    me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
+                        androidx.compose.material3.TextButton(
+                            onClick = { AgentAppDisplay.manual(owner, !preview.manual) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             Text(stringResource(if (preview.manual) R.string.zeroflow_browser_return_control else R.string.zeroflow_browser_take_control))
                         }
                     }

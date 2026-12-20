@@ -26,9 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousCapsule
 import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
 import io.github.neoruaa.glasmio.core.LocalGlassAppearance
-import io.github.neoruaa.glasmio.core.LocalGlassColors
-import io.github.neoruaa.glasmio.core.defaultGlassColors
-import io.github.neoruaa.glasmio.core.resolveGlassIntensity
+import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
 import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider
@@ -52,20 +50,17 @@ internal fun zeroGlassTier(sdk: Int): ZeroGlassTier = when {
 }
 
 /** Control lenses belong to their Glasmio components. These roles only describe floating surfaces. */
-enum class GlassRole { Header, Button, Composer, Menu, Preview, Panel, Sheet, Notice, Dock }
+enum class GlassRole { Header, Button, Composer, Menu, Preview }
 
 internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
     val amount: Float = DefaultGlassIntensity,
     val hdrEnabled: Boolean = true,
-) {
-    val resolvedIntensity: Float
-        get() = resolveGlassIntensity(amount)
-}
+)
 
 internal val LocalZeroGlassSettings = compositionLocalOf { ZeroGlassSettings() }
 internal val LocalZeroGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-internal val InsideGlassSurface = staticCompositionLocalOf { false }
+private val InsideGlassSurface = staticCompositionLocalOf { false }
 internal val LocalZeroHdrDisplayOverride = staticCompositionLocalOf<Boolean?> { null }
 
 @Composable
@@ -105,16 +100,15 @@ internal fun BoxScope.ZeroForeground(content: @Composable BoxScope.() -> Unit) {
 fun ZeroGlassHost(
     modifier: Modifier = Modifier,
     sampledContentClipped: Boolean = false,
-    surfaceOwner: Any? = null,
     sampledContent: @Composable BoxScope.() -> Unit,
     overlayContent: @Composable BoxScope.() -> Unit,
 ) {
     val menus = remember { ZeroMenuHost() }
-    val slots = remember(surfaceOwner) { ForegroundSlots() }
-    val inline = remember(surfaceOwner) { ZeroStripHost() }
+    val slots = remember { ForegroundSlots() }
+    val inline = remember { ZeroStripHost() }
     val settings = LocalZeroGlassSettings.current
     val appearance = LocalGlassAppearance.current.copy(
-        glassIntensity = settings.resolvedIntensity,
+        glassIntensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: settings.amount),
         liquidGlassEnabled = settings.enabled && LocalGlassAppearance.current.liquidGlassEnabled,
         reduceTransparency = !settings.enabled,
     )
@@ -138,11 +132,8 @@ fun ZeroGlassHost(
                     Box(Modifier.matchParentSize()) {
                         LocalZeroToastSources.current?.Register()
                         inline.Overlay()
-                        // A list action's local zIndex must never outrank the input/header or a menu.
-                        if (slots.entries.isNotEmpty()) Box(Modifier.matchParentSize()) {
-                            slots.entries.forEach { entry -> key(entry) { entry.value.invoke(this) } }
-                        }
-                        Box(Modifier.matchParentSize(), content = overlayContent)
+                        slots.entries.forEach { entry -> key(entry) { entry.value.invoke(this) } }
+                        overlayContent()
                         menus.Overlay()
                     }
                 }
@@ -157,6 +148,7 @@ fun ZeroGlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = ContinuousCapsule,
     contentAlignment: Alignment = Alignment.Center,
+    amountOverride: Float? = null,
     castShadow: Boolean = false,
     role: GlassRole = GlassRole.Header,
     enabled: Boolean = true,
@@ -179,41 +171,26 @@ fun ZeroGlassSurface(
             onLongClick = onLongClick,
             surface = { glyphs ->
                 ZeroGlassSurface(
-                    Modifier.fillMaxSize(), shape, contentAlignment,
+                    Modifier.fillMaxSize(), shape, contentAlignment, amountOverride,
                     castShadow = castShadow, role = role, enabled = enabled, content = glyphs,
                 )
             },
-            content = {
-                CompositionLocalProvider(InsideGlassSurface provides true) { content() }
-            },
+            content = content,
         )
         return
     }
     val nested = InsideGlassSurface.current
-    val source = if (nested) null else page ?: LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
+    val source = page ?: LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
     if (nested || source == null || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
-        val background = if (nested) Modifier else Modifier.background(
-            ZeroTheme.colors.surfaceElevated.copy(alpha = if (settings.enabled) .93f - .24f * settings.resolvedIntensity else 1f),
-            shape,
-        )
+        val background = if (nested || settings.enabled) Modifier else Modifier.background(ZeroTheme.colors.surfaceElevated, shape)
         Box(modifier.withAction(enabled, onClick, onLongClick).then(background), contentAlignment = contentAlignment, content = content)
         return
     }
     val appearance = LocalGlassAppearance.current
-    val intensity = settings.resolvedIntensity
-    val optics = io.github.neoruaa.glasmio.core.glassOptics(intensity)
-    // The preview uses white captions over its own dark artwork in both app themes.
-    val preview = role == GlassRole.Preview
-    val palette = LocalGlassColors.current
-    val materialColors = if (preview) remember(palette.accent) { defaultGlassColors(true, palette.accent) } else palette
-    val veil = if (preview) androidx.compose.ui.graphics.Color(0xFF091831) else ZeroTheme.colors.surface
-    val panel = role == GlassRole.Panel || role == GlassRole.Notice || role == GlassRole.Sheet
+    val intensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: amountOverride ?: settings.amount)
     GlasmioBackdropProvider(source) {
         CompositionLocalProvider(
-            LocalGlassColors provides materialColors,
-            LocalGlassAppearance provides appearance.copy(
-                glassIntensity = intensity, adaptiveColorScheme = !preview && appearance.adaptiveColorScheme,
-            ),
+            LocalGlassAppearance provides appearance.copy(glassIntensity = intensity),
             InsideGlassSurface provides true,
         ) {
             GlassSurface(
@@ -221,18 +198,6 @@ fun ZeroGlassSurface(
                 backdrop = source,
                 shape = shape,
                 material = NavigationGlassMaterial.Clear,
-                preserveBackdropColors = role == GlassRole.Preview,
-                frostRadius = if (panel) optics.panelFrost.dp else optics.frost.dp,
-                faceVeil = veil.copy(alpha = when {
-                    preview -> .32f - .09f * intensity
-                    role == GlassRole.Sheet -> .69f - .15f * intensity
-                    role == GlassRole.Notice -> .62f - .12f * intensity
-                    role == GlassRole.Panel -> optics.panelVeil + .09f
-                    role == GlassRole.Dock -> .48f - .22f * intensity
-                    role == GlassRole.Header -> .38f - .25f * intensity
-                    role == GlassRole.Button -> .24f - .14f * intensity
-                    else -> .12f - .07f * intensity
-                }),
                 enabled = enabled,
                 contentAlignment = contentAlignment,
                 observeContentPress = action,

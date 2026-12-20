@@ -38,8 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.onSizeChanged
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import me.rerere.zeroagent.ui.designsystem.glass.ActionDock
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -414,9 +413,8 @@ private fun WorkspaceTerminalTabContent(
             }
         }
     }, overlayContent = {
-        ZeroGlassSurface(
-            Modifier.align(Alignment.BottomCenter).onSizeChanged { keysHeight = with(keysDensity) { it.height.toDp() } }
-                .padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(), role = GlassRole.Dock,
+        ActionDock(
+            Modifier.align(Alignment.BottomCenter).onSizeChanged { keysHeight = with(keysDensity) { it.height.toDp() } },
         ) {
             TerminalExtraKeysBar(
                 controlDown = controlDown,

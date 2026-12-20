@@ -10,8 +10,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloatAsState
-import me.rerere.zeroagent.ui.designsystem.glass.LocalInlineGlassOpacity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -195,18 +193,15 @@ internal fun AgentHubContent(
         containerColor = colors.background,
     ) { insets ->
         ZeroGlassHost(
-            surfaceOwner = tab,
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                androidx.compose.runtime.key(tab) {
-                val visibleTab = tab
-                val arrival = remember { androidx.compose.animation.core.Animatable(.978f) }
-                LaunchedEffect(tab) { arrival.animateTo(1f, androidx.compose.animation.core.spring(.74f, 480f)) }
-                Box(Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().graphicsLayer {
-                    scaleX = arrival.value
-                    scaleY = arrival.value
-                }) {
+                Crossfade(
+                    targetState = tab,
+                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
+                    animationSpec = tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    label = "Hub section",
+                ) { visibleTab ->
                     val schedules = if (visibleTab == HubTab.Team) {
                         val scheduleRepository: ScheduledJobRepository = koinInject()
                         val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
@@ -360,7 +355,6 @@ internal fun AgentHubContent(
                             }
                         }
                     }
-                }
                 }
             },
             overlayContent = {
@@ -672,11 +666,8 @@ private fun CreateAgentPage(
                 placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
             )
             Text(stringResource(R.string.agent_hub_model), Modifier.align(Alignment.Start), style = MaterialTheme.typography.labelLarge)
-            me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), role = me.rerere.zeroagent.ui.designsystem.glass.GlassRole.Dock) {
-                ModelSelector(modelId?.let { Uuid.parse(it) }, settings.providers, ModelType.CHAT,
-                    allowClear = modelId != null, field = true) {
-                    if (!saving) modelId = it.id.takeIf { id -> settings.providers.any { provider -> provider.models.any { model -> model.id == id } } }?.toString()
-                }
+            ModelSelector(modelId?.let { Uuid.parse(it) }, settings.providers, ModelType.CHAT, Modifier.fillMaxWidth(), allowClear = modelId != null) {
+                if (!saving) modelId = it.id.takeIf { id -> settings.providers.any { provider -> provider.models.any { model -> model.id == id } } }?.toString()
             }
         }
     }

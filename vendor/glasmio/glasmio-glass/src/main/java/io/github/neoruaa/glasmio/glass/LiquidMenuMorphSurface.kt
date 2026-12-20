@@ -105,9 +105,7 @@ fun LiquidMenuMorphSurface(
     }
     val source = rememberCrossWindowBackdrop(backdrop)
     val anchorBackdrop = sourceBackdrop?.let { rememberCrossWindowBackdrop(it) }
-    // Suppress competing message glyphs under menu labels. Keep the source orb and rim sharp.
-    val menuFrost = maxOf(navigationGlassFrostPoints(appearance.resolvedGlassDiffusion),
-        io.github.neoruaa.glasmio.core.glassOptics(appearance.resolvedGlassIntensity).panelFrost).dp
+    val menuFrost = navigationGlassFrostPoints(appearance.resolvedGlassDiffusion).dp
     val renderer = rememberGlassMorphRenderer(
         source, active = true, blurRadius = menuFrost,
         programs = shaderPrograms, materialPreset = NavigationGlassMaterial.RegularMedium, isDark = context.isDark,
@@ -274,7 +272,7 @@ fun LiquidMenuMorphSurface(
                 val sourceExtent = motion.sourceBounds.size.minDimension
                 val knownSourceMaterial = sourceNativeMaterial ?: standardSourceMaterial?.takeIf { sourceExtent > 0f }
                     ?.forSize(sourceExtent / density)
-                val sourceFrost = sourceFrostRadius ?: navigationGlassFrostPoints(appearance.resolvedGlassDiffusion).dp
+                val sourceFrost = sourceFrostRadius ?: menuFrost
                 val hasMenuRefraction = !sourceHasGlassBackground || lensHeight > 0.01f
                 renderer.updateBlurRadius(
                     if (sourceHasGlassBackground) {
@@ -347,7 +345,7 @@ fun LiquidMenuMorphSurface(
                 ) else previousCapture
                 drawCache.viewport = captureBounds
                 val sourceGeometry = knownSourceMaterial?.let {
-                    navigationGlassGeometryProfile(it.minimumDimension.takeIf(Float::isFinite) ?: (sourceExtent / density), sourceMaterial, appearance.resolvedGlassIntensity)
+                    navigationGlassGeometryProfile(it.minimumDimension.takeIf(Float::isFinite) ?: (sourceExtent / density), sourceMaterial)
                 }
                 val capture = if (appearance.usesBackdrop && sourceGeometry?.captureScale == 0.5f) {
                     val frost = sourceFrost.toPx() * sourceGeometry.captureScale

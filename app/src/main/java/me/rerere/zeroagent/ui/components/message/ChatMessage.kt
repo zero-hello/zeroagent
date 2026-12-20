@@ -8,6 +8,7 @@ import me.rerere.zeroagent.ui.pages.lab.ReplyRewriteDialog
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
+import me.rerere.zeroagent.ui.motion.contentReveal
 
 import androidx.compose.material3.ButtonDefaults
 
@@ -180,6 +181,9 @@ fun ChatMessage(
     val navController = LocalNavController.current
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val menus = LocalZeroMenuHost.current
+    var tapbackTarget by remember(actionMessage.id) { mutableStateOf<LayoutCoordinates?>(null) }
+    DisposableEffect(menus, actionMessage.id) { onDispose { menus?.detach(tapbackTarget) } }
     val tapbackPreferences = remember(context) { context.getSharedPreferences("zero_chat_reactions", android.content.Context.MODE_PRIVATE) }
     val reactionKey = actionMessage.id.toString()
     var reaction by remember(reactionKey) { mutableStateOf(tapbackPreferences.getString(reactionKey, null)) }
@@ -197,11 +201,24 @@ fun ChatMessage(
         ReplyContextStore.get(actionMessage.id)
     } else null
     val colorScheme = MaterialTheme.colorScheme
+    val sendMotion = if (message.role == MessageRole.USER) me.rerere.zeroagent.ui.designsystem.zeroSentBubbleMotion(message.id) else Modifier
+    val tapbackEntries = rememberUpdatedState(listOf(
+        ZeroLiquidMenuAction(stringResource(R.string.chat_quote_reply), ZeroIcons.Chat) { onQuote() },
+        ZeroLiquidMenuAction(stringResource(R.string.copy), ZeroIcons.Copy) { context.copyMessageToClipboard(actionMessage) },
+        ZeroLiquidMenuAction(stringResource(R.string.select_and_copy), ZeroIcons.Text) { showSelectCopySheet = true },
+        ZeroLiquidMenuAction(stringResource(R.string.delete), ZeroIcons.Trash, destructive = true) { onDelete() },
+    ))
     Column(
-        modifier = modifier.fillMaxWidth().pointerInput(actionMessage.id) {
+        modifier = modifier.fillMaxWidth().then(sendMotion).onPlaced { tapbackTarget = it }.pointerInput(actionMessage.id, menus) {
             detectTapGestures(onLongPress = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                showActionsSheet = true
+                val target = tapbackTarget
+                if (target == null || menus == null) showActionsSheet = true
+                else menus.show(target, tapbackEntries.value, it, ChatTapbacks, reaction) { emoji ->
+                    reaction = emoji.takeUnless { emoji == reaction }
+                    tapbackPreferences.edit().putString(reactionKey, reaction).apply()
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
             })
         },
         horizontalAlignment = if (message.role == MessageRole.USER) Alignment.End else Alignment.Start,
@@ -284,7 +301,7 @@ fun ChatMessage(
             exit = slideOutVertically { it / 2 } + fadeOut()
         ) {
             Column(
-                modifier = Modifier
+                modifier = Modifier.contentReveal()
             ) {
                 ChatMessageActionButtons(
                     message = actionMessage,
@@ -313,13 +330,6 @@ fun ChatMessage(
     if (showActionsSheet) {
         ChatMessageActionsSheet(
             message = actionMessage,
-            reactions = ChatTapbacks,
-            selectedReaction = reaction,
-            onReaction = { emoji ->
-                reaction = emoji.takeUnless { emoji == reaction }
-                tapbackPreferences.edit().putString(reactionKey, reaction).apply()
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            },
             onEdit = onEdit,
             onDelete = onDelete,
             onQuote = onQuote,
@@ -507,7 +517,7 @@ private fun MessagePartsBlock(
                         }
                     } else null
                     ChainOfThought(
-                        modifier = Modifier,
+                        modifier = Modifier.contentReveal(),
                         steps = block.steps,
                         collapsedAdaptiveWidth = isReasoningOnlyBlock,
                         forceExpanded = hasQuestion,
@@ -570,7 +580,7 @@ private fun MessagePartsBlock(
                                     joinsPrevious = joinsPreviousBubble && block.index == 0,
                                     joinsNext = joinsNextBubble && block.index == parts.lastIndex,
                                     showTail = !joinsNextBubble && block.index == parts.lastIndex,
-                                    modifier = Modifier,
+                                    modifier = Modifier.contentReveal(),
                                     onClick = { onUserMessageClick?.invoke() },
                                 ) {
                                     Column(modifier = Modifier.padding(8.dp)) {
@@ -590,7 +600,7 @@ private fun MessagePartsBlock(
                                     joinsPrevious = joinsPreviousBubble && block.index == 0,
                                     joinsNext = joinsNextBubble && block.index == parts.lastIndex,
                                     showTail = !joinsNextBubble && block.index == parts.lastIndex,
-                                    modifier = Modifier,
+                                    modifier = Modifier.contentReveal(),
                                 ) {
                                     Column(modifier = Modifier.padding(8.dp)) {
                                         CompositionLocalProvider(me.rerere.zeroagent.ui.components.richtext.LocalShellCards provides
@@ -791,7 +801,7 @@ private fun MessagePartsBlock(
     // Annotations (always rendered at the end)
     if (annotations.isNotEmpty()) {
         Column(
-            modifier = Modifier,
+            modifier = Modifier.contentReveal(),
         ) {
             var expand by remember { mutableStateOf(false) }
             AnimatedVisibility(expand) {

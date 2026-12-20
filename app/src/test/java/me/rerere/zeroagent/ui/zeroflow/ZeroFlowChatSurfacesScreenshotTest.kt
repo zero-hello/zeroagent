@@ -35,7 +35,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
-import me.rerere.zeroagent.ui.components.ui.rememberToasterState
+import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -379,13 +379,12 @@ class ZeroFlowChatSurfacesScreenshotTest {
                         "Preview button=$previewButtonBounds, request=$requestBounds, read receipt=$receiptBounds"
                 }
                 expand.performClick()
-                // The same-window modal is registered after composition and enters on its own spring.
-                compose.mainClock.advanceTimeBy(600)
+                compose.mainClock.advanceTimeByFrame()
                 val collapse = compose.onNodeWithContentDescription(
                     compose.activity.getString(R.string.zeroflow_browser_collapse_view),
                 ).assertIsDisplayed()
                 collapse.performClick()
-                compose.mainClock.advanceTimeBy(600)
+                compose.mainClock.advanceTimeByFrame()
                 collapse.assertDoesNotExist()
                 expand.assertIsDisplayed()
                 compose.runOnIdle {

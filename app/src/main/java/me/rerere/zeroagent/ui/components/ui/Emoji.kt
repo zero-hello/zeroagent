@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.launch
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
@@ -264,7 +266,23 @@ private fun EmojiModifierPicker(
     onEmojiSelected: (Emoji) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ZeroAgentAlertDialog(onDismissRequest = onDismiss) {
+    Popup(
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(
+            focusable = true,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        )
+    ) {
+        Surface(
+            modifier = Modifier
+                .wrapContentSize()
+                .padding(16.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 8.dp,
+            tonalElevation = 0.dp
+        ) {
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {
@@ -295,5 +313,6 @@ private fun EmojiModifierPicker(
                     }
                 }
             }
+        }
     }
 }

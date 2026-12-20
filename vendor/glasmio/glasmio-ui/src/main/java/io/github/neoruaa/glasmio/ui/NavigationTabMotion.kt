@@ -78,8 +78,8 @@ internal class NavigationTabMotion(
     val pressProgressState: State<Float> get() = liftProgress
     val pressProgress: Float get() = liftProgress.floatValue
     private var flexScale by mutableStateOf(Offset(1f, 1f))
-    val scaleX: Float get() = flexScale.x.coerceIn(.955f, 1.18f)
-    val scaleY: Float get() = flexScale.y.coerceIn(.912f, 1.035f)
+    val scaleX: Float get() = flexScale.x
+    val scaleY: Float get() = flexScale.y
     var flexOffsetPx by mutableFloatStateOf(0f)
         private set
     var isDragging = false
@@ -276,8 +276,8 @@ internal class NavigationTabMotion(
         filteredVelocity = nextVelocity
         movementPending = !center.isSettled || abs(filteredPosition - position) > .01f ||
             abs(filteredVelocity) > .1f || abs(filteredAcceleration) > 2f
-        val liveWidth = (width.value / density + 6f * lift.value).coerceAtLeast(1f)
-        val liveHeight = heightPx / density + 2f * lift.value
+        val liveWidth = (width.value / density + 16f * lift.value).coerceAtLeast(1f)
+        val liveHeight = heightPx / density + 16f * lift.value
         val sizeFraction = ((minOf(liveWidth, liveHeight) - 37f) / 33f).coerceIn(0f, 1f)
         if (sizeFraction != flexSizeFraction) {
             flexSizeFraction = sizeFraction
@@ -287,21 +287,17 @@ internal class NavigationTabMotion(
                 scalePoints = lerp(10f, 100f, sizeFraction),
                 normalization = lerp(2000f, 2500f, sizeFraction),
             )
-            val response = lerp(.22f, .285f, sizeFraction)
-            trackingFlexSpring = LiquidMenuSpringSpec(lerp(.62f, .71f, sizeFraction), response)
-            restingFlexSpring = LiquidMenuSpringSpec(lerp(.56f, .62f, sizeFraction), .315f)
+            val response = lerp(.444f, .50f, sizeFraction)
+            trackingFlexSpring = LiquidMenuSpringSpec(lerp(.56f, .90f, sizeFraction), response)
+            restingFlexSpring = LiquidMenuSpringSpec(lerp(.56f, 1f, sizeFraction), response)
         }
         val spring = if (tracking) trackingFlexSpring else restingFlexSpring
         val flex = if (movementPending) loupeFlex(
             Offset(filteredAcceleration, 0f), Offset(filteredVelocity, 0f),
             liveWidth, liveHeight, flexSpec,
         ) else GlasmioLoupeFlex()
-        // Sample in dp/s, not pixels/frame. A quick flick stretches only the optical
-        // layer. Preserve both spring velocities when the finger is released.
-        val speed = (abs(filteredVelocity) / 920f).coerceIn(0f, 1f)
-        val stretch = if (isTopBar) 0f else speed * .155f
-        horizontalFlex.target(1f + (flex.scale.x - 1f) * .32f + stretch, spring)
-        verticalFlex.target(1f + (flex.scale.y - 1f) * .22f - stretch * .47f, spring)
+        horizontalFlex.target(flex.scale.x, spring)
+        verticalFlex.target(flex.scale.y, spring)
         flexDrift.target(flex.drift.x * density, spring)
     }
 
@@ -328,10 +324,10 @@ internal class NavigationTabMotion(
         val TopTrackingCenter = LiquidMenuSpringSpec(.85f, .20f)
         val TrackingCenter = LiquidMenuSpringSpec(.90f, (2.0 * kotlin.math.PI / 32.0).toFloat())
         val TopRestingCenter = LiquidMenuSpringSpec(.90f, .40f)
-        val BottomRestingCenter = LiquidMenuSpringSpec(.61f, .322f)
+        val BottomRestingCenter = LiquidMenuSpringSpec(.85f, (2.0 * kotlin.math.PI / 15.71).toFloat())
         val TopTrackingWidth = LiquidMenuSpringSpec(.90f, .30f)
         val BottomTrackingWidth = LiquidMenuSpringSpec(.85f, .30f)
-        val RestingWidth = LiquidMenuSpringSpec(.73f, .31f)
-        val LensLift = LiquidMenuSpringSpec(.63f, .31f)
+        val RestingWidth = LiquidMenuSpringSpec(.85f, .60f)
+        val LensLift = LiquidMenuSpringSpec(1f, (2.0 * kotlin.math.PI / 25.13).toFloat())
     }
 }

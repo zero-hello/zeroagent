@@ -53,7 +53,7 @@ private fun NativeControlLensStyle.railDisplacement(lift: Float): Float = when (
     // A 2 pt inward ray therefore widens each side by ~0.36 dp at full lift.
     NativeControlLensStyle.SliderThumb -> -2f
     NativeControlLensStyle.SwitchThumb -> -4f
-    NativeControlLensStyle.TabBarIndicator -> -1.5f
+    NativeControlLensStyle.TabBarIndicator -> -5f
     NativeControlLensStyle.SegmentedIndicator -> 9f
 } * lift.coerceIn(0f, 1f)
 
@@ -256,7 +256,7 @@ fun BackdropEffectScope.nativeControlLens(
         val wall = minOf(glassWallLimit(size.minDimension), (if (small) .19f else .15f) * height * (.54f + .46f * strength) * opticalProgress)
         shader.setFloatUniform("lensInner", wall,
             (if (small) -.3f * height else -.15f * height) * opticalProgress * travel)
-        shader.setFloatUniform("lensPortal", if (small) 0f else minOf(glassWallLimit(size.minDimension), (if (tab) .044f else .16f) * height * opticalProgress),
+        shader.setFloatUniform("lensPortal", if (small) 0f else minOf(glassWallLimit(size.minDimension), .16f * height * opticalProgress),
             if (small) 0f else -.2f * height * opticalProgress * travel)
         shader.setFloatUniform("lensAberration", 0f, height / 1.8f)
         val headroom = ((scope.nativeGlassHeadroom - 1f) / .2f).coerceIn(0f, 1f)

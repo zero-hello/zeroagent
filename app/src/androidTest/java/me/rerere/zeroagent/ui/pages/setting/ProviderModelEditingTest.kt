@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import me.rerere.zeroagent.ui.components.ui.rememberToasterState
+import com.dokar.sonner.rememberToasterState
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.R

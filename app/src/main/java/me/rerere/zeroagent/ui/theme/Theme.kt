@@ -111,7 +111,7 @@ fun ZeroAgentTheme(
                         liquidGlassEnabled = settings.displaySetting.glassEnabled && liquid,
                         reduceTransparency = !settings.displaySetting.glassEnabled || legacy,
                         adaptiveColorScheme = true,
-                        glassIntensity = liveIntensity.floatValue,
+                        glassIntensity = io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: liveIntensity.floatValue,
                     ),
                 me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings provides
                     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings(
@@ -119,7 +119,7 @@ fun ZeroAgentTheme(
                         amount = liveIntensity.floatValue,
                         hdrEnabled = settings.displaySetting.hdrEffectsEnabled,
                     ),
-                content = { me.rerere.zeroagent.ui.components.ui.GlassOverlayHost(content) },
+                content = content,
             )
         }
     }

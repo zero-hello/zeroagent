@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,7 +76,7 @@ internal fun ConversationMenu(
     }
     Box {
         trigger { open = true }
-        me.rerere.zeroagent.ui.components.ui.GlassDropdown(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(if (preview) "返回對話" else "瀏覽訊息") }, onClick = { open = false; onPreview() })
             if (onTemporary != null) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.temporary_chat)) }, onClick = { open = false; onTemporary() })

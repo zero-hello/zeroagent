@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentLaunchAnimation
-import me.rerere.zeroagent.ui.components.ui.rememberToasterState
+import com.dokar.sonner.rememberToasterState
 import me.rerere.zeroagent.AppScope
 import me.rerere.zeroagent.data.db.dao.ManagedFileDAO
 import me.rerere.zeroagent.data.files.FilesManager

@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import androidx.compose.material3.AlertDialog
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel

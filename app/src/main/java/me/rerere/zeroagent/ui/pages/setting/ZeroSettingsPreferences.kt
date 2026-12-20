@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as Dialog
+import androidx.compose.ui.window.Dialog
 import java.io.File
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
@@ -307,7 +307,7 @@ internal fun ClearCacheDialog(clearing: Boolean, error: Boolean, onClose: () -> 
         val shape = RoundedCornerShape(24.dp)
         val colors = ZeroTheme.colors
         Column(
-            Modifier.fillMaxWidth()
+            Modifier.fillMaxWidth().clip(shape).background(colors.surfaceElevated).border(1.dp, colors.borderSubtle, shape)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

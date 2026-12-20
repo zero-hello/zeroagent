@@ -19,7 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.Model
 import com.dokar.sonner.ToastType
-import me.rerere.zeroagent.ui.components.ui.rememberToasterState
+import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File

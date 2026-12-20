@@ -10,16 +10,12 @@ import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroStripHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroStripHost
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawWithCache
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroMenuHost
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalView
-import me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface
+import androidx.compose.foundation.border
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -34,8 +30,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.material3.Card as MaterialCard
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.*
+import androidx.compose.material3.ModalBottomSheet as MaterialBottomSheet
 import androidx.compose.material3.Scaffold as MaterialScaffold
 import me.rerere.zeroagent.ui.motion.*
 import androidx.compose.runtime.CompositionLocalProvider
@@ -83,12 +78,7 @@ fun ZeroAgentScaffold(
                         // Material clips its collapsing title row. Keep the hit targets there,
                         // but render their glass faces in the page foreground.
                         CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides chromeActions) {
-                            val shade = if (containerColor.alpha > 0f) containerColor else scheme.background
-                            Box(Modifier.drawWithCache {
-                                val fade = Brush.verticalGradient(0f to shade, .76f to shade.copy(alpha = .97f),
-                                    1f to shade.copy(alpha = 0f), endY = size.height + 10.dp.toPx())
-                                onDrawBehind { drawRect(fade, size = size.copy(height = size.height + 10.dp.toPx())) }
-                            }) { topBar() }
+                            topBar()
                         }
                     }
                 }
@@ -194,26 +184,28 @@ fun ZeroAgentModalBottomSheet(
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
+    borderOnContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // Material positions the sheet from the top of the available viewport using its own anchors.
-    GlassModal(onDismissRequest, alignment = Alignment.TopCenter, sheet = true,
-        outside = properties.shouldDismissOnClickOutside, back = properties.shouldDismissOnBackPress,
-        scrim = .52f) {
-        LaunchedEffect(sheetState) { if (!sheetState.isVisible) sheetState.show() }
-        BottomSheet(
-            state = sheetState, onDismissRequest = onDismissRequest, modifier = modifier,
-            gesturesEnabled = sheetGesturesEnabled, backHandlerEnabled = false,
-            maxWidth = sheetMaxWidth, containerColor = Color.Transparent,
-            shape = androidx.compose.ui.graphics.RectangleShape, tonalElevation = 0.dp, shadowElevation = 0.dp,
-            contentColor = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
-            dragHandle = null, contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) {
-            ZeroGlassSurface(Modifier.fillMaxWidth(), shape = shape, role = GlassRole.Panel) {
-                Column(Modifier.fillMaxWidth().windowInsetsPadding(contentWindowInsets())) {
-                    if (dragHandle != null) Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
-                    content()
-                }
+    val outline = if (containerColor == Color.Transparent) Modifier
+        else Modifier.border(1.dp, ZeroTheme.colors.borderSubtle, shape)
+    val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
+    val popup = source?.let { rememberCrossWindowBackdrop(it) }
+    MaterialBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = if (borderOnContent) modifier else modifier.then(outline),
+        sheetState = sheetState, sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
+        shape = shape, containerColor = containerColor,
+        contentColor = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
+        tonalElevation = tonalElevation, scrimColor = scrimColor,
+        dragHandle = dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
+    ) {
+        ZeroWindowMotion(sheet = true)
+        CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup) {
+            if (borderOnContent) {
+                Column(Modifier.fillMaxWidth().then(outline), content = content)
+            } else {
+                content()
             }
         }
     }
@@ -229,6 +221,16 @@ fun ZeroAgentFloatingToolSheet(
     ZeroAgentModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        shape = ContinuousRoundedRectangle(24.dp), dragHandle = null, content = content,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp),
+        shape = ContinuousRoundedRectangle(24.dp),
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        containerColor = Color.Transparent,
+        scrimColor = Color.Transparent,
+        content = {
+            ZeroGlassSurface(Modifier.fillMaxWidth(), shape = ContinuousRoundedRectangle(24.dp), role = GlassRole.Menu) {
+                Column(Modifier.fillMaxWidth(), content = content)
+            }
+        },
     )
 }

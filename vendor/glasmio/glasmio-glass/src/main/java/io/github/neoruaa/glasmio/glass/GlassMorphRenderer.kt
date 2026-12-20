@@ -560,10 +560,10 @@ class GlassMorphRenderer(
         val extent = bounds.size.minDimension / scope.density
         val anchorExtent = sourceNativeMaterial?.minimumDimension?.takeIf(Float::isFinite) ?: extent
         val opticalExtent = anchorExtent + (extent - anchorExtent) * menuStyle
+        val geometry = if (lowFrost) navigationGlassGeometryProfile(opticalExtent, NavigationGlassMaterial.Clear, appearance.resolvedGlassIntensity)
+        else if (sourceFilterProgress == null) navigationGlassGeometryProfile(extent, materialPreset)
+        else navigationGlassMorphProfile(opticalExtent, sourceFilterMaterial, materialPreset, sourceFilterProgress)
         val strength = appearance.resolvedGlassIntensity
-        val geometry = if (lowFrost) navigationGlassGeometryProfile(opticalExtent, NavigationGlassMaterial.Clear, strength)
-        else if (sourceFilterProgress == null) navigationGlassGeometryProfile(extent, materialPreset, strength)
-        else navigationGlassMorphProfile(opticalExtent, sourceFilterMaterial, materialPreset, sourceFilterProgress, strength)
         val wallLimit = glassWallLimit(minOf(opticalExtent, extent) * scope.density)
         val lensHeight = if (refractionHeight.value.isFinite()) {
             minOf(with(scope) { refractionHeight.toPx() }, wallLimit) * glassWallScale(strength)
@@ -1123,8 +1123,7 @@ fun rememberMorphingNavigationGlass(
     darkFraction: Float = if (isDark) 1f else 0f,
 ): Modifier {
     val surfaceMaterial = material.takeUnless { lensSource }
-    val appearance = LocalGlassAppearance.current
-    val diffusion = appearance.resolvedGlassDiffusion
+    val diffusion = LocalGlassAppearance.current.resolvedGlassDiffusion
     val surfaceFrost = if (lensSource) 8.dp * diffusion else frostRadius ?: navigationGlassFrostPoints(diffusion).dp
     val renderer = rememberGlassMorphRenderer(
         backdrop, active, surfaceFrost,
@@ -1152,7 +1151,7 @@ fun rememberMorphingNavigationGlass(
                     ((visualEnd.y - origin.y) / size.height.coerceAtLeast(1f)).coerceAtLeast(0.001f),
                 )
                 val opticalScale = maxOf(1f, sampleScale.x, sampleScale.y)
-                val profile = navigationGlassGeometryProfile(size.minDimension / density, surfaceMaterial, appearance.resolvedGlassIntensity)
+                val profile = navigationGlassGeometryProfile(size.minDimension / density, surfaceMaterial)
                 val fillRatio = if (surfaceMaterial == NavigationGlassMaterial.Clear) 1f else 8f / 5f
                 val mipLod = nativeNavigationGlassLod(surfaceFrost.toPx() * opticalScale * DefaultGlassRenderScale * fillRatio)
                 val mipSupport = 4.5f * (2f.pow(ceil(mipLod)) - 1f) / DefaultGlassRenderScale

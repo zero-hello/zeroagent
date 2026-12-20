@@ -99,7 +99,7 @@ import me.rerere.zeroagent.ui.components.ui.ChainOfThought
 import me.rerere.zeroagent.ui.components.ui.ChainOfThoughtScope
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
-import me.rerere.zeroagent.ui.components.ui.rememberToasterState
+import com.dokar.sonner.rememberToasterState
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.theme.ZeroAgentTheme
 import me.rerere.zeroagent.utils.exportImage

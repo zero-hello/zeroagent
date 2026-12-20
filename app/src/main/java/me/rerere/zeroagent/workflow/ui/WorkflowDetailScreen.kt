@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.workflow.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+
 import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.foundation.background
@@ -134,9 +137,7 @@ fun WorkflowDetailScreen(
             me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 ) {
                     Button(shapes = ButtonDefaults.shapes(), onClick = {
                         scope.launch {

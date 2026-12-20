@@ -1,6 +1,6 @@
 package me.rerere.zeroagent.ui.context
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import me.rerere.zeroagent.ui.components.ui.ToasterState
+import com.dokar.sonner.ToasterState
 
 val LocalToaster = staticCompositionLocalOf<ToasterState> { error("Not provided") }

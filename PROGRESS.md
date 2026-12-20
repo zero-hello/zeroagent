@@ -1,3 +1,9 @@
+## v3.3.7（79）｜還原 v3.3.2 液態玻璃 · 2026-12-20
+
+- v3.3.2 公開提交 4180e75f 與本機 172dd2444 的來源樹相同。原版渲染、參數、彈簧、搜尋、選單、通知、Sheet 與 Dialog 已還原。Glasmio 唯一保留的新版邏輯是已消耗的取消事件不切換分頁，避免取消拖曳誤觸。
+- 五個子頁分頁列沿用原版合併尾端的 Glasmio 導覽列，七個固定操作區使用原版底部工具列。保留直發、口頭確認、提示詞清理、指揮中心、徽章和彩蛋。
+- 全專案 testDebugUnitTest 有 3,852 項通過，0 項失敗，1 項因 Windows 不支援建立符號連結略過。Android 15 專用模擬器由 78 覆蓋安裝至 79，首次安裝時間保留，核對裝置 APK SHA-256 後兩次啟動皆進入前景，未見應用程式閃退。本輪僅驗證程式碼、測試、ADB 文字與封裝結果，未做畫面驗收。
+
 ## v3.3.6（78）｜玻璃容器形變與向量徽章 · 2026-12-20
 
 - 參考 v3.2.2 的 Glasmio 速度濾波與雙軸彈簧、v3.2.4 的搜尋工具列和 v3.3.3 的選單形變。保留同一 Activity 的覆層、返回手勢和關閉互斥。兩個加號從按鈕實際邊界展開，內容維持原字級。搜尋和底欄分開排版，底欄只變形透鏡。
@@ -449,11 +455,6 @@ arm64-v8a 與 x86_64 分別完成正式建置。每份 27 個原生庫均通過 
 - Gradle 使用 `useLegacyPackaging = true` 保留安裝提取，`noCompress` 保留原生庫未壓縮。正式 APK 執行 `scripts/align-release-apks.py`（zipalign 後重簽）。兩個 ABI 各 26 支原生庫的 ELF 載入段與 APK 偏移均通過 16 KB 檢查，正式簽章未變。依本輪要求全程使用純 JVM，裝置安裝與啟動待實測。
 - GitHub 確認 v2.6.3 為公開正式最新版。main 與 v2.6.3 標籤指向 6a1b76363ad393d2ca933ff026192f9bda1ba8d1。雙 ABI APK、SHA-256、16 KB 對齊報告、驗收報告與 App 內更新資訊已回讀核對。
 
-
-## 2026-11-29 App Designer Pro 本機保存與 UI／UX 規範
-
-- 完整技能與 ZIP 備份保存在 `E:\AndroidTools\private-skills\app-designer-pro\`。備份與下載原件的 SHA-256 一致。已閱讀 `SKILL.md` 及隨附的 21 份參考文件。
-- 已在根目錄 `AGENTS.md` 設定 UI／UX 自動觸發，採用 Jetpack Compose、Roborazzi 純 JVM 截圖與 ZeroFlow Typography V2，保留 ZeroFlow UI V2 品牌規範，並要求三方向比較及獨立 Visual Critic 逐張審查。
 
 ## 2026-11-30 ZeroAgent v2.6.5 候選
 

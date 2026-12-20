@@ -34,27 +34,10 @@ const val DefaultGlassIntensity: Float = .85f
 fun normalizeGlassIntensity(value: Float): Float =
     value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DefaultGlassIntensity
 
-/** Shared by native lenses, popup surfaces, fallback rendering and developer diagnostics. */
-fun resolveGlassIntensity(saved: Float): Float =
-    normalizeGlassIntensity(GlassInspection.intensityOverride.value ?: saved)
-
 fun glassIntensityPercent(value: Float): Int =
     kotlin.math.round(normalizeGlassIntensity(value) * 100f).toInt()
 
-/** Single calibrated curve for AGSL, render-effect surfaces and low-power fallback. */
-@Immutable
-data class GlassOptics(val level: Float) {
-    val wall get() = .28f + .72f * level
-    val travel get() = .10f + .90f * level * (.70f + .30f * level)
-    val edge get() = .38f + .62f * level
-    val highlight get() = .42f + .64f * level
-    val frost get() = 1.25f - .55f * level
-    val panelFrost get() = 4.2f - 2.3f * level
-    val diffusion get() = .11f - .075f * level
-    val panelVeil get() = .55f - .24f * level
-}
-fun glassOptics(value: Float) = GlassOptics(normalizeGlassIntensity(value))
-
+// Diffusion and optical strength are independent. The optical slider never raises blur.
 const val DefaultGlassDiffusion: Float = 0f
 
 fun normalizeGlassDiffusion(value: Float): Float =
@@ -77,10 +60,10 @@ data class GlassAppearance(
         get() = !reduceTransparency
 
     val resolvedGlassIntensity: Float
-        get() = resolveGlassIntensity(glassIntensity)
+        get() = normalizeGlassIntensity(GlassInspection.intensityOverride.value ?: glassIntensity)
 
     val resolvedGlassDiffusion: Float
-        get() = maxOf(normalizeGlassDiffusion(glassDiffusion), glassOptics(resolvedGlassIntensity).diffusion)
+        get() = normalizeGlassDiffusion(glassDiffusion)
 }
 
 // ZeroAgent adjusts diffusion live. Invalidate only material readers during a drag.

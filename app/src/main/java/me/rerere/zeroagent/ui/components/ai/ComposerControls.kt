@@ -137,8 +137,11 @@ private fun GlassComposerAction(
         onLongClick = onLongSend.takeIf { mode == ComposerPrimary.Send },
         role = GlassRole.Button,
     ) {
-        androidx.compose.runtime.key(mode) {
-            val current = mode
+        AnimatedContent(
+            targetState = mode,
+            label = "Composer action icon",
+            transitionSpec = { fadeIn(ZeroMotion.snappy()) togetherWith fadeOut(ZeroMotion.fluid()) },
+        ) { current ->
             val icon = when (current) {
                 ComposerPrimary.Voice -> ZeroIcons.Mic
                 ComposerPrimary.Stop -> ZeroIcons.Stop

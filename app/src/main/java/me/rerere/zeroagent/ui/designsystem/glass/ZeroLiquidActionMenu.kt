@@ -1,8 +1,6 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -22,9 +20,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import me.rerere.zeroagent.ui.components.ui.GlassDropdown
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
@@ -139,56 +135,66 @@ private fun LiquidMenu(
         onDispose { host?.menuClosed(owner) }
     }
     var expanded by remember { mutableStateOf(externalAnchor != null) }
-    var bounds by remember { mutableStateOf<Rect?>(null) }
-    Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }) {
-        anchor { host?.menuOpened(owner); expanded = true }
-    }
-    fun close() {
-        expanded = false
-        host?.menuClosed(owner)
-        onClosed()
-    }
-    GlassDropdown(expanded, ::close, fillPanel = true,
-        modifier = Modifier.width(if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp),
-        anchor = externalAnchor ?: bounds, gap = aboveAnchorGap ?: 6.dp, preferAbove = aboveAnchorGap != null,
-    ) {
-        val exit = me.rerere.zeroagent.ui.components.ui.LocalModalExit.current
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val rows = entries.size + (if (reactions.isEmpty()) 0 else 1) + (if (modelControls == null) 0 else 3)
+    GlasmioMenu(
+        expanded = expanded,
+        onExpandedChange = { open ->
+            if (open) host?.menuOpened(owner)
+            expanded = open
+        },
+        itemCount = rows,
+        modifier = modifier,
+        menuWidth = if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp,
+        alignToAnchorStart = aboveAnchorGap != null || externalAnchor != null,
+        aboveAnchorGap = aboveAnchorGap,
+        morphFromAnchor = true,
+        exportChildBackdrop = false,
+        externalAnchorBounds = externalAnchor,
+        anchor = anchor,
+        onClosed = {
+            host?.menuClosed(owner)
+            val action = pending
+            pending = null
+            onClosed()
+            action?.invoke()
+        },
+    ) { _, close ->
         fun choose(action: () -> Unit) {
-            if (!expanded) return
-            if (exit != null) exit(action) else { close(); action() }
+            if (!expanded || pending != null) return
+            pending = action
+            close()
         }
-        Column(Modifier.fillMaxWidth()) {
-            modelControls?.invoke { choose(it) }
-            if (reactions.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth()) {
-                    reactions.forEach { emoji ->
-                        Box(
-                            Modifier.weight(1f).height(44.dp)
-                                .semantics { selected = emoji == selectedReaction }
-                                .clickable(interactionSource = null, indication = null, role = Role.Button) {
-                                    choose { onReact?.invoke(emoji) }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(emoji, style = if (emoji == selectedReaction) MaterialTheme.typography.headlineSmall
-                                else MaterialTheme.typography.titleLarge)
-                        }
+        modelControls?.invoke { choose(it) }
+        if (reactions.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth()) {
+                reactions.forEach { emoji ->
+                    Box(
+                        Modifier.weight(1f).height(44.dp)
+                            .semantics { selected = emoji == selectedReaction }
+                            .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                                choose { onReact?.invoke(emoji) }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(emoji, style = if (emoji == selectedReaction) MaterialTheme.typography.headlineSmall
+                            else MaterialTheme.typography.titleLarge)
                     }
                 }
             }
-            entries.forEach { entry ->
-                GlasmioMenuItem(
-                    title = entry.title,
-                    onClick = { choose(entry.onClick) },
-                    destructive = entry.destructive,
-                    checked = entry.checked,
-                    rowHeight = 44.dp,
-                    icon = {
-                        Icon(entry.icon, null, modifier = Modifier.size(20.dp),
-                            tint = if (entry.destructive) ZeroTheme.colors.destructive else ZeroTheme.colors.textPrimary)
-                    },
-                )
-            }
+        }
+        entries.forEach { entry ->
+            GlasmioMenuItem(
+                title = entry.title,
+                onClick = { choose(entry.onClick) },
+                destructive = entry.destructive,
+                checked = entry.checked,
+                rowHeight = 44.dp,
+                icon = {
+                    Icon(entry.icon, null, modifier = Modifier.size(20.dp),
+                        tint = if (entry.destructive) ZeroTheme.colors.destructive else ZeroTheme.colors.textPrimary)
+                },
+            )
         }
     }
 }

@@ -457,7 +457,7 @@ private fun ModelList(
 
     var footerHeight by remember { mutableStateOf(0) }
     val clearance = with(androidx.compose.ui.platform.LocalDensity.current) { footerHeight.toDp() }
-    Box(Modifier.fillMaxSize()) {
+    me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost(modifier = Modifier.fillMaxSize(), sampledContent = {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = clearance + 20.dp),
@@ -532,10 +532,10 @@ private fun ModelList(
                 }
             }
         }
-        me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()
-            .onSizeChanged { footerHeight = it.height }.padding(horizontal = 12.dp, vertical = 8.dp), role = me.rerere.zeroagent.ui.designsystem.glass.GlassRole.Dock) {
+    }, overlayContent = {
+        me.rerere.zeroagent.ui.designsystem.glass.ActionDock(Modifier.align(Alignment.BottomCenter).onSizeChanged { footerHeight = it.height }) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -563,7 +563,7 @@ private fun ModelList(
             )
         }
         }
-    }
+    })
 }
 
 @Composable

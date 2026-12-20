@@ -30,10 +30,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
-fun pressHighlightSpring() = spring(.72f, 430f, 0.001f)
+fun pressHighlightSpring() = spring(0.5f, 300f, 0.001f)
 
 /** Limit the touch light over bright content independently of the native flex spring. */
-val LocalClickGlowPeak = staticCompositionLocalOf { .30f }
+val LocalClickGlowPeak = staticCompositionLocalOf { 1f }
 
 class InteractiveHighlight(
     val animationScope: CoroutineScope,
@@ -43,7 +43,7 @@ class InteractiveHighlight(
     internal var pressAnimationSpec: ((isPressed: Boolean) -> AnimationSpec<Float>)? = null
     private val pressProgressAnimationSpec = pressHighlightSpring()
     private val positionAnimationSpec =
-        spring(.72f, 430f, Offset.VisibilityThreshold)
+        spring(0.5f, 300f, Offset.VisibilityThreshold)
 
     private val pressProgressAnimation =
         Animatable(0f, 0.001f)
@@ -185,18 +185,15 @@ class InteractiveHighlight(
 
     val modifier: Modifier = highlightModifier()
 
-    private fun followPointer(point: Offset) {
-        // Ignore subpixel jitter while holding. Keep measuring from the last painted
-        // point so even a slow drag still moves the highlight across the lens.
-        if (!isPressed || (point - positionAnimation.value).getDistanceSquared() < 1f) return
-        animationScope.launch(start = CoroutineStart.UNDISPATCHED) { positionAnimation.snapTo(point) }
-    }
-
     // A drag consumed by a parent scroll ends position tracking only. Clickable will
     // issue its matching PressInteraction.Cancel when the gesture leaves the button.
     val positionModifier: Modifier = Modifier.pointerInput(this@InteractiveHighlight) {
         inspectDragGestures { change, delta ->
-            if (delta != Offset.Zero) followPointer(change.position)
+            if (delta != Offset.Zero && isPressed) {
+                animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    positionAnimation.snapTo(change.position)
+                }
+            }
         }
     }
 
@@ -214,7 +211,7 @@ class InteractiveHighlight(
                     endPress()
                 }
             ) { change, _ ->
-                followPointer(change.position)
+                if (isPressed) animationScope.launch(start = CoroutineStart.UNDISPATCHED) { positionAnimation.snapTo(change.position) }
             }
         }
 }
