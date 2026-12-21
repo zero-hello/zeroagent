@@ -595,7 +595,7 @@ private fun ChatListNormal(
                         }
                     }) {
                         Icon(ZeroIcons.Down, contentDescription = null, tint = colors.textPrimary)
-                        Text("回到最新回覆", color = colors.textPrimary)
+                        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_jump_to_latest_reply), color = colors.textPrimary)
                     }
                 }
             }

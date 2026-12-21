@@ -121,12 +121,12 @@ fun VisualAssistPage() {
     val bitmap = remember(capture.frame?.timestamp) {
         capture.frame?.jpeg?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("相機與螢幕協助") }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_camera_and_screen_assistance)) }, navigationIcon = { BackButton() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("相機與螢幕會在本機預覽，只有按下「詢問」時才把當下的一張圖片與問題傳給選定供應商。螢幕分享可從系統通知停止；受保護畫面可能無法擷取。")
-            Text("這是畫面問答，尚不會自動操作其他 App。", style = MaterialTheme.typography.bodySmall)
-            if (choices.isEmpty()) Text("沒有已啟用且標記支援圖片輸入的對話模型，請先到供應商設定加入。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_camera_and_screen_will_preview_locally))
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_is_a_screen_question_and_answer), style = MaterialTheme.typography.bodySmall)
+            if (choices.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_conversation_models_that_are_not_enabled_and))
             choices.forEach { (provider, model) ->
                 Row(Modifier.fillMaxWidth()) {
                     RadioButton(selected = selectedId == model.id.toString(), enabled = !busy,
@@ -148,11 +148,11 @@ fun VisualAssistPage() {
             }) { Text(if (capture.active) "螢幕擷取中 · 每秒更新" else "開始螢幕分享") }
             if (capture.active) TextButton(onClick = {
                 context.startService(Intent(context, VisualCaptureService::class.java).setAction(VisualCaptureService.STOP))
-            }) { Text("保留目前畫面並停止") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_keep_the_current_picture_and_stop)) }
             bitmap?.let { Image(it, contentDescription = "目前擷取畫面", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             capture.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            OutlinedTextField(question, { question = it }, label = { Text("想詢問畫面上的什麼？") },
+            OutlinedTextField(question, { question = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_want_to_ask_what_s_on_the)) },
                 enabled = !busy, minLines = 2, modifier = Modifier.fillMaxWidth())
             Button(enabled = chosen != null && question.isNotBlank() && !busy && (cameraEnabled || capture.frame != null), onClick = {
                 if (cameraEnabled) {
@@ -187,7 +187,7 @@ fun VisualAssistPage() {
             }) { Text(if (busy) "分析中…" else "詢問目前畫面") }
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                TextButton(onClick = { cameraRequest.incrementAndGet(); request?.cancel(); busy = false }) { Text("取消分析") }
+                TextButton(onClick = { cameraRequest.incrementAndGet(); request?.cancel(); busy = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_the_analysis)) }
             }
             if (answer.isNotBlank()) SelectionContainer { Text(answer) }
         }

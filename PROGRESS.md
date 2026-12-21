@@ -1,3 +1,15 @@
+## v3.4.0（82）｜介面、對話與下載 · 2026-12-21
+
+- 統一對話框磨砂背景、控制按鈕、Sheet 實色底板與頂欄柔焦，補上以萬用匯入直接呼叫 Material 彈窗的八個檔案。全專案 Kotlin 掃描與文字盤點見本機交付目錄 UI-AUDIT.md。
+- 首頁固定三個分頁，移除捲動收合與搜尋鍵。沿用 v3.3.2 的七個玻璃核心 Git 物件，團隊卡片使用既有手勢。另行接入 HDR 亮部輸出，情境記憶開關增加固定裁切。
+- 依綁定 Agent 還原空對話，沒有模型時延後建立資料列，重新進入提示選模。長按刪除對話保留個人 Agent。更新改為 WorkManager 唯一工作、可續傳檔及通知，完成後由前台啟動安裝。
+- 27 個地區語系逐一核對 4,181 條字串和兩組複數，無缺鍵及格式參數差異。離線機翻與人工校正，未完成逐語種母語審校。
+- 12 個模組共 3,859 項測試，3,858 項通過、0 失敗。WorkspaceTreeTest 的符號連結案例因主機缺少建立連結權限略過。
+- 兩個正式 APK 已用原憑證簽署並以 v2 和 v3 驗證。各 28 個原生庫含 Sherpa JNI，16 KB ELF 及 ZIP 對齊通過，無原生除錯資訊。resources.arsc 未壓縮且為 4 位元組對齊。封裝掃描共 3,556 個項目，0 警示。
+- Android 15 專用 x86_64 模擬器從版本 81 覆蓋升級至 82。保留安裝時間，兩次啟動進入前台。團隊下滑前後的三個觸控區座標完全相同。設定頁搜尋和返回、五種地區語言切換、助理兩次喚出及返回與外部點擊關閉均通過。助理角色與語言已還原，未觀察到 App 崩潰。模擬器的 UIAutomator 在輸出 XML 後結束時回傳 139，已確認崩潰程序名稱為該系統工具。
+- 兩輪各四次底欄拖曳，gfxinfo P90 分別 25 及 22 ms，P95 為 28 及 24 ms。模擬器回報 480 Hz，慢幀比例 91.13% 與 91.81%。無舊版同條件數據，無法判定改善幅度或證明實機零卡頓。
+- 該顯示器不支援 HDR。未進行實機 HDR 亮度、視覺對照、熄屏後跨程序續傳及完整語音喚醒測試。Range 回應、快取與對話回歸由測試覆蓋。
+
 ## v3.3.9（81）｜恢復 v3.3.2 原版玻璃 · 2026-12-21
 
 - 公開標籤 v3.3.2（4180e75f）與本機 172dd2444 共用來源樹 29238a78。從該樹原樣取回 GlassSurface、NativeControlLens、NativeControlLensOptics、NavigationGlassFilter、NavigationGlassGeometry、NativeGlassRefraction 與 GlassBottomBar。七個 Git 物件、ZeroGlassCustomizer、Theme 及 ZeroGlassSurface 渲染段均核對相符。Glasmio 唯一差異為保留 HorizontalControlGesture 的取消事件防誤切修復。

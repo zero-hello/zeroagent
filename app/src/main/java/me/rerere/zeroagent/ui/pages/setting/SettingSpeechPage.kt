@@ -100,8 +100,8 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Rambler 去除口頭禪", style = MaterialTheme.typography.titleMedium)
-                            Text("轉錄時略過「呃」、「嗯」與 um 等停頓詞，保留中英混合內容。", style = MaterialTheme.typography.bodySmall)
+                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_filler_words_in_rambler), style = MaterialTheme.typography.titleMedium)
+                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_skip_filler_words_such_as_um_and), style = MaterialTheme.typography.bodySmall)
                         }
                         me.rerere.zeroagent.ui.components.ui.Switch(checked = filter, onCheckedChange = {
                             filter = it

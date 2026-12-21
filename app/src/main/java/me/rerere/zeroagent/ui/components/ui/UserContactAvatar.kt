@@ -94,6 +94,6 @@ internal fun UserContactAvatar(modifier: Modifier = Modifier, contentDescription
             Portrait.lock.withLock {
                 if (withContext(Dispatchers.IO) { !target.exists() || target.delete() }) Portrait.bitmap = null
             }
-        } }) { Text("使用預設頭像") }
+        } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_default_avatar)) }
     }
 }

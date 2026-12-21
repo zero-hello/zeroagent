@@ -31,10 +31,14 @@ internal class VerifiedUpdateCache(private val directory: File, private val lega
     }
 
     /** Call before downloading a replacement. Only delete APKs owned by this updater. */
-    fun cleanStale() {
+    fun cleanStale(resuming: UpdateDownload? = null) {
+        val keep = resuming?.let(::checkedName)
         for (folder in listOfNotNull(directory, legacyDirectory)) {
             folder.listFiles()?.forEach { file ->
-                if (file.isFile && (apkName.matches(file.name.removeSuffix(".sha256")) ||
+                val partial = file.name.endsWith(".part") || file.name.endsWith(".resume")
+                val original = file.name.substringBeforeLast('.')
+                val abandoned = partial && apkName.matches(original) && (folder != directory || original != keep)
+                if (file.isFile && (abandoned || apkName.matches(file.name.removeSuffix(".sha256")) ||
                         partialName.matches(file.name))) {
                     file.delete()
                 }
@@ -66,7 +70,7 @@ internal class VerifiedUpdateCache(private val directory: File, private val lega
             return size in 1..MAX_BYTES && (positiveSize(asset)?.let { size == it } ?: true)
         }
 
-        private suspend fun checksum(file: File): String {
+        internal suspend fun checksum(file: File): String {
             val context = currentCoroutineContext()
             val digest = MessageDigest.getInstance("SHA-256")
             file.inputStream().buffered().use { input ->

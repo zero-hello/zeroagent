@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.display
 
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.view.Display
@@ -19,11 +23,15 @@ internal fun Display?.supportsWaterHdr(): Boolean = this != null && Build.VERSIO
 internal fun desiredZeroHdrHeadroom(ratio: Float): Float =
     if (ratio.isFinite()) ratio.coerceIn(MinimumHdrHeadroom, MaximumHdrHeadroom) else MinimumHdrHeadroom
 
+internal val LocalHdrOutput = staticCompositionLocalOf<State<Float>> { mutableFloatStateOf(1f) }
+
 internal class ZeroHdrController(private val window: Window) {
+    private val output = mutableFloatStateOf(1f)
+    val headroom: State<Float> get() = output
     private var observedDisplay: Display? = null
     private var enabled = true
     private val ratioListener = Consumer<Display> { display ->
-        if (Build.VERSION.SDK_INT >= 35 && enabled && display == observedDisplay) updateHeadroom(display)
+        if (Build.VERSION.SDK_INT >= 34 && enabled && display == observedDisplay) applyOutput(display)
     }
 
     fun update(enabled: Boolean) {
@@ -33,9 +41,10 @@ internal class ZeroHdrController(private val window: Window) {
         val mode = if (active) ActivityInfo.COLOR_MODE_HDR else ActivityInfo.COLOR_MODE_DEFAULT
         if (window.colorMode != mode) window.colorMode = mode
         if (Build.VERSION.SDK_INT >= 34) observe(if (active) display else null)
-        if (Build.VERSION.SDK_INT >= 35) {
-            if (active && display != null) updateHeadroom(display)
-            else if (window.desiredHdrHeadroom != 1f) window.desiredHdrHeadroom = 1f
+        if (active && display != null && Build.VERSION.SDK_INT >= 34) applyOutput(display)
+        else {
+            output.floatValue = 1f
+            if (Build.VERSION.SDK_INT >= 35 && window.desiredHdrHeadroom != 1f) window.desiredHdrHeadroom = 1f
         }
     }
 
@@ -52,9 +61,10 @@ internal class ZeroHdrController(private val window: Window) {
         display?.registerHdrSdrRatioChangedListener(window.context.mainExecutor, ratioListener)
     }
 
-    @RequiresApi(35)
-    private fun updateHeadroom(display: Display) {
+    @RequiresApi(34)
+    private fun applyOutput(display: Display) {
         val preferred = desiredZeroHdrHeadroom(display.hdrSdrRatio)
-        if (window.desiredHdrHeadroom != preferred) window.desiredHdrHeadroom = preferred
+        output.floatValue = preferred
+        if (Build.VERSION.SDK_INT >= 35 && window.desiredHdrHeadroom != preferred) window.desiredHdrHeadroom = preferred
     }
 }

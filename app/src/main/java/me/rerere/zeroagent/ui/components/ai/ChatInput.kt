@@ -271,7 +271,7 @@ fun ChatInput(
                     (assistant.localTools.isNotEmpty() || assistant.mcpServers.isNotEmpty() || assistant.workspaceId != null)
                 ) {
                     Text(
-                        "這個模型可以回覆文字，但無法使用助理工具。",
+                        androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_model_can_reply_to_text_but),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

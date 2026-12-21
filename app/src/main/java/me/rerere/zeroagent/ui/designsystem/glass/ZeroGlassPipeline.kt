@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import me.rerere.zeroagent.ui.display.hdrHighlightOutput
+
 import me.rerere.zeroagent.ui.display.supportsWaterHdr
 
 import android.os.Build
@@ -197,7 +199,7 @@ fun ZeroGlassSurface(
             InsideGlassSurface provides true,
         ) {
             GlassSurface(
-                modifier = modifier,
+                modifier = modifier.hdrHighlightOutput(),
                 backdrop = source,
                 shape = shape,
                 material = NavigationGlassMaterial.Clear,

@@ -195,11 +195,16 @@ internal fun LanguageList(selected: String, onSelect: (String) -> Unit) {
             val name = when (tag) {
                 "" -> stringResource(R.string.zeroagent_language_system)
                 "zh-TW" -> "繁體中文（台灣）"
+                "zh-HK" -> "繁體中文（香港）"
                 "zh-CN" -> "简体中文"
-                else -> locale.getDisplayLanguage(locale)
+                "en-US" -> "English (US)"
+                "en-GB" -> "English (UK)"
+                "pt-BR" -> "Português (Brasil)"
+                "pt-PT" -> "Português (Portugal)"
+                else -> locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
             }
             val translation = if (tag.isEmpty()) stringResource(R.string.zeroagent_language_hint)
-                else locale.getDisplayName(Locale.TRADITIONAL_CHINESE)
+                else locale.getDisplayName(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
             PreferenceChoice(name, tag == selected, onClick = { onSelect(tag) }, subtitle = translation)
             if (index != options.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = ZeroTheme.colors.borderSubtle)
         }
@@ -317,14 +322,12 @@ internal fun ClearCacheDialog(clearing: Boolean, error: Boolean, onClose: () -> 
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = onClose, enabled = !clearing, modifier = Modifier.weight(1f), shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.surface, contentColor = colors.textPrimary),
-                ) { Text(stringResource(R.string.cancel)) }
-                Button(
-                    onClick = onConfirm, enabled = !clearing, modifier = Modifier.weight(1f), shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBA3439), contentColor = Color.White),
-                ) { Text(stringResource(R.string.zero_settings_cache_confirm)) }
+                me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = onClose,
+                    enabled = !clearing, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
+                me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = onConfirm,
+                    enabled = !clearing, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.zero_settings_cache_confirm), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

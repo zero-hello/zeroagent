@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -90,30 +91,30 @@ internal fun PreviewWorkspace() {
         if (urls.isNotEmpty()) pendingRun = next
         else try { showPreview(next) } catch (failure: IllegalArgumentException) { notice = failure.message.orEmpty() }
     }
-    Text("支援單頁 HTML、CSS 和原生 JavaScript。需要伺服器、編譯工具或外部套件的專案無法在這裡執行。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_supports_single_page_html_css_and_native))
     WorkspaceField(html, { html = it }, "HTML", 4, cap = 65_000)
     WorkspaceField(css, { css = it }, "CSS", 3, cap = 40_000)
     WorkspaceField(js, { js = it }, "JavaScript", 3, cap = 65_000)
     WorkspaceField(sources, { sources = it }, "公開圖片網址（選填，每行一個）", 2, cap = 4000)
-    Text("最多三張 PNG、JPEG 或 WebP，每張 384 KiB。用 {{asset1}} 等代號引用，執行前會顯示這次要下載的網址。", style = MaterialTheme.typography.bodySmall)
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_up_to_three_png_jpeg_or_webp), style = MaterialTheme.typography.bodySmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(enabled = downloading == null && (html.isNotBlank() || css.isNotBlank() || js.isNotBlank()),
-            onClick = ::tryPreview) { Text("執行預覽") }
+            onClick = ::tryPreview) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_run_preview)) }
         TextButton(enabled = document != null || downloading != null, onClick = {
             downloading?.cancel()
             document = null
             console.clear()
             notice = "已停止。"
-        }) { Text("停止") }
-        TextButton(enabled = document != null, onClick = { exporter.launch("zeroagent-preview.html") }) { Text("匯出 HTML") }
+        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop)) }
+        TextButton(enabled = document != null, onClick = { exporter.launch("zeroagent-preview.html") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_html)) }
     }
     pendingRun?.let { run ->
         AlertDialog(
             onDismissRequest = { pendingRun = null },
-            title = { Text("下載這次預覽的公開圖片？") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_download_this_preview_of_the_public_image)) },
             text = {
                 Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-                    Text("App 只會下載下列網址的圖片，並將圖片交給離線預覽。網址的網站可能記錄這次連線。")
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_app_will_only_download_images_from))
                     run.urls.forEach { Text(it.toString(), style = MaterialTheme.typography.bodySmall) }
                 }
             },
@@ -134,17 +135,17 @@ internal fun PreviewWorkspace() {
                             downloading = null
                         }
                     }
-                }) { Text("同意下載並執行") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_agree_to_download_and_execute)) }
             },
-            dismissButton = { TextButton(onClick = { pendingRun = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { pendingRun = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
     if (notice.isNotBlank()) Text(notice)
     val snapshot = document
     if (snapshot != null) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(widthMode == "full", { widthMode = "full" }, { Text("可用寬度") })
-            FilterChip(widthMode == "phone", { widthMode = "phone" }, { Text("窄手機") })
+            FilterChip(widthMode == "full", { widthMode = "full" }, { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_available_width)) })
+            FilterChip(widthMode == "phone", { widthMode = "phone" }, { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_narrow_phone)) })
         }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.TopCenter) {
@@ -257,20 +258,20 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
     var sourceNotice by rememberSaveable { mutableStateOf("") }
     var pending by remember { mutableStateOf<String?>(null) }
     fun save(value: List<AcceptanceRow>) = LabPreferences.set(context, "acceptance_data", Json.encodeToString(value))
-    Text("每行一項需求。只閱讀過成品時選「內容已核對」，實際操作並記錄結果後再選「實測通過」。紀錄保存在此裝置。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_every_line_of_demand_only_read_the))
     WorkspaceField(requirements, { requirements = it }, "新增多項需求，每行一項", 3, cap = 10_000)
     val lines = requirements.lines().map(String::trim).filter(String::isNotBlank)
     Button(enabled = lines.isNotEmpty() && rows.size + lines.size <= 120, onClick = {
         save(rows + lines.map { AcceptanceRow(requirement = it) }); requirements = ""
-    }) { Text("加入驗收表") }
-    if (lines.size + rows.size > 120) Text("一份驗收表最多 120 項。", color = MaterialTheme.colorScheme.error)
+    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_add_to_checklist)) }
+    if (lines.size + rows.size > 120) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_up_to_120_checklist_items), color = MaterialTheme.colorScheme.error)
     if (rows.isNotEmpty()) {
         val known = rows.count { it.effectiveStatus(currentDigest) == "內容已核對" }
         val tested = rows.count { it.effectiveStatus(currentDigest) == "實測通過" }
-        Text("內容已核對 $known · 實測通過 $tested · 尚未驗證 ${rows.size - known - tested}")
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reviewed_tested_unverified, known, tested, rows.size - known - tested))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(enabled = checkedRows.isNotEmpty(), onClick = { pending = "reset" }) { Text("重設勾選項目的驗收狀態") }
-            TextButton(onClick = { pending = "delete" }) { Text("清除整份表") }
+            TextButton(enabled = checkedRows.isNotEmpty(), onClick = { pending = "reset" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_the_acceptance_status_of_the_check)) }
+            TextButton(onClick = { pending = "delete" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_checklist)) }
         }
     }
     rows.forEach { row ->
@@ -278,7 +279,7 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
             headlineContent = { Text(row.requirement) },
             supportingContent = {
                 Text(row.effectiveStatus(currentDigest))
-                if (row.needsArtifactReview(currentDigest)) Text("成品版本已變更或缺少版本紀錄，請重新驗收。")
+                if (row.needsArtifactReview(currentDigest)) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_finished_version_has_been_changed_or))
             },
             leadingContent = { Checkbox(row.id in checkedRows, { checkedRows = ArrayList(if (it) checkedRows + row.id else checkedRows - row.id) }) },
             trailingContent = { TextButton(onClick = {
@@ -298,25 +299,25 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
             WorkspaceField(evidence, { evidence = it }, "對應修改、驗證環境和結果", 3, cap = 2500)
             WorkspaceField(sourceUrl, { sourceUrl = it; sourceNotice = "" }, "檢查結果或修改的 HTTPS 連結（選填）", cap = 2000)
             if (sourceUrl.isNotBlank() && !isAcceptanceUrl(sourceUrl)) {
-                Text("請輸入完整的 HTTPS 網址。", color = MaterialTheme.colorScheme.error)
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_please_enter_the_full_https_url), color = MaterialTheme.colorScheme.error)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(linksArtifact, { linksArtifact = it })
-                Text("這一項可從成品工作區查看")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_can_be_viewed_from_the_finished))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (isAcceptanceUrl(sourceUrl)) TextButton(onClick = {
                     runCatching { uriHandler.openUri(sourceUrl.trim()) }
                         .onFailure { sourceNotice = "裝置目前無法開啟這個連結。" }
-                }) { Text("開啟連結") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_link)) }
                 if (linksArtifact) {
-                    TextButton(enabled = artifactAvailable == "true", onClick = openArtifact) { Text("查看目前成品") }
+                    TextButton(enabled = artifactAvailable == "true", onClick = openArtifact) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_current_result)) }
                     row.artifactDigest?.let { digest ->
-                        TextButton(onClick = { evidenceVersion = digest }) { Text("查看驗收時的版本") }
+                        TextButton(onClick = { evidenceVersion = digest }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_the_version_at_the_time_of)) }
                     }
                 }
             }
-            if (linksArtifact && artifactAvailable != "true") Text("請先在 Lab 啟用成品工作區。")
+            if (linksArtifact && artifactAvailable != "true") Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_please_activate_the_finished_work_area_at))
             if (sourceNotice.isNotEmpty()) Text(sourceNotice, color = MaterialTheme.colorScheme.error)
             FilledTonalButton(enabled = (status == "尚未驗證" || evidence.isNotBlank()) &&
                 (sourceUrl.isBlank() || isAcceptanceUrl(sourceUrl)) &&
@@ -327,19 +328,19 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
                         artifactDigest = if (!linksArtifact) null else if (status == "尚未驗證") it.artifactDigest else reviewedDigest) else it
                 })
                 selected = null
-            }) { Text("保存驗收紀錄") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save_the_acceptance_record)) }
         }
     }
     evidenceVersion?.let { digest ->
         AlertDialog(
             onDismissRequest = { evidenceVersion = null },
-            title = { Text("驗收時的成品") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_finished_product_at_the_time_of_acceptance)) },
             text = {
                 Box(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
                     Text(artifactVersions[digest] ?: "這個版本已不在成品歷史中。")
                 }
             },
-            confirmButton = { TextButton(onClick = { evidenceVersion = null }) { Text("關閉") } },
+            confirmButton = { TextButton(onClick = { evidenceVersion = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
     pending?.let { change ->
@@ -349,7 +350,7 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
                 if (change == "reset") save(rows.map { if (it.id in checkedRows) it.copy(status = "尚未驗證", evidence = it.evidence.takeIf(String::isNotBlank)?.let { prior -> "上次紀錄：\n$prior" }.orEmpty().take(2500)) else it })
                 else LabPreferences.remove(context, "acceptance_data")
                 checkedRows = arrayListOf(); pending = null; selected = null
-            }) { Text("確認") } }, dismissButton = { TextButton(onClick = { pending = null }) { Text("取消") } })
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed)) } }, dismissButton = { TextButton(onClick = { pending = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
     }
 }
 
@@ -359,8 +360,8 @@ internal fun PrivateWorkspace() {
     val settings by store.settingsFlow.collectAsStateWithLifecycle()
     val model = settings.findModelById(settings.chatModelId)?.takeIf { it.findProvider(settings.providers)?.enabled == true }
     var open by remember { mutableStateOf(false) }
-    Text("對話只留在這次畫面。關閉會清除文字和這次對話的回覆。若使用雲端模型，供應商端的資料則依其政策處理。")
-    Button(enabled = model != null, onClick = { open = true }) { Text("開始臨時對話") }
-    if (model == null) Text("請先設定可用的預設文字模型。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_conversation_only_stays_in_this_picture))
+    Button(enabled = model != null, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_temporary_chat)) }
+    if (model == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_first_set_the_available_default_text_model))
     if (open) TemporaryChatDialog(settings, model) { open = false }
 }

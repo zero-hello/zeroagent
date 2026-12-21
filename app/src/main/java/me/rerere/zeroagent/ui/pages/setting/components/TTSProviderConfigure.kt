@@ -1177,7 +1177,7 @@ private fun StepTTSConfiguration(
 
     FormItem(
         label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_response_format)) },
-        description = { Text("音频编码格式 (注意 StepFun API 字段名为 camelCase)") }
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_audio_encoding_format_stepfun_api_fields_use)) }
     ) {
         SelectTextField(
             value = setting.responseFormat,
@@ -1195,7 +1195,7 @@ private fun StepTTSConfiguration(
     // Speed
     FormItem(
         label = { Text(stringResource(R.string.setting_tts_page_speed)) },
-        description = { Text("语速 (0.5 - 2.0, 1.0 为正常)") }
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_speed_0_5_2_0_normal_1)) }
     ) {
         OutlinedNumberInput(
             value = setting.speed,
@@ -1212,7 +1212,7 @@ private fun StepTTSConfiguration(
     // Volume
     FormItem(
         label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_volume)) },
-        description = { Text("音量 (0.1 - 2.0, 1.0 为正常)") }
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_volume_0_1_2_0_normal_1)) }
     ) {
         OutlinedNumberInput(
             value = setting.volume,
@@ -1231,7 +1231,7 @@ private fun StepTTSConfiguration(
 
     FormItem(
         label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_sample_rate)) },
-        description = { Text("采样率 (Hz)") }
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_sample_rate_hz)) }
     ) {
         SelectTextField(
             value = setting.sampleRate.toString(),
@@ -1248,7 +1248,7 @@ private fun StepTTSConfiguration(
     // Instruction (仅 stepaudio-2.5-tts 生效)
     FormItem(
         label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_instruction)) },
-        description = { Text("全局语境指令, 仅 stepaudio-2.5-tts 生效 (≤200 字符, 留空不下发)") }
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_global_instructions_for_stepaudio_2_5_tts)) }
     ) {
         OutlinedTextField(
             value = setting.instruction,
@@ -1259,7 +1259,7 @@ private fun StepTTSConfiguration(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("例如: 语气温柔, 语速偏慢") },
+            placeholder = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_for_example_speak_gently_and_slowly)) },
             minLines = 2,
             maxLines = 4,
         )
@@ -1275,7 +1275,7 @@ private fun VolcengineTTSConfiguration(
 
     FormItem(
         label = { Text("API Key") },
-        description = { Text("请填写豆包语音控制台的 API Key，不是火山方舟控制台的 API Key。") }
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_the_doubao_speech_api_key_from)) }
     ) {
         OutlinedTextField(
             value = setting.apiKey,
@@ -1303,8 +1303,8 @@ private fun VolcengineTTSConfiguration(
         )
     }
     FormItem(
-        label = { Text("资源 ID") },
-        description = { Text("需与已开通的服务和音色匹配，默认 seed-tts-2.0。") }
+        label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_resource_id)) },
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_match_the_activated_service_and_voice_default)) }
     ) {
         OutlinedTextField(
             value = setting.resourceId,
@@ -1314,8 +1314,8 @@ private fun VolcengineTTSConfiguration(
         )
     }
     FormItem(
-        label = { Text("音色 ID") },
-        description = { Text("填写控制台中的音色 ID，默认使用 VV 音色。") }
+        label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_voice_id)) },
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_the_voice_id_from_the_console)) }
     ) {
         OutlinedTextField(
             value = setting.speaker,
@@ -1326,7 +1326,7 @@ private fun VolcengineTTSConfiguration(
     }
     FormItem(
         label = { Text(stringResource(R.string.setting_tts_page_speed)) },
-        description = { Text("范围 -50～100，0 为正常语速，-50 为半速，100 为两倍速。") }
+        description = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_range_from_50_to_100_use_0)) }
     ) {
         OutlinedNumberInput(
             value = setting.speechRate,

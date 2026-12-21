@@ -1641,7 +1641,7 @@
   <string name="setting_shizuku_help_body">ثبّت Shizuku من صفحة إصداراته على GitHub، ثم شغّل خدمته: من تطبيق Shizuku على جهاز به صلاحيات root، أو عبر إقران التصحيح اللاسلكي على أندرويد 11 فما فوق (خيارات المطور ← التصحيح اللاسلكي ← إقران جهاز برمز الإقران، ثم تشغيل أمر البدء الذي يعرضه Shizuku). بعد تشغيل الخدمة، انقر على الإذن أعلاه لمنح ZeroAgent الوصول.</string>
   <string name="local_llm_vision_unavailable_caption">النموذج الحالي لا يمتلك قدرات معالجة الصور</string>
   <string name="local_llm_vision_retry">إعادة محاولة الرؤية</string>
-  <string name="local_llm_perf_telemetry_format">الأداء: %1$.2f رمز/ثانية (التجهيز: %2$.2f رمز/ثانية)</string>
+  <string name="local_llm_perf_telemetry_format">التجهيز %1$.1f رمز/ثانية · التوليد %2$.1f رمز/ثانية</string>
   <string name="local_llm_spec_decoding_engaged_short">التفكيك التكهني مفعّل</string>
   <string name="local_llm_catalog_tag_tools">يدعم الأدوات</string>
   <string name="local_llm_llamacpp_catalog_title">كتالوج نماذج llama.cpp</string>

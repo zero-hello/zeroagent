@@ -45,37 +45,37 @@ internal fun ConversationTrashDialog(
     }
     ZeroAgentAlertDialog(
         onDismissRequest = { if (!busy) onClose() },
-        title = { Text("聊天室回收桶") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chat_trash)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                if (conversations.isEmpty()) Text("回收桶是空的。")
+                if (conversations.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_trash_is_empty))
                 if (error != null) Text(error.orEmpty())
                 conversations.forEach { chat ->
                     Text(if (locked(chat)) "已上鎖的聊天室" else chat.title.ifBlank { "未命名聊天室" })
                     FlowRow {
-                        TextButton(enabled = !busy, onClick = { act { check(restore(chat)) } }) { Text("還原") }
+                        TextButton(enabled = !busy, onClick = { act { check(restore(chat)) } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore_80)) }
                         TextButton(enabled = !busy && !locked(chat), onClick = {
                             act { pending = checkNotNull(loadDetails(chat)) }
-                        }) { Text("永久刪除") }
+                        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(enabled = !busy, onClick = onClose) { Text("關閉") } },
+        confirmButton = { TextButton(enabled = !busy, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
     pending?.let { chat ->
         ZeroAgentAlertDialog(
             onDismissRequest = { if (!busy) pending = null },
-            title = { Text("永久刪除此聊天室？") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_permanently_delete_this_chat)) },
             text = {
                 val files = chat.files.distinct().count { it.scheme == "file" }
-                Text("這會刪除聊天紀錄與未被其他聊天室引用的本機附件。此聊天室有 $files 個本機附件。這項操作無法還原。")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_will_permanently_delete_this_conversation_and, files))
             },
             confirmButton = { TextButton(enabled = !busy, onClick = {
                 pending = null
                 act { check(purge(chat)) }
-            }) { Text("永久刪除") } },
-            dismissButton = { TextButton(enabled = !busy, onClick = { pending = null }) { Text("取消") } },
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { pending = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
 }

@@ -183,7 +183,7 @@ internal fun OpticsPanel() {
     var override by GlassInspection.intensityOverride
     DeveloperToggle("效能與光學 HUD", showHud) { showHud = it }
     DeveloperToggle("Backdrop 取樣邊界", GlassInspection.bounds.value) { GlassInspection.bounds.value = it }
-    Text("渲染分級", style = MaterialTheme.typography.labelLarge)
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_rendering_tier), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         GlassInspection.Mode.entries.forEach { mode ->
             val available = mode != GlassInspection.Mode.Liquid || Build.VERSION.SDK_INT >= 33
@@ -197,9 +197,9 @@ internal fun OpticsPanel() {
     }
     if (override != null) {
         Slider(value = strength, onValueChange = { override = glassIntensityPercent(it) / 100f }, modifier = Modifier.fillMaxWidth())
-        Text("僅本次執行有效，關閉後恢復外觀設定。", style = MaterialTheme.typography.bodySmall)
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_only_this_execution_is_valid_restore_the), style = MaterialTheme.typography.bodySmall)
     }
-    if (!glass.enabled) Text("目前玻璃已關閉。", style = MaterialTheme.typography.bodySmall)
+    if (!glass.enabled) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_glass_is_currently_off), style = MaterialTheme.typography.bodySmall)
     Text(resourceSample()?.describe() ?: "正在讀取裝置資源", style = MaterialTheme.typography.bodySmall)
 }
 
@@ -228,9 +228,9 @@ internal fun ReportView(text: String, name: String, clear: (() -> Unit)? = null)
     }
     Text(text, Modifier.fillMaxWidth().heightIn(max = 270.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
     FlowRow {
-        TextButton({ context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) }) { Text("複製") }
-        TextButton({ pending = text; export.launch("ZeroAgent-$name.txt") }) { Text("匯出文字檔") }
-        if (clear != null) TextButton(clear) { Text("清除紀錄") }
+        TextButton({ context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy)) }
+        TextButton({ pending = text; export.launch("ZeroAgent-$name.txt") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_text_file)) }
+        if (clear != null) TextButton(clear) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_history)) }
     }
 }
 
@@ -305,12 +305,12 @@ Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${
     val text = remember(logs, level, query, history) {
         filterDiagnosticLogs(logs, level, query, history)
     }
-    OutlinedTextField(query, { query = it }, label = { Text("搜尋日誌或例外堆疊") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(query, { query = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_logs_or_stack_traces)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf("全部", "V", "D", "I", "W", "E").forEach { key -> FilterChip(level == key, { level = key }, { Text(key) }) }
     }
     ReportView(text, "logs")
-    Text("裝置與環境", style = MaterialTheme.typography.titleMedium)
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_device_and_environment), style = MaterialTheme.typography.titleMedium)
     ReportView(report, "device")
 }
 
@@ -323,11 +323,11 @@ internal fun ResetPanel(reset: () -> Unit) {
         context.writeBooleanPreference(GETTING_STARTED_SEEN_KEY, false)
         context.writeStringPreference(ONBOARDING_STEP_KEY, OnboardingStep.Welcome.name)
         reset()
-    }) { Text("重置並開啟引導") }
+    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_and_open_the_boot)) }
     TextButton({
         me.rerere.zeroagent.data.local.LocalModelGuard.resetGlassReminder(context)
         TopNotice.post("已恢復本機模型玻璃提醒")
-    }) { Text("重置本機模型玻璃提醒") }
+    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_the_machine_model_glass_reminder)) }
     TextButton({ scope.launch {
         val count = withContext(Dispatchers.IO) {
             context.cacheDir.listFiles().orEmpty().count { file ->
@@ -338,5 +338,5 @@ internal fun ResetPanel(reset: () -> Unit) {
             }
         }
         TopNotice.post("已清除 $count 項快取")
-    } }) { Text("清除快取") }
+    } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_cache)) }
 }

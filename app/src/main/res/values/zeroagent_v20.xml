@@ -6,7 +6,7 @@
     <string name="batch_delete_all">Select all</string>
     <string name="batch_delete_models_count">Delete %1$d models</string>
     <string name="update_invalid_apk">This APK does not match the installed app or could not be verified.</string>
-    <string name="update_download_failed">The update could not be downloaded.</string>
+    <string name="update_download_failed">Download failed. Tap to try again.</string>
     <string name="update_installed_version">Updated to v%1$s</string>
     <string name="update_installed_changes_unavailable">Release notes are currently unavailable.</string>
     <string name="update_rollback_requires_uninstall">Android may require uninstalling this version before installing an older APK. Back up your data first.</string>

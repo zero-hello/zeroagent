@@ -156,7 +156,7 @@ fun ImportExportTab(
         contentPadding = PaddingValues(16.dp)
     ) {
         stickyHeader {
-            StickyHeader { Text("選擇性備份") }
+            StickyHeader { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_selective_backup)) }
         }
         item { PortableBackupActions() }
         item { TemplateBackupActions(vm) }

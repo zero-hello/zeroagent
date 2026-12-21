@@ -79,12 +79,12 @@ internal fun ConversationNotesWorkspace(
             Text((if (conversation.id.toString() == selected) "● " else "○ ") + conversation.title.ifBlank { "未命名對話" })
         }
     }
-    if (selected != null && source.isBlank()) Text("目前沒有可用的對話文字。")
+    if (selected != null && source.isBlank()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_is_currently_no_dialogue_language_available))
     if (savedSummary.isNotBlank()) {
         TextButton(onClick = {
             result = savedSummary.take(12_000)
             notice = "已載入裝置保存的長對話摘要。請確認是否還有新的進度需要補上。"
-        }) { Text("使用已自動整理的摘要") }
+        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_a_summary_that_has_been_automatically)) }
     }
     ConfirmModelAction("${if (captureTodo) "找出待辦" else "整理接力摘要"}", "只會送出所選對話的部分文字。", tool != null && source.isNotBlank()) {
         val request = if (captureTodo) "從所附對話抽取使用者提過的待辦。每件一行，只輸出行動與有明講的日期，不假設未知日期。如果沒有，精確輸出 NO_TODOS。"
@@ -122,12 +122,12 @@ internal fun LocalTodoList() {
     val context = LocalContext.current
     val raw by remember(context) { LabPreferences.flow(context, TODO_KEY) }.collectAsStateWithLifecycle(LabPreferences.get(context, TODO_KEY))
     val todos = remember(raw) { decodeTodos(raw) }
-    Text("已確認待辦", style = MaterialTheme.typography.titleMedium)
-    if (todos.isEmpty()) Text("目前沒有已確認的待辦。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed_to_do), style = MaterialTheme.typography.titleMedium)
+    if (todos.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_currently_no_confirmed_to_do))
     for (item in todos) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Checkbox(item.checked, { checked -> saveTodos(context, localTodos(context).map { if (it.id == item.id) it.copy(checked = checked) else it }) })
         Text(item.title, Modifier.weight(1f))
-        TextButton(onClick = { saveTodos(context, localTodos(context).filterNot { it.id == item.id }) }) { Text("移除") }
+        TextButton(onClick = { saveTodos(context, localTodos(context).filterNot { it.id == item.id }) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) }
     }
 }
 
@@ -152,7 +152,7 @@ internal fun FocusWorkspace() {
         }
         clock = timeNow()
     }
-    Text("用一段計時專心做一件事。計時保存於手機。允許通知時，結束會有一次安靜提醒。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_focus_on_one_thing_with_a_time))
     WorkspaceField(title, { title = it }, "這段時間要做什麼", cap = 120)
     WorkspaceField(minutes, { minutes = it }, "專注時間（分鐘）", cap = 3)
     ConfirmModelAction("協助拆步驟", "只會傳送這裡填寫的工作。", call != null && title.isNotBlank() && !running) {
@@ -161,10 +161,10 @@ internal fun FocusWorkspace() {
     if (steps.isNotBlank()) WorkspaceField(steps, { steps = it }, "專注步驟", minLines = 3, cap = 2_000)
     if (running) {
         val remaining = (end - clock) / 1_000
-        Text("${LabPreferences.get(context, FOCUS_TITLE)}　${remaining / 60} 分 ${remaining % 60} 秒")
-        TextButton(onClick = { stopFocus(context); end = 0L }) { Text("停止這次計時") }
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_min_sec, LabPreferences.get(context, FOCUS_TITLE), remaining / 60, remaining % 60))
+        TextButton(onClick = { stopFocus(context); end = 0L }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_this_timekeeping)) }
     } else {
-        if (end > 0L) Text("這段專注時間已結束。可以伸展一下，或喝口水。")
+        if (end > 0L) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_time_of_focus_is_over_you))
         Button(enabled = title.isNotBlank() && (minutes.toIntOrNull()?.let { it in 1..180 } == true), onClick = {
             val duration = minutes.toInt().toLong()
             clock = timeNow()
@@ -174,7 +174,7 @@ internal fun FocusWorkspace() {
             WorkManager.getInstance(context).enqueueUniqueWork(FOCUS_WORK, ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<FocusCompletionWorker>().setInitialDelay(duration, TimeUnit.MINUTES)
                     .setInputData(workDataOf("end" to end)).build())
-        }) { Text("開始專注") }
+        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_focusing)) }
     }
 }
 
@@ -224,10 +224,10 @@ internal fun VoiceDraftWorkspace() {
         if (!text.isNullOrBlank()) { raw = text; revised = ""; notice = "已取得辨識文字，可以先修改。" }
         else notice = "沒有錄到可用的文字。"
     }
-    Text("由系統開啟語音辨識。系統服務可能使用網路。你可以編修辨識原文，整理後也會先預覽。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_voice_recognition_is_turned_on_by_the))
     Button(onClick = {
         try { record.launch(listenIntent) } catch (_: android.content.ActivityNotFoundException) { notice = "裝置沒有可用的語音辨識服務。" }
-    }) { Text("錄製語音草稿") }
+    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_recording_of_voice_drafts)) }
     if (notice.isNotBlank()) Text(notice)
     WorkspaceField(raw, { raw = it }, "辨識原文", minLines = 4, cap = 8_000)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -240,7 +240,7 @@ internal fun VoiceDraftWorkspace() {
     }
     if (revised.isNotBlank()) {
         WorkspaceField(revised, { revised = it }, "整理後的草稿", minLines = 4, cap = 8000)
-        TextButton(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = revised)) }) { Text("帶到新對話的輸入框") }
+        TextButton(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = revised)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
     }
-    TextButton(enabled = raw.isNotBlank() || revised.isNotBlank(), onClick = { raw = ""; revised = ""; notice = "" }) { Text("清除這次草稿") }
+    TextButton(enabled = raw.isNotBlank() || revised.isNotBlank(), onClick = { raw = ""; revised = ""; notice = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_draft)) }
 }

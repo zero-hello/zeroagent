@@ -215,7 +215,7 @@ private fun MainPage(vm: DebugVM) {
                 )
             }
         ) {
-            Text("重置Chat模型")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_chat_model))
         }
 
         Button(
@@ -223,7 +223,7 @@ private fun MainPage(vm: DebugVM) {
                 error("测试崩溃 ${Random.nextInt(0..1000)}")
             }
         ) {
-            Text("崩溃")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_crash))
         }
 
         Row(
@@ -235,7 +235,7 @@ private fun MainPage(vm: DebugVM) {
                 modifier = Modifier.weight(1f),
             )
             Button(onClick = { vm.refreshConversationCount() }) {
-                Text("刷新")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_refreshed))
             }
         }
 
@@ -245,7 +245,7 @@ private fun MainPage(vm: DebugVM) {
                 toaster.show("正在创建 30MB 超大对话...")
             }
         ) {
-            Text("创建超大对话 (30MB)")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_a_large_conversation_30_mb))
         }
 
         Button(
@@ -254,7 +254,7 @@ private fun MainPage(vm: DebugVM) {
                 toaster.show("正在创建 1024 条消息对话...")
             }
         ) {
-            Text("创建 1024 个消息的聊天")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_a_chat_with_1_024_messages))
         }
 
         HorizontalDivider()
@@ -314,23 +314,23 @@ private fun RecoveryPage(vm: DebugVM) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            "扫描聊天记录中引用的助手，为设置中缺失的助手创建占位助手，使对应聊天记录重新可见。助手的其他配置无法恢复。",
+            androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_scan_the_chat_history_and_create_placeholder),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text("设置中的助手数: ${settings.assistants.size}")
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_assistants_in_settings, settings.assistants.size))
         Text("聊天记录中的助手数: ${conversationAssistants?.size?.toString() ?: "..."}")
         Text("缺失的助手数: ${missing?.size?.toString() ?: "..."}")
         missing?.forEach { (id, count) ->
             Text(
-                "$id ($count 个对话)",
+                androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chats, id, count),
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = JetbrainsMono,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.scanConversationAssistants() }) {
-                Text("重新扫描")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_scan_again))
             }
             Button(
                 enabled = !recovering && !settings.init && !missing.isNullOrEmpty(),
@@ -352,7 +352,7 @@ private fun RecoveryPage(vm: DebugVM) {
                     }
                 }
             ) {
-                Text("恢复")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore))
             }
         }
     }

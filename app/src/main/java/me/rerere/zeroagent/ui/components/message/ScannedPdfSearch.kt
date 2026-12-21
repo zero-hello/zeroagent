@@ -98,7 +98,7 @@ private suspend fun searchPdf(file: File, query: String, progress: suspend (Int,
 internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
     val context = LocalContext.current
     var open by remember(document.url) { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text("搜尋掃描文字") }
+    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_for_scanned_text)) }
     if (!open) return
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -110,23 +110,23 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
     val close = { job?.cancel(); open = false }
     ZeroAgentAlertDialog(
         onDismissRequest = close,
-        title = { Text("搜尋掃描 PDF") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_scanned_pdf)) },
         text = {
             Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(value = query, onValueChange = { query = it.take(128) }, label = { Text("關鍵字") }, singleLine = true,
+                OutlinedTextField(value = query, onValueChange = { query = it.take(128) }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_keywords)) }, singleLine = true,
                     enabled = job == null)
                 if (job != null) {
                     val counts = progress
                     if (counts == null || counts.second == 0) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else {
                         LinearProgressIndicator(progress = { counts.first.toFloat() / counts.second }, modifier = Modifier.fillMaxWidth())
-                        Text("已辨識 ${counts.first}／${counts.second} 頁")
+                        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_pages_recognized, counts.first, counts.second))
                     }
                 }
                 error?.let { Text(it) }
                 result?.let { matches ->
-                    if (matches.isEmpty()) Text("沒有找到相符的文字。掃描不清楚時可能會漏掉。")
-                    if (matches.size == 200) Text("只顯示前 200 個結果，可用更精確的關鍵字。")
+                    if (matches.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_matching_text_was_found_it_can))
+                    if (matches.size == 200) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_show_only_the_first_200_results_with))
                     matches.forEach { hit ->
                         TextButton(enabled = job == null, onClick = {
                             job = scope.launch {
@@ -141,7 +141,7 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
                                 catch (_: Exception) { error = "無法開啟這一頁。" }
                                 finally { job = null }
                             }
-                        }) { Text("第 ${hit.page + 1} 頁 · ${hit.text}") }
+                        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_page, hit.page + 1, hit.text)) }
                     }
                 }
             }
@@ -165,12 +165,12 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
                 }
             }) { Text(if (job == null) "搜尋" else "停止") }
         },
-        dismissButton = { TextButton(onClick = close) { Text("關閉") } },
+        dismissButton = { TextButton(onClick = close) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
     preview?.let { (hit, bitmap) ->
         ZeroAgentAlertDialog(
             onDismissRequest = { preview = null },
-            title = { Text("第 ${hit.page + 1} 頁") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_page_406, hit.page + 1)) },
             text = {
                 Box(Modifier.fillMaxWidth()) {
                     Image(bitmap.asImageBitmap(), hit.text, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
@@ -183,7 +183,7 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { preview = null }) { Text("關閉") } },
+            confirmButton = { TextButton(onClick = { preview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
 }

@@ -42,11 +42,11 @@ fun ModelComparePage() {
     var running by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
-    Scaffold(topBar = { TopAppBar(title = { Text("多模型比較") }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_multi_model_comparison)) }, navigationIcon = { BackButton() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("同一個問題交給 2 至 4 個已啟用模型。送出會各自使用供應商額度；此流程不執行裝置工具，也不讀取私人記憶。")
-            if (choices.isEmpty()) Text("請先到供應商設定新增可對話的模型。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_give_the_same_question_to_2_to))
+            if (choices.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_first_set_up_a_new_conversational_model))
             choices.forEach { (provider, model) ->
                 val id = model.id.toString()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -58,7 +58,7 @@ fun ModelComparePage() {
                     }
                 }
             }
-            OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text("共同問題") },
+            OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_question)) },
                 enabled = !running, minLines = 3, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(enabled = !running && availableSelected.map { it.second.id }.distinct().size in 2..4 && prompt.isNotBlank(), onClick = {
@@ -90,7 +90,7 @@ fun ModelComparePage() {
                         } finally { running = false }
                     }
                 }) { Text(if (running) "比較中…" else "開始比較") }
-                if (running) TextButton(onClick = { job?.cancel() }) { Text("取消全部") }
+                if (running) TextButton(onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_all)) }
             }
             // Horizontal scrolling preserves readable columns on narrow devices and large fonts.
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -108,8 +108,8 @@ fun ModelComparePage() {
                                     SelectionContainer { Text(answer.text.ifBlank { "模型沒有傳回文字內容。" }) }
                                 }
                                 errors[id] != null -> Text(errors.getValue(id), color = MaterialTheme.colorScheme.error)
-                                running -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("等待此模型回覆…") }
-                                else -> Text("選好模型與問題後，按「開始比較」。")
+                                running -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_waiting_for_a_reply)) }
+                                else -> Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_selecting_the_model_and_the_problem))
                             }
                         }
                     }

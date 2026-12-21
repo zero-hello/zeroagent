@@ -126,13 +126,13 @@ fun ModelPricingPage(
         OutlinedTextField(
             value = draft.currency,
             onValueChange = { text -> edit { it.copy(currency = text.uppercase(java.util.Locale.ROOT).take(3)) } },
-            label = { Text("價格幣別（例如 USD、TWD）") },
-            supportingText = { Text("按每百萬 token 輸入同一種幣別。空白時視為未指定。") },
+            label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_currency_for_example_usd_or_twd)) },
+            supportingText = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_the_same_coin_by_million_tokens)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         stored?.updatedAtMs?.let { updated ->
-            Text("價格設定儲存於 ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(updated))}", style = MaterialTheme.typography.bodySmall)
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_prices_saved_on, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(updated))), style = MaterialTheme.typography.bodySmall)
         }
 
         RateField(

@@ -90,7 +90,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                     BackButton()
                 },
                 actions = {
-                    ZeroCapsuleButton(onClick = { showTrash = true }) { Text("回收桶") }
+                    ZeroCapsuleButton(onClick = { showTrash = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_trash)) }
                     IconButton(
                         onClick = {
                             navController.navigate(Screen.MessageSearch)

@@ -496,10 +496,10 @@ class ChatService(
         val session = getOrCreateSession(conversationId)
         if (session.state.value.messageNodes.isEmpty()) {
             val fromDb = conversationRepo.getConversationById(conversationId) ?: return
-            if (fromDb.messageNodes.isNotEmpty()) {
-                val restored = fromDb.restoreAgentTasks()
-                session.state.compareAndSet(session.state.value.takeIf { it.messageNodes.isEmpty() } ?: return, restored)
-            }
+            // Empty rows also own their Agent and model. Do not inherit the previous active Agent.
+            val before = session.state.value.takeIf { it.messageNodes.isEmpty() } ?: return
+            val restored = if (fromDb.messageNodes.isEmpty()) fromDb else fromDb.restoreAgentTasks()
+            session.state.compareAndSet(before, restored)
         }
     }
 
@@ -790,7 +790,8 @@ class ChatService(
             if (getConversationFlow(conversationId).value.messageNodes.isNotEmpty()) return
             // 新建对话, 并添加预设消息
             val currentSettings = settingsStore.settingsFlowRaw.first()
-            val assistant = currentSettings.getCurrentAssistant()
+            val assistant = currentSettings.assistants.firstOrNull { it.primaryConversationId == conversationId }
+                ?: currentSettings.getCurrentAssistant()
             val newConversation = Conversation.ofId(
                 id = conversationId,
                 assistantId = assistant.id,
@@ -804,6 +805,8 @@ class ChatService(
 
     private fun beginIcebreaker(conversationId: Uuid, assistantId: Uuid) {
         val session = getOrCreateSession(conversationId)
+        val config = settingsStore.settingsFlow.value
+        if (effectiveChatModel(config, session.state.value)?.findProvider(config.providers)?.enabled != true) return
         synchronized(session) {
             if (session.getJob()?.isCompleted == false || session.state.value.messageNodes.isNotEmpty()) return
             val job = launchGenerationJob(conversationId, keepAliveInBackground = false) {

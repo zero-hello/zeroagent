@@ -13,9 +13,12 @@ class ZeroAgentLanguagePolicyTest {
         assertTrue(ZeroAgentLanguagePolicy.supportedTags.contains("ar"))
     }
     @Test fun platformScriptRegionListsSelectThePackagedLanguage() {
-        assertEquals("zh-TW", ZeroAgentLanguagePolicy.normalize("zh-Hant-HK"))
+        assertEquals("zh-HK", ZeroAgentLanguagePolicy.normalize("zh-Hant-HK"))
         assertEquals("zh-CN", ZeroAgentLanguagePolicy.normalize("zh-Hans-CN"))
-        assertEquals("en", ZeroAgentLanguagePolicy.normalize("en-GB"))
+        assertEquals("en-GB", ZeroAgentLanguagePolicy.normalize("en-GB"))
+        assertEquals("pt-BR", ZeroAgentLanguagePolicy.normalize("pt"))
+        assertEquals("fil", ZeroAgentLanguagePolicy.normalize("tl-PH"))
+        assertEquals("en-US", ZeroAgentLanguagePolicy.normalize("en"))
         assertEquals("ja", ZeroAgentLanguagePolicy.normalize("xx, ja-JP"))
         assertEquals("ko", ZeroAgentLanguagePolicy.normalize("ko_KR"))
     }

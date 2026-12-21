@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.voice
 
+import me.rerere.zeroagent.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Matrix
 import android.graphics.SweepGradient
 import androidx.compose.animation.*
@@ -76,9 +78,9 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                                 if (answer.isNotBlank()) Text(answer.take(revealed), Modifier.heightIn(max = 236.dp).verticalScroll(scroll), color = colors.textPrimary)
                                 if (turn.hint.isNotBlank()) Text(turn.hint, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                    if (turn.speaking || turn.busy) TextButton(onClick = turn::mute) { Text("停止朗讀") }
-                                    TextButton(onClick = { focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text("追問") }
-                                    IconButton(onClick = onHide) { Icon(ZeroIcons.Down, "收起", tint = colors.textPrimary) }
+                                    if (turn.speaking || turn.busy) TextButton(onClick = turn::mute) { Text(stringResource(R.string.ui_stop_reading)) }
+                                    TextButton(onClick = { focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_ask_a_follow_up)) }
+                                    IconButton(onClick = onHide) { Icon(ZeroIcons.Down, stringResource(R.string.chrome_hide), tint = colors.textPrimary) }
                                 }
                             }
                         }
@@ -94,16 +96,16 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                         }, contentAlignment = Alignment.Center) {
                             Box(Modifier.width(32.dp).height(3.dp).background(colors.textSecondary.copy(alpha = .46f), RoundedCornerShape(3.dp)))
                         }
-                        if (turn == null) Text("請先解鎖裝置和 ZeroAgent", Modifier.padding(16.dp), color = colors.textPrimary)
+                        if (turn == null) Text(stringResource(R.string.ui_unlock_your_device_and_zeroagent_first), Modifier.padding(16.dp), color = colors.textPrimary)
                         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = camera) { Icon(ZeroIcons.Camera, "視覺提問", tint = colors.textPrimary) }
+                            IconButton(onClick = camera) { Icon(ZeroIcons.Camera, stringResource(R.string.chrome_visual), tint = colors.textPrimary) }
                             BasicTextField(turn.draft, { turn.edit(); turn.draft = it },
                                 modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) turn.edit() },
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary), maxLines = 4,
                                 cursorBrush = SolidColor(colors.textPrimary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                                 keyboardActions = KeyboardActions(onSend = { focus.clearFocus(); turn.send() }),
                                 decorationBox = { inner -> Box {
-                                    if (turn.draft.isEmpty()) Text(if (turn.listening) "我在聽…" else "點按輸入…", color = colors.textSecondary)
+                                    if (turn.draft.isEmpty()) Text(if (turn.listening) stringResource(R.string.chrome_listening) else stringResource(R.string.chrome_type), color = colors.textSecondary)
                                     inner()
                                 } })
                             Box(Modifier.size(44.dp).clickable { focus.clearFocus(); if (turn.listening) turn.edit() else turn.listen() }
@@ -121,9 +123,9 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                         }
                         if (turn != null) AnimatedVisibility(expanded || (turn.draft.isNotBlank() && !turn.listening)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { expanded = false; focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text("重新收音") }
-                                TextButton(onClick = { expanded = false; focus.clearFocus(); turn.send() }, enabled = turn.draft.isNotBlank() && !turn.busy) { Text("送出") }
-                                TextButton(onClick = onHide) { Text("關閉") }
+                                TextButton(onClick = { expanded = false; focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_listen_again)) }
+                                TextButton(onClick = { expanded = false; focus.clearFocus(); turn.send() }, enabled = turn.draft.isNotBlank() && !turn.busy) { Text(stringResource(R.string.ui_send)) }
+                                TextButton(onClick = onHide) { Text(stringResource(R.string.ui_close)) }
                             }
                         }
                     }

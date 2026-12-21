@@ -31,10 +31,10 @@ internal fun ReplyOutline(entries: Collection<OutlineEntry>) {
     if (entries.size < 2) return
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text("回覆大綱") }
+    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reply_outline)) }
     if (open) ZeroAgentAlertDialog(
         onDismissRequest = { open = false },
-        title = { Text("回覆大綱") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reply_outline)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
                 entries.forEach { entry ->
@@ -45,6 +45,6 @@ internal fun ReplyOutline(entries: Collection<OutlineEntry>) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("關閉") } },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

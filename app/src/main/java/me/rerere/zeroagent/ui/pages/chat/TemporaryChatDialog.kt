@@ -55,10 +55,10 @@ internal fun TemporaryChatDialog(settings: Settings, model: Model?, onDismiss: (
     if (confirmExit) ZeroAgentAlertDialog(
         onDismissRequest = { confirmExit = false },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("離開臨時會話？") },
-        text = { Text("這裡的對話和未送出文字會離開畫面。使用過的模型服務商可能仍保存收到的內容。") },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("離開會話") } },
-        dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("繼續聊天") } },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_leave_temporary_chat)) },
+        text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_chat_and_unsent_text_will_disappear)) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_leave_chat)) } },
+        dismissButton = { TextButton(onClick = { confirmExit = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_continue_chatting)) } },
     )
     val provider = model?.findProvider(settings.providers)?.takeIf { it.enabled }
     ZeroAgentAlertDialog(

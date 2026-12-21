@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.designsystem
 
+import me.rerere.zeroagent.ui.designsystem.glass.frostedTopEdge
+
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import androidx.compose.foundation.layout.*
@@ -16,7 +18,7 @@ fun ZeroTopFloatingBar(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier.fillMaxWidth().frostedTopEdge().statusBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

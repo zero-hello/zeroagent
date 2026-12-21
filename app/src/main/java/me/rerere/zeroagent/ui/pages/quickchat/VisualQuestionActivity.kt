@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -99,7 +100,7 @@ private fun CaptureQuestion(onClose: () -> Unit) {
         try { permit.launch(context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) }
         catch (_: Exception) { error = "此裝置無法分享畫面。" }
     }
-    error?.let { AlertDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClick = onClose) { Text("關閉") } }, text = { Text(it) }) }
+    error?.let { AlertDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } }, text = { Text(it) }) }
     snapshot?.let { SelectionOverlay(it, onClose) }
 }
 
@@ -236,14 +237,14 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
                     TextButton({ freehand = !freehand; rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) {
                         Text(if (freehand) "改框選" else "改圈選")
                     }
-                    TextButton(onClick = onClose) { Text("關閉") }
+                    TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
                 }
             }
             if (cropped != null) ZeroGlassSurface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 shape = RoundedCornerShape(26.dp), role = GlassRole.Menu) {
                 Column(Modifier.fillMaxWidth().padding(18.dp).heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (target == null) Text("請先在供應商設定中啟用可讀取圖片的模型。") else {
+                    if (target == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enable_a_model_that_supports_image_input)) else {
                         Box {
                             TextButton({ choosing = true }, enabled = !busy) {
                                 Text(target.first.name + " · " + target.second.displayName.ifBlank { target.second.modelId } + "  ▾")
@@ -255,10 +256,10 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
                         }
                         if (answer.isNotBlank()) SelectionContainer { Text(answer) }
                         OutlinedTextField(question, { question = it.take(500) }, Modifier.fillMaxWidth(),
-                            placeholder = { Text("想了解這個區域的什麼？") }, maxLines = 3, enabled = !busy)
+                            placeholder = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_want_to_know_what_s_in_the)) }, maxLines = 3, enabled = !busy)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton({ rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) { Text("重新選取") }
-                            TextButton(voice, enabled = !busy) { Text("語音") }
+                            TextButton({ rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_again)) }
+                            TextButton(voice, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_voice)) }
                             Button(::ask, enabled = !busy) { Text(if (busy) "詢問中…" else "詢問") }
                         }
                     }

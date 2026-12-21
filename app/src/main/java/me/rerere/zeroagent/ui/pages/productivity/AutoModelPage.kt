@@ -45,19 +45,19 @@ fun AutoModelPage() {
         if (localOnly) 0.0 else (model.pricePromptPerToken?.plus(model.priceCompletionPerToken ?: Double.POSITIVE_INFINITY)
             ?: Double.POSITIVE_INFINITY)
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("依任務選模") }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_a_model_by_task)) }, navigationIcon = { BackButton() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("根據你指定的能力和已設定模型挑選。具有價格資料時優先選擇較低的標準文字費率；未提供價格的模型依你的清單順序選擇，並不代表免費或較快。")
-            Row { Checkbox(vision, { vision = it }); Text("需要圖片理解", Modifier.padding(top = 12.dp)) }
-            Row { Checkbox(localOnly, { localOnly = it }); Text("只使用本機模型", Modifier.padding(top = 12.dp)) }
-            Row { Checkbox(longContext, { longContext = it }); Text("已確認至少 32K 上下文", Modifier.padding(top = 12.dp)) }
-            OutlinedTextField(prompt, { prompt = it }, label = { Text("任務內容") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-            if (recommended == null) Text("目前沒有符合全部條件的已啟用模型，請調整條件或加入模型。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_based_on_your_specified_abilities_and))
+            Row { Checkbox(vision, { vision = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_requires_image_understanding), Modifier.padding(top = 12.dp)) }
+            Row { Checkbox(localOnly, { localOnly = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_local_models_only), Modifier.padding(top = 12.dp)) }
+            Row { Checkbox(longContext, { longContext = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_at_least_32k_context_has_been_confirmed), Modifier.padding(top = 12.dp)) }
+            OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_task)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            if (recommended == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_models_meet_all_requirements))
             else {
-                Text("建議：${recommended.first.name} · ${recommended.second.displayName.ifBlank { recommended.second.modelId }}",
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_recommended, recommended.first.name, recommended.second.displayName.ifBlank { recommended.second.modelId }),
                     style = MaterialTheme.typography.titleLarge)
-                Text("開啟後仍可在對話輸入區手動換模型；不會自動送出或扣除 API 額度。")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_opening_you_can_still_manually_change))
                 Button(enabled = !busy, onClick = {
                     busy = true
                     scope.launch {
@@ -70,7 +70,7 @@ fun AutoModelPage() {
                         catch (_: Exception) { error = "無法建立對話，請重試。" }
                         finally { busy = false }
                     }
-                }) { Text("用此模型開啟對話") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_a_chat_with_this_model)) }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }

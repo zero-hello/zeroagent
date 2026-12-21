@@ -64,6 +64,20 @@ internal fun AppUpdatePrompt(disabledUntil: Long, onboarding: Boolean = false) {
     val transfer by checker.transfer.collectAsStateWithLifecycle()
     val downloading = transfer != null
     val withNotifications = rememberUpdateNotificationRequest()
+    LaunchedEffect(checker, context, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            checker.observeDownloads(context) { name, success ->
+                if (success) {
+                    preferences.edit().putString("hidden_update", name).apply()
+                    checker.manualUpdate.value?.let(checker::dismissManualUpdate)
+                    dismissedVersion = name.substringAfter("ZeroAgent-v").substringBefore('-')
+                } else {
+                    preferences.edit().remove("hidden_update").apply()
+                    toaster.show(context.getString(R.string.update_download_failed), type = ToastType.Error)
+                }
+            }
+        }
+    }
     LaunchedEffect(disabledUntil, lifecycle, checker) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -83,7 +97,7 @@ internal fun AppUpdatePrompt(disabledUntil: Long, onboarding: Boolean = false) {
         info?.newerDownload(installedVersion, SignedUpdateInstaller::isCompatible)
     }
     val showUpdate = info != null && asset != null &&
-        (manualInfo != null || (checksEnabled && dismissedVersion != info.version))
+        (manualInfo != null || (checksEnabled && dismissedVersion != info.version && preferences.getString("hidden_update", null) != asset.name))
     var ready by remember(asset, manualInfo) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(asset, manualInfo, showUpdate, downloading) {
         if (showUpdate && asset != null && !downloading) ready = checker.isUpdateReady(context, asset)
@@ -109,6 +123,7 @@ internal fun AppUpdatePrompt(disabledUntil: Long, onboarding: Boolean = false) {
         )
     } else if (!onboarding && showUpdate && info != null && asset != null) {
         val dismiss = {
+            if (downloading) preferences.edit().putString("hidden_update", asset.name).apply()
             dismissedVersion = info.version
             checker.dismissManualUpdate(info)
         }
@@ -148,6 +163,7 @@ internal fun UpdateInstallDialog(
     onInstall: () -> Unit,
 ) {
     ZeroAgentAlertDialog(
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = !downloading, dismissOnClickOutside = !downloading),
         onDismissRequest = { if (!downloading) onDismiss() },
         title = { Text(stringResource(R.string.update_card_new_version_found, version)) },
         text = {
@@ -170,7 +186,9 @@ internal fun UpdateInstallDialog(
             }
         },
         dismissButton = {
-            TextButton(enabled = !downloading, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(if (downloading) R.string.update_in_background else R.string.cancel))
+            }
         },
     )
 }

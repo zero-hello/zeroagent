@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import me.rerere.zeroagent.ui.designsystem.glass.frostedTopEdge
+import me.rerere.zeroagent.ui.designsystem.glass.ModalDim
+import androidx.compose.foundation.shape.RoundedCornerShape
+
 import com.kyant.capsule.ContinuousRoundedRectangle
 import io.github.neoruaa.glasmio.scaffold.GlasmioBackdropHost
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
@@ -65,20 +69,17 @@ fun ZeroAgentScaffold(
     val hasChrome = topBar !== EmptyScaffoldSlot || bottomBar !== EmptyScaffoldSlot ||
         snackbarHost !== EmptyScaffoldSlot || floatingActionButton !== EmptyScaffoldSlot
     val ownsChrome = hasChrome && LocalZeroMenuHost.current == null
-    val chromeActions = remember { ZeroStripHost() }
     val shell: @Composable (@Composable (PaddingValues) -> Unit) -> Unit = { body ->
         MaterialScaffold(
             topBar = {
-                if (!ownsChrome || topBar === EmptyScaffoldSlot) topBar() else {
+                if (topBar !== EmptyScaffoldSlot) {
                     val scheme = MaterialTheme.colorScheme
-                    MaterialTheme(colorScheme = remember(scheme) {
-                        scheme.copy(surface = Color.Transparent, surfaceContainer = Color.Transparent,
-                            surfaceContainerLow = Color.Transparent)
-                    }) {
-                        // Material clips its collapsing title row. Keep the hit targets there,
-                        // but render their glass faces in the page foreground.
-                        CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides chromeActions) {
-                            topBar()
+                    Box(Modifier.fillMaxWidth().frostedTopEdge()) {
+                        MaterialTheme(colorScheme = remember(scheme) {
+                            scheme.copy(surface = Color.Transparent, surfaceContainer = Color.Transparent,
+                                surfaceContainerLow = Color.Transparent)
+                        }) {
+                            CompositionLocalProvider(LocalZeroStripHost provides null, content = topBar)
                         }
                     }
                 }
@@ -111,7 +112,6 @@ fun ZeroAgentScaffold(
                                 shell(body)
                                 LocalZeroToastSources.current?.Register()
                                 strips.Overlay()
-                                chromeActions.Overlay()
                                 menus.Overlay()
                             }
                         },
@@ -188,26 +188,21 @@ fun ZeroAgentModalBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val source = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
-    val glass = containerColor != Color.Transparent
     MaterialBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        sheetState = sheetState, sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
-        shape = shape, containerColor = Color.Transparent,
-        contentColor = if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor,
-        tonalElevation = tonalElevation, scrimColor = scrimColor,
-        dragHandle = if (glass) null else dragHandle, contentWindowInsets = contentWindowInsets, properties = properties,
+        onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState,
+        sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        containerColor = ZeroTheme.colors.surfaceElevated.copy(alpha = 1f),
+        contentColor = ZeroTheme.colors.textPrimary, tonalElevation = 0.dp, scrimColor = ModalDim,
+        dragHandle = { if (dragHandle != null) dragHandle() else BottomSheetDefaults.DragHandle() },
+        contentWindowInsets = contentWindowInsets, properties = properties,
     ) {
         ZeroWindowMotion(sheet = true)
         val popup = source?.let { rememberCrossWindowBackdrop(it) }
+        val column = this
         CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup,
             me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface provides false) {
-            if (glass) ZeroGlassSurface(Modifier.fillMaxWidth(), shape = shape, role = GlassRole.Menu) {
-                Column(Modifier.fillMaxWidth()) {
-                    if (dragHandle != null) Box(Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)) { dragHandle() }
-                    content()
-                }
-            } else content()
+            column.content()
         }
     }
 }
@@ -222,17 +217,7 @@ fun ZeroAgentFloatingToolSheet(
     ZeroAgentModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = ContinuousRoundedRectangle(24.dp),
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        containerColor = Color.Transparent,
-        scrimColor = Color.Transparent,
-        content = {
-            ZeroGlassSurface(Modifier.fillMaxWidth(), shape = ContinuousRoundedRectangle(24.dp), role = GlassRole.Menu) {
-                Column(Modifier.fillMaxWidth(), content = content)
-            }
-        },
+        content = content,
     )
 }
 
@@ -242,9 +227,6 @@ internal fun GlassModelMenu(modifier: Modifier, content: @Composable () -> Unit)
     val popup = source?.let { rememberCrossWindowBackdrop(it) }
     CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup,
         me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface provides false) {
-        val shape = MaterialTheme.shapes.large
-        ZeroGlassSurface(modifier, shape = shape, role = GlassRole.Menu) {
-            content()
-        }
+        Box(modifier) { me.rerere.zeroagent.ui.designsystem.glass.FrostedDialogPanel(MaterialTheme.shapes.large, content) }
     }
 }

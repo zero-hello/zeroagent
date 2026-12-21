@@ -192,7 +192,7 @@ fun SettingFilesPage(
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
         ) {
-            TextButton(onClick = { showStorageOverview = true }) { Text("儲存空間總覽") }
+            TextButton(onClick = { showStorageOverview = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_storage_overview)) }
             FolderRow(
                 folders = folders,
                 selectedFolder = selectedFolder,

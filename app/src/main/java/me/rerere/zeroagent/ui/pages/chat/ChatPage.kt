@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.ui.components.ai.ModelListSheet
+import me.rerere.zeroagent.ui.components.ai.rememberModelListState
+import me.rerere.ai.provider.ModelType
+
+import me.rerere.zeroagent.ui.designsystem.glass.frostedTopEdge
+
 import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
@@ -421,6 +427,20 @@ private fun ChatPageContent(
     }
 
     val onUpdateChatModel: (Model) -> Unit = { model -> vm.setChatModel(model = model) }
+    val modelPicker = rememberModelListState(currentChatModel?.id, setting.providers, ModelType.CHAT)
+    val boundAgent = setting.assistants.firstOrNull { it.primaryConversationId == conversation.id }
+    val requestedModel = conversation.chatModelId ?: boundAgent?.chatModelId ?: setting.chatModelId
+    val usableModel = remember(setting.providers, requestedModel) {
+        setting.providers.any { it.enabled && it.models.any { model -> model.id == requestedModel && model.type == ModelType.CHAT } }
+    }
+    var prompted by rememberSaveable(conversation.id.toString()) { mutableStateOf(false) }
+    LaunchedEffect(boundAgent?.id, usableModel, group?.id, setting.init) {
+        if (!setting.init && !prompted && group == null && boundAgent?.isChatAgent == true && !usableModel) {
+            prompted = true
+            modelPicker.open()
+        }
+    }
+    ModelListSheet(modelPicker, onSelect = onUpdateChatModel)
 
     var composerAnchor by remember(conversation.id) { mutableStateOf<Offset?>(null) }
     var pendingOrigin by remember(conversation.id) { mutableStateOf<Offset?>(null) }
@@ -463,8 +483,8 @@ private fun ChatPageContent(
     regenerateInBranch?.let { original ->
         AlertDialog(
             onDismissRequest = { regenerateInBranch = null },
-            title = { Text("從這則訊息重新生成？") },
-            text = { Text("ZeroAgent 會從這裡建立新分支。原本的回覆和後續聊天會完整保留。") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_regenerate_from_this_message)) },
+            text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_zeroagent_will_start_a_new_branch_here)) },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = {
                     regenerateInBranch = null
@@ -478,7 +498,7 @@ private fun ChatPageContent(
                             toaster.show("無法從這則訊息建立分支，請稍後再試。", type = ToastType.Error)
                         }
                     }
-                }) { Text("建立分支並生成") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_branch_and_generate)) }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton(onClick = { regenerateInBranch = null }) { Text(stringResource(R.string.cancel)) }
@@ -713,15 +733,12 @@ private fun ChatPageContent(
                             },
                             onSendClick = {
                                 if (!inputState.isEditing() && inputState.messageContent.isEmpty() && handleSlash(inputState.textContent.text.toString())) return@ChatInput
-                                if (currentChatModel == null) {
+                                if (currentChatModel == null || (group == null && boundAgent != null && !usableModel)) {
                                     toaster.show(
                                         localizedResources.getString(R.string.chat_select_model_first),
                                         type = ToastType.Error,
                                     )
-                                    // Dead-end fix: instead of only refusing, take the user to the
-                                    // first-run checklist so they can see everything that still needs
-                                    // setting up — and land on the "add a model" step.
-                                    navController.navigate(Screen.SettingProvider)
+                                    modelPicker.open()
                                     return@ChatInput
                                 }
                                 if (inputState.isEditing()) {
@@ -764,8 +781,8 @@ private fun ChatPageContent(
                         me.rerere.zeroagent.ui.designsystem.ZeroToast(
                             modifier = Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding() + 8.dp)
                                 .padding(horizontal = 12.dp).zIndex(3f),
-                            action = { androidx.compose.material3.TextButton(onClick = vm::undoDeleteMessage) { Text("復原") } },
-                        ) { Text("這則訊息即將刪除") }
+                            action = { androidx.compose.material3.TextButton(onClick = vm::undoDeleteMessage) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_undo)) } },
+                        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_message_will_be_deleted)) }
                     }
                 },
             )
@@ -786,8 +803,8 @@ private fun ChatPageContent(
         if (group != null && showDeleteGroup) {
             AlertDialog(
                 onDismissRequest = { if (!savingGroup) showDeleteGroup = false },
-                title = { Text("刪除群組？") },
-                text = { Text("將刪除這個群組與群組內的對話。") },
+                title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_group)) },
+                text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_group_and_its_conversation_will_be)) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(enabled = !savingGroup, onClick = { changeGroup {
                         chatService.stopGeneration(group.id)
@@ -795,9 +812,9 @@ private fun ChatPageContent(
                         groupStore.remove(group.id)
                         showDeleteGroup = false
                         exitRoom()
-                    } }) { Text("刪除", color = MaterialTheme.colorScheme.error) }
+                    } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { androidx.compose.material3.TextButton(enabled = !savingGroup, onClick = { showDeleteGroup = false }) { Text("取消") } },
+                dismissButton = { androidx.compose.material3.TextButton(enabled = !savingGroup, onClick = { showDeleteGroup = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
             )
         }
         if (showSharedFiles) ChatSharedFilesSheet(conversation) { showSharedFiles = false }
@@ -811,20 +828,7 @@ internal fun ChatComposerFade(modifier: Modifier) = androidx.compose.foundation.
 @Composable
 internal fun ChatHeaderFade(modifier: Modifier) {
     val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    if (inset <= 0.dp) return
-    val paper = MaterialTheme.colorScheme.background
-    val density = LocalDensity.current
-    val fade = remember(inset, paper, density) {
-        // Only the system glyphs need a quiet background. The feather ends before
-        // the first control and is in the overlay, outside the sampled messages.
-        Brush.verticalGradient(
-            colors = listOf(paper.copy(alpha = .94f), paper.copy(alpha = .42f), paper.copy(alpha = 0f))
-                .normalizeColorSpace(),
-            startY = with(density) { (inset - 4.dp).coerceAtLeast(0.dp).toPx() },
-            endY = with(density) { (inset + 6.dp).toPx() },
-        )
-    }
-    Spacer(modifier.height(inset + 6.dp).background(fade))
+    Spacer(modifier.height(inset + 112.dp).frostedTopEdge())
 }
 
 @Composable

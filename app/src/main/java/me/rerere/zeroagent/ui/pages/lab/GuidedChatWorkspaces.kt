@@ -39,7 +39,7 @@ internal fun PracticeWorkspace() {
     }
     if (feedback.isNotBlank()) {
         WorkspaceResult("這一回的練習", feedback)
-        Text("你可以補上新的作法，再請模型接著陪練。")
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_you_can_make_up_for_the_new))
     }
 }
 
@@ -86,18 +86,18 @@ internal fun RequirementsWorkspace() {
     }
     val identified = questions
     if (identified != null) {
-        if (identified.isEmpty()) Text("目前可直接開始。")
+        if (identified.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_it_can_start_directly_now))
         identified.forEachIndexed { index, question ->
             WorkspaceField(answers[index].orEmpty(), { answers = answers + (index to it); preview = "" }, question.question, cap = 1_000)
-            Text("建議假設：${question.suggestedAssumption}")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_suggested_assumption, question.suggestedAssumption))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(enabled = identified.indices.all { !answers[it].isNullOrBlank() }, onClick = { preview = buildDraft(false) }) { Text("預覽任務草稿") }
-            if (identified.isNotEmpty()) TextButton(onClick = { preview = buildDraft(true) }) { Text("先照建議做") }
+            TextButton(enabled = identified.indices.all { !answers[it].isNullOrBlank() }, onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_task_draft)) }
+            if (identified.isNotEmpty()) TextButton(onClick = { preview = buildDraft(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_do_it_as_recommended_first)) }
         }
-    } else TextButton(enabled = task.isNotBlank(), onClick = { preview = buildDraft(false) }) { Text("直接預覽草稿") }
+    } else TextButton(enabled = task.isNotBlank(), onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_draft_directly)) }
     if (preview.isNotBlank()) {
         WorkspaceField(preview, { preview = it }, "任務草稿", minLines = 3, cap = 16_000)
-        TextButton(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) }) { Text("帶到新對話") }
+        TextButton(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_bringing_to_a_new_conversation)) }
     }
 }

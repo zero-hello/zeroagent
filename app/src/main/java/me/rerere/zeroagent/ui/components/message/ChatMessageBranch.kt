@@ -61,11 +61,11 @@ fun ChatMessageBranchSelector(
         }
         ZeroAgentAlertDialog(
             onDismissRequest = { compare = false },
-            title = { Text("版本 ${previous + 1} → ${next + 1}") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_version, previous + 1, next + 1)) },
             text = {
                 when {
-                    diff == null -> Text("正在比較…")
-                    diff.isNullOrEmpty() -> Text("兩個版本的文字相同。")
+                    diff == null -> Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_comparing))
+                    diff.isNullOrEmpty() -> Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_two_versions_are_the_same))
                     else -> Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())
                         .horizontalScroll(rememberScrollState())) {
                         diff.orEmpty().forEach { line ->
@@ -82,7 +82,7 @@ fun ChatMessageBranchSelector(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { compare = false }) { Text("關閉") } },
+            confirmButton = { TextButton(onClick = { compare = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
     Row(
@@ -107,6 +107,6 @@ fun ChatMessageBranchSelector(
         ) {
             Icon(ZeroIcons.Next, stringResource(R.string.accessibility_next_branch), Modifier.size(18.dp))
         }
-        TextButton(onClick = { compare = true }) { Text("比較") }
+        TextButton(onClick = { compare = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compare_395)) }
     }
 }

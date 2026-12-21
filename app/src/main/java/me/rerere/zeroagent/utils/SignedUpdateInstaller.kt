@@ -11,7 +11,6 @@ import android.os.Build
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -29,56 +28,76 @@ import okhttp3.Request
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 internal class SignedUpdateInstaller(private val client: OkHttpClient) {
+    suspend fun verifiedFile(context: Context, asset: UpdateDownload): File? = withContext(Dispatchers.IO) {
+        if (releaseUrl(asset) != null) findCached(context, asset) else null
+    }
+
     suspend fun isReady(context: Context, asset: UpdateDownload): Boolean = withContext(Dispatchers.IO) {
         releaseUrl(asset) != null && findCached(context, asset) != null
     }
 
-    suspend fun downloadAndRequestInstall(context: Context, asset: UpdateDownload, report: (DownloadProgress, Boolean) -> Unit) {
-        val target = withContext(Dispatchers.IO) {
+    suspend fun download(context: Context, asset: UpdateDownload, report: (DownloadProgress, Boolean) -> Unit): File =
+        withContext(Dispatchers.IO) {
             val url = requireNotNull(releaseUrl(asset)) { context.getString(R.string.update_invalid_apk) }
             val cache = cache(context)
             findCached(context, asset, cache)?.let { return@withContext it }
-            cache.cleanStale()
+            cache.cleanStale(resuming = asset)
             val verified = cache.target(asset)
             val directory = requireNotNull(verified.parentFile)
             check(directory.isDirectory || directory.mkdirs()) { context.getString(R.string.update_download_failed) }
-            val temporary = File.createTempFile("download-", ".apk", directory)
-            try {
-                val digest = MessageDigest.getInstance("SHA-256")
-                client.newCall(Request.Builder().url(url).build()).readUpdateResponse { response ->
-                    check(response.isSuccessful) { context.getString(R.string.update_download_failed) }
-                    val expected = asset.sizeBytes?.takeIf { it > 0 } ?: response.body.contentLength().takeIf { it > 0 }
+            val temporary = File(directory, verified.name + ".part")
+            val metadata = File(directory, verified.name + ".resume")
+            val identity = listOf(asset.url, asset.sha256, asset.sizeBytes).joinToString("\n")
+            if (!metadata.isFile || metadata.readText() != identity || temporary.length() > (asset.sizeBytes ?: MaxApkBytes)) {
+                check(!temporary.exists() || temporary.delete())
+                metadata.writeText(identity)
+            }
+            val offset = temporary.length()
+            if (offset == 0L || offset != asset.sizeBytes) {
+                val request = Request.Builder().url(url).header("Accept-Encoding", "identity").apply {
+                    if (offset > 0) header("Range", "bytes=$offset-")
+                }.build()
+                client.newCall(request).readUpdateResponse { response ->
+                    if (response.code == 416) {
+                        temporary.delete()
+                        throw IOException("Expired update range")
+                    }
+                    if (!response.isSuccessful) throw IOException("Update transfer HTTP ${response.code}")
+                    val start = updateResponseStart(offset, response.code, response.header("Content-Range"), asset.sizeBytes)
+                    val expected = asset.sizeBytes ?: response.body.contentLength().takeIf { it > 0 }?.plus(start)
+                    var total = start
                     var lastReport = 0L
-                    report(DownloadProgress(0, expected), false)
+                    report(DownloadProgress(total, expected), false)
                     response.body.byteStream().use { input ->
-                        temporary.outputStream().buffered().use { output ->
+                        java.io.FileOutputStream(temporary, start > 0).buffered().use { output ->
                             val buffer = ByteArray(64 * 1024)
-                            var total = 0L
                             while (true) {
                                 ensureActive()
                                 val count = input.read(buffer)
-                                ensureActive()
                                 if (count < 0) break
                                 total += count
-                                check(total <= 250L * 1024 * 1024) { context.getString(R.string.update_invalid_apk) }
+                                check(total <= MaxApkBytes && (expected == null || total <= expected))
                                 output.write(buffer, 0, count)
-                                digest.update(buffer, 0, count)
                                 val now = SystemClock.elapsedRealtime()
-                                if (now - lastReport >= 200) {
+                                if (now - lastReport >= 350) {
                                     report(DownloadProgress(total, expected), false)
                                     lastReport = now
                                 }
                             }
-                            report(DownloadProgress(total, expected ?: total), true)
                         }
                     }
+                    if (expected != null && total < expected) throw IOException("Incomplete update")
                 }
-                val checksum = digest.digest().toHexString()
-                check(VerifiedUpdateCache.matchesSize(temporary, asset) &&
+            }
+            report(DownloadProgress(temporary.length(), temporary.length()), true)
+            val checksum = VerifiedUpdateCache.checksum(temporary)
+            // PackageManager requires an APK suffix on some devices. Only inspect a complete file.
+            val staged = File(directory, "download-" + asset.name.hashCode().toUInt() + ".apk")
+            android.system.Os.rename(temporary.absolutePath, staged.absolutePath)
+            try {
+                check(VerifiedUpdateCache.matchesSize(staged, asset) &&
                     (asset.sha256 == null || checksum.equals(asset.sha256, ignoreCase = true)) &&
-                    hasExpectedIdentity(context, temporary, asset)) {
-                    context.getString(R.string.update_invalid_apk)
-                }
+                    hasExpectedIdentity(context, staged, asset)) { context.getString(R.string.update_invalid_apk) }
                 try {
                     retainInstalledApk(context)
                 } catch (error: IOException) {
@@ -87,19 +106,22 @@ internal class SignedUpdateInstaller(private val client: OkHttpClient) {
                     Log.w("SignedUpdateInstaller", "Could not retain the previous APK", error)
                 }
                 cache.writeChecksum(verified, checksum)
-                android.system.Os.rename(temporary.absolutePath, verified.absolutePath)
+                android.system.Os.rename(staged.absolutePath, verified.absolutePath)
+                metadata.delete()
                 verified
             } finally {
-                temporary.delete()
+                staged.delete()
             }
         }
+
+    fun installIntent(context: Context, target: File): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
             clipData = ClipData.newRawUri(context.getString(R.string.app_name), uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(intent)
+        return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     private fun cache(context: Context) = VerifiedUpdateCache(
@@ -174,4 +196,16 @@ internal suspend fun <T> Call.readUpdateResponse(read: (Response) -> T): T = cor
     } finally {
         cancelOnExit.cancel()
     }
+}
+
+private const val MaxApkBytes = 250L * 1024 * 1024
+
+/** A full 200 replaces the prefix. Only append an exact, same-length 206 response. */
+internal fun updateResponseStart(offset: Long, status: Int, range: String?, size: Long?): Long {
+    if (status == 200) return 0L
+    val fields = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)").matchEntire(range.orEmpty())?.groupValues
+    if (status != 206 || fields == null || fields[1].toLongOrNull() != offset ||
+        fields[3].toLongOrNull()?.let { it > offset && it <= MaxApkBytes && (size == null || it == size) &&
+            fields[2].toLongOrNull() == it - 1 } != true) throw IOException("Mismatched update range")
+    return offset
 }

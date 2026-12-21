@@ -44,17 +44,17 @@ internal fun canSuggestFallback(error: Throwable): Boolean = generateSequence(er
 @Composable
 internal fun FallbackSettings(model: Model, settings: Settings, onUpdate: (Set<String>) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text("選擇備援模型（${model.generation.fallbackModelIds.size}）") }
+    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models, model.generation.fallbackModelIds.size)) }
     if (!open) return
     val candidates = remember(model, settings.providers) { fallbackCandidates(model, settings) }
     var selected by remember(model.id) { mutableStateOf(model.generation.fallbackModelIds) }
     ZeroAgentAlertDialog(
         onDismissRequest = { open = false },
-        title = { Text("指定備援模型") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_a_backup_model)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                Text("模型暫時無法使用時，ZeroAgent 會顯示你選的選項。")
-                if (candidates.isEmpty()) Text("沒有其他已啟用的聊天模型。")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_zeroagent_will_show_your_choices_if_the))
+                if (candidates.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_other_chat_models_are_enabled))
                 candidates.forEach { item ->
                     val id = item.model.id.toString()
                     ListItem(
@@ -67,8 +67,8 @@ internal fun FallbackSettings(model: Model, settings: Settings, onUpdate: (Set<S
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onUpdate(selected.intersect(candidates.map { it.model.id.toString() }.toSet())); open = false }) { Text("保存") } },
-        dismissButton = { TextButton(onClick = { open = false }) { Text("取消") } },
+        confirmButton = { TextButton(onClick = { onUpdate(selected.intersect(candidates.map { it.model.id.toString() }.toSet())); open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save)) } },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }
 
@@ -80,10 +80,10 @@ internal fun FallbackModelButton(current: Model, settings: Settings, hasAttachme
     if (candidates.isEmpty()) return
     var open by remember(current.id) { mutableStateOf(false) }
     var selection by remember(current.id) { mutableStateOf<FallbackModel?>(null) }
-    TextButton(onClick = { open = true }) { Text("選擇備援模型") }
+    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models_37)) }
     if (open) ZeroAgentAlertDialog(
         onDismissRequest = { open = false },
-        title = { Text("切換備援模型") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_backup_model)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
                 candidates.forEach { item ->
@@ -93,21 +93,21 @@ internal fun FallbackModelButton(current: Model, settings: Settings, hasAttachme
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("取消") } },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
     selection?.let { item ->
         ZeroAgentAlertDialog(
             onDismissRequest = { selection = null },
-            title = { Text("改用 ${item.provider.name}？") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_to, item.provider.name)) },
             text = {
                 val data = if (hasAttachments) "對話、適用的背景資料和附件" else "對話和適用的背景資料"
-                Text("接續時，$data 會送給 ${item.provider.name}。已收到的回覆會留在聊天室。")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_when_you_continue_will_be_sent_to, data, item.provider.name))
             },
-            confirmButton = { TextButton(onClick = { selection = null; onSwitch(item.model, true) }) { Text("切換並接續") } },
+            confirmButton = { TextButton(onClick = { selection = null; onSwitch(item.model, true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_and_continue)) } },
             dismissButton = {
                 androidx.compose.foundation.layout.Row {
-                    TextButton(onClick = { selection = null }) { Text("取消") }
-                    TextButton(onClick = { selection = null; onSwitch(item.model, false) }) { Text("只切換") }
+                    TextButton(onClick = { selection = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
+                    TextButton(onClick = { selection = null; onSwitch(item.model, false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_only)) }
                 }
             },
         )

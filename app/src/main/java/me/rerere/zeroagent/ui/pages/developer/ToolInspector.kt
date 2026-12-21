@@ -28,7 +28,7 @@ internal fun ToolInspector() {
     val directory by produceState<List<RegistryTool>?>(null, context) {
         value = withContext(Dispatchers.Default) { ToolRegistry.all(context) }
     }
-    val entries = directory ?: run { Text("正在讀取工具註冊表"); return }
+    val entries = directory ?: run { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_tool_registry_is_being_read)); return }
     var category by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<RegistryTool?>(null) }
@@ -38,14 +38,14 @@ internal fun ToolInspector() {
         entries.filter { tool -> (category == null || category == tool.category) &&
             (tool.id.contains(q, true) || tool.name.contains(q, true) || tool.description.contains(q, true)) }
     }
-    Text("已註冊 ${entries.size} 項工具", style = MaterialTheme.typography.titleMedium)
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_registered_tools, entries.size), style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(query, { query = it; selected = null }, modifier = Modifier.fillMaxWidth(),
-        singleLine = true, label = { Text("搜尋名稱、代號或功能") })
+        singleLine = true, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_for_name_codename_or_function)) })
     var menu by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ menu = true }) { Text("${category ?: "全部分類"} · ${visible.size}") }
         DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem({ Text("全部分類 · ${entries.size}") }, { category = null; menu = false; selected = null })
+            DropdownMenuItem({ Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_categories, entries.size)) }, { category = null; menu = false; selected = null })
             categories.forEach { (name, count) ->
                 DropdownMenuItem({ Text("$name · $count") }, { category = name; menu = false; selected = null })
             }
@@ -62,9 +62,9 @@ internal fun ToolInspector() {
             }
         }
     }
-    if (visible.isEmpty()) Text("找不到符合的工具")
+    if (visible.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_matching_tools))
     selected?.let { tool -> key(tool.id) { InspectTool(tool) } }
-    Text("最近調用 · 最新在前", style = MaterialTheme.typography.titleSmall)
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_recently_recently_called_latest_in_the_pre), style = MaterialTheme.typography.titleSmall)
     ReportView(chain.joinToString("\n").ifBlank { if (ApiTraces.enabled) "等待工具調用" else "請在網路與模型開啟請求記錄。" }, "tools")
 }
 
@@ -79,10 +79,10 @@ private fun InspectTool(tool: RegistryTool) {
     Text(tool.description, style = MaterialTheme.typography.bodyMedium)
     Text(tool.parameters, style = MaterialTheme.typography.bodySmall)
     if (!tool.readOnly) {
-        Text("這項工具需要對話中的權限檢查，請在聊天室確認後執行。", style = MaterialTheme.typography.bodySmall)
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_tool_requires_permission_checks_in_a), style = MaterialTheme.typography.bodySmall)
         return
     }
-    OutlinedTextField(arguments, { arguments = it; result = "" }, label = { Text("JSON 參數") }, modifier = Modifier.fillMaxWidth(),
+    OutlinedTextField(arguments, { arguments = it; result = "" }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_json_parameters)) }, modifier = Modifier.fillMaxWidth(),
         maxLines = 5, enabled = !running)
     Button(enabled = !running, onClick = {
         running = true

@@ -108,7 +108,7 @@ fun ScheduledJobDetailScreen(
     if (showRunConfirm) {
         AlertDialog(
             onDismissRequest = { showRunConfirm = false },
-            title = { Text("現在執行「${current.name}」？") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_run_now_365, current.name)) },
             text = {
                 Text(if (current.mode == "direct") {
                     "將執行此排程的工具清單。需要逐次確認的工具無法在背景執行。"
@@ -135,9 +135,9 @@ fun ScheduledJobDetailScreen(
                             requestingRun = false
                         }
                     }
-                }) { Text("確認執行") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_run_now_366)) }
             },
-            dismissButton = { TextButton(onClick = { showRunConfirm = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { showRunConfirm = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
 

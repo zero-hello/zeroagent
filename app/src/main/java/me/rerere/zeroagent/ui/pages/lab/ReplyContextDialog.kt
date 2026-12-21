@@ -29,12 +29,12 @@ internal fun ReplyContextDialog(
     var excluded by remember(snapshot) { mutableStateOf(emptySet<String>()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("這次帶了什麼") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_what_did_you_bring_this_time)) },
         text = {
             Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("這些資料來自這則回覆的模型請求。紀錄會在關閉應用程式後清除。", style = MaterialTheme.typography.bodyMedium)
-                if (snapshot.entries.isEmpty()) Text("這次沒有帶入這裡列管的背景資料。")
-                if (onRetry != null && snapshot.entries.isNotEmpty()) Text("勾選要略過的項目。重新回答會使用目前的模型，可能增加用量。", style = MaterialTheme.typography.bodyMedium)
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_data_comes_from_the_model_request), style = MaterialTheme.typography.bodyMedium)
+                if (snapshot.entries.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_time_there_is_no_background_information))
+                if (onRetry != null && snapshot.entries.isNotEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_items_to_be_skipped_re), style = MaterialTheme.typography.bodyMedium)
                 snapshot.entries.forEach { entry ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (onRetry != null) Checkbox(entry.key in excluded, { checked ->
@@ -49,9 +49,9 @@ internal fun ReplyContextDialog(
             }
         },
         confirmButton = {
-            if (onRetry != null && snapshot.entries.isNotEmpty()) TextButton(enabled = excluded.isNotEmpty(), onClick = { onRetry(excluded) }) { Text("略過後重新回答") }
-            else TextButton(onClick = onDismiss) { Text("關閉") }
+            if (onRetry != null && snapshot.entries.isNotEmpty()) TextButton(enabled = excluded.isNotEmpty(), onClick = { onRetry(excluded) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_skip_and_regenerate)) }
+            else TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
         },
-        dismissButton = { if (onRetry != null && snapshot.entries.isNotEmpty()) TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { if (onRetry != null && snapshot.entries.isNotEmpty()) TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }

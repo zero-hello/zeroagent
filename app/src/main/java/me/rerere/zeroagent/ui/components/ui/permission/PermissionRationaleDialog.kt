@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as Dialog
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as Dialog
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 
@@ -48,17 +48,8 @@ internal fun PermissionRationaleDialog(
     Dialog(
         onDismissRequest = onCancel,
     ) {
-        Card(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
             Column(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth()
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -121,8 +112,8 @@ internal fun PermissionRationaleDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        OutlinedButton(
-                            shapes = ButtonDefaults.shapes(), onClick = onCancel,
+                        Button(
+                            onClick = onCancel,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(stringResource(R.string.cancel))
@@ -141,8 +132,8 @@ internal fun PermissionRationaleDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        OutlinedButton(
-                            shapes = ButtonDefaults.shapes(), onClick = onCancel,
+                        Button(
+                            onClick = onCancel,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(stringResource(R.string.cancel))
@@ -157,7 +148,6 @@ internal fun PermissionRationaleDialog(
                     }
                 }
             }
-        }
     }
 }
 

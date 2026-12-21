@@ -53,7 +53,7 @@ internal fun WorkspaceDraftReview(
     var selected by remember(edits) { mutableStateOf(edits.indices.toSet()) }
     ZeroAgentAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("確認檔案變更") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_file_changes)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 edits.forEachIndexed { index, edit ->
@@ -62,7 +62,7 @@ internal fun WorkspaceDraftReview(
                             selected = if (it) selected + index else selected - index
                         })
                         Column {
-                            Text("第 ${edit.line + 1} 行", style = MaterialTheme.typography.labelLarge)
+                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_line, edit.line + 1), style = MaterialTheme.typography.labelLarge)
                             if (edit.removed.isNotEmpty()) Text(edit.removed.joinToString("\n") { "− $it" },
                                 color = MaterialTheme.colorScheme.error, fontFamily = FontFamily.Monospace)
                             if (edit.inserted.isNotEmpty()) Text(edit.inserted.joinToString("\n") { "+ $it" },
@@ -74,9 +74,9 @@ internal fun WorkspaceDraftReview(
         },
         confirmButton = {
             TextButton(enabled = selected.isNotEmpty(), onClick = { onApply(edits.filterIndexed { index, _ -> index in selected }) }) {
-                Text("套用所選變更")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_apply_the_selected_changes))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }

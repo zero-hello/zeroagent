@@ -47,9 +47,7 @@ class ZeroLiquidDockScreenshotTest {
     private val compose = createZeroFlowComposeRule()
     @get:Rule val rules = withZeroFlowTestActivity(compose)
     private val selected = mutableIntStateOf(0)
-    private val searching = mutableStateOf(false)
     private val selections = mutableListOf<Int>()
-    private val query = mutableStateOf("")
 
     @Test
     fun pressLiftsBeforeMovementAndDragOnlySelectsOnRelease() {
@@ -115,24 +113,12 @@ class ZeroLiquidDockScreenshotTest {
     }
 
     @Test
-    fun detachedSearchRestoresTabsOnClose() {
+    fun dockKeepsOnlyTheThreeTabs() {
         setDock()
-        val open = compose.onNodeWithContentDescription(compose.activity.getString(R.string.accessibility_search))
-        val tabBounds = compose.onNodeWithContentDescription("我的").getUnclippedBoundsInRoot()
-        val searchBounds = open.getUnclippedBoundsInRoot()
-        check(tabBounds.right <= searchBounds.left)
-        val tabCenterY = (tabBounds.top.value + tabBounds.bottom.value) / 2f
-        val searchCenterY = (searchBounds.top.value + searchBounds.bottom.value) / 2f
-        check(kotlin.math.abs(tabCenterY - searchCenterY) <= 2f)
-        capture("dock-search-detached")
-        open.performTouchInput { down(center) }
-        compose.mainClock.advanceTimeBy(350)
-        open.performTouchInput { up() }
-        compose.onNode(hasSetTextAction()).performTextInput("旅行")
-        compose.runOnIdle { check(query.value == "旅行") }
-        compose.onNodeWithContentDescription(compose.activity.getString(android.R.string.cancel)).performClick()
-        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.accessibility_search)).assertDoesNotExist()
         compose.onNodeWithContentDescription("對話").assertIsSelected()
+        compose.onNodeWithContentDescription("團隊").assertIsDisplayed()
+        compose.onNodeWithContentDescription("我的").assertIsDisplayed()
     }
 
     @Test @Config(qualifiers = "zh-rTW-w393dp-h800dp-420dpi")
@@ -187,10 +173,6 @@ class ZeroLiquidDockScreenshotTest {
                         ),
                         selectedIndex = selected.intValue,
                         onSelect = { selections.add(it); selected.intValue = it },
-                        searching = searching.value,
-                        query = query.value,
-                        onQueryChange = { query.value = it },
-                        onSearchToggle = { searching.value = !searching.value },
                     )
                 },
             )

@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.*
@@ -26,7 +30,14 @@ import me.rerere.zeroagent.R
 internal fun ZeroWindowMotion(sheet: Boolean = false) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     val style = if (sheet) R.style.ZeroGlassSheetMotion else R.style.ZeroGlassDialogMotion
-    SideEffect { if (window.attributes.windowAnimations != style) window.setWindowAnimations(style) }
+    SideEffect {
+        if (window.attributes.windowAnimations != style) window.setWindowAnimations(style)
+        // Material sheets supply their own in-window dim layer. Dialog dim covers the entire activity.
+        if (!sheet) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            if (window.attributes.dimAmount != ModalDim.alpha) window.setDimAmount(ModalDim.alpha)
+        }
+    }
 }
 
 /** Material's dialog layout and accessibility with the application's Material surface. */
@@ -60,8 +71,8 @@ fun ZeroAgentAlertDialog(
                 }
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                dismissButton?.invoke()
-                confirmButton()
+                dismissButton?.let { DialogAction(primary = false, it) }
+                DialogAction(primary = true, confirmButton)
             }
         }
     }
@@ -90,9 +101,18 @@ private fun GlassDialogFrame(
         val backdrop = capture?.let { rememberCrossWindowBackdrop(it) }
         CompositionLocalProvider(LocalZeroGlassBackdrop provides backdrop, LocalZeroStripHost provides null,
             LocalContentColor provides ZeroTheme.colors.textPrimary, InsideGlassSurface provides false) {
-            ZeroGlassSurface(Modifier.fillMaxWidth(), shape = shape, role = GlassRole.Menu) {
+            FrostedDialogPanel(shape) {
                 Box(Modifier.fillMaxWidth()) { content() }
             }
         }
+    }
+}
+
+@Composable
+private fun DialogAction(primary: Boolean, action: @Composable () -> Unit) {
+    val color = if (primary) MaterialTheme.colorScheme.primary else ZeroTheme.colors.textPrimary
+    ZeroGlassSurface(role = GlassRole.Button) {
+        Box(Modifier.background(color.copy(alpha = if (primary) .16f else .08f), CircleShape),
+            contentAlignment = Alignment.Center) { action() }
     }
 }

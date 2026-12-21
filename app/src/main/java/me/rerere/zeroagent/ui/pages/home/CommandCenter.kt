@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.home
 
+import me.rerere.zeroagent.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -50,16 +52,16 @@ import me.rerere.zeroagent.ui.pages.assistant.detail.NewAgentScheduleDialog
 import org.koin.compose.koinInject
 import java.time.ZoneId
 
-internal enum class ExpertPreset(val title: String, val role: String, val tools: List<LocalToolOption>) {
-    Ops("系統維運專家", "檢查裝置健康、可用空間與系統資源", listOf(LocalToolOption.DeviceDiagnostics, LocalToolOption.StorageInfo)),
-    Personal("日常極速管家", "規劃每日重點、行程與定時提醒", listOf(LocalToolOption.CronJobs)),
-    Debug("程式除錯專家", "分析程式碼、錯誤堆疊與執行環境", listOf(LocalToolOption.DeviceDiagnostics)),
+internal enum class ExpertPreset(val titleResource: Int, val role: String, val tools: List<LocalToolOption>) {
+    Ops(R.string.chrome_ops, "檢查裝置健康、可用空間與系統資源", listOf(LocalToolOption.DeviceDiagnostics, LocalToolOption.StorageInfo)),
+    Personal(R.string.chrome_personal, "規劃每日重點、行程與定時提醒", listOf(LocalToolOption.CronJobs)),
+    Debug(R.string.chrome_debug, "分析程式碼、錯誤堆疊與執行環境", listOf(LocalToolOption.DeviceDiagnostics)),
 }
 
-internal enum class SchedulePreset(val label: String, val time: String, val task: String) {
-    Brief("每日重點", "08:30", "整理今天的待辦與重要提醒，列出三項優先行動。"),
-    Status("狀態檢查", "12:00", "檢查目前裝置的記憶體、電池溫度與剩餘儲存空間，摘要異常。"),
-    Reminder("定時提醒", "18:00", "提醒我確認今天未完成的事項。"),
+internal enum class SchedulePreset(val labelResource: Int, val time: String, val task: String) {
+    Brief(R.string.chrome_brief, "08:30", "整理今天的待辦與重要提醒，列出三項優先行動。"),
+    Status(R.string.chrome_status, "12:00", "檢查目前裝置的記憶體、電池溫度與剩餘儲存空間，摘要異常。"),
+    Reminder(R.string.chrome_reminder, "18:00", "提醒我確認今天未完成的事項。"),
 }
 
 internal fun nextCommandJob(jobs: List<ScheduledJobEntity>): ScheduledJobEntity? =
@@ -84,8 +86,8 @@ internal fun CommandCard(
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    ZeroGlassSurface(modifier.clickable(interactionSource = null, indication = null, onClick = onClick),
-        shape = shape, role = GlassRole.Menu, content = content)
+    ZeroGlassSurface(modifier, onClick = onClick,
+        shape = shape, role = GlassRole.Header, content = content)
 }
 
 @Composable
@@ -93,7 +95,7 @@ internal fun TeamCreateCard(modifier: Modifier, onCreate: () -> Unit) {
     CommandCard(modifier.heightIn(min = 154.dp), shape = ContinuousRoundedRectangle(22.dp), onClick = onCreate) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(ZeroIcons.Add, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-            Text("建立專家", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.ui_create_expert), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -105,8 +107,8 @@ internal fun TeamJoinCard(agentCount: Int, onCreateAgent: () -> Unit, onGroup: (
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(ZeroIcons.Chat, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
-                Text(if (enough) "快速組隊" else "新增專家來組隊", style = MaterialTheme.typography.titleSmall)
-                Text("主控派工、多模型會診或 @點名接力", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (enough) stringResource(R.string.chrome_quick_group) else stringResource(R.string.chrome_add_experts), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.ui_delegate_tasks_consult_multiple_models_or_pass), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(ZeroIcons.Next, null, Modifier.size(16.dp))
         }
@@ -120,7 +122,7 @@ internal fun CommandGroupModePicker(
     ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text(group.name, style = MaterialTheme.typography.titleLarge)
-            Text("下次發送時套用協作模式", style = MaterialTheme.typography.bodySmall,
+            Text(stringResource(R.string.ui_use_collaboration_mode_on_the_next_message), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             GroupMode.entries.forEach { mode ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = !saving) {
@@ -144,20 +146,20 @@ internal fun ExtensionStatus(settings: Settings) {
     }
     val skills = remember(settings.assistants) { settings.assistants.flatMap { it.enabledSkills }.distinct().size }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("擴充能力", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.ui_extensions), style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CommandCard(Modifier.weight(1f).heightIn(min = 48.dp), onClick = { navigator.navigate(Screen.SettingMcp) }) {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GlossyBadge(ZeroIcons.Box, 24.dp)
-                    Text("MCP · $connected 已連線", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.ui_mcp_connected, connected), style = MaterialTheme.typography.labelMedium)
                 }
             }
             CommandCard(Modifier.weight(1f).heightIn(min = 48.dp), onClick = { navigator.navigate(Screen.Skills) }) {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     GlossyBadge(ZeroIcons.Puzzle, 24.dp)
-                    Text("Skills · $skills 已啟用", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.ui_skills_enabled, skills), style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -230,7 +232,7 @@ internal fun CommandSchedulePanel(
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(ZeroIcons.Clock, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(if (next == null) "尚無排程" else "${schedules.count { it.enabled }} 項排程啟用中", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text(if (next == null) stringResource(R.string.chrome_no_tasks) else "${schedules.count { it.enabled }} 項排程啟用中", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Text(if (active > 0) "$active 項執行中" else "7 天 · ${starts.size} 次", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(if (!hasActivity) ZeroIcons.Next else if (expanded) ZeroIcons.Up else ZeroIcons.Down, null, Modifier.size(16.dp))
             }
@@ -239,16 +241,16 @@ internal fun CommandSchedulePanel(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f).clickable { navigator.navigate(Screen.ScheduledJobDetail(next.id)) }.padding(vertical = 8.dp)) {
                     Text(next.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (next.enabled) commandCountdown(next.nextRunAtMs, now) else "已暫停", style = MaterialTheme.typography.bodySmall)
+                    Text(if (next.enabled) commandCountdown(next.nextRunAtMs, now) else stringResource(R.string.chrome_paused), style = MaterialTheme.typography.bodySmall)
                 }
-                TextButton(enabled = next.enabled && !busy, onClick = { change(next, null) }) { Text("立即執行") }
+                TextButton(enabled = next.enabled && !busy, onClick = { change(next, null) }) { Text(stringResource(R.string.ui_run_now)) }
                 Switch(next.enabled, { if (!busy) change(next, it) })
             }
         } else if (agents.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SchedulePreset.entries.forEach { item ->
                     CommandCard(Modifier.weight(1f).heightIn(min = 44.dp), onClick = { template = item }) {
-                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(item.labelResource), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -256,7 +258,7 @@ internal fun CommandSchedulePanel(
         AnimatedVisibility(expanded && hasActivity) {
             Column {
                 if (starts.isNotEmpty()) AutomationActivityChart()
-                TextButton(onClick = { navigator.navigate(Screen.SettingScheduledJobs) }) { Text("全部排程與執行紀錄") }
+                TextButton(onClick = { navigator.navigate(Screen.SettingScheduledJobs) }) { Text(stringResource(R.string.ui_all_scheduled_tasks_and_runs)) }
             }
         }
     }
@@ -272,7 +274,7 @@ private fun CommandNewSchedule(agent: Assistant, preset: SchedulePreset?, onDism
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     NewAgentScheduleDialog(agent.id, null, onDismiss = { if (!saving) onDismiss() },
-        presetName = preset?.label.orEmpty(), presetTime = preset?.time.orEmpty(), presetTask = preset?.task.orEmpty()) { job ->
+        presetName = preset?.let { stringResource(it.labelResource) }.orEmpty(), presetTime = preset?.time.orEmpty(), presetTask = preset?.task.orEmpty()) { job ->
         if (!saving) {
             saving = true
             scope.launch {
@@ -307,11 +309,11 @@ internal fun CommandSchedulePicker(agents: List<Assistant>, onDismiss: () -> Uni
     }
     ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("新增排程或工作流", style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { onDismiss(); navigator.navigate(Screen.SettingWorkflows) }) { Text("建立工作流") }
-            Text("選擇負責排程的專家", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.ui_add_schedule_or_workflow), style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { onDismiss(); navigator.navigate(Screen.SettingWorkflows) }) { Text(stringResource(R.string.ui_create_workflow)) }
+            Text(stringResource(R.string.ui_choose_an_expert_to_run_the_schedule), style = MaterialTheme.typography.titleSmall)
             agents.forEach { agent -> TextButton(onClick = { selected = agent.id.toString() }) { Text(agent.name) } }
-            if (agents.isEmpty()) TextButton(onClick = onCreateAgent) { Text("建立專家") }
+            if (agents.isEmpty()) TextButton(onClick = onCreateAgent) { Text(stringResource(R.string.ui_create_expert)) }
         }
     }
 }

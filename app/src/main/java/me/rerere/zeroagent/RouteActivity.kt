@@ -417,7 +417,9 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                         val requireUnlock = me.rerere.zeroagent.ui.components.ui.rememberPrivacyLock()
                         val routeState = rememberSaveableStateHolder()
                         me.rerere.zeroagent.ui.components.ui.ChatPrivacyGate(requireUnlock, "application") {
-                            routeState.SaveableStateProvider("routes") { AppRoutes() }
+                            CompositionLocalProvider(me.rerere.zeroagent.ui.display.LocalHdrOutput provides hdrController.headroom) {
+                                routeState.SaveableStateProvider("routes") { AppRoutes() }
+                            }
                         }
                     }
                     me.rerere.zeroagent.ui.components.ui.ZeroAgentLaunchAnimation(

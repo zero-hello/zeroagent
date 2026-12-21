@@ -93,7 +93,7 @@ internal fun ChatSharedFilesContent(conversation: Conversation) {
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        item(key = "title") { Text("共享檔案", style = MaterialTheme.typography.titleLarge) }
+        item(key = "title") { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_files), style = MaterialTheme.typography.titleLarge) }
         item(key = "filters") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("全部", "圖片", "文件").forEachIndexed { index, label ->
@@ -102,7 +102,7 @@ internal fun ChatSharedFilesContent(conversation: Conversation) {
             }
         }
         if (visible.isEmpty()) item(key = "empty") {
-            Text("沒有可顯示的檔案", Modifier.padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_files_to_show), Modifier.padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(visible, key = { "file:${it.url}" }) { file ->
             SharedChatFileRow(file) { preview = images.indexOf(file.url).takeIf { it >= 0 } }

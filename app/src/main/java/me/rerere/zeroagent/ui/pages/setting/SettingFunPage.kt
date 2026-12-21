@@ -45,8 +45,8 @@ internal fun SettingFunPage() {
         ) {
             CardGroup {
                 item(
-                    headlineContent = { Text("貓咪掌印打字特效") },
-                    supportingContent = { Text("AI 的新文字浮現時，偶爾會有一枚小掌印輕輕飄過。系統移除動畫時會停用。") },
+                    headlineContent = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_paw_print_typing_effect)) },
+                    supportingContent = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_when_the_new_text_of_ai_emerges)) },
                     trailingContent = { Switch(checked = paws == "true", onCheckedChange = { LabPreferences.set(context, "cat_paws", it.toString()) }) },
                 )
             }

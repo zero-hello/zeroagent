@@ -252,6 +252,7 @@ fun GlasmioSwitch(
     ) {
         Box(
             Modifier
+                .clip(Capsule())
                 .then(if (appearance.usesRefraction && isLifted) Modifier.layerBackdrop(trackBackdrop, reuseContent = true) else Modifier)
                 .clip(Capsule())
                 .drawBehind { drawRect(colorLerp(track, onColor, animation.value)) }
@@ -269,6 +270,7 @@ fun GlasmioSwitch(
                     NativeControlLensStyle.SwitchThumb,
                     horizontalProgress = { if (appearance.usesRefraction) animation.pressProgress else 0f },
                 )
+                .clip(Capsule())
                 .then(if (appearance.usesRefraction && isLifted) thumbGlassModifier else restingThumbModifier),
         )
     }

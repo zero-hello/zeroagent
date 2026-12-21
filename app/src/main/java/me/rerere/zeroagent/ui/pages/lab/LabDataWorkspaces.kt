@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -125,32 +126,32 @@ internal fun GroundedWorkspace() {
             }
         }
     }
-    Text("只採用這次勾選的資料。匯入的臨時文件保存在此畫面，鎖住的對話不會列出。關閉畫面後，已準備的片段和回答會清除。")
-    Text("文件", style = MaterialTheme.typography.titleMedium)
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_only_the_information_selected_this_time_is))
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_document), style = MaterialTheme.typography.titleMedium)
     FilledTonalButton(enabled = store != null && documents.size < 12 && !preparing, onClick = {
         chooser.launch(arrayOf("application/pdf", "application/epub+zip", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/vnd.openxmlformats-officedocument.presentationml.presentation", "text/*", "application/json"))
-    }) { Text("匯入文件") }
+    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_imported_documents)) }
     documents.forEach { reference ->
         val doc = reference.document
         ListItem(headlineContent = { Text(doc.name) }, leadingContent = { Checkbox(doc.id in selectedDocs, {
             selectedDocs = ArrayList(if (it) selectedDocs + doc.id else selectedDocs - doc.id); reset()
         }, enabled = !preparing) }, trailingContent = { TextButton(enabled = !preparing, onClick = {
             documents = documents.filterNot { it.document.id == doc.id }; selectedDocs = ArrayList(selectedDocs - doc.id); reset()
-        }) { Text("移除") } })
+        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) } })
     }
     var showChats by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { showChats = !showChats }) { Text(if (showChats) "收起對話" else "選擇對話（${selectedChats.size} 已選）") }
     if (showChats) {
         val allowed = conversations.filterNot { ChatPrivacy.chatLocked(context, it.id) }
-        if (allowed.isEmpty()) Text("沒有可選的對話。")
+        if (allowed.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_chats_available))
         allowed.take(60).forEach { chat ->
             val id = chat.id.toString()
             ListItem(headlineContent = { Text(chat.title.ifBlank { "未命名對話" }) }, leadingContent = { Checkbox(id in selectedChats, {
                 selectedChats = ArrayList(if (it) selectedChats + id else selectedChats - id); reset()
             }, enabled = !preparing && (id in selectedChats || selectedChats.size < 12)) })
         }
-        if (allowed.size > 60) Text("此處顯示最近 60 個可選對話。")
+        if (allowed.size > 60) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_from_the_60_most_recent_chats))
     }
     WorkspaceField(question, { question = it; reset() }, "想問什麼？", 3, cap = 2000)
     Button(enabled = question.isNotBlank() && (selectedChats.isNotEmpty() || selectedDocs.any { id -> documents.any { it.document.id == id } }) && !preparing,
@@ -202,7 +203,7 @@ internal fun GroundedWorkspace() {
         }) { Text(if (preparing) "正在找片段" else "先查看將使用的來源") }
     if (notice.isNotBlank()) Text(notice)
     prepared?.let { (query, sources) ->
-        Text("命中的可用來源", style = MaterialTheme.typography.titleMedium)
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_matching_sources), style = MaterialTheme.typography.titleMedium)
         sources.forEach { (id, source) ->
             TextButton(onClick = { expandedSource = if (expandedSource == id) null else id }) { Text("[$id] ${source.labelAt()}") }
             if (expandedSource == id) {
@@ -210,7 +211,7 @@ internal fun GroundedWorkspace() {
                 TextButton(onClick = { openSource(source) }) { Text(if (source.chat != null) "跳到原訊息" else "開啟原始文件") }
             }
         }
-        if (call == null) Text("需要先設定可用的預設文字模型。")
+        if (call == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_you_need_to_set_the_available_default))
         ConfirmModelAction("依來源回答", "只會送出問題和上方列出的實際文字片段，不附加其他對話、記憶或工具。", call != null) {
             check(sources.values.none { it.chat?.let { id -> ChatPrivacy.chatLocked(context, Uuid.parse(id)) } == true }) { "其中一個來源已鎖定，請重新選擇。" }
             val request = buildString {
@@ -226,8 +227,8 @@ internal fun GroundedWorkspace() {
         }
     }
     answer?.let { evidence ->
-        if (evidence.isEmpty()) Text("所選資料中沒有找到可引用的答案。")
-        else Text("資料回答 · 來源原文", style = MaterialTheme.typography.titleMedium)
+        if (evidence.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_referenceable_answers_were_found_in_the))
+        else Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_answered_by_source_source), style = MaterialTheme.typography.titleMedium)
         for (citation in evidence) {
             val source = prepared?.second?.get(citation.sourceId) ?: continue
             val excerpt = groundedExcerpt(source.text, citation.quote) ?: continue
@@ -244,7 +245,7 @@ internal fun GroundedWorkspace() {
                 }
             }
             if (source.chat != null) {
-                TextButton(onClick = { openSource(source) }) { Text("跳到原訊息") }
+                TextButton(onClick = { openSource(source) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_skip_to_original_message)) }
             } else {
                 TextButton(onClick = {
                     expandedSource = if (expandedSource == citation.sourceId) null else citation.sourceId
@@ -252,10 +253,10 @@ internal fun GroundedWorkspace() {
                 if (expandedSource == citation.sourceId) {
                     SelectionContainer { WorkspaceResult(source.labelAt(), source.text) }
                 }
-                TextButton(onClick = { openSource(source) }) { Text("開啟原始文件") }
+                TextButton(onClick = { openSource(source) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_original_document)) }
                 val name = source.document?.document?.name.orEmpty()
                 if (name.substringAfterLast('.').lowercase() in setOf("pdf", "pptx", "docx", "epub")) {
-                    Text("行號以匯入文字為準。可用頁碼、標題或搜尋引文定位原文件。", style = MaterialTheme.typography.bodySmall)
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_line_number_is_subject_to_the), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -348,19 +349,19 @@ internal fun BatchWorkspace() {
             finally { busyRow = null }
         }
     }
-    Text("每行一筆，先試第一筆再確認。完成結果會逐筆保存在此裝置，取消或重開畫面後仍可查看。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_each_line_try_the_first_one_to))
     if (rows.isEmpty()) {
         WorkspaceField(instruction, { instruction = it }, "每一筆要做什麼？", 3, cap = 2500)
         WorkspaceField(input, { input = it }, "貼上最多 30 筆，每行一筆", 5, cap = 15_000)
         val lines = input.lines().filter(String::isNotBlank)
-        Button(enabled = instruction.isNotBlank() && lines.size in 1..30, onClick = { batchId = newBatchTaskId(); persist(lines.map { BatchRow(it) }); errors.clear(); testingDone = false }) { Text("建立批次草稿") }
-        if (lines.size > 30) Text("請減少至 30 筆以內。", color = MaterialTheme.colorScheme.error)
+        Button(enabled = instruction.isNotBlank() && lines.size in 1..30, onClick = { batchId = newBatchTaskId(); persist(lines.map { BatchRow(it) }); errors.clear(); testingDone = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_batch_draft)) }
+        if (lines.size > 30) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_limit_the_batch_to_30_entries), color = MaterialTheme.colorScheme.error)
     } else {
         WorkspaceResult("批次要求", instruction)
         if (rows.any { it.attempts > 0 } || reports.isNotEmpty()) {
             WorkspaceResult("用量小帳本 · 這個批次", batchUsageText(reports, rows.sumOf { it.attempts }))
         }
-        if (call == null) Text("需要先在供應商設定中選擇可用的預設文字模型。")
+        if (call == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_you_need_to_select_the_available_default))
         ConfirmModelAction(if (testingDone) "重新試第一筆" else "先試第一筆", "會傳送要求與第一筆資料。\n\n${priceSummary(listOf(0))}", active == null && call != null) {
             val task = checkNotNull(kotlin.coroutines.coroutineContext[Job]); active = task
             try { process(listOf(0)) } finally { active = null }
@@ -371,7 +372,7 @@ internal fun BatchWorkspace() {
             val task = checkNotNull(kotlin.coroutines.coroutineContext[Job]); active = task
             try { process(remaining) } finally { active = null }
         }
-        if (active != null) OutlinedButton(onClick = { active?.cancel() }) { Text("取消剩餘工作") }
+        if (active != null) OutlinedButton(onClick = { active?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_the_remaining_work)) }
         rows.forEachIndexed { i, row ->
             WorkspaceResult("第 ${i + 1} 筆 · ${when { busyRow == i -> "處理中"; row.failed -> "失敗"; row.answer != null -> "已完成"; else -> "待處理" }}", row.input)
             row.answer?.let { WorkspaceResult("結果", it) }
@@ -382,12 +383,12 @@ internal fun BatchWorkspace() {
                 try { process(listOf(i)) } finally { active = null }
             }
         }
-        TextButton(enabled = active == null, onClick = { clear = true }) { Text("清除批次與全部結果") }
+        TextButton(enabled = active == null, onClick = { clear = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_batch_and_all_results)) }
     }
-    if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text("清除這個批次？") },
-        text = { Text("所有已完成的結果會移除。用量小帳本的一般紀錄依原保留期限清理。") }, confirmButton = { TextButton(onClick = {
+    if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_batch)) },
+        text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_completed_results_will_be_removed_the)) }, confirmButton = { TextButton(onClick = {
             clear = false; rows = emptyList(); errors.clear(); testingDone = false; LabPreferences.remove(context, "batch_data"); LabPreferences.remove(context, "batch_instruction"); LabPreferences.remove(context, "batch_usage_id")
-        }) { Text("確認清除") } }, dismissButton = { TextButton(onClick = { clear = false }) { Text("取消") } })
+        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear)) } }, dismissButton = { TextButton(onClick = { clear = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
 }
 
 @Composable
@@ -428,11 +429,11 @@ internal fun DecisionWorkspace() {
             }.trim()
         }.getOrElse { it.message ?: "資料格式有誤。" }
     }
-    Text("自己決定每項權重。先以必要條件和預算篩選，再依你填入的分數比較。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_decide_for_yourself_every_weight_first_filter))
     WorkspaceField(limit, { limit = it }, "預算上限，可留空", cap = 18)
     WorkspaceField(criteria, { criteria = it }, "條件與權重，每行一項，例如 續航:40", 3, cap = 1500)
     WorkspaceField(choices, { choices = it }, "方案｜價格｜符合必要條件 是／否／?｜依順序的分數", 4, cap = 6000)
-    Text("用半形 | 分隔欄位，例如 A | 8000 | 是 | 7,9。分數 0 到 10，未知可填 ?。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_separate_fields_with_for_example_a_8000))
     result?.let { WorkspaceResult("依自訂條件計算", it) }
 }
 

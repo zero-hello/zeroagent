@@ -28,11 +28,11 @@ internal fun ChatAppearancePreferences() {
     var locked by remember(context) { mutableStateOf(ChatPrivacy.appLocked(context)) }
     var name by remember(context) { mutableStateOf(LabPreferences.get(context, "reply_name")) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("回覆偏好", style = MaterialTheme.typography.titleLarge)
-        Text("對話當次的要求會優先。", style = MaterialTheme.typography.bodyMedium)
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reply_preferences), style = MaterialTheme.typography.titleLarge)
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_request_for_dialogue_will_be_given), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = name, onValueChange = { name = it.take(32); LabPreferences.set(context, "reply_name", name) },
-            label = { Text("稱呼（可留空）") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_name_can_be_left_empty)) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
         )
         ChoiceGroup("語氣", "reply_tone", "natural", listOf("natural" to "自然", "friendly" to "親切", "professional" to "專業"))
         ChoiceGroup("預設長短", "reply_length", "normal", listOf("short" to "簡短", "normal" to "適中", "detailed" to "詳細"))
@@ -40,7 +40,7 @@ internal fun ChatAppearancePreferences() {
         ChoiceGroup("朗讀回覆", "read_reply", "false", listOf("true" to "開啟", "false" to "關閉"))
         CardGroup {
             item(
-                headlineContent = { Text("App 隱私鎖") },
+                headlineContent = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_app_privacy_lock)) },
                 supportingContent = { Text(if (ChatPrivacy.canLock(context)) "回到 ZeroAgent 時，使用裝置的生物辨識或解鎖憑證。" else "請先在 Android 設定螢幕解鎖方式。") },
                 trailingContent = { Switch(checked = locked, enabled = locked || ChatPrivacy.canLock(context), onCheckedChange = { ChatPrivacy.setAppLock(context, it); locked = it }) },
             )

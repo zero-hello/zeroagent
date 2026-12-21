@@ -24,12 +24,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  *     permissions = setOf(
  *         PermissionInfo(
  *             permission = Manifest.permission.CAMERA,
- *             usage = { Text("需要相机权限来拍照") },
+ *             usage = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_camera_permission_is_required_to_take_photos)) },
  *             required = true
  *         ),
  *         PermissionInfo(
  *             permission = Manifest.permission.RECORD_AUDIO,
- *             usage = { Text("需要录音权限来录制视频") },
+ *             usage = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_microphone_permission_is_required_to_record_video)) },
  *             required = false
  *         )
  *     )
@@ -37,12 +37,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  *
  * // 请求权限
  * Button(onClick = { permissionState.requestPermissions() }) {
- *     Text("请求权限")
+ *     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_request_permissions))
  * }
  *
  * // 检查权限状态
  * if (permissionState.allRequiredPermissionsGranted) {
- *     Text("所有必需权限已授权")
+ *     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_required_permissions_granted))
  * }
  * ```
  */

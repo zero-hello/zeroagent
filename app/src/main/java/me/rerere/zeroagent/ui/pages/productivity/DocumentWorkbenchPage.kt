@@ -60,17 +60,17 @@ fun DocumentWorkbenchPage() {
         }
     }
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
-    Scaffold(topBar = { TopAppBar(title = { Text("文件與表格工作台") }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_documents_and_spreadsheets)) }, navigationIcon = { BackButton() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("用目前模型生成內容，修改後匯出 Markdown 文件或 CSV 表格。CSV 可用試算表軟體開啟；此頁不產生 DOCX 或 PPTX。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_generate_content_with_the_current_model_modify))
             Text("模型：${provider?.name ?: "未設定"} · ${model?.displayName.orEmpty()}")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("Markdown", "CSV").forEach { choice ->
                     FilterChip(selected = format == choice, enabled = !running, onClick = { format = choice }, label = { Text(choice) })
                 }
             }
-            OutlinedTextField(task, { task = it }, label = { Text("文件需求、原始資料及來源") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(task, { task = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_document_requirements_raw_information_and_sources)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
             Button(enabled = !running && provider != null && model != null && task.isNotBlank(), onClick = {
                 val selectedModel = model ?: return@Button
                 val selectedProvider = provider ?: return@Button
@@ -90,14 +90,14 @@ fun DocumentWorkbenchPage() {
                     finally { running = false }
                 }
             }) { Text(if (running) "生成中…" else "生成草稿") }
-            if (running) TextButton(onClick = { job?.cancel() }) { Text("取消生成") }
+            if (running) TextButton(onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_generating)) }
             if (generatedAt.isNotBlank()) Text("生成時間：$generatedAt\n模型：$source", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(document, { document = it }, label = { Text("編輯內容") }, minLines = 8, modifier = Modifier.fillMaxWidth())
-            Text("內容預覽", style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(document, { document = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_edited_content)) }, minLines = 8, modifier = Modifier.fillMaxWidth())
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_of_the_content), style = MaterialTheme.typography.titleLarge)
             SelectionContainer { Text(document.ifBlank { "生成或輸入內容後，可在這裡預覽並選取。" }) }
             Button(enabled = document.isNotBlank(), onClick = {
                 save.launch("ZeroAgent-${System.currentTimeMillis()}.${if (format == "CSV") "csv" else "md"}")
-            }) { Text("匯出檔案") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_files)) }
             notice?.let { Text(it) }
         }
     }

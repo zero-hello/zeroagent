@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,8 +53,8 @@ internal fun ShellCommandCard(code: String, risk: ShellRisk, modifier: Modifier 
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(risk.description)
             Text(code, fontFamily = JetbrainsMono, style = MaterialTheme.typography.bodySmall)
-            Text("只複製到剪貼簿，不會自動執行。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_only_to_the_clipboard_and_will))
         } },
-        confirmButton = { TextButton(onClick = ::copyCommand) { Text("確認複製", color = accent) } },
-        dismissButton = { TextButton(onClick = { confirming = false }) { Text("取消") } })
+        confirmButton = { TextButton(onClick = ::copyCommand) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_409), color = accent) } },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
 }

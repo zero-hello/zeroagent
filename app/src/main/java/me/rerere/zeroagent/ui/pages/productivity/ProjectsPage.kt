@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -35,8 +36,8 @@ fun ProjectsPage(currentConversationId: String? = null) {
     val context = LocalContext.current
     val loaded = remember { runCatching { ProjectStore.get(context) } }
     if (loaded.isFailure) {
-        Scaffold(topBar = { TopAppBar(title = { Text("專案空間") }, navigationIcon = { BackButton() }) }) {
-            Text("專案資料無法讀取，原始檔案已保留，請先備份 App 資料。", Modifier.padding(it).padding(24.dp))
+        Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_space)) }, navigationIcon = { BackButton() }) }) {
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_data_cannot_be_read_the_original), Modifier.padding(it).padding(24.dp))
         }
         return
     }
@@ -79,12 +80,12 @@ fun ProjectsPage(currentConversationId: String? = null) {
     Scaffold(topBar = { TopAppBar(title = { Text(selected?.name ?: "專案空間") }, navigationIcon = { BackButton() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("專案保存自己的指示、對話、文件與記憶。文件在本機解析與檢索；只有相關片段會隨問題傳給你選用的供應商。專案不讀取其他專案或全域記憶。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_project_saves_its_own_instructions_conversations))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (selected == null) {
-                OutlinedTextField(name, { name = it }, label = { Text("新專案名稱") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(instructions, { instructions = it }, label = { Text("共同指示與目標") },
+                OutlinedTextField(name, { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_name_of_the_new_project)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(instructions, { instructions = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_common_instructions_and_targets)) },
                     minLines = 3, modifier = Modifier.fillMaxWidth())
                 Button(enabled = name.isNotBlank() && !busy, onClick = { perform {
                     val project = ChatProject(name = name.trim(), instructions = instructions.trim())
@@ -96,50 +97,50 @@ fun ProjectsPage(currentConversationId: String? = null) {
                     }
                     withContext(Dispatchers.IO) { store.save(project) }
                     selectedId = project.id; name = project.name; instructions = project.instructions; decisions = project.decisions
-                } }) { Text("建立專案") }
-                if (projects.isEmpty()) Text("目前沒有專案。你可以為工作、課程或旅行分別建立空間。")
+                } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_new_project)) }
+                if (projects.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_currently_no_projects_you_can))
                 projects.forEach { project ->
                     Card(onClick = { selectedId = project.id; instructions = project.instructions; decisions = project.decisions; name = project.name },
                         modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(project.name, style = MaterialTheme.typography.titleLarge)
-                            Text("${project.conversationIds.size} 個對話 · ${project.documents.size} 份文件")
+                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chats_documents, project.conversationIds.size, project.documents.size))
                         }
                     }
                 }
             } else {
-                TextButton(onClick = { selectedId = null; name = ""; instructions = ""; decisions = "" }) { Text("返回專案清單") }
-                OutlinedTextField(name.ifBlank { selected.name }, { name = it }, label = { Text("專案名稱") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(instructions, { instructions = it }, label = { Text("共同指示與目標") }, minLines = 3,
+                TextButton(onClick = { selectedId = null; name = ""; instructions = ""; decisions = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_projects)) }
+                OutlinedTextField(name.ifBlank { selected.name }, { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_name)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(instructions, { instructions = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_common_instructions_and_targets)) }, minLines = 3,
                     modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(decisions, { if (it.length <= 6_000) decisions = it }, label = { Text("已確認的決定") },
+                OutlinedTextField(decisions, { if (it.length <= 6_000) decisions = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed_decision)) },
                     minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth())
                 Button(enabled = !busy, onClick = { perform {
                     withContext(Dispatchers.IO) { store.save(selected.copy(name = name.trim().ifBlank { selected.name }, instructions = instructions, decisions = decisions.trim())) }
-                } }) { Text("保存目標與決定") }
+                } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save_goals_and_decisions)) }
                 Button(enabled = !busy, onClick = { perform {
                     val conversation = Conversation.ofId(Uuid.random(), assistantId = Uuid.parse(selected.id))
                     repository.insertConversation(conversation)
                     withContext(Dispatchers.IO) { store.save(selected.copy(conversationIds = selected.conversationIds + conversation.id.toString())) }
                     nav.navigate(Screen.Chat(conversation.id.toString()))
-                } }) { Text("開啟專案新對話") }
+                } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_a_project_chat)) }
                 if (currentConversationId != null && store.forConversation(currentConversationId) == null) {
                     OutlinedButton(enabled = !busy, onClick = { perform {
                         withContext(Dispatchers.IO) { store.save(selected.copy(conversationIds = selected.conversationIds + currentConversationId)) }
-                    } }) { Text("將目前對話加入此專案") }
+                    } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_join_the_current_conversation_in_this_project)) }
                 }
-                TextButton(onClick = { nav.navigate(Screen.AssistantMemory(selected.id)) }) { Text("查看、編輯與刪除專案記憶") }
+                TextButton(onClick = { nav.navigate(Screen.AssistantMemory(selected.id)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_edit_and_delete_project_memories)) }
                 HorizontalDivider()
-                Text("專案文件與知識庫", style = MaterialTheme.typography.titleLarge)
-                Text("支援 PDF、DOCX、PPTX、EPUB、TXT、Markdown、CSV 等文字檔；每份最多 12 MB／50 萬字元。檢索引用以檔名與片段編號顯示。")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_documents_and_knowledge_base), style = MaterialTheme.typography.titleLarge)
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_supports_pdf_docx_pptx_epub_txt_markdown))
                 OutlinedButton(enabled = !busy, onClick = { importer.launch(arrayOf("application/pdf", "application/epub+zip",
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    "application/vnd.openxmlformats-officedocument.presentationml.presentation", "text/*", "application/json")) }) { Text("匯入文件") }
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation", "text/*", "application/json")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_imported_documents)) }
                 selected.documents.forEach { doc ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(doc.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${doc.text.length} 字元 · 本機索引")
+                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_characters_local_index, doc.text.length))
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Switch(checked = doc.included, enabled = !busy, onCheckedChange = { included -> perform {
                                     withContext(Dispatchers.IO) { store.save(selected.copy(documents = selected.documents.map {
@@ -150,24 +151,24 @@ fun ProjectsPage(currentConversationId: String? = null) {
                             }
                             TextButton(enabled = !busy, onClick = { perform {
                                 withContext(Dispatchers.IO) { store.save(selected.copy(documents = selected.documents.filterNot { it.id == doc.id })) }
-                            } }) { Text("刪除文件") }
+                            } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_file)) }
                         }
                     }
                 }
-                Text("專案對話", style = MaterialTheme.typography.titleLarge)
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_chats), style = MaterialTheme.typography.titleLarge)
                 conversations.filter { it.id.toString() in selected.conversationIds }.forEach { conversation ->
                     OutlinedButton(onClick = { nav.navigate(Screen.Chat(conversation.id.toString())) }) {
                         Text(conversation.title.ifBlank { "新對話" })
                     }
                 }
-                TextButton(enabled = !busy, onClick = { deleteConfirm = true }) { Text("移除專案") }
+                TextButton(enabled = !busy, onClick = { deleteConfirm = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_project)) }
             }
         }
     }
     if (deleteConfirm && selected != null) AlertDialog(onDismissRequest = { deleteConfirm = false },
-        title = { Text("移除這個專案？") },
-        text = { Text("專案指示與文件索引將刪除。對話與記憶仍保留；原專案對話會停用後續長期記憶。請先在記憶頁清除不需要的資料。") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_this_project)) },
+        text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_instructions_and_document_indexes_will_be)) },
         confirmButton = { TextButton(onClick = { deleteConfirm = false; perform {
             withContext(Dispatchers.IO) { store.delete(selected.id) }; selectedId = null; name = ""; instructions = ""; decisions = ""
-        } }) { Text("移除") } }, dismissButton = { TextButton(onClick = { deleteConfirm = false }) { Text("取消") } })
+        } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) } }, dismissButton = { TextButton(onClick = { deleteConfirm = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
 }

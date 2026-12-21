@@ -139,6 +139,7 @@ fun ZeroAnimatedSwitch(
     val surround = rememberCanvasBackdrop(ZeroTheme.colors.surface)
     Box(modifier.sizeIn(minWidth = touchTarget, minHeight = touchTarget), contentAlignment = Alignment.Center) {
         GlasmioSwitch(
+            modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape),
             checked = checked,
             enabled = enabled,
             handlesInput = enabled && onCheckedChange != null,

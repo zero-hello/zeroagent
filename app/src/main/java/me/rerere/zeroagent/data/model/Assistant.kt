@@ -158,6 +158,8 @@ data class Assistant(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val isChatAgent: Boolean = false,
     val primaryConversationId: Uuid? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val hiddenFromChats: Boolean = false,
 )
 
 @Serializable

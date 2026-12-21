@@ -42,13 +42,13 @@ internal fun PendingMessageReviewButton(nodes: List<MessageNode>, onJump: (Uuid)
     val store = LocalPendingMessageReview.current ?: return
     val marked = nodes.filter { store.has(it.id) }
     var show by remember { mutableStateOf(false) }
-    if (marked.isNotEmpty()) ZeroCapsuleButton(onClick = { show = true }) { Text("待處理（${marked.size}）") }
+    if (marked.isNotEmpty()) ZeroCapsuleButton(onClick = { show = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_pending, marked.size)) }
     if (show) ZeroAgentAlertDialog(
         onDismissRequest = { show = false },
-        title = { Text("待處理訊息") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_pending_messages)) },
         text = {
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                if (marked.isEmpty()) Text("目前沒有待處理的訊息。")
+                if (marked.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_pending_messages))
                 marked.forEach { node ->
                     TextButton(onClick = { show = false; onJump(node.id) }) {
                         Text(node.currentMessage.toText().trim().take(150).ifBlank { "附件或工具訊息" },
@@ -57,6 +57,6 @@ internal fun PendingMessageReviewButton(nodes: List<MessageNode>, onJump: (Uuid)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { show = false }) { Text("關閉") } },
+        confirmButton = { TextButton(onClick = { show = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

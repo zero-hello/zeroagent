@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_in_background">背景下載</string>
+    <string name="update_download_channel">應用程式更新</string>
+    <string name="update_download_ready">更新已就緒，點按即可安裝。</string>
+    <string name="hub_delete_chat_title">要刪除這段對話嗎？</string>
+    <string name="hub_delete_chat_detail">這段對話的訊息與附件將一併刪除，Agent 會保留。</string>
+    <string name="hub_delete_group_detail">要刪除這個群組和對話嗎？成員 Agent 會保留。</string>
+    <string name="hub_delete_chat_failure">無法刪除這段對話，請重試。</string>
+</resources>

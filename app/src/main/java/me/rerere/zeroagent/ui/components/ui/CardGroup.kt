@@ -221,15 +221,15 @@ private fun CardGroupPreview() {
                 title = { Text("About") },
             ) {
                 item(
-                    headlineContent = { Text("第一项") },
+                    headlineContent = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_first_item)) },
                 )
                 item(
-                    headlineContent = { Text("第二项") },
-                    supportingContent = { Text("支持文本") },
+                    headlineContent = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_second_item)) },
+                    supportingContent = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_supporting_text)) },
                 )
                 item(
                     onClick = {},
-                    headlineContent = { Text("第三项") },
+                    headlineContent = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_third_item)) },
                     trailingContent = { Text("→") },
                 )
             }

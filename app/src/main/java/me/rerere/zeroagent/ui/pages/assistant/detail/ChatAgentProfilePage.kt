@@ -225,7 +225,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                 }
                 ProfileSection.Memory -> item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("使用專屬記憶", Modifier.weight(1f))
+                        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_separate_memory), Modifier.weight(1f))
                         Switch(agent.enableMemory && !agent.useGlobalMemory, { enabled ->
                             update { it.copy(enableMemory = enabled, useGlobalMemory = false) }
                         })
@@ -286,7 +286,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                         val model = state.findModelById(agent.chatModelId) ?: state.getCurrentChatModel()
                         ProfileCard {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("預設推理等級", Modifier.weight(1f))
+                                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_default_reasoning_effort), Modifier.weight(1f))
                                 ReasoningButton(model = model, reasoningLevel = agent.reasoningLevel,
                                     onUpdateReasoningLevel = { level -> update { it.copy(reasoningLevel = level) } })
                             }

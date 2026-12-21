@@ -1,5 +1,12 @@
 # 專案架構
 
+## v3.4.0 介面、對話與更新
+
+- 頂欄與內容底板由 `ZeroAgentContainers.kt`、`FrostedChrome.kt`、`ZeroAgentAlertDialog.kt` 統一管理。首頁固定三項導覽使用 `ZeroLiquidBottomBar.kt`，HDR 顯示輸出位於 `ui/display/HdrOutput.kt`。Glasmio 透鏡與光學基準見 AGENTS.md。
+- `PrimaryAgentChat.kt` 綁定聊天室識別碼。未設定模型時延後新增空白資料列，`ChatService.kt` 依綁定的 Agent 還原會話，`ChatPage.kt` 在進入時引導選模。
+- `UpdateChecker.kt` 送出唯一的 WorkManager 工作並在前台監看完成狀態。`UpdateDownloadWorker.kt` 管理前景通知及暫停重試，`SignedUpdateInstaller.kt` 和 `VerifiedUpdateCache.kt` 負責續傳、檔案與簽章查驗。
+- `ZeroAgentLanguagePolicy.kt` 與 `locales_config.xml` 一起維護語言標籤。修改顯示文字時保留各語系相同的格式參數。
+
 ## v3.3.9 數位助理與光學
 
 - 系統從 `res/xml/voice_interaction_service.xml` 找到 `voice/ZeroVoiceInteractionService`。使用者選定預設助理、允許錄音、啟用待機並安裝模型後才開啟 `SherpaWakeEngine`。`VoiceGate` 互斥管理待機、互動與試聽。

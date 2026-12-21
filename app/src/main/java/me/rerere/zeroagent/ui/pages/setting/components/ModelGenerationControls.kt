@@ -19,7 +19,7 @@ fun ModelGenerationControls(model: Model, provider: ProviderSetting?, onChange: 
     val g = model.generation
     if (provider is ProviderSetting.LiteRtLocal || provider is ProviderSetting.LlamaCppLocal) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("開啟對話時預先載入模型", Modifier.weight(1f))
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preload_the_model_when_you_open_the), Modifier.weight(1f))
             Switch(checked = g.warmOnChatOpen, onCheckedChange = { enabled ->
                 onChange(model.copy(generation = g.copy(warmOnChatOpen = enabled)))
             })
@@ -58,7 +58,7 @@ fun ModelGenerationControls(model: Model, provider: ProviderSetting?, onChange: 
             1.0..10_000_000.0, integer = true) { maximum ->
             change { it.copy(taskOutputTokenLimit = maximum?.toInt()) }
         }
-        Text("預算依模型費率估算。需設定每次請求的輸出上限。缺少費率或剩餘額度不足時會暫停新請求。",
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_budget_is_estimated_by_model_rates),
             style = MaterialTheme.typography.bodySmall)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

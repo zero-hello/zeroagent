@@ -36,7 +36,7 @@ internal fun ZeroGlassDialogContent(
         },
         overlayContent = {
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.onSizeChanged { top = it.height }) { topBar() }
+                Box(Modifier.frostedTopEdge().onSizeChanged { top = it.height }) { topBar() }
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.onSizeChanged { bottom = it.height }) { bottomBar() }
             }

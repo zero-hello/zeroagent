@@ -45,7 +45,7 @@ private fun compatible(previous: Model?, replacement: Model): Boolean = replacem
 @Composable
 internal fun ModelReplacementControl(settings: Settings) {
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text("接替無法使用的模型") }
+    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_the_unusable_model)) }
     if (!open) return
     val repo = koinInject<ConversationRepository>()
     val schedules = koinInject<ScheduledJobRepository>()
@@ -86,30 +86,30 @@ internal fun ModelReplacementControl(settings: Settings) {
     val impact = impacts?.firstOrNull { it.id == sourceId }
     ZeroAgentAlertDialog(
         onDismissRequest = { if (!applying) open = false },
-        title = { Text("接替無法使用的模型") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_the_unusable_model)) },
         text = {
             Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 notice?.let { Text(it) }
                 val rows = impacts
-                if (rows == null) Text("正在檢查對話和排程…")
-                else if (rows.isEmpty()) Text("沒有停用或已移除的模型需要接替。")
+                if (rows == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_we_re_checking_the_conversation_and_scheduling))
+                else if (rows.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_disabled_or_removed_models_need_replacing))
                 if (impact == null) rows.orEmpty().forEach { item ->
                     TextButton(onClick = { sourceId = item.id; choice = null; notice = null }) {
                         val label = item.model?.let { it.displayName.ifBlank { it.modelId } } ?: "已移除模型 ${item.id.toString().take(8)}"
-                        Text("$label · ${item.conversations.size} 個對話、${item.schedules.size} 個排程")
+                        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chats_scheduled_tasks, label, item.conversations.size, item.schedules.size))
                     }
                 } else {
-                    Text("受影響的對話 ${impact.conversations.size} 個，排程 ${impact.schedules.size} 個。")
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_affected_chats_scheduled_tasks, impact.conversations.size, impact.schedules.size))
                     impact.conversations.forEach { Text("對話 · ${it.title.ifBlank { "未命名對話" }}") }
-                    impact.schedules.forEach { Text("排程 · $it") }
+                    impact.schedules.forEach { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_schedule, it)) }
                     val choices = available.filter { compatible(impact.model, it.model) }
-                    if (choices.isEmpty()) Text("沒有符合原模型能力的選項。")
+                    if (choices.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_no_options_that_match_the))
                     Text(if (impact.model == null) "原模型的能力資料已移除，請先確認替代模型能處理你用的附件和工具。" else "可選模型符合原模型已知的輸入、工具與上下文能力。")
                     choices.forEach { item -> TextButton(onClick = { choice = item }, enabled = !applying) {
                         val label = item.model.displayName.ifBlank { item.model.modelId }
                         Text("${if (choice?.model?.id == item.model.id) "已選取 · " else ""}$label · ${item.providerName}")
                     } }
-                    choice?.let { Text("套用後，受影響對話的後續內容及排程提示詞會交給 ${it.providerName} 處理。") }
+                    choice?.let { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_applying_new_messages_in_affected_chats, it.providerName)) }
                 }
             }
         },
@@ -146,6 +146,6 @@ internal fun ModelReplacementControl(settings: Settings) {
                 }
             }) { Text(if (applying) "正在套用…" else "確認接替") }
         },
-        dismissButton = { TextButton(onClick = { open = false }, enabled = !applying) { Text("關閉") } },
+        dismissButton = { TextButton(onClick = { open = false }, enabled = !applying) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

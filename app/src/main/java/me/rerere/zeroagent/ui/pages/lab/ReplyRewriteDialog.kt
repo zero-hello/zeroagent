@@ -38,13 +38,13 @@ internal fun ReplyRewriteDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("局部回覆調整") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_revise_part_of_a_reply)) },
         text = {
             Column(
                 Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("長按並選取一小段文字。確認後會新增回覆版本，可以切回原文。")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_press_and_select_a_short_text_after))
                 OutlinedTextField(
                     value = selection,
                     onValueChange = { value ->
@@ -57,10 +57,10 @@ internal fun ReplyRewriteDialog(
                     readOnly = true,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("選取要調整的原文") },
+                    label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_original_to_be_adjusted)) },
                 )
                 WorkspaceField(request, { request = it; replacement = null; reviewedRange = null }, "希望怎麼改", cap = 400)
-                if (end - start > 4_000) Text("一次可調整 4,000 字元，請縮小選取範圍。")
+                if (end - start > 4_000) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_adjustable_4_000_characters_at_a_time))
                 ConfirmModelAction(
                     label = "預覽局部修改",
                     details = "會送出選取的文字、各最多 800 字元的前後文，以及你輸入的改寫要求。",
@@ -92,8 +92,8 @@ internal fun ReplyRewriteDialog(
                         onApply(original.replaceRange(acceptedRange.first, acceptedRange.last + 1, proposed))
                     }
                 },
-            ) { Text("存成新版本") }
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save_it_into_a_new_version)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }

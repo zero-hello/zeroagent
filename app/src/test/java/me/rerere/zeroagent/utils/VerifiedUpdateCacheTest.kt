@@ -76,7 +76,13 @@ class VerifiedUpdateCacheTest {
         val unrelated = directory.resolve("relationship.apk").apply { writeBytes(bytes) }
         cache.writeChecksum(stale, hash)
         assertNull(cache.find(asset) { true })
-        cache.cleanStale()
+        val kept = directory.resolve(asset.name + ".part").apply { writeBytes(bytes) }
+        val resume = directory.resolve(asset.name + ".resume").apply { writeText(asset.url) }
+        val outdated = directory.resolve(installedVersion.name + ".part").apply { writeBytes(bytes) }
+        cache.cleanStale(resuming = asset)
+        assertTrue(kept.readBytes().contentEquals(bytes))
+        assertEquals(asset.url, resume.readText())
+        assertFalse(outdated.exists())
         assertFalse(stale.exists())
         assertFalse(directory.resolve("${stale.name}.sha256").exists())
         assertFalse(partial.exists())

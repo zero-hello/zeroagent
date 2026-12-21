@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.motion
 
+import me.rerere.zeroagent.ui.display.hdrHighlightOutput
+
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawWithCache
 
@@ -59,7 +61,7 @@ private fun ShaderFluid(time: State<Float>, palette: List<Color>) {
     val shader = remember { runCatching { RuntimeShader(FLUID_SHADER) }.getOrNull() }
     if (shader == null) { CanvasFluid(time, palette); return }
     val brush = remember(shader) { ShaderBrush(shader) }
-    Box(Modifier.fillMaxSize().drawWithCache {
+    Box(Modifier.fillMaxSize().hdrHighlightOutput().drawWithCache {
         shader.setFloatUniform("resolution", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
         palette.forEachIndexed { index, c -> shader.setColorUniform("c$index", c.toArgb()) }
         onDrawBehind {

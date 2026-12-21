@@ -66,14 +66,14 @@ internal fun RedactionWorkspace() {
             catch (_: Exception) { notice = "無法讀取此檔案，請使用 UTF-8 文字檔。" }
         }
     }
-    Text("所有比對都在此裝置進行。可能漏掉不常見的格式，請再看一次預覽。支援直接貼上文字或匯入文字檔。")
-    TextButton(onClick = { importer.launch(arrayOf("text/*", "application/json")) }) { Text("選擇文字檔") }
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_comparisons_are_carried_out_on_this))
+    TextButton(onClick = { importer.launch(arrayOf("text/*", "application/json")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_text_file)) }
     if (notice.isNotBlank()) Text(notice)
     WorkspaceField(raw, { raw = it }, "原始內容", minLines = 5, cap = 50_000)
     RedactionPreview(raw) { masked ->
-        Button(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = masked)) }) { Text("把預覽文字帶到新對話") }
+        Button(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = masked)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_send_preview_to_a_new_chat)) }
     }
-    TextButton(enabled = raw.isNotBlank(), onClick = { raw = ""; notice = "" }) { Text("清除內容") }
+    TextButton(enabled = raw.isNotBlank(), onClick = { raw = ""; notice = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_the_content)) }
 }
 
 @Composable
@@ -83,8 +83,8 @@ private fun RedactionPreview(raw: String, actions: @Composable (String) -> Unit)
     var selected by remember(raw) { mutableStateOf(spans.toSet()) }
     Text(if (spans.isEmpty()) "沒有找到符合規則的片段，請手動檢查。" else "找到 ${spans.size} 個可能的私人片段。以下是前 30 筆，可調整要遮蔽的項目。")
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(onClick = { selected = spans.toSet() }) { Text("全部遮蔽") }
-        TextButton(onClick = { selected = emptySet<SensitiveSpan>() }) { Text("取消選取") }
+        TextButton(onClick = { selected = spans.toSet() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_mask_all)) }
+        TextButton(onClick = { selected = emptySet<SensitiveSpan>() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_deselect_all)) }
     }
     spans.take(30).forEach { span ->
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -134,21 +134,21 @@ internal fun ProblemReportWorkspace() {
             notice = if (writeLabText(context, uri, exportText)) "問題回報已匯出。" else "匯出失敗。"
         }
     }
-    Text("整理你實際看見的狀況。未知的資訊會留下待補欄位；可能原因由你另外填寫。輸出前可遮蔽敏感片段。")
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_prepare_the_situation_you_actually_see_the))
     WorkspaceField(title, { title = it }, "問題標題", cap = 120)
     WorkspaceField(steps, { steps = it }, "操作步驟", 3, cap = 4000)
     WorkspaceField(expected, { expected = it }, "預期結果", 2, cap = 4000)
     WorkspaceField(actual, { actual = it }, "實際結果", 2, cap = 4000)
     WorkspaceField(logs, { logs = it }, "自願提供的錯誤紀錄", 3, cap = 10_000)
     WorkspaceField(notes, { notes = it }, "可能原因（選填）", 2, cap = 4000)
-    TextButton(onClick = { screenshotPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text("選擇要附上的截圖") }
+    TextButton(onClick = { screenshotPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_screenshot_to_be_attached)) }
     screenshot?.let { uri ->
         coil3.compose.AsyncImage(model = uri, contentDescription = "回報附件預覽", modifier = Modifier.fillMaxWidth())
         Row {
             Checkbox(screenshotConfirmed, { screenshotConfirmed = it })
-            Text("我已檢查截圖，確認其中的文字和畫面可分享。文字遮罩不會改動圖片。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_i_have_checked_the_screenshots_to_confirm))
         }
-        TextButton(onClick = { screenshot = null; screenshotConfirmed = false }) { Text("移除截圖") }
+        TextButton(onClick = { screenshot = null; screenshotConfirmed = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_screenshot)) }
     }
     if (screenshot != null || listOf(title, steps, actual, logs, expected, notes).any(String::isNotBlank)) {
         val report = """
@@ -178,7 +178,7 @@ internal fun ProblemReportWorkspace() {
                 exportText = if (image == null) masked else "$masked\n\n## 截圖\n![使用者確認附上的截圖](screenshot.png)\n"
                 exportImage = image
                 if (image == null) exporter.launch("zeroagent-issue.md") else zipExporter.launch("zeroagent-issue.zip")
-            }) { Text("匯出預覽中的回報") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_the_return_in_the_preview)) }
         }
     }
     if (notice.isNotBlank()) Text(notice)
@@ -228,13 +228,13 @@ internal fun ImageExtractWorkspace() {
         output = ""
         notice = ""
     }
-    Text("只使用你選擇的圖片。送出前需確認；模型辨識可能有誤，請特別核對數字、日期和程式碼。")
-    TextButton(onClick = { open.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text("選擇圖片") }
+    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_only_the_pictures_you_choose_confirm))
+    TextButton(onClick = { open.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_image)) }
     file?.let { uri ->
         coil3.compose.AsyncImage(model = uri, contentDescription = "你選的圖片", modifier = Modifier.fillMaxWidth())
-        TextButton(onClick = { file = null; notice = ""; output = "" }) { Text("移除圖片") }
+        TextButton(onClick = { file = null; notice = ""; output = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_image)) }
     }
-    if (model == null || provider == null) Text("請先在設定選擇支援圖片輸入且已啟用的預設模型。")
+    if (model == null || provider == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_first_select_the_default_model_that_supports))
     ConfirmModelAction("辨識圖片", "會送出所選的一張圖片與辨識要求。", file != null && model != null && provider != null) {
         val uri = file ?: return@ConfirmModelAction
         val chosen = model ?: return@ConfirmModelAction
@@ -259,6 +259,6 @@ internal fun ImageExtractWorkspace() {
     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary)
     if (output.isNotBlank()) {
         WorkspaceField(output, { output = it }, "可編輯的辨識稿", minLines = 5, cap = 24_000)
-        Button(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = output)) }) { Text("帶到新對話的輸入框") }
+        Button(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = output)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
     }
 }

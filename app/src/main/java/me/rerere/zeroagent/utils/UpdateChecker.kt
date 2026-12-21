@@ -1,15 +1,18 @@
 package me.rerere.zeroagent.utils
 
+import androidx.work.*
+import kotlinx.serialization.encodeToString
+import kotlinx.coroutines.flow.collect
+import java.util.concurrent.TimeUnit
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.net.toUri
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.SystemClock
-import androidx.core.app.NotificationCompat
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.DownloadProgress
 import kotlinx.coroutines.CoroutineScope
@@ -146,35 +149,66 @@ class UpdateChecker(
             }
             return false
         }
-        if (!downloadMutex.tryLock()) return false
-        val manager = context.getSystemService(NotificationManager::class.java)
-        val channel = "zeroagent-app-updates"
-        val notificationId = 12013
-        fun publish(progress: DownloadProgress, verifying: Boolean) {
-            downloadStatus.value = UpdateTransfer(progress, verifying)
-            val percent = progress.fraction?.let { (100 * it).toInt() }
-            val detail = if (verifying) context.getString(R.string.transfer_verifying_update) else progress.label(context)
-            val notification = NotificationCompat.Builder(context, channel)
-                .setSmallIcon(R.drawable.ic_stat_zeroagent)
-                .setContentTitle(context.getString(R.string.update_card_downloading))
-                .setContentText(detail)
-                .setOnlyAlertOnce(true)
-                .setOngoing(true)
-                .setProgress(100, percent ?: 0, percent == null || verifying)
-                .build()
-            if (manager?.areNotificationsEnabled() == true) runCatching { manager.notify(notificationId, notification) }
-        }
-        try {
-            manager?.createNotificationChannel(NotificationChannel(channel, context.getString(R.string.update_card_downloading), NotificationManager.IMPORTANCE_LOW))
-            installer.downloadAndRequestInstall(context, download, ::publish)
-            return true
-        } finally {
-            manager?.cancel(notificationId)
-            downloadStatus.value = null
-            downloadMutex.unlock()
+        return downloadMutex.withLock {
+            if (installer.isReady(context, download)) {
+                installVerified(context, download)
+                return@withLock true
+            }
+            val manager = WorkManager.getInstance(context.applicationContext)
+            val request = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
+                .setInputData(workDataOf(UpdateAssetKey to Json.encodeToString(download)))
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS).build()
+            progress(DownloadProgress(0, download.sizeBytes), false)
+            try {
+                withContext(Dispatchers.IO) {
+                    manager.enqueueUniqueWork(UpdateWorkName, ExistingWorkPolicy.KEEP, request).result.get()
+                }
+            } catch (e: Exception) {
+                downloadStatus.value = null
+                throw e
+            }
+            false
         }
     }
 
+    internal fun progress(value: DownloadProgress, verifying: Boolean) {
+        downloadStatus.value = UpdateTransfer(value, verifying)
+    }
+
+    private suspend fun installVerified(context: Context, asset: UpdateDownload) {
+        val target = installer.verifiedFile(context, asset) ?: error(context.getString(R.string.update_invalid_apk))
+        context.startActivity(installer.installIntent(context, target))
+        context.getSystemService(NotificationManager::class.java).cancel(UpdateReadyId)
+    }
+
+    /** Only a resumed Activity may launch the installer. WorkManager retains completion across restarts. */
+    internal suspend fun observeDownloads(context: Context, finished: (String, Boolean) -> Unit) {
+        val prefs = context.getSharedPreferences("version_notice", Context.MODE_PRIVATE)
+        WorkManager.getInstance(context.applicationContext).getWorkInfosForUniqueWorkFlow(UpdateWorkName).collect { jobs ->
+            val active = jobs.firstOrNull { !it.state.isFinished }
+            if (active != null) {
+                val p = active.progress
+                val bytes = p.getLong("bytes", 0L)
+                if (bytes > 0L || downloadStatus.value == null) progress(
+                    DownloadProgress(bytes, p.getLong("total", 0L).takeIf { it > 0 }), p.getBoolean("verify", false))
+                return@collect
+            }
+            downloadStatus.value = null
+            val done = jobs.firstOrNull { it.outputData.getString(UpdateAssetKey) != null } ?: return@collect
+            val id = done.id.toString()
+            if (prefs.getString("handled_update_work", null) == id) return@collect
+            val asset = Json.decodeFromString<UpdateDownload>(done.outputData.getString(UpdateAssetKey)!!)
+            val success = done.state == WorkInfo.State.SUCCEEDED
+            if (success && context.packageManager.canRequestPackageInstalls() && installer.isReady(context, asset)) {
+                try { installVerified(context, asset) }
+                catch (cancel: CancellationException) { throw cancel }
+                catch (_: Exception) { finished(asset.name, false); return@collect }
+            }
+            prefs.edit().putString("handled_update_work", id).apply()
+            finished(asset.name, success)
+        }
+    }
 }
 
 internal data class UpdateTransfer(val progress: DownloadProgress, val verifying: Boolean)

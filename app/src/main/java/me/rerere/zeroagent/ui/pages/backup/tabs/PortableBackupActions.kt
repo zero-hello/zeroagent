@@ -119,10 +119,10 @@ internal fun PortableBackupActions() {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("選擇要備份的聊天室和偏好。備份不含模型金鑰、登入憑證和鎖定聊天室。請妥善保管匯出的檔案。")
-        TextButton(enabled = !busy, onClick = { choosingExport = true }) { Text("選擇資料並匯出") }
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_the_chat_rooms_and_preferences_you))
+        TextButton(enabled = !busy, onClick = { choosingExport = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_and_export)) }
         TextButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }) {
-            Text("開啟備份並預覽")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_backup_and_preview))
         }
         if (busy) CircularProgressIndicator()
         status?.let { Text(it) }
@@ -134,7 +134,7 @@ internal fun PortableBackupActions() {
         val available = conversations.filterNot { ChatPrivacy.chatLocked(context, it.id) }
         ZeroAgentAlertDialog(
             onDismissRequest = { choosingExport = false },
-            title = { Text("選擇要匯出的資料") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_data_to_export)) },
             text = {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                     item { BackupChoice("外觀與閱讀設定", includeDisplay) { includeDisplay = it } }
@@ -144,13 +144,13 @@ internal fun PortableBackupActions() {
                             selectedFeatures = if (checked) selectedFeatures + section else selectedFeatures - section
                         }
                     }
-                    if (PortableLabSection.DRAFTS in selectedFeatures) item { Text("會匯出所選聊天室的草稿文字和已存入裝置的附件。") }
-                    if (PortableLabSection.RELAY in selectedFeatures) item { Text("接力摘要會綁定原本的聊天室和來源訊息。") }
-                    if (PortableLabSection.PROJECTS in selectedFeatures) item { Text("專案會一併匯出參考資料，只保留已選聊天的連結。") }
+                    if (PortableLabSection.DRAFTS in selectedFeatures) item { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_draft_text_for_the_selected_chat_room)) }
+                    if (PortableLabSection.RELAY in selectedFeatures) item { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_relay_summary_binds_the_original_chat)) }
+                    if (PortableLabSection.PROJECTS in selectedFeatures) item { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_project_will_export_the_references_together)) }
                     if (PortableLabSection.MEMORY in selectedFeatures) item {
-                        Text("一般備份不加密。記憶可能涉及私人資料。匯入只會寫回可辨識的助理或專案，取代只影響備份包含的範圍。")
+                        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_general_backup_is_not_encrypted_memory_may))
                     }
-                    if (available.isEmpty()) item { Text("目前沒有可匯出的聊天室。") }
+                    if (available.isEmpty()) item { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_currently_no_chat_rooms_available)) }
                     items(available, key = { it.id.toString() }) { chat ->
                         BackupChoice(chat.title.ifBlank { "未命名聊天" }, chat.id in selected) { checked ->
                             selected = if (!checked) selected - chat.id
@@ -165,36 +165,36 @@ internal fun PortableBackupActions() {
                     selected = selected.intersect(available.map { it.id }.toSet())
                     choosingExport = false
                     export.launch("ZeroAgent-聊天備份.zip")
-                }) { Text("匯出") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export)) }
             },
-            dismissButton = { TextButton(onClick = { choosingExport = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { choosingExport = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
     preview?.let { backup ->
         ZeroAgentAlertDialog(
             onDismissRequest = { if (!busy) preview = null },
-            title = { Text("確認匯入內容") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_import)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${backup.payload.conversations.size} 個聊天室、${backup.attachmentCount} 個附件、${backup.matches} 個相同識別碼。")
-                    if (backup.payload.display != null) Text("外觀與閱讀設定會取代本機設定。")
-                    if (backup.payload.labPreferences.isNotEmpty()) Text("備份中的回覆與趣味功能偏好會套用到本機。")
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chats_attachments_matching_ids, backup.payload.conversations.size, backup.attachmentCount, backup.matches))
+                    if (backup.payload.display != null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_appearance_and_reading_settings_will_replace_the))
+                    if (backup.payload.labPreferences.isNotEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_reply_and_fun_features_in_the))
                     backup.payload.featureData?.let { Text("功能資料包括 ${it.labels.joinToString("、")}。") }
-                    if (backup.payload.featureData != null) Text("合併時保留本機成品、心情卡及批次資料，配方和驗收項目會加入現有清單。取代時套用備份的版本。")
+                    if (backup.payload.featureData != null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_when_combined_the_product_mood_card_and))
                     if (backup.payload.conversations.isNotEmpty() && (backup.payload.display != null || backup.payload.labPreferences.isNotEmpty() || backup.payload.featureData?.let { it.labels.size > listOfNotNull(it.draftTexts, it.drafts, it.relays).size } == true)) {
                         BackupChoice("一併匯入聊天室及其草稿與接力摘要", restoreChats) { if (!busy) restoreChats = it }
                     }
-                    if (restoreChats && backup.matches > 0) Text("合併會另存重複的聊天。取代會覆寫相同的聊天，無法復原。")
-                    if (restoreChats && backup.lockedMatches > 0) Text("有 ${backup.lockedMatches} 個相同的聊天室已鎖定。你可以用合併另存。")
+                    if (restoreChats && backup.matches > 0) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_merger_will_save_a_duplicate_chat))
+                    if (restoreChats && backup.lockedMatches > 0) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_locked_matching_chats_you_can_merge_as, backup.lockedMatches))
                     if (busy) CircularProgressIndicator()
-                    if (!busy) TextButton(onClick = { preview = null }) { Text("取消") }
+                    if (!busy) TextButton(onClick = { preview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
                 }
             },
             confirmButton = {
                 TextButton(enabled = !busy, onClick = { applyImport(false) }) { Text(if (restoreChats && backup.matches > 0) "合併" else "匯入") }
             },
             dismissButton = if ((!restoreChats || backup.lockedMatches == 0) && ((restoreChats && backup.matches > 0) || backup.payload.featureData != null)) {
-                { TextButton(enabled = !busy, onClick = { applyImport(true) }) { Text("取代相同資料") } }
+                { TextButton(enabled = !busy, onClick = { applyImport(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_matching_data)) } }
             } else null,
         )
     }

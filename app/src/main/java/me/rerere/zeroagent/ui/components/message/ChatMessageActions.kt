@@ -393,13 +393,13 @@ fun ChatMessageActionsSheet(
                 }
             }
 
-            if (onShowContext != null) TextButton(onClick = { onDismissRequest(); onShowContext() }) { Text("這次帶了什麼") }
+            if (onShowContext != null) TextButton(onClick = { onDismissRequest(); onShowContext() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_what_did_you_bring_this_time)) }
 
             if (onRewrite != null) Card(onClick = {
                 onDismissRequest()
                 onRewrite()
             }, shape = MaterialTheme.shapes.medium) {
-                Text("局部回覆調整", Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_revise_part_of_a_reply), Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.titleMedium)
             }
 
             // Create a Fork

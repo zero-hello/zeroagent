@@ -86,10 +86,10 @@ internal fun DraftRedactionDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("送出前檢查私人內容") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_check_the_private_content_before_sending_it)) },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("比對在裝置上處理。這些規則可能漏掉內容，請先檢查。")
+                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compared_to_the_device_these_rules_may))
                 if (items == null) CircularProgressIndicator()
                 items?.forEachIndexed { index, item ->
                     if (item.content == null) {
@@ -97,10 +97,10 @@ internal fun DraftRedactionDialog(
                             Checkbox(index in includeUnscanned, { enabled ->
                                 includeUnscanned = if (enabled) includeUnscanned + index else includeUnscanned - index
                             })
-                            Text("保留 ${item.name}。這份內容無法在此自動檢查。")
+                            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_keep_this_content_cannot_be_checked_automatically, item.name))
                         }
                     } else if (item.spans.isNotEmpty()) {
-                        Text("${item.name}有 ${item.spans.size} 個可能的私人片段。")
+                        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_possible_private_passages, item.name, item.spans.size))
                         item.spans.take(15).forEach { span ->
                             val checked = selected[index].orEmpty()
                             Row {
@@ -110,15 +110,15 @@ internal fun DraftRedactionDialog(
                                 Text("${span.type} · ${item.content.substring(span.range).take(120)}")
                             }
                         }
-                        if (item.spans.size > 15) Text("其餘 ${item.spans.size - 15} 筆也會一併遮蔽。")
+                        if (item.spans.size > 15) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_other_entries_will_also_be_masked, item.spans.size - 15))
                         WorkspaceResult("遮罩預覽", LocalRedaction.mask(item.content, selected[index].orEmpty().toList()).take(3_000))
-                        if (parts[index] is UIMessagePart.Document) Text("有遮罩的附件將以文字送出，原始檔案不會一併附上。")
+                        if (parts[index] is UIMessagePart.Document) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_attachments_with_a_mask_will_be_sent))
                     }
                 }
-                if (items != null && items.all { it.content != null && it.spans.isEmpty() }) Text("沒有比對到可能的私人片段。")
+                if (items != null && items.all { it.content != null && it.spans.isEmpty() }) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_is_no_comparison_to_possible_private))
             }
         },
-        confirmButton = { TextButton(enabled = !corrected.isNullOrEmpty(), onClick = { corrected?.let(onSend) }) { Text("確認送出") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("回到草稿") } },
+        confirmButton = { TextButton(enabled = !corrected.isNullOrEmpty(), onClick = { corrected?.let(onSend) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_the_delivery)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_the_draft)) } },
     )
 }

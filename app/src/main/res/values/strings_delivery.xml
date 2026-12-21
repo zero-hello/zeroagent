@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_in_background">Download in background</string>
+    <string name="update_download_channel">App updates</string>
+    <string name="update_download_ready">Update ready. Tap to install.</string>
+    <string name="hub_delete_chat_title">Delete this conversation?</string>
+    <string name="hub_delete_chat_detail">All messages and attachments in this chat will be deleted. The agent will be kept.</string>
+    <string name="hub_delete_group_detail">Delete this group and its conversation? The agents will be kept.</string>
+    <string name="hub_delete_chat_failure">Could not delete this conversation. Please try again.</string>
+</resources>

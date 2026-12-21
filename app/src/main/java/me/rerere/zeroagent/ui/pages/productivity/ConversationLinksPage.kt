@@ -70,14 +70,14 @@ fun ConversationLinksPage(conversationId: String? = null) {
             notice = "連結已複製；持有連結的人可在到期前閱讀。"
         } catch (_: Exception) { notice = "無法複製：請確認連結未到期，且目前 S3 設定對應原儲存位置。" }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("對話分享連結") }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chat_sharing_links)) }, navigationIcon = { BackButton() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("先選訊息並預覽，確認後才上傳至你設定的 S3 儲存桶。僅包含文字，不上傳附件、工具輸出或 App 金鑰。")
-            Text("需要私人儲存桶。期限限制連結存取，檔案仍保留直到撤回；公開桶不適用期限保護。撤回無法刪除他人已下載的副本。")
-            if (config.isFailure) Text("請先至備份頁設定 HTTPS 的 S3 服務、區域、私人儲存桶及具備讀寫刪除權限的金鑰。", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { nav.navigate(Screen.Backup) }) { Text("設定 S3 儲存服務") }
-            if (messages.isEmpty()) Text("從對話附件選單的「效率工具」進入，即可選取該對話的訊息。下方仍可管理已建立的連結。")
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_message_and_preview_before_uploading))
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_private_storage_buckets_are_required_the_period))
+            if (config.isFailure) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_go_to_the_backup_page_to_set), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { nav.navigate(Screen.Backup) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_configure_the_s3_storage_service)) }
+            if (messages.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_tools_menu_from_a_conversation))
             messages.forEach { message ->
                 Row(Modifier.fillMaxWidth()) {
                     Checkbox(checked = message.id.toString() in selected, enabled = !busy, onCheckedChange = { checked ->
@@ -92,10 +92,10 @@ fun ConversationLinksPage(conversationId: String? = null) {
                     (if (it.role == MessageRole.USER) "你：\n" else "AI：\n") + it.toText()
                 }
                 prepared = true
-            }) { Text("預覽選取內容") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_selection)) }
             if (prepared) {
-                OutlinedTextField(title, { title = it }, enabled = !busy, label = { Text("分享標題") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(preview, { preview = it }, enabled = !busy, label = { Text("發布內容，可先刪除私人文字") }, minLines = 6, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(title, { title = it }, enabled = !busy, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_share_the_title)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(preview, { preview = it }, enabled = !busy, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_content_can_be_posted_first_to_delete)) }, minLines = 6, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(900 to "15 分鐘", 3600 to "1 小時", 86400 to "1 天", 604800 to "7 天").forEach { (seconds, label) ->
                         FilterChip(expires == seconds, enabled = !busy, onClick = { expires = seconds }, label = { Text(label) })
@@ -103,7 +103,7 @@ fun ConversationLinksPage(conversationId: String? = null) {
                 }
                 Row {
                     Checkbox(privateBucket, enabled = !busy, onCheckedChange = { privateBucket = it })
-                    Text("已確認儲存桶為私人，且同意上傳以上內容", Modifier.weight(1f).padding(top = 12.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_bucket_has_been_confirmed_to_be), Modifier.weight(1f).padding(top = 12.dp))
                 }
                 Button(enabled = !busy && config.isSuccess && privateBucket && preview.isNotBlank(), onClick = {
                     busy = true; notice = null
@@ -130,16 +130,16 @@ fun ConversationLinksPage(conversationId: String? = null) {
             }
             notice?.let { Text(it) }
             HorizontalDivider()
-            Text("已建立的分享", style = MaterialTheme.typography.titleLarge)
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shares_that_have_been_created), style = MaterialTheme.typography.titleLarge)
             records.sortedByDescending { it.createdAt }.forEach { link ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(link.title, style = MaterialTheme.typography.titleMedium)
-                        Text("到期：${Instant.ofEpochSecond(link.expiresAt)}")
+                        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_expires, Instant.ofEpochSecond(link.expiresAt)))
                         Text("${link.endpoint} / ${link.bucket}", style = MaterialTheme.typography.bodySmall)
                         val sameLocation = config.getOrNull()?.let { ConversationLinks.matches(it, link) } == true
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(enabled = !busy && sameLocation && link.expiresAt > Instant.now().epochSecond, onClick = { copyUrl(link) }) { Text("複製連結") }
+                            TextButton(enabled = !busy && sameLocation && link.expiresAt > Instant.now().epochSecond, onClick = { copyUrl(link) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_link)) }
                             TextButton(enabled = !busy && sameLocation, onClick = {
                                 busy = true
                                 val current = config.getOrThrow()
@@ -152,9 +152,9 @@ fun ConversationLinksPage(conversationId: String? = null) {
                                     catch (_: Exception) { notice = "撤回失敗，連結紀錄已保留，請檢查原儲存桶與刪除權限後重試。" }
                                     finally { busy = false }
                                 }
-                            }) { Text("撤回連結並刪除檔案") }
+                            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_revoke_link_and_delete_file)) }
                         }
-                        if (!sameLocation) Text("請恢復此連結原有的 S3 設定後再管理。")
+                        if (!sameLocation) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore_the_original_s3_configuration_of_this))
                     }
                 }
             }

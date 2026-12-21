@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,27 +28,27 @@ internal fun ReasoningLevelSettings(model: Model, provider: ProviderSetting?, on
     var choosing by remember(model.id) { mutableStateOf(false) }
     OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {
-            Text("思考／推理等級", style = MaterialTheme.typography.labelLarge)
+            Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reasoning_effort), style = MaterialTheme.typography.labelLarge)
             Text(levels.joinToString("、") { it.effortName() }.ifBlank { "未設定" },
                 style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text("選擇")
+        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select))
     }
     SelectTextField(value = default.effortName(), options = listOf(ReasoningLevel.AUTO) + levels,
         onOptionSelected = { onChange(model.copy(generation = generation.copy(reasoningLevel = it))) },
         optionToString = { it.effortName() }, readOnly = true,
-        label = { Text("預設等級") }, modifier = Modifier.fillMaxWidth())
+        label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_default_level)) }, modifier = Modifier.fillMaxWidth())
     if (!choosing) return
     var query by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf(levels.toSet()) }
-    AlertDialog(onDismissRequest = { choosing = false }, title = { Text("思考／推理等級") }, text = {
+    AlertDialog(onDismissRequest = { choosing = false }, title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reasoning_effort)) }, text = {
         Column {
             OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                placeholder = { Text("搜尋思考等級…") }, modifier = Modifier.fillMaxWidth())
+                placeholder = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_reasoning_levels)) }, modifier = Modifier.fillMaxWidth())
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 val matches = ReasoningLevel.entries.filter { it != ReasoningLevel.AUTO &&
                     (query.trim() in it.effortName() || it.effort.contains(query.trim(), ignoreCase = true)) }
-                if (matches.isEmpty()) Text("沒有符合的等級", Modifier.padding(vertical = 16.dp))
+                if (matches.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_matching_levels), Modifier.padding(vertical = 16.dp))
                 matches.forEach { level ->
                     val checked = level in draft
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -59,7 +60,7 @@ internal fun ReasoningLevelSettings(model: Model, provider: ProviderSetting?, on
                 }
             }
         }
-    }, dismissButton = { TextButton(onClick = { choosing = false }) { Text("取消") } }, confirmButton = {
+    }, dismissButton = { TextButton(onClick = { choosing = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } }, confirmButton = {
         TextButton(onClick = {
             val abilities = if (draft.isEmpty()) model.abilities - ModelAbility.REASONING
                 else (model.abilities + ModelAbility.REASONING).distinct()
@@ -68,6 +69,6 @@ internal fun ReasoningLevelSettings(model: Model, provider: ProviderSetting?, on
                 reasoningLevel = default.takeIf { it in draft } ?: ReasoningLevel.AUTO,
             )))
             choosing = false
-        }) { Text("完成") }
+        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_done)) }
     })
 }

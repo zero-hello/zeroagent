@@ -55,50 +55,50 @@ internal fun VoiceAssistantSettingsPage() {
         VoiceGate.owner?.refreshPermission()
         if (enableAfterGrant && allowed) prefs.change { copy(standby = true) }
         enableAfterGrant = false
-        if (!allowed) notice = "請在應用程式權限中允許麥克風"
+        if (!allowed) notice = c.getString(R.string.chrome_allow)
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch { WakeModelStore.install(c, uri) }
     }
     SettingsDetail(stringResource(R.string.hey_zero_title)) {
-        Section("系統預設數位助理") {
-            Text(if (role) "已選用 ZeroAgent" else "尚未選用 ZeroAgent。可使用裝置支援的電源鍵或角落手勢。")
-            TextButton(onClick = { AssistantRole.open(c) }) { Text("選擇預設助理") }
+        Section(stringResource(R.string.chrome_role)) {
+            Text(if (role) stringResource(R.string.chrome_chosen) else stringResource(R.string.chrome_unchosen))
+            TextButton(onClick = { AssistantRole.open(c) }) { Text(stringResource(R.string.ui_choose_default_assistant)) }
             if (!permission) Row {
-                TextButton(onClick = { ask.launch(Manifest.permission.RECORD_AUDIO) }) { Text("允許麥克風") }
-                TextButton(onClick = { c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text("權限設定") }
+                TextButton(onClick = { ask.launch(Manifest.permission.RECORD_AUDIO) }) { Text(stringResource(R.string.ui_allow_microphone_access)) }
+                TextButton(onClick = { c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text(stringResource(R.string.ui_permission_settings)) }
             }
         }
-        Section("Hey Zero 語音待機") {
-            Toggle("離線偵測喚醒詞", o.standby) { enabled ->
+        Section(stringResource(R.string.chrome_standby)) {
+            Toggle(stringResource(R.string.chrome_detect), o.standby) { enabled ->
                 if (enabled && !permission) { enableAfterGrant = true; ask.launch(Manifest.permission.RECORD_AUDIO) }
                 else {
                     prefs.change { copy(standby = enabled) }
                     if (!enabled) VoiceGate.owner?.interruptMic()
                 }
             }
-            Text(when { !o.standby -> "已關閉。系統手勢仍可喚出助理。"
-                !role -> "請先設定預設助理"
-                !permission -> "尚未允許麥克風"
-                !model.ready -> "請先安裝下方離線模型"
+            Text(when { !o.standby -> stringResource(R.string.chrome_standby_off)
+                !role -> stringResource(R.string.chrome_set_first)
+                !permission -> stringResource(R.string.chrome_mic_needed)
+                !model.ready -> stringResource(R.string.chrome_model_needed)
                 else -> monitor }, style = MaterialTheme.typography.bodySmall)
-            Text("待機只在本機比對聲音。喚醒後交由系統語音辨識，文字會送往預設模型。", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.ui_the_wake_word_is_detected_on_your), style = MaterialTheme.typography.bodySmall)
             var threshold by remember(o.threshold) { mutableFloatStateOf(o.threshold.toFloat()) }
-            Text("喚醒門檻  ${threshold.roundToInt()}%（聲學分數 ${wakeAcousticThreshold(threshold.roundToInt())}）")
+            Text(stringResource(R.string.ui_wake_threshold_acoustic_score, threshold.roundToInt(), wakeAcousticThreshold(threshold.roundToInt())))
             Slider(threshold, { threshold = it }, valueRange = 65f..75f, steps = 9,
                 onValueChangeFinished = { prefs.change { copy(threshold = threshold.roundToInt()) } })
-            Toggle("喚醒時強震動", o.vibrate) { value -> prefs.change { copy(vibrate = value) } }
+            Toggle(stringResource(R.string.chrome_vibrate), o.vibrate) { value -> prefs.change { copy(vibrate = value) } }
         }
-        Section("說完停頓後自動送出") {
+        Section(stringResource(R.string.chrome_pause)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                VoiceOptions.pauses.forEach { ms -> FilterChip(o.silenceMs == ms, { prefs.change { copy(silenceMs = ms) } }, { Text((ms / 1000f).toString() + " 秒") }) }
+                VoiceOptions.pauses.forEach { ms -> FilterChip(o.silenceMs == ms, { prefs.change { copy(silenceMs = ms) } }, { Text((ms / 1000f).toString() + " " + stringResource(R.string.chrome_seconds)) }) }
             }
         }
-        Section("系統朗讀") {
+        Section(stringResource(R.string.chrome_read_aloud)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false, true).forEach { male -> FilterChip(o.male == male, { prefs.change { copy(male = male) } }, { Text(if (male) "自然男聲" else "自然女聲") }) }
+                listOf(false, true).forEach { male -> FilterChip(o.male == male, { prefs.change { copy(male = male) } }, { Text(if (male) stringResource(R.string.chrome_male) else stringResource(R.string.chrome_female)) }) }
             }
-            Text("語速  " + (o.rate * 100).roundToInt() + "%")
+            Text(stringResource(R.string.chrome_speed) + "  " + (o.rate * 100).roundToInt() + "%")
             Slider(o.rate, { rate -> prefs.change { copy(rate = rate) } }, valueRange = .75f..1.35f, steps = 11)
             TextButton(onClick = {
                 if (preview) speech.stop() else scope.launch {
@@ -106,17 +106,17 @@ internal fun VoiceAssistantSettingsPage() {
                     VoiceGate.released.first { it }
                     speech.speak(if (c.resources.configuration.locales[0].language == "zh") "你好，我是 Zero。今天需要我做什麼？" else "Hey Zero", o)
                 }
-            }) { Text(if (preview) "停止試聽" else "試聽") }
+            }) { Text(if (preview) stringResource(R.string.chrome_stop_sample) else stringResource(R.string.chrome_sample)) }
             if (notice.isNotEmpty()) Text(notice)
         }
-        Section("Sherpa-onnx 離線模型") {
+        Section(stringResource(R.string.chrome_offline)) {
             Text(model.message)
             Text(remember(c) { WakeModelStore.directory(c).absolutePath }, style = MaterialTheme.typography.bodySmall)
             if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             FlowRow {
-                TextButton(enabled = !model.busy, onClick = { scope.launch { WakeModelStore.install(c, null) } }) { Text("下載 17 MB") }
-                TextButton(enabled = !model.busy, onClick = { importer.launch(arrayOf("*/*")) }) { Text("匯入 .tar.bz2") }
-                TextButton(enabled = !model.busy, onClick = { scope.launch { WakeModelStore.reload(c, true) } }) { Text("重新載入") }
+                TextButton(enabled = !model.busy, onClick = { scope.launch { WakeModelStore.install(c, null) } }) { Text(stringResource(R.string.ui_download_17_mb)) }
+                TextButton(enabled = !model.busy, onClick = { importer.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ui_import_tar_bz2)) }
+                TextButton(enabled = !model.busy, onClick = { scope.launch { WakeModelStore.reload(c, true) } }) { Text(stringResource(R.string.ui_reload)) }
             }
         }
     }

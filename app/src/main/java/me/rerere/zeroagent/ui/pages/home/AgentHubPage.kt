@@ -1,6 +1,11 @@
 package me.rerere.zeroagent.ui.pages.home
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,8 +20,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import io.github.neoruaa.glasmio.scaffold.rememberGlasmioNavigationScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -118,8 +121,6 @@ internal fun AgentHubContent(
     fun selectPage(index: Int) {
         if (index in HubTab.entries.indices) selectedTab.intValue = index
     }
-    var search by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
     var schedulePicker by rememberSaveable { mutableStateOf(false) }
     var groupMode by rememberSaveable { mutableStateOf(GroupMode.RELAY) }
     var modeEditorId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -129,6 +130,13 @@ internal fun AgentHubContent(
     val groups by groupStore.groups.collectAsStateWithLifecycle()
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<HubDeletion?>(null) }
+    val haptics = LocalHapticFeedback.current
+    fun confirmDelete(target: HubDeletion) {
+        if (saving || ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, target.room)) return
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        deleting = target
+    }
     val assistantChats = settings.assistants.map { it.id to it.primaryConversationId }
     val recentFlow = remember(repository, assistantChats) {
         if (assistantChats.isEmpty()) flowOf(emptyMap()) else combine(
@@ -147,7 +155,13 @@ internal fun AgentHubContent(
                         primaryChatAgentId = it.primaryChatAgentId ?: assistant.id,
                     )
                 }
-                val conversation = repository.ensurePrimaryAgentChat(store, assistant.id)
+                if (assistant.hiddenFromChats) store.update { current -> current.copy(
+                    assistants = current.assistants.map { if (it.id == assistant.id) it.copy(hiddenFromChats = false) else it },
+                ) }
+                val available = settings.providers.any { provider -> provider.enabled && provider.models.any {
+                    it.id == (assistant.chatModelId ?: settings.chatModelId) && it.type == ModelType.CHAT
+                } }
+                val conversation = repository.ensurePrimaryAgentChat(store, assistant.id, deferEmptyInsert = !available)
 
                 conversationService.ensureHydrated(conversation.id)
                 create = false
@@ -161,22 +175,10 @@ internal fun AgentHubContent(
             }
         }
     }
-    // Keep the list and scroll-away clocks alive while a detail or another tab is shown.
+    // Keep each tab’s list position independent of the fixed dock.
     val chatsScroll = rememberLazyListState()
     val teamScroll = rememberLazyListState()
     val settingsScroll = rememberLazyListState()
-    val chatsDock = rememberGlasmioNavigationScrollState(chatsScroll, enabled = !search)
-    val teamDock = rememberGlasmioNavigationScrollState(teamScroll)
-    val settingsDock = rememberGlasmioNavigationScrollState(settingsScroll)
-    fun dockFor(root: HubTab) = when (root) {
-        HubTab.Chats -> chatsDock
-        HubTab.Team -> teamDock
-        HubTab.Me -> settingsDock
-    }
-    BackHandler(enabled = search && !create) {
-        search = false
-        query = ""
-    }
     val title = when (tab) {
         HubTab.Chats -> R.string.agent_hub_chats
         HubTab.Team -> R.string.command_center_title
@@ -204,7 +206,7 @@ internal fun AgentHubContent(
                     } else emptyList()
                     val enabledSchedules = remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
                     LazyColumn(
-                        Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().nestedScroll(dockFor(visibleTab).nestedScrollConnection),
+                        Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
                         userScrollEnabled = visibleTab == tab,
                         state = when (visibleTab) {
                             HubTab.Chats -> chatsScroll
@@ -220,15 +222,13 @@ internal fun AgentHubContent(
                     ) {
                         when (visibleTab) {
                             HubTab.Chats -> {
-                                val term = query.trim()
                                 val agents = settings.assistants.distinctBy(Assistant::id).filter { assistant ->
-                                    (assistant.isChatAgent || latest[assistant.id] != null) &&
-                                        agentContactName(assistant, defaultAgentName).contains(term, ignoreCase = true)
+                                    !assistant.hiddenFromChats && (assistant.isChatAgent || latest[assistant.id] != null)
                                 }.sortedWith(compareByDescending<Assistant> { it.id == settings.primaryChatAgentId }
                                     .thenByDescending { latest[it.id]?.updateAt })
-                                val visibleGroups = groups.filter { it.name.contains(term, ignoreCase = true) }.sortedByDescending(AgentGroup::pinned)
+                                val visibleGroups = groups.sortedByDescending(AgentGroup::pinned)
                                 if (agents.isEmpty() && visibleGroups.isEmpty() && !settings.init) item(key = "empty") {
-                                    Text(stringResource(if (query.isBlank()) R.string.agent_hub_empty else R.string.agent_hub_no_results),
+                                    Text(stringResource(R.string.agent_hub_empty),
                                         Modifier.padding(vertical = 20.dp), color = colors.onSurfaceVariant)
                                 }
                                 items(visibleGroups, key = { "group-${it.id}" }) { group ->
@@ -239,18 +239,19 @@ internal fun AgentHubContent(
                                     }
                                     val summary by summaryFlow.collectAsStateWithLifecycle(null)
                                     Row(
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable {
-                                            navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true }
-                                        }.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(
+                                            onLongClick = { confirmDelete(HubDeletion(group.id, null)) },
+                                            onClick = { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } },
+                                        ).padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         GroupAvatar(members)
                                         Column(Modifier.weight(1f)) {
                                             Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(if (jobs[group.id]?.isActive == true) "工作中" else remember(summary) { summary?.let(::hubPreviewText) } ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(if (jobs[group.id]?.isActive == true) stringResource(R.string.chrome_working) else remember(summary) { summary?.let(::hubPreviewText) } ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
-                                        if (group.pinned) Icon(ZeroIcons.Pin, "已置頂", Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                                        if (group.pinned) Icon(ZeroIcons.Pin, stringResource(R.string.chrome_pinned), Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                                     }
                                 }
                                 items(agents, key = { it.id.toString() }) { assistant ->
@@ -265,6 +266,7 @@ internal fun AgentHubContent(
                                         assistant, agentContactName(assistant, defaultAgentName), visible,
                                         preview.takeIf { visible != null }, working,
                                         onClick = { launchChat(assistant) },
+                                        onLongClick = { confirmDelete(HubDeletion(recent?.id ?: assistant.primaryConversationId ?: assistant.id, assistant.id)) },
                                         modifier = Modifier.animateItem(),
                                     )
                                 }
@@ -276,7 +278,7 @@ internal fun AgentHubContent(
                                     CommandSchedulePanel(schedules, teamAgents,
                                         onFailure = { scope.launch { snackbar.showSnackbar(failure) } })
                                 }
-                                item(key = "team-title") { Text("專家庫", style = MaterialTheme.typography.titleLarge) }
+                                item(key = "team-title") { Text(stringResource(R.string.ui_experts), style = MaterialTheme.typography.titleLarge) }
                                 items((teamAgents + listOf<Assistant?>(null)).chunked(2), key = { row -> "team-agents-${row.first()?.id}" }) { row ->
                                     Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         row.forEach { assistant ->
@@ -287,7 +289,7 @@ internal fun AgentHubContent(
                                                 TeamAgentCard(
                                                     assistant = assistant,
                                                     primary = assistant.id == settings.primaryChatAgentId,
-                                                    modelName = model?.let { it.displayName.ifBlank { it.modelId } } ?: "預設模型",
+                                                    modelName = model?.let { it.displayName.ifBlank { it.modelId } } ?: stringResource(R.string.agent_profile_default_model),
                                                     enabledCount = enabledSchedules[assistant.id.toString()] ?: 0,
                                                     modifier = Modifier.weight(1f),
                                                     onClick = { launchChat(assistant) },
@@ -298,7 +300,7 @@ internal fun AgentHubContent(
                                         if (row.size == 1) Spacer(Modifier.weight(1f))
                                     }
                                 }
-                                item(key = "team-groups-title") { Text("協作室", style = MaterialTheme.typography.titleLarge) }
+                                item(key = "team-groups-title") { Text(stringResource(R.string.ui_collaboration_room), style = MaterialTheme.typography.titleLarge) }
                                 if (groups.isEmpty()) item(key = "team-groups-empty") {
                                     TeamJoinCard(teamAgents.size, onCreateAgent = { create = true }, onGroup = { createGroup = true })
                                 }
@@ -311,11 +313,11 @@ internal fun AgentHubContent(
                                             GroupAvatar(members)
                                             Column(Modifier.weight(1f)) {
                                                 Text(group.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text("${group.mode.title} · ${members.size} 位成員", style = MaterialTheme.typography.bodySmall,
+                                                Text(stringResource(R.string.ui_members, group.mode.title, members.size), style = MaterialTheme.typography.bodySmall,
                                                     color = colors.onSurfaceVariant)
                                             }
                                             IconButton(onClick = { modeEditorId = group.id.toString() }) {
-                                                Icon(ZeroIcons.Settings, "切換協作模式", Modifier.size(18.dp))
+                                                Icon(ZeroIcons.Settings, stringResource(R.string.chrome_change_mode), Modifier.size(18.dp))
                                             }
                                         }
                                     }
@@ -365,32 +367,63 @@ internal fun AgentHubContent(
                             description = stringResource(R.string.agent_hub_create),
                             modifier = Modifier.align(Alignment.CenterEnd),
                             actions = listOf(
-                                ZeroLiquidMenuAction("建立專屬 Agent", ZeroIcons.User) { create = true },
-                                ZeroLiquidMenuAction("建立協作群組", ZeroIcons.Puzzle) { createGroup = true },
-                                ZeroLiquidMenuAction("新增排程或工作流", ZeroIcons.Clock) { schedulePicker = true },
+                                ZeroLiquidMenuAction(stringResource(R.string.chrome_new_agent), ZeroIcons.User) { create = true },
+                                ZeroLiquidMenuAction(stringResource(R.string.chrome_new_group), ZeroIcons.Puzzle) { createGroup = true },
+                                ZeroLiquidMenuAction(stringResource(R.string.chrome_new_schedule), ZeroIcons.Clock) { schedulePicker = true },
                             ),
                         )
                     }
                 }
+                val chatLabel = stringResource(R.string.agent_hub_chats)
+                val teamLabel = stringResource(R.string.zero_hub_team)
+                val profileLabel = stringResource(R.string.agent_hub_me)
+                val tabs = remember(chatLabel, teamLabel, profileLabel) {
+                    listOf(
+                        ZeroLiquidNavItem(chatLabel, ZeroIcons.Chat),
+                        ZeroLiquidNavItem(teamLabel, ZeroIcons.Puzzle),
+                        ZeroLiquidNavItem(profileLabel, ZeroIcons.User),
+                    )
+                }
                 ZeroLiquidBottomBar(
-                    items = listOf(
-                        ZeroLiquidNavItem(stringResource(R.string.agent_hub_chats), ZeroIcons.Chat),
-                        ZeroLiquidNavItem(stringResource(R.string.zero_hub_team), ZeroIcons.Puzzle),
-                        ZeroLiquidNavItem(stringResource(R.string.agent_hub_me), ZeroIcons.User),
-                    ),
+                    items = tabs,
                     selectedIndex = tab.ordinal,
-                    navigationScroll = dockFor(tab),
-                    onSelect = ::selectPage,
-                    searching = search,
-                    query = query,
-                    onQueryChange = { query = it },
-                    onSearchToggle = {
-                        search = !search
-                        if (search) selectPage(HubTab.Chats.ordinal) else query = ""
-                    },
+                    onSelect = remember(selectedTab) { { index -> selectPage(index) } },
                     modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp),
                 )
             },
+        )
+    }
+    deleting?.let { target ->
+        ZeroAgentAlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.hub_delete_chat_title)) },
+            text = { Text(stringResource(if (target.agent == null) R.string.hub_delete_group_detail else R.string.hub_delete_chat_detail)) },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { TextButton(onClick = {
+                deleting = null
+                if (!saving) {
+                    saving = true
+                    scope.launch {
+                        try {
+                            check(!ChatPrivacy.appLocked(context) && !ChatPrivacy.chatLocked(context, target.room))
+                            val existing = repository.getConversationSummary(target.room)
+                            check(existing == null || existing.assistantId == (target.agent ?: target.room))
+                            if (existing != null) {
+                                conversationService.stopGeneration(target.room)
+                                conversationService.dropSession(target.room)
+                                repository.deleteConversation(existing)
+                            } else conversationService.dropSession(target.room)
+                            if (target.agent == null) groupStore.remove(target.room)
+                            else store.update { config -> config.copy(assistants = config.assistants.map { profile ->
+                                if (profile.id == target.agent) profile.copy(primaryConversationId = null,
+                                    hiddenFromChats = true, icebreakerPending = false) else profile
+                            }) }
+                        } catch (cancel: CancellationException) { throw cancel }
+                        catch (_: Exception) { snackbar.showSnackbar(context.getString(R.string.hub_delete_chat_failure)) }
+                        finally { saving = false }
+                    }
+                }
+            }) { Text(stringResource(R.string.agent_profile_remove), color = colors.error) } },
         )
     }
     // Keep the underlying list composed throughout entry, cancellation and pop.
@@ -478,14 +511,16 @@ internal fun AgentHubContent(
 
 private val contactTimeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
+private data class HubDeletion(val room: Uuid, val agent: Uuid?)
+
 private fun agentContactName(assistant: Assistant, defaultName: String) = assistant.name.ifBlank { defaultName }
 
 @Composable
-private fun AgentContact(assistant: Assistant, name: String, recent: Conversation?, preview: String?, working: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AgentContact(assistant: Assistant, name: String, recent: Conversation?, preview: String?, working: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
     val timestamp = recent?.let { contactTimeFormat.format(it.updateAt.atZone(ZoneId.systemDefault())) }
     Column(modifier) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 66.dp).padding(vertical = 8.dp),
+            Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).heightIn(min = 66.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -549,13 +584,13 @@ private fun TeamAgentCard(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 ZeroFlowAvatar(name, assistant.avatar, Modifier.size(42.dp))
-                IconButton(onClick = onConfigure) { Icon(ZeroIcons.Settings, "設定 $name", Modifier.size(19.dp)) }
+                IconButton(onClick = onConfigure) { Icon(ZeroIcons.Settings, stringResource(R.string.chrome_configure) + " " + name, Modifier.size(19.dp)) }
             }
-            Text(if (primary) "$name · 主要" else name, style = MaterialTheme.typography.titleSmall,
+            Text(if (primary) name + " · " + stringResource(R.string.chrome_primary) else name, style = MaterialTheme.typography.titleSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(modelName, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${assistant.reasoningLevel.label()} · $enabledCount 項排程", style = MaterialTheme.typography.labelSmall,
+            Text(stringResource(R.string.ui_scheduled_tasks, assistant.reasoningLevel.label(), enabledCount), style = MaterialTheme.typography.labelSmall,
                 maxLines = 2, color = colors.primary, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -631,12 +666,13 @@ private fun CreateAgentPage(
                 onUpdate = { avatar = it },
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val names = ExpertPreset.entries.associateWith { stringResource(it.titleResource) }
                 ExpertPreset.entries.forEach { preset ->
                     FilterChip(specialty == preset, onClick = {
                         val next = preset.takeUnless { specialty == it }
-                        if (name.isBlank() || name == specialty?.title) name = next?.title.orEmpty()
+                        if (name.isBlank() || name == specialty?.let(names::get)) name = next?.let(names::get).orEmpty()
                         specialty = next
-                    }, label = { Text(preset.title) }, leadingIcon = {
+                    }, label = { Text(names.getValue(preset)) }, leadingIcon = {
                         GlossyBadge(when (preset) {
                             ExpertPreset.Ops -> ZeroIcons.Terminal
                             ExpertPreset.Personal -> ZeroIcons.CheckCircle

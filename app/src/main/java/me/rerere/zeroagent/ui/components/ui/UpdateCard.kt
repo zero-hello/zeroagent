@@ -152,6 +152,9 @@ fun UpdateCard(updateChecker: UpdateChecker) {
             }
             ModalBottomSheet(
                 onDismissRequest = { if (!downloading) showDetail = false },
+                sheetGesturesEnabled = !downloading,
+                properties = androidx.compose.material3.ModalBottomSheetProperties(
+                    shouldDismissOnBackPress = !downloading, shouldDismissOnClickOutside = !downloading),
                 sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
             ) {
                 Column(
@@ -170,7 +173,16 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                     runCatching { Instant.parse(info.publishedAt).toJavaInstant().toLocalDateTime() }.getOrNull()?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall)
                     }
-                    transfer?.let { UpdateDownloadProgress(it) }
+                    transfer?.let { active ->
+                        UpdateDownloadProgress(active)
+                        androidx.compose.material3.TextButton(onClick = {
+                            downloads.firstOrNull()?.let { asset ->
+                                context.getSharedPreferences("version_notice", android.content.Context.MODE_PRIVATE)
+                                    .edit().putString("hidden_update", asset.name).apply()
+                            }
+                            showDetail = false
+                        }) { Text(stringResource(R.string.update_in_background)) }
+                    }
                     ReleaseNotes(
                         content = info.changelog,
                         modifier = Modifier.fillMaxWidth(),

@@ -41,8 +41,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 81
-        versionName = "3.3.9"
+        versionCode = 82
+        versionName = "3.4.0"
 
         val providerOAuthProperties = listOf(
             "CODEX_OAUTH_CLIENT_ID",

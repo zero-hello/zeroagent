@@ -58,16 +58,16 @@ internal fun ConversationMenu(
                     ConversationNotesWorkspace(captureTodo, conversation.id, onHandoff = { notes = null })
                 }
             },
-            confirmButton = { TextButton(onClick = { notes = null }) { Text("關閉") } },
+            confirmButton = { TextButton(onClick = { notes = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
     if (confirmClearDraft) {
         ZeroAgentAlertDialog(
             onDismissRequest = { confirmClearDraft = false },
-            title = { Text("清除這個聊天室的草稿？") },
-            text = { Text("未送出的文字與附件將從草稿移除。已送出的訊息會保留。") },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_chat_draft)) },
+            text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_unsent_text_and_attachments_will_be_removed)) },
             confirmButton = {
-                TextButton(onClick = { confirmClearDraft = false; onClearDraft() }) { Text("清除草稿") }
+                TextButton(onClick = { confirmClearDraft = false; onClearDraft() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_draft)) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClearDraft = false }) { Text(stringResource(R.string.cancel)) }
@@ -82,14 +82,14 @@ internal fun ConversationMenu(
                 DropdownMenuItem(text = { Text(stringResource(R.string.temporary_chat)) }, onClick = { open = false; onTemporary() })
             }
             if (!locked && handoff == "true" && conversation.currentMessages.size >= 8) {
-                DropdownMenuItem(text = { Text("整理長對話接力") }, onClick = { open = false; notes = "handoff" })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_summarize_this_chat_for_handoff)) }, onClick = { open = false; notes = "handoff" })
             }
             if (!locked && todo == "true" && conversation.currentMessages.any { it.role == MessageRole.USER }) {
                 val last = conversation.currentMessages.lastOrNull { it.role == MessageRole.USER }?.toText().orEmpty()
                 val likelyTask = listOf("待辦", "提醒我", "約在", "截止", "記得", "明天要").any(last::contains)
                 DropdownMenuItem(text = { Text(if (likelyTask) "看看可能的待辦" else "整理聊天待辦") }, onClick = { open = false; notes = "todo" })
             }
-            DropdownMenuItem(text = { Text("清除這個聊天室的草稿") }, onClick = { open = false; confirmClearDraft = true })
+            DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_chat_draft_31)) }, onClick = { open = false; confirmClearDraft = true })
             DropdownMenuItem(text = { Text(if (locked) "取消對話鎖定" else "鎖定這個對話") },
                 enabled = locked || ChatPrivacy.canLock(context), onClick = {
                     open = false

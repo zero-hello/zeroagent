@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.home
 
+import me.rerere.zeroagent.ui.designsystem.glass.frostedTopEdge
+
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
@@ -31,7 +33,7 @@ internal fun ZeroHubTitle(
     actions: @Composable BoxScope.() -> Unit,
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Box(modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 16.dp)) {
+    Box(modifier.fillMaxWidth().frostedTopEdge().statusBarsPadding().height(64.dp).padding(horizontal = 16.dp)) {
         // Keep the title and action as independent consumers of the same scrolling page.
         ZeroGlassSurface(
             modifier = Modifier.align(Alignment.CenterStart).padding(end = 56.dp).graphicsLayer {

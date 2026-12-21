@@ -89,7 +89,7 @@ internal fun GroupEditorSheet(
                 }
             }
             item(key = "name") {
-                OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("群組名稱") }, singleLine = true)
+                OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_group_name)) }, singleLine = true)
             }
             if (onModeChange != null) item(key = "mode") {
                 Column {
@@ -124,7 +124,7 @@ internal fun GroupEditorSheet(
                 }
             }
             if (onSharedFiles != null) item(key = "shared") {
-                androidx.compose.material3.TextButton(onClick = onSharedFiles) { Text("共享檔案") }
+                androidx.compose.material3.TextButton(onClick = onSharedFiles) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_files)) }
             }
             item(key = "save") {
                 Button(

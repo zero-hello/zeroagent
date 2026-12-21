@@ -483,12 +483,17 @@ private fun ColumnScope.ModelList(
     ) {
         if (providers.isEmpty()) {
             item {
+                val navigation = LocalNavController.current
                 Text(
                     text = stringResource(R.string.model_list_no_providers),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.extendColors.gray6,
                     modifier = Modifier.padding(8.dp)
                 )
+                androidx.compose.material3.TextButton(onClick = {
+                    onDismiss()
+                    navigation.navigate(Screen.SettingProvider)
+                }) { Text(stringResource(R.string.agent_hub_providers)) }
             }
         }
 

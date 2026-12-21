@@ -4,14 +4,14 @@ import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import com.dokar.sonner.rememberToasterState
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -109,19 +109,12 @@ class ZeroFlowAgentHubScreenshotTest {
         compose.onNodeWithText("旅行規劃").assertIsDisplayed()
         capture("agent-hub-chat-list")
 
-        val search = compose.onNodeWithContentDescription(text(R.string.accessibility_search))
-        search.performClick()
-        compose.onNode(hasSetTextAction()).assertIsDisplayed()
-        capture("agent-hub-search-open")
-        compose.onNode(hasSetTextAction()).performTextInput("旅行")
+        compose.onNodeWithContentDescription(text(R.string.accessibility_search)).assertDoesNotExist()
+        compose.onNodeWithText("旅行規劃").performTouchInput { longClick() }
+        compose.onNodeWithText(text(R.string.hub_delete_chat_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.cancel)).performClick()
+        compose.onNodeWithText(text(R.string.hub_delete_chat_title)).assertDoesNotExist()
         compose.onNodeWithText("旅行規劃").assertIsDisplayed()
-        compose.onNodeWithText("專案助理").assertDoesNotExist()
-        capture("agent-hub-search-results")
-        compose.onNodeWithContentDescription(text(android.R.string.cancel)).performClick()
-        compose.onNode(hasSetTextAction()).assertDoesNotExist()
-        search.assertIsDisplayed()
-        compose.onNodeWithText("專案助理").assertIsDisplayed()
-        capture("agent-hub-search-closed")
 
         val createActions = compose.onAllNodesWithContentDescription(text(R.string.agent_hub_create))
         val header = createActions.fetchSemanticsNodes().withIndex().minBy { it.value.boundsInWindow.top }.index
@@ -224,6 +217,26 @@ class ZeroFlowAgentHubScreenshotTest {
         }
         compose.onNodeWithText(runOutcome, substring = true).assertIsDisplayed()
         capture("chat-agent-automation-history")
+    }
+
+    @Test
+    fun reopeningBeforeModelSelectionDoesNotCreateAnEmptyThread() {
+        val settings = configureHub()
+        val store = GlobalContext.get().get<SettingsStore>()
+        val repository = GlobalContext.get().get<ConversationRepository>()
+        val agent = Assistant(name = "Pending", isChatAgent = true)
+        withFixture {
+            store.update(settings.copy(assistants = settings.assistants + agent))
+            val before = repository.countConversations()
+            val first = repository.ensurePrimaryAgentChat(store, agent.id, deferEmptyInsert = true)
+            val reopened = repository.ensurePrimaryAgentChat(store, agent.id, deferEmptyInsert = true)
+            org.junit.Assert.assertEquals(first.id, reopened.id)
+            org.junit.Assert.assertEquals(agent.id, reopened.assistantId)
+            org.junit.Assert.assertEquals(before, repository.countConversations())
+            val configured = repository.ensurePrimaryAgentChat(store, agent.id)
+            org.junit.Assert.assertEquals(first.id, configured.id)
+            org.junit.Assert.assertEquals(before + 1, repository.countConversations())
+        }
     }
 
     @Test

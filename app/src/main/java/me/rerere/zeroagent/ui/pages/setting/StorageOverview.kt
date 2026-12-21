@@ -82,35 +82,35 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
     }
     ZeroAgentAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("儲存空間總覽") },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_storage_overview)) },
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val breakdown = usage
-                if (breakdown == null && result == null) Text("正在計算…") else if (breakdown != null) {
-                    Text("可用空間　${Formatter.formatFileSize(context, breakdown.free)}")
-                    Text("本機模型與相關檔案　${Formatter.formatFileSize(context, (breakdown.models - breakdown.partial).coerceAtLeast(0L))}")
-                    Text("模型下載暫存　${Formatter.formatFileSize(context, breakdown.partial)}")
-                    Text("聊天附件　${Formatter.formatFileSize(context, breakdown.attachments)}")
-                    Text("App 快取　${Formatter.formatFileSize(context, breakdown.cache)}")
+                if (breakdown == null && result == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_calculating)) else if (breakdown != null) {
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_available_space, Formatter.formatFileSize(context, breakdown.free)))
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_local_models_and_related_files, Formatter.formatFileSize(context, (breakdown.models - breakdown.partial).coerceAtLeast(0L))))
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_partial_model_downloads, Formatter.formatFileSize(context, breakdown.partial)))
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chat_attachments, Formatter.formatFileSize(context, breakdown.attachments)))
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_app_cache, Formatter.formatFileSize(context, breakdown.cache)))
 
                 }
                 TextButton(onClick = { confirmClear = true }, enabled = !clearing) {
                     Text(if (clearing) "正在清理…" else "清除圖片快取")
                 }
                 TextButton(onClick = { confirmPartial = true }, enabled = !clearing && (breakdown?.partial ?: 0L) > 0) {
-                    Text("清除模型下載暫存")
+                    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_partial_model_downloads))
                 }
                 result?.let { Text(it) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("關閉") } },
-        dismissButton = { TextButton(onClick = onManageModels) { Text("管理模型") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        dismissButton = { TextButton(onClick = onManageModels) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_manage_models)) } },
     )
     if (confirmPartial) ZeroAgentAlertDialog(
         onDismissRequest = { confirmPartial = false },
-        title = { Text("清除模型下載暫存？") },
-        text = { Text("清除後，尚未下載完的模型需要重新下載。下載中的檔案與已安裝模型會保留。") },
-        dismissButton = { TextButton(onClick = { confirmPartial = false }) { Text("取消") } },
+        title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_partial_model_downloads)) },
+        text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_clearing_the_model_that_has_not)) },
+        dismissButton = { TextButton(onClick = { confirmPartial = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         confirmButton = {
             TextButton(onClick = {
                 confirmPartial = false
@@ -133,15 +133,15 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
                         clearing = false
                     }
                 }
-            }) { Text("清除") }
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cleared)) }
         },
     )
     if (confirmClear) {
         ZeroAgentAlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("清除圖片快取？") },
-            text = { Text("清除網路圖片的暫存副本，之後開啟時會重新載入。對話、附件和本機模型都會保留。") },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
+            title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_image_cache)) },
+            text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clears_a_temporary_copy_of_a_network)) },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
@@ -164,7 +164,7 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
                             clearing = false
                         }
                     }
-                }) { Text("清除") }
+                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cleared)) }
             },
         )
     }

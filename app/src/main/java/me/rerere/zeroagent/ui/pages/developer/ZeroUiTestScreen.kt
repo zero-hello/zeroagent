@@ -84,7 +84,7 @@ internal fun ZeroUiTestScreen(onBack: () -> Unit) {
                                     ZeroAnimatedSwitch(toggle, { toggle = it })
                                     ZeroStatusDot(animated = toggle)
                                 }
-                                ZeroTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("繁體中文 · Type sample") })
+                                ZeroTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_type_sample)) })
                                 ZeroTextField(sampleKey, { sampleKey = it }, Modifier.fillMaxWidth(), label = { Text("API Key (sample)") },
                                     singleLine = true, visualTransformation = if (hidden) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                                     trailingIcon = { ZeroIconButton({ hidden = !hidden }) { Text(if (hidden) "●" else "○") } })
