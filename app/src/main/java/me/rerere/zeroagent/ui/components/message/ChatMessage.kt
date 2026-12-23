@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.message
 
+import me.rerere.zeroagent.ui.motion.ReplyWaitingDots
+import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.zeroagent.data.lab.LabPreferences
 import me.rerere.zeroagent.data.lab.ReplyContextStore
@@ -31,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.designsystem.ZeroMessageSelection
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.DisposableEffect
@@ -163,6 +164,7 @@ fun ChatMessage(
     joinsPreviousBubble: Boolean = false,
     joinsNextBubble: Boolean = false,
     showReceipt: Boolean = false,
+    waitingForReply: Boolean = false,
 ) {
     // node.selectIndex can be stale (e.g. after a branch/message was removed) or the
     // node can be empty; degrade to the last message, or render nothing, instead of
@@ -210,6 +212,7 @@ fun ChatMessage(
     ))
     Column(
         modifier = modifier.fillMaxWidth().then(sendMotion).onPlaced { tapbackTarget = it }.pointerInput(actionMessage.id, menus) {
+            if (actionMessage.isSynthetic) return@pointerInput
             detectTapGestures(onLongPress = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 val target = tapbackTarget
@@ -231,7 +234,7 @@ fun ChatMessage(
             ?: message.authorAgentName?.takeIf(String::isNotBlank)
             ?: stringResource(R.string.assistant_page_default_assistant)
         val userName = settings.userNickname.ifBlank { stringResource(R.string.user_default_name) }
-        val showAvatar = !joinsNextBubble && !message.parts.isEmptyUIMessage()
+        val showAvatar = waitingForReply || (!joinsNextBubble && !message.parts.isEmptyUIMessage())
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
@@ -251,7 +254,13 @@ fun ChatMessage(
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 ProvideTextStyle(textStyle) {
-                    MessagePartsBlock(
+                    if (waitingForReply) {
+                        MessageBubbleSurface(user = false, opacity = 1f, showTail = true) {
+                            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                ReplyWaitingDots(label = stringResource(R.string.chat_room_replying, name), motionEnabled = rememberMotionEnabled())
+                            }
+                        }
+                    } else MessagePartsBlock(
                         assistant = assistant,
                         role = message.role,
                         parts = message.parts,
@@ -580,7 +589,7 @@ private fun MessagePartsBlock(
                                     joinsPrevious = joinsPreviousBubble && block.index == 0,
                                     joinsNext = joinsNextBubble && block.index == parts.lastIndex,
                                     showTail = !joinsNextBubble && block.index == parts.lastIndex,
-                                    modifier = Modifier.contentReveal(),
+                                    modifier = Modifier,
                                     onClick = { onUserMessageClick?.invoke() },
                                 ) {
                                     Column(modifier = Modifier.padding(8.dp)) {
@@ -600,7 +609,7 @@ private fun MessagePartsBlock(
                                     joinsPrevious = joinsPreviousBubble && block.index == 0,
                                     joinsNext = joinsNextBubble && block.index == parts.lastIndex,
                                     showTail = !joinsNextBubble && block.index == parts.lastIndex,
-                                    modifier = Modifier.contentReveal(),
+                                    modifier = Modifier,
                                 ) {
                                     Column(modifier = Modifier.padding(8.dp)) {
                                         CompositionLocalProvider(me.rerere.zeroagent.ui.components.richtext.LocalShellCards provides
@@ -620,21 +629,11 @@ private fun MessagePartsBlock(
                             }
                         }
 
-                        // 流式生成期间不启用 SelectionContainer：Markdown 在不断重渲染，
-                        // 内部可选择的 Text 会频繁注册/注销，与 Compose 选择工具栏在绘制阶段
-                        // 对 selectable 列表的排序产生并发修改，导致 ConcurrentModificationException。
-                        // 生成结束后内容稳定，再启用文本选择。
                         if (!renderedAsWebviewCard) {
-                            if (loading) {
-                                CompositionLocalProvider(LocalReplyMotion provides replyMotion.takeIf { block.index == lastTextPart }) {
-                                    textContent()
-                                }
-                            } else {
-                                ZeroMessageSelection {
-                                    textContent()
-                                }
-                            }
+                        CompositionLocalProvider(LocalReplyMotion provides replyMotion.takeIf { block.index == lastTextPart }) {
+                            textContent()
                         }
+                    }
                     }
 
                     is UIMessagePart.Video -> {

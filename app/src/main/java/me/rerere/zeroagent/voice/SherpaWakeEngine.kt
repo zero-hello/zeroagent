@@ -11,6 +11,26 @@ import kotlinx.coroutines.*
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
 
+private fun openSpotter(directory: File, threshold: Int): KeywordSpotter {
+    fun file(name: String) = File(directory, name).absolutePath
+    return KeywordSpotter(config = KeywordSpotterConfig(
+        featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80),
+        modelConfig = OnlineModelConfig(
+            transducer = OnlineTransducerModelConfig(
+                encoder = file("encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"),
+                decoder = file("decoder-epoch-12-avg-2-chunk-16-left-64.onnx"),
+                joiner = file("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx")),
+            tokens = file("tokens.txt"), modelType = "zipformer2", numThreads = 1, provider = "cpu"),
+        keywordsFile = file("keywords.txt"), keywordsThreshold = wakeAcousticThreshold(threshold),
+    ))
+}
+
+/** Validate the very same stream configuration without starting AudioRecord. */
+internal fun verifyWakeStream(directory: File) {
+    val spotter = openSpotter(directory, 70)
+    try { spotter.createStream().release() } finally { spotter.release() }
+}
+
 internal interface WakeEngine {
     suspend fun awaitKeyword(threshold: Int): Boolean
     fun interrupt()
@@ -25,17 +45,7 @@ internal class SherpaWakeEngine(private val app: Context) : WakeEngine {
     override suspend fun awaitKeyword(threshold: Int): Boolean = withContext(Dispatchers.IO) {
         if (!app.canRecord()) return@withContext false
         val directory = WakeModelStore.directory(app)
-        fun file(name: String) = File(directory, name).absolutePath
-        val spotter = KeywordSpotter(config = KeywordSpotterConfig(
-            featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80),
-            modelConfig = OnlineModelConfig(
-                transducer = OnlineTransducerModelConfig(
-                    encoder = file("encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"),
-                    decoder = file("decoder-epoch-12-avg-2-chunk-16-left-64.onnx"),
-                    joiner = file("joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx")),
-                tokens = file("tokens.txt"), modelType = "zipformer2", numThreads = 1, provider = "cpu"),
-            keywordsFile = file("keywords.txt"), keywordsThreshold = wakeAcousticThreshold(threshold),
-        ))
+        val spotter = openSpotter(directory, threshold)
         try {
             val stream = spotter.createStream()
             try {

@@ -47,6 +47,7 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     }
     var colorMode by rememberColorMode()
     val display = LocalView.current.display
+    val hz = supportedPanelRate(display?.mode?.refreshRate, display?.refreshRate)
     val sdk = Build.VERSION.SDK_INT
     val supportsHdr = display.supportsWaterHdr()
     androidx.compose.runtime.LaunchedEffect(supportsHdr, displaySettings.hdrEffectsEnabled) {
@@ -114,7 +115,9 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                         item(
                             headlineContent = { Text(stringResource(R.string.zero_material_enabled)) },
                             supportingContent = {
-                                Text(stringResource(R.string.zero_material_display_status, zeroGlassTier(sdk).number, display?.refreshRate ?: 0f))
+                                val status = stringResource(R.string.zero_material_display_status, zeroGlassTier(sdk).number, hz ?: 0f)
+                        Text(if (hz != null) status else status.substringBefore("·").trim(),
+                            maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             },
                             trailingContent = {
                                 Switch(checked = displaySettings.glassEnabled, onCheckedChange = { enabled ->
@@ -182,3 +185,6 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
         }
     }
 }
+
+internal fun supportedPanelRate(mode: Float?, reported: Float?): Float? =
+    listOfNotNull(mode, reported).firstOrNull { it.isFinite() && it in 1f..360f }

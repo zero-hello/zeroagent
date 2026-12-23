@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
+
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -85,6 +89,7 @@ import me.rerere.zeroagent.ui.pages.chat.GroupAvatar
 import me.rerere.zeroagent.ui.pages.chat.GroupEditorSheet
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import org.koin.compose.koinInject
+import kotlinx.datetime.toJavaLocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.uuid.Uuid
@@ -131,11 +136,12 @@ internal fun AgentHubContent(
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<HubDeletion?>(null) }
+    var menu by remember(tab) { mutableStateOf<HubDeletion?>(null) }
     val haptics = LocalHapticFeedback.current
-    fun confirmDelete(target: HubDeletion) {
+    fun openChatMenu(target: HubDeletion) {
         if (saving || ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, target.room)) return
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        deleting = target
+        menu = target
     }
     val assistantChats = settings.assistants.map { it.id to it.primaryConversationId }
     val recentFlow = remember(repository, assistantChats) {
@@ -176,9 +182,26 @@ internal fun AgentHubContent(
         }
     }
     // Keep each tab’s list position independent of the fixed dock.
+    val scheduleRepository: ScheduledJobRepository = koinInject()
+    val schedules by remember(scheduleRepository) { scheduleRepository.observeAll() }.collectAsStateWithLifecycle(emptyList())
+    val enabledSchedules = remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
     val chatsScroll = rememberLazyListState()
     val teamScroll = rememberLazyListState()
     val settingsScroll = rememberLazyListState()
+    // Only the current subtree exists. Changing tab cancels the previous arrival immediately.
+    val motion = rememberMotionEnabled()
+    var lastTab by remember { mutableStateOf(tab) }
+    val arrival = remember(tab, motion) { Animatable(if (motion && lastTab != tab) 0f else 1f) }
+    val direction = remember(tab) { if (tab.ordinal >= lastTab.ordinal) 1f else -1f }
+    LaunchedEffect(tab, motion) {
+        lastTab = tab
+        if (arrival.value < 1f) arrival.animateTo(1f, tween(175))
+    }
+    val arrive = Modifier.graphicsLayer {
+        val remaining = 1f - arrival.value
+        translationX = direction * 22.dp.toPx() * remaining
+        alpha = 1f - .22f * remaining
+    }
     val title = when (tab) {
         HubTab.Chats -> R.string.agent_hub_chats
         HubTab.Team -> R.string.command_center_title
@@ -199,14 +222,8 @@ internal fun AgentHubContent(
                 Box(Modifier.matchParentSize().background(colors.background))
                 androidx.compose.runtime.key(tab) {
                     val visibleTab = tab
-                    val schedules = if (visibleTab == HubTab.Team) {
-                        val scheduleRepository: ScheduledJobRepository = koinInject()
-                        val scheduleFlow = remember(scheduleRepository) { scheduleRepository.observeAll() }
-                        scheduleFlow.collectAsStateWithLifecycle(emptyList()).value
-                    } else emptyList()
-                    val enabledSchedules = remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
                     LazyColumn(
-                        Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize(),
+                        Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().then(arrive),
                         userScrollEnabled = visibleTab == tab,
                         state = when (visibleTab) {
                             HubTab.Chats -> chatsScroll
@@ -231,44 +248,47 @@ internal fun AgentHubContent(
                                     Text(stringResource(R.string.agent_hub_empty),
                                         Modifier.padding(vertical = 20.dp), color = colors.onSurfaceVariant)
                                 }
-                                items(visibleGroups, key = { "group-${it.id}" }) { group ->
-                                    val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
-                                    val locked = ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, group.id)
-                                    val summaryFlow = remember(repository, group.id, locked) {
-                                        if (locked) flowOf(null) else repository.observeMessagePreview(group.id)
-                                    }
-                                    val summary by summaryFlow.collectAsStateWithLifecycle(null)
-                                    Row(
-                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(
-                                            onLongClick = { confirmDelete(HubDeletion(group.id, null)) },
-                                            onClick = { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } },
-                                        ).padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) {
-                                        GroupAvatar(members)
-                                        Column(Modifier.weight(1f)) {
-                                            Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(if (jobs[group.id]?.isActive == true) stringResource(R.string.chrome_working) else remember(summary) { summary?.let(::hubPreviewText) } ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                // Stable partition across both types. Preserve groups, primary agent and recency within each tier.
+                                for (pinned in listOf(true, false)) {
+                                    items(visibleGroups.filter { it.pinned == pinned }, key = { "group-${it.id}" }) { group ->
+                                        val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
+                                        val locked = ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, group.id)
+                                        val summaryFlow = remember(repository, group.id, locked) {
+                                            if (locked) flowOf(null) else repository.observeMessagePreview(group.id)
                                         }
-                                        if (group.pinned) Icon(ZeroIcons.Pin, stringResource(R.string.chrome_pinned), Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                                        val summary by summaryFlow.collectAsStateWithLifecycle(null)
+                                        Row(
+                                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(
+                                                onLongClick = { openChatMenu(HubDeletion(group.id, null)) },
+                                                onClick = { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } },
+                                            ).padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            GroupAvatar(members)
+                                            Column(Modifier.weight(1f)) {
+                                                Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(if (jobs[group.id]?.isActive == true) stringResource(R.string.chrome_working) else remember(summary) { summary?.text?.let(::hubPreviewText) } ?: "${members.size} 位成員", color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            if (group.pinned) Icon(ZeroIcons.Pin, stringResource(R.string.chrome_pinned), Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                                        }
                                     }
-                                }
-                                items(agents, key = { it.id.toString() }) { assistant ->
-                                    val recent = latest[assistant.id]
-                                    val visible = recent?.takeUnless { ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, it.id) }
-                                    val previewFlow = remember(repository, visible?.id) {
-                                        visible?.let { repository.observeMessagePreview(it.id) } ?: flowOf(null)
+                                    items(agents.filter { it.isHubPinned(latest[it.id]) == pinned }, key = { it.id.toString() }) { assistant ->
+                                        val recent = latest[assistant.id]
+                                        val visible = recent?.takeUnless { ChatPrivacy.appLocked(context) || ChatPrivacy.chatLocked(context, it.id) }
+                                        val previewFlow = remember(repository, visible?.id) {
+                                            visible?.let { repository.observeMessagePreview(it.id) } ?: flowOf(null)
+                                        }
+                                        val preview by previewFlow.collectAsStateWithLifecycle(null)
+                                        val working = visible?.id?.let { jobs[it]?.isActive } == true
+                                        AgentContact(
+                                            assistant, agentContactName(assistant, defaultAgentName), visible,
+                                            preview.takeIf { visible != null }, working, pinned,
+                                            onClick = { launchChat(assistant) },
+                                            onLongClick = { openChatMenu(HubDeletion(recent?.id ?: assistant.primaryConversationId ?: assistant.id, assistant.id)) },
+                                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                                        )
                                     }
-                                    val preview by previewFlow.collectAsStateWithLifecycle(null)
-                                    val working = visible?.id?.let { jobs[it]?.isActive } == true
-                                    AgentContact(
-                                        assistant, agentContactName(assistant, defaultAgentName), visible,
-                                        preview.takeIf { visible != null }, working,
-                                        onClick = { launchChat(assistant) },
-                                        onLongClick = { confirmDelete(HubDeletion(recent?.id ?: assistant.primaryConversationId ?: assistant.id, assistant.id)) },
-                                        modifier = Modifier.animateItem(),
-                                    )
                                 }
                             }
                             HubTab.Team -> {
@@ -280,7 +300,7 @@ internal fun AgentHubContent(
                                 }
                                 item(key = "team-title") { Text(stringResource(R.string.ui_experts), style = MaterialTheme.typography.titleLarge) }
                                 items((teamAgents + listOf<Assistant?>(null)).chunked(2), key = { row -> "team-agents-${row.first()?.id}" }) { row ->
-                                    Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         row.forEach { assistant ->
                                             if (assistant == null) {
                                                 TeamCreateCard(Modifier.weight(1f)) { create = true }
@@ -356,10 +376,10 @@ internal fun AgentHubContent(
             },
             overlayContent = {
                 me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar)
-                ZeroHubTitle(
+                key(tab) { ZeroHubTitle(
                     title = stringResource(if (tab == HubTab.Chats) R.string.app_name else title),
                     scroll = listState,
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).then(arrive),
                 ) {
                     if (tab != HubTab.Me) {
                         ZeroLiquidActionMenu(
@@ -373,6 +393,7 @@ internal fun AgentHubContent(
                             ),
                         )
                     }
+                }
                 }
                 val chatLabel = stringResource(R.string.agent_hub_chats)
                 val teamLabel = stringResource(R.string.zero_hub_team)
@@ -392,6 +413,45 @@ internal fun AgentHubContent(
                 )
             },
         )
+    }
+    menu?.let { target ->
+        val pinned = if (target.agent == null) groups.any { it.id == target.room && it.pinned }
+        else settings.assistants.any { it.id == target.agent && it.isHubPinned(latest[it.id]) }
+        ZeroAgentAlertDialog(onDismissRequest = { menu = null }, modifier = Modifier.widthIn(max = 320.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (pinned) R.string.unpin_chat else R.string.pin_chat)) },
+                    leadingIcon = { Icon(if (pinned) ZeroIcons.PinOff else ZeroIcons.Pin, null) },
+                    onClick = {
+                        menu = null
+                        scope.launch {
+                            try {
+                                check(!ChatPrivacy.appLocked(context) && !ChatPrivacy.chatLocked(context, target.room))
+                                if (target.agent == null) groupStore.setPinned(target.room, !pinned)
+                                else {
+                                    val row = repository.getConversationSummary(target.room)
+                                    if (row != null) {
+                                        check(row.assistantId == target.agent)
+                                        repository.setHubPin(target.room, !pinned)
+                                    }
+                                    if (row == null || settings.assistants.any { it.id == target.agent && it.pendingHubPin }) {
+                                        store.update { config -> config.copy(assistants = config.assistants.map { profile ->
+                                            if (profile.id == target.agent) profile.copy(pendingHubPin = row == null && !pinned) else profile
+                                        }) }
+                                    }
+                                }
+                            } catch (cancel: CancellationException) { throw cancel }
+                            catch (_: Exception) { snackbar.showSnackbar(failure) }
+                        }
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.delete), color = colors.error) },
+                    leadingIcon = { Icon(ZeroIcons.Trash, null, tint = colors.error) },
+                    onClick = { menu = null; deleting = target },
+                )
+            }
+        }
     }
     deleting?.let { target ->
         ZeroAgentAlertDialog(
@@ -416,7 +476,7 @@ internal fun AgentHubContent(
                             if (target.agent == null) groupStore.remove(target.room)
                             else store.update { config -> config.copy(assistants = config.assistants.map { profile ->
                                 if (profile.id == target.agent) profile.copy(primaryConversationId = null,
-                                    hiddenFromChats = true, icebreakerPending = false) else profile
+                                    hiddenFromChats = true, pendingHubPin = false, icebreakerPending = false) else profile
                             }) }
                         } catch (cancel: CancellationException) { throw cancel }
                         catch (_: Exception) { snackbar.showSnackbar(context.getString(R.string.hub_delete_chat_failure)) }
@@ -511,13 +571,15 @@ internal fun AgentHubContent(
 
 private val contactTimeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
+internal fun Assistant.isHubPinned(conversation: Conversation?): Boolean = pendingHubPin || conversation?.isPinned == true
+
 private data class HubDeletion(val room: Uuid, val agent: Uuid?)
 
 private fun agentContactName(assistant: Assistant, defaultName: String) = assistant.name.ifBlank { defaultName }
 
 @Composable
-private fun AgentContact(assistant: Assistant, name: String, recent: Conversation?, preview: String?, working: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
-    val timestamp = recent?.let { contactTimeFormat.format(it.updateAt.atZone(ZoneId.systemDefault())) }
+private fun AgentContact(assistant: Assistant, name: String, recent: Conversation?, preview: ConversationRepository.ContactPreview?, working: Boolean, pinned: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+    val timestamp = preview?.let { contactTimeFormat.format(it.sentAt.toJavaLocalDateTime()) } ?: recent?.let { contactTimeFormat.format(it.updateAt.atZone(ZoneId.systemDefault())) }
     Column(modifier) {
         Row(
             Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).heightIn(min = 66.dp).padding(vertical = 8.dp),
@@ -528,11 +590,12 @@ private fun AgentContact(assistant: Assistant, name: String, recent: Conversatio
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (pinned) Icon(ZeroIcons.Pin, stringResource(R.string.chrome_pinned), Modifier.size(16.dp))
                     if (timestamp != null) Text(timestamp, style = MaterialTheme.typography.labelSmall, fontFamily = JetbrainsMono,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val subtitle = if (working) stringResource(R.string.agent_hub_working) else
-                    preview ?: recent?.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.agent_hub_new_chat)
+                    preview?.text ?: recent?.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.agent_hub_new_chat)
                 Text(remember(subtitle) { hubPreviewText(subtitle) },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -584,7 +647,7 @@ private fun TeamAgentCard(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 ZeroFlowAvatar(name, assistant.avatar, Modifier.size(42.dp))
-                IconButton(onClick = onConfigure) { Icon(ZeroIcons.Settings, stringResource(R.string.chrome_configure) + " " + name, Modifier.size(19.dp)) }
+                IconButton(onClick = onConfigure) { Icon(ZeroIcons.Edit, stringResource(R.string.chrome_configure) + " " + name, Modifier.size(19.dp)) }
             }
             Text(if (primary) name + " · " + stringResource(R.string.chrome_primary) else name, style = MaterialTheme.typography.titleSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)

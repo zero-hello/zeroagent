@@ -48,6 +48,10 @@ fun SettingAboutPage() {
     val appScope: AppScope = koinInject()
     var taps by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var lastTap by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    if (burst) {
+        BadgeBurst { burst = false }
+        return
+    }
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
@@ -153,9 +157,4 @@ fun SettingAboutPage() {
             }
         }
     }
-    androidx.compose.animation.AnimatedVisibility(
-        visible = burst,
-        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = .94f),
-        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = .94f),
-    ) { BadgeBurst { burst = false } }
 }

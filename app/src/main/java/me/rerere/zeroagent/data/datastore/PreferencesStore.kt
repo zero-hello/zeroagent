@@ -964,6 +964,8 @@ data class NetworkSetting(
     }
 }
 
+internal fun defaultChatNotifications(sdk: Int) = sdk >= 35
+
 @Serializable
 data class DisplaySetting(
     val userAvatar: Avatar = Avatar.Dummy,
@@ -987,8 +989,8 @@ data class DisplaySetting(
     val quickPromptAutoSend: Boolean = false,
     val enableMessageGenerationHapticEffect: Boolean = false,
     val skipCropImage: Boolean = true,
-    val enableNotificationOnMessageGeneration: Boolean = false,
-    val enableLiveUpdateNotification: Boolean = false,
+    val enableNotificationOnMessageGeneration: Boolean = defaultChatNotifications(android.os.Build.VERSION.SDK_INT),
+    val enableLiveUpdateNotification: Boolean = defaultChatNotifications(android.os.Build.VERSION.SDK_INT),
     val codeBlockAutoWrap: Boolean = false,
     val codeBlockAutoCollapse: Boolean = false,
     val showLineNumbers: Boolean = false,

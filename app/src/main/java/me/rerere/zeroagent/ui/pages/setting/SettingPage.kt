@@ -15,7 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -48,7 +49,11 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
     val settings by vm.settings.collectAsStateWithLifecycle()
     val nav = LocalNavController.current
     val context = LocalContext.current
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
+    val atTop by remember(list, threshold) { derivedStateOf {
+        list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset <= threshold
+    } }
     val filesManager: FilesManager = koinInject()
     val isPlayStore = rememberIsPlayStoreVersion()
     val cache = rememberCachePreference()
@@ -77,11 +82,10 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
         R.string.setting_page_group_data,
     )
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
+            TopAppBar(
+                title = { if (!atTop) Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     if (showBackButton) {
                         BackButton()
@@ -92,12 +96,12 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                         Icon(ZeroIcons.Search, stringResource(R.string.accessibility_search))
                     }
                 },
-                scrollBehavior = scrollBehavior,
                 colors = CustomColors.topBarColors,
             )
         },
     ) { insets ->
         LazyColumn(
+            state = list,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
@@ -106,22 +110,26 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
             ),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            // The large title scrolls as part of the list. It cannot expand over restored rows.
+            item("settings-title") {
+                Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineLarge,
+                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp).then(if (atTop) Modifier else Modifier
+                        .then(Modifier.clearAndSetSemantics { }).graphicsLayer { alpha = 0f }))
+            }
             groups.forEach { group ->
                 item(group) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         val groupEntries = entries.filter { it.groupRes == group && it.route != Screen.Developer }
-                        val motionModifiers = groupEntries.associateWith { Modifier.motionBounds(it.route.toString()) }
                         CardGroup(title = { Text(stringResource(group)) }) {
                             groupEntries.forEach { entry ->
                                 item(
                                     onClick = { nav.navigate(entry.route) { launchSingleTop = true } },
-                                    modifier = motionModifiers.getValue(entry),
                                     stackTrailing = false,
                                     leadingContent = {
                                         if (entry.route == Screen.SettingAbout) ZeroAgentMark(Modifier.size(36.dp))
                                         else SettingsGlyph(settingsEntryIcon(entry.route), settingsTone(entry.route))
                                     },
-                                    headlineContent = { Text(stringResource(entry.titleRes), Modifier.motionElement("title:${entry.route}")) },
+                                    headlineContent = { Text(stringResource(entry.titleRes)) },
                                     supportingContent = entry.descriptionRes?.let { desc -> {
                                         if (entry.route == Screen.SettingFiles) {
                                             Text(if (storage.first < 0) stringResource(R.string.calculating)
@@ -149,7 +157,8 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                 val shareText = stringResource(R.string.setting_page_share_text)
                 val shareTitle = stringResource(R.string.setting_page_share)
                 val noShareApp = stringResource(R.string.setting_page_no_share_app)
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                CardGroup {
+                    item(onClick = {
                     try {
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -158,9 +167,9 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                     } catch (_: ActivityNotFoundException) {
                         me.rerere.zeroagent.ui.components.ui.TopNotice.post(context, noShareApp, Toast.LENGTH_SHORT)
                     }
-                }) {
-                    Icon(ZeroIcons.Share, null, Modifier.padding(end = 8.dp).size(18.dp))
-                    Text(shareTitle)
+                    }, leadingContent = { SettingsGlyph(ZeroIcons.Share, BadgeTone.Sky) },
+                        headlineContent = { Text(shareTitle) },
+                        trailingContent = { Icon(ZeroIcons.Next, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline) })
                 }
             }
             if (settings.developerMode) item("developer-options") {
@@ -238,9 +247,9 @@ internal fun settingsTone(route: Screen) = when (route) {
     Screen.SettingPermissions -> BadgeTone.Pine
     Screen.SettingNotifications -> BadgeTone.Coral
     Screen.SettingTermux -> BadgeTone.Slate
-    Screen.SettingRoot -> BadgeTone.Basalt
-    Screen.SettingSsh -> BadgeTone.Navy
-    Screen.SettingShizuku -> BadgeTone.Graphite
+    Screen.SettingRoot -> BadgeTone.Scarlet
+    Screen.SettingSsh -> BadgeTone.Jade
+    Screen.SettingShizuku -> BadgeTone.Sky
     Screen.Backup -> BadgeTone.Amber
     Screen.SettingFiles -> BadgeTone.Marine
     Screen.SettingDoctor -> BadgeTone.Teal

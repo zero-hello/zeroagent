@@ -467,7 +467,14 @@ internal fun NewAgentScheduleDialog(
                 OutlinedTextField(title, { title = it.take(80) }, label = { Text(stringResource(R.string.agent_profile_name)) }, singleLine = true)
                 kindOptions.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { (value, label) -> FilterChip(kind == value, { kind = value; time = ""; invalid = false }, { Text(stringResource(label)) }) }
+                        row.forEach { (value, label) ->
+                            FilterChip(kind == value, { if (kind != value) { kind = value; time = ""; invalid = false } },
+                                { Text(stringResource(label)) }, shape = androidx.compose.foundation.shape.CircleShape,
+                                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                ))
+                        }
                     }
                 }
                 val example = when (kind) {
@@ -476,7 +483,7 @@ internal fun NewAgentScheduleDialog(
                     "once" -> "2027-01-01T08:30:00+08:00"
                     else -> "08:30"
                 }
-                OutlinedTextField(time, { time = it; invalid = false }, label = { Text(example) }, isError = invalid, singleLine = true,
+                OutlinedTextField(time, { time = it; invalid = false }, label = { Text(stringResource(R.string.agent_run_time)) }, placeholder = { Text(example) }, isError = invalid, singleLine = true,
                     supportingText = if (invalid) { { Text(stringResource(R.string.agent_profile_timing_invalid)) } } else null)
                 OutlinedTextField(prompt, { prompt = it.take(4000) }, label = { Text(stringResource(R.string.agent_profile_automation_prompt)) }, maxLines = 3)
             }

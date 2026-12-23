@@ -233,7 +233,7 @@ internal fun BadgeBurst(onExit: () -> Unit) {
             }
         }
         Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp)) {
-            ZeroGlassSurface(Modifier.size(76.dp, 44.dp), onClick = onExit) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back), color = Ice) }
+            me.rerere.zeroagent.ui.components.nav.BackButton(onBack = onExit)
         }
     })
 }

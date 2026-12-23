@@ -88,7 +88,9 @@ class ConversationRepository(
             row?.let { conversationEntityToConversation(it, emptyList()) }
         }
 
-    internal fun observeMessagePreview(conversationId: Uuid): Flow<String?> =
+    internal data class ContactPreview(val text: String, val sentAt: kotlinx.datetime.LocalDateTime)
+
+    internal fun observeMessagePreview(conversationId: Uuid): Flow<ContactPreview?> =
         messageNodeDAO.observeLatestMessageNodes(conversationId.toString()).map { nodes ->
             nodes.firstNotNullOfOrNull { node ->
                 // Keep contact previews bounded even when a conversation has large stored tool results.
@@ -98,7 +100,7 @@ class ConversationRepository(
                     .getOrNull()?.getOrNull(node.selectIndex) ?: return@firstNotNullOfOrNull null
                 message.parts.firstNotNullOfOrNull { part ->
                     (part as? me.rerere.ai.ui.UIMessagePart.Text)?.text?.lineSequence()
-                        ?.firstOrNull { it.isNotBlank() }?.trim()?.take(180)
+                        ?.firstOrNull { it.isNotBlank() }?.trim()?.take(180)?.let { ContactPreview(it, message.createdAt) }
                 }
             }
         }
@@ -585,6 +587,10 @@ class ConversationRepository(
                     conversationEntityToConversation(entity, emptyList())
                 }
             }
+    }
+
+    internal suspend fun setHubPin(conversationId: Uuid, pinned: Boolean) {
+        conversationDAO.updatePinStatus(conversationId.toString(), pinned)
     }
 
     suspend fun togglePinStatus(conversationId: Uuid) {

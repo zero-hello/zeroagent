@@ -833,7 +833,7 @@
     <string name="ui_zeroagent_will_show_your_choices_if_the">ZeroAgent는 모델을 사용할 수 없게되면 선택 사항을 표시합니다.</string>
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent는 여기에서 새 브랜치를 시작하고 원본 회신과 모든 나중에 메시지를 유지합니다.</string>
     <string name="update_apk_ready">업데이트는 설치할 준비가되었습니다.</string>
-    <string name="update_bundled_changes">버전 3.4.0은 대화 상자와 시트를 쉽게 읽을 수 있도록 하고 탐색 표시줄을 확장하며 백그라운드에서 업데이트를 다운로드할 수 있습니다. 오랫동안 채팅을 눌러 삭제하십시오.</string>
+    <string name="update_bundled_changes">대화를 길게 누르면 고정하거나 고정을 해제하고 삭제할 수 있습니다. 설정 화면을 나가도 Hey Zero 모델 다운로드가 계속되며 진행률을 확인할 수 있습니다.</string>
     <string name="update_download_channel">앱 업데이트</string>
     <string name="update_download_failed">다운로드가 실패했습니다. 다시 시도하려면 탭합니다.</string>
     <string name="update_download_install">다운로드 및 설치</string>

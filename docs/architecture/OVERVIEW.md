@@ -1,5 +1,17 @@
 # 專案架構
 
+## v3.4.2 回覆與控制項
+
+- GenerationRequestExecutor 將 GenerationAccepted 當作請求的本機標記。AIRequestInterceptor 只在收到成功回應後通知，離線推論則由已就緒的 provider 通知。未經攔截器的輸出可由首個回傳事件接手。
+- AgentReply 的暫時節點只在 ChatVM 的顯示資料流存在。ReplyReceipt 將有效文字或思考內容對應的使用者 ID 寫入 UIMessage.receivedUserId，ChatList 依目前分支讀取。舊訊息缺少欄位時不補推已讀。
+- ZeroGlassPipeline 將命中區保留在外層，TetheredControl 只移動繪製面。對話、彈窗及選單不再使用整面拖曳。首頁的排程訂閱與三份捲動狀態由 AgentHubPage 持有。
+
+## v3.4.1 控制項、返回與離線喚醒
+
+- 介面材質接入由 `ZeroGlassPipeline.kt` 的 GlassRole 管理。FrostedChrome.kt 只向 ModalControlPlane 提供不含前景的底板。Glasmio 的 GlassRelief.kt 和 PanelDrag.kt 負責邊緣光及浮動面板上緣拖曳。
+- RouteActivity.kt 透過 NavDisplay 處理原生返回。AgentHubPage.kt 的分頁進場只保留當前內容。單聊排序讀 Room 的 isPinned，未建檔時使用 Assistant.pendingHubPin，群組使用 AgentGroupStore。
+- DisplaySetting 為通知 UI 和 ChatService 的共同資料來源。WakeModelStore.kt 接受 AppScope 下載任務，SherpaWakeEngine.kt 在暫存目錄建立實際串流驗證模型。
+
 ## v3.4.0 介面、對話與更新
 
 - 頂欄與內容底板由 `ZeroAgentContainers.kt`、`FrostedChrome.kt`、`ZeroAgentAlertDialog.kt` 統一管理。首頁固定三項導覽使用 `ZeroLiquidBottomBar.kt`，HDR 顯示輸出位於 `ui/display/HdrOutput.kt`。Glasmio 透鏡與光學基準見 AGENTS.md。

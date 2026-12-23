@@ -63,7 +63,6 @@ fun ZeroAgentScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
 
-    val route = if (LocalMotionContainerClaimed.current) null else LocalMotionRoute.current
     // The route transform is shared by the source and all Scaffold overlay slots. Screens
     // with their own full-page host (including chat) do not need an extra capture here.
     val hasChrome = topBar !== EmptyScaffoldSlot || bottomBar !== EmptyScaffoldSlot ||
@@ -92,31 +91,29 @@ fun ZeroAgentScaffold(
             contentWindowInsets = contentWindowInsets, content = body,
         )
     }
-    CompositionLocalProvider(LocalMotionContainerClaimed provides true) {
-        Box(modifier.motionBounds(route).graphicsLayer { clip = false }) {
-            if (!ownsChrome) {
-                shell(content)
-            } else {
-                val menus = remember { ZeroMenuHost() }
-                val strips = remember { ZeroStripHost() }
-                CompositionLocalProvider(LocalZeroMenuHost provides menus) {
-                    GlasmioBackdropHost<PaddingValues>(
-                        sampledContent = { insets ->
-                            CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides strips) {
-                                Box(Modifier.fillMaxSize().background(containerColor)) { content(insets) }
-                            }
-                        },
-                        overlayContent = { source, body ->
-                            val active = if (LocalZeroGlassSettings.current.enabled) source else null
-                            CompositionLocalProvider(LocalZeroGlassBackdrop provides active, LocalZeroStripHost provides null) {
-                                shell(body)
-                                LocalZeroToastSources.current?.Register()
-                                strips.Overlay()
-                                menus.Overlay()
-                            }
-                        },
-                    )
-                }
+    Box(modifier) {
+        if (!ownsChrome) {
+            shell(content)
+        } else {
+            val menus = remember { ZeroMenuHost() }
+            val strips = remember { ZeroStripHost() }
+            CompositionLocalProvider(LocalZeroMenuHost provides menus) {
+                GlasmioBackdropHost<PaddingValues>(
+                    sampledContent = { insets ->
+                        CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides strips) {
+                            Box(Modifier.fillMaxSize().background(containerColor)) { content(insets) }
+                        }
+                    },
+                    overlayContent = { source, body ->
+                        val active = if (LocalZeroGlassSettings.current.enabled) source else null
+                        CompositionLocalProvider(LocalZeroGlassBackdrop provides active, LocalZeroStripHost provides null) {
+                            shell(body)
+                            LocalZeroToastSources.current?.Register()
+                            strips.Overlay()
+                            menus.Overlay()
+                        }
+                    },
+                )
             }
         }
     }
@@ -187,7 +184,6 @@ fun ZeroAgentModalBottomSheet(
     borderOnContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val source = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
     MaterialBottomSheet(
         onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
@@ -198,12 +194,8 @@ fun ZeroAgentModalBottomSheet(
         contentWindowInsets = contentWindowInsets, properties = properties,
     ) {
         ZeroWindowMotion(sheet = true)
-        val popup = source?.let { rememberCrossWindowBackdrop(it) }
         val column = this
-        CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup,
-            me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface provides false) {
-            column.content()
-        }
+        me.rerere.zeroagent.ui.designsystem.glass.ModalControlPlane { column.content() }
     }
 }
 

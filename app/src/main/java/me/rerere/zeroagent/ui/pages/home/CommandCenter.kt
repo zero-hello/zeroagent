@@ -87,7 +87,7 @@ internal fun CommandCard(
     content: @Composable BoxScope.() -> Unit,
 ) {
     ZeroGlassSurface(modifier, onClick = onClick,
-        shape = shape, role = GlassRole.Header, content = content)
+        shape = shape, role = GlassRole.Card, content = content)
 }
 
 @Composable

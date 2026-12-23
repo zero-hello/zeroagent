@@ -58,8 +58,11 @@ internal object ApiTraces {
 class AIRequestInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!ApiTraces.enabled) return chain.proceed(request)
-        val endpoint = ApiTraces.endpoint(request.url) ?: return chain.proceed(request)
+        fun proceed(): Response = chain.proceed(request).also { response ->
+            if (response.isSuccessful) request.tag(me.rerere.ai.provider.GenerationAccepted::class.java)?.accept()
+        }
+        if (!ApiTraces.enabled) return proceed()
+        val endpoint = ApiTraces.endpoint(request.url) ?: return proceed()
         val effort = runCatching {
             val body = request.body
             if (body == null || body.isOneShot() || body.isDuplex() || body.contentType()?.subtype != "json" ||
@@ -69,7 +72,7 @@ class AIRequestInterceptor : Interceptor {
         val id = ApiTraces.sequence.incrementAndGet()
         val start = System.nanoTime()
         fun record(status: String) = ApiTraces.record(ApiTrace(id, endpoint, status, (System.nanoTime() - start) / 1_000_000, reasoning = effort))
-        val response = try { chain.proceed(request) } catch (e: IOException) {
+        val response = try { proceed() } catch (e: IOException) {
             record(e.javaClass.simpleName)
             throw e
         }

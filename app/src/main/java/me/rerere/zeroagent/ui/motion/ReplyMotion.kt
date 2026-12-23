@@ -61,7 +61,7 @@ internal fun trailingRevealStart(previous: String, next: String): Int? {
 internal fun rememberBufferedReply(key: Any, text: String, streaming: Boolean): String {
     if (!streaming) return text
     val target by rememberUpdatedState(text)
-    var visible by remember(key) { mutableStateOf("") }
+    var visible by remember(key) { mutableStateOf(nextReplySlice("", text)) }
     LaunchedEffect(key) {
         while (true) {
             snapshotFlow { target }.first { it != visible }
@@ -136,31 +136,8 @@ internal fun rememberReplyTextMotion(text: String, modifier: Modifier = Modifier
             return@drawWithContent
         }
         val timestamp = now
-        val pending = current.filter { timestamp - it.appearedAt < RevealMillis }
-        val paths = pending.map { it to positioned.getPathForRange(it.start, it.end) }
-        if (paths.isEmpty()) drawContent() else {
-            drawIntoCanvas { canvas ->
-                canvas.save()
-                try {
-                    paths.forEach { (_, path) -> canvas.clipPath(path, ClipOp.Difference) }
-                    drawContent()
-                } finally { canvas.restore() }
-            }
-            paths.forEach { (range, path) ->
-                val progress = ((timestamp - range.appearedAt).toFloat() / RevealMillis).coerceIn(0f, 1f)
-                val eased = FastOutSlowInEasing.transform(progress)
-                val lift = if (motion.mode == "soft") (1f - eased) * SoftLiftPixels else 0f
-                translate(top = lift) {
-                    clipPath(path) {
-                        val painter = Paint().apply { alpha = .08f + .92f * eased }
-                        drawIntoCanvas { canvas ->
-                            canvas.saveLayer(path.getBounds(), painter)
-                            try { textDrawScope.drawContent() } finally { canvas.restore() }
-                        }
-                    }
-                }
-            }
-        }
+        // Draw the paragraph once. Clipping and repainting glyph ranges cuts ligatures and changes contrast.
+        drawContent()
         current.filter(GlyphRange::paw).forEach { range ->
             val progress = ((timestamp - range.appearedAt).toFloat() / PawMillis).coerceIn(0f, 1f)
             val offset = (range.end - 1).coerceAtLeast(range.start)
@@ -206,7 +183,7 @@ internal fun ReplyWaitingDots(label: String, motionEnabled: Boolean) {
 @Composable
 internal fun ReplyStructuredBlock(content: @Composable () -> Unit) {
     val motion = LocalReplyMotion.current
-    val opacity = remember { Animatable(if (motion == null) 1f else .58f) }
+    val opacity = remember { Animatable(if (motion == null) 1f else .94f) }
     LaunchedEffect(motion != null) {
         if (motion == null) opacity.snapTo(1f)
         else opacity.animateTo(1f, tween(RevealMillis.toInt()))

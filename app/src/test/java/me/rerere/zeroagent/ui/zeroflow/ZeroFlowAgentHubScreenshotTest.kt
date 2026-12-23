@@ -111,6 +111,9 @@ class ZeroFlowAgentHubScreenshotTest {
 
         compose.onNodeWithContentDescription(text(R.string.accessibility_search)).assertDoesNotExist()
         compose.onNodeWithText("旅行規劃").performTouchInput { longClick() }
+        compose.onNodeWithText(text(R.string.hub_delete_chat_title)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.pin_chat)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.delete)).performClick()
         compose.onNodeWithText(text(R.string.hub_delete_chat_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.cancel)).performClick()
         compose.onNodeWithText(text(R.string.hub_delete_chat_title)).assertDoesNotExist()
@@ -253,6 +256,10 @@ class ZeroFlowAgentHubScreenshotTest {
             org.junit.Assert.assertEquals("會議記錄", first.title)
             org.junit.Assert.assertEquals(first.id, second.id)
             org.junit.Assert.assertEquals(2, repository.countConversations())
+            repository.setHubPin(first.id, true)
+            org.junit.Assert.assertTrue(repository.getConversationSummary(first.id)!!.isPinned)
+            repository.setHubPin(first.id, false)
+            org.junit.Assert.assertFalse(repository.getConversationSummary(first.id)!!.isPinned)
         }
     }
 

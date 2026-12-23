@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -81,7 +80,7 @@ internal fun ChatModelSetupCard(
                     Button(
                         onClick = { if (providers.isEmpty()) onAllProvidersClick() else choosingProvider = true },
                     ) { Text(stringResource(R.string.chat_setup_provider)) }
-                    DropdownMenu(
+                    me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
                         expanded = choosingProvider,
                         onDismissRequest = { choosingProvider = false },
                         containerColor = ZeroTheme.colors.surfaceElevated,

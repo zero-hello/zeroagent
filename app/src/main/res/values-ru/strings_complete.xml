@@ -833,7 +833,7 @@
     <string name="ui_zeroagent_will_show_your_choices_if_the">ZeroAgent покажет ваш выбор, если модель станет недоступной.</string>
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent запустит здесь новый филиал и сохранит оригинальный ответ и все последующие сообщения.</string>
     <string name="update_apk_ready">Обновление готово к установке.</string>
-    <string name="update_bundled_changes">Версия 3.4.0 облегчает чтение диалогов и листов, расширяет панель навигации и позволяет загружать обновления в фоновом режиме. Длинный чат, чтобы удалить его.</string>
+    <string name="update_bundled_changes">Нажмите и удерживайте чат, чтобы закрепить, открепить или удалить его. Загрузка модели Hey Zero продолжается после выхода из настроек.</string>
     <string name="update_download_channel">Обновления приложений</string>
     <string name="update_download_failed">Скачать не удалось. Нажмите, чтобы попробовать еще раз.</string>
     <string name="update_download_install">Скачать и установить</string>

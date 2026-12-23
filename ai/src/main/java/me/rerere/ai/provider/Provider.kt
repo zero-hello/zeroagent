@@ -67,6 +67,9 @@ data class TextGenerationResult(
     val usage: TokenUsage? = null,
 )
 
+/** Local request tag. Never serialized or forwarded to the server. */
+fun interface GenerationAccepted { fun accept() }
+
 @Serializable
 data class TextGenerationParams(
     val model: Model,
@@ -91,6 +94,7 @@ data class TextGenerationParams(
     val sessionId: String? = Uuid.random().toString(),
     val topK: Int? = model.generation.topK,
     val geminiSafety: GeminiSafetySettings? = null,
+    @kotlinx.serialization.Transient val accepted: GenerationAccepted? = null,
 )
 
 @Serializable

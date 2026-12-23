@@ -107,6 +107,7 @@ class AICoreProvider(private val context: Context) : Provider<ProviderSetting.AI
                 params.topP?.let { /* topP not exposed in ML Kit GenAI prompt API */ }
             }
 
+            params.accepted?.accept()
             val streamId = "aicore-${System.currentTimeMillis()}"
             val parser = TextToolCallParser(params.tools)
             var textId: String? = null

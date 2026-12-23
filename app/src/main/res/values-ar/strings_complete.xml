@@ -833,7 +833,7 @@
     <string name="ui_zeroagent_will_show_your_choices_if_the">سيعرض ZeroAgent اختياراتك إذا أصبح النموذج غير متوفر.</string>
     <string name="ui_zeroagent_will_start_a_new_branch_here">سيبدأ ZeroAgent فرعًا جديدًا هنا ويحتفظ بالرد الأصلي وجميع الرسائل اللاحقة.</string>
     <string name="update_apk_ready">التحديث جاهز للتثبيت.</string>
-    <string name="update_bundled_changes">الإصدار 3.4.0 يجعل الحوارات والأوراق أسهل في القراءة ، ويحافظ على توسيع شريط التنقل ، ويتيح لك تنزيل التحديثات في الخلفية. اضغط لفترة طويلة على دردشة لحذفها.</string>
+    <string name="update_bundled_changes">اضغط مطولًا على المحادثة لتثبيتها أو إلغاء تثبيتها أو حذفها. يستمر تنزيل نموذج Hey Zero بعد مغادرة الإعدادات.</string>
     <string name="update_download_channel">تحديثات التطبيقات</string>
     <string name="update_download_failed">لقد فشل التنزيل اضغط على المحاولة مرة أخرى.</string>
     <string name="update_download_install">تنزيل وتثبيت</string>

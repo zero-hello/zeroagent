@@ -732,6 +732,8 @@ class ChatService(
         }
     }
 
+    internal fun replyState(id: Uuid): StateFlow<AgentReply?> = getOrCreateSession(id).reply
+
     fun getProcessingStatusFlow(conversationId: Uuid): StateFlow<String?> {
         return getOrCreateSession(conversationId).processingStatus
     }
@@ -1684,7 +1686,14 @@ class ChatService(
                 streamingPersistence.markDirty(conversationId)
                 streamingPersistence.persistNow(conversationId)
             }
+            val requestOwner = session.getJob()
+            val reply = taskAnchor?.let { AgentReply(it, speaker?.id, speaker?.name, model.id) }
             generationLoop.generateText(
+                onRequestHandoff = { user ->
+                    if (reply != null && user == reply.user && requestOwner?.isActive == true && session.getJob() === requestOwner) {
+                        session.reply.value = reply
+                    }
+                },
                 onManualControlChanged = { takingOver ->
                     if (taskAnchor != null) {
                         updateConversationState(conversationId) { current ->
@@ -1836,6 +1845,7 @@ class ChatService(
                 tools = emptyList(),
                 resolveTurnTools = resolveTurnTools,
             ).onCompletion { completionCause ->
+                session.reply.compareAndSet(reply, null)
                 // 取消 Live Update 通知
                 notifications.cancelLiveUpdateNotification(conversationId)
 
@@ -1876,10 +1886,7 @@ class ChatService(
                                 message.copy(authorAgentId = speaker.id, authorAgentName = speaker.name)
                             } else message
                         }
-                        if (speaker != null && messages.any { it.authorAgentId == speaker.id && it.id !in previousMessageIds && it.toText().isNotBlank() }) {
-                            workStatus.value = "$senderName 正在回覆"
-                        }
-                        updateConversationState(conversationId) { current ->
+                            updateConversationState(conversationId) { current ->
                             val merged = if (compactedMessageView?.compaction != null) {
                                 ContextCompactionView.mergeGeneratedMessages(
                                     conversation = current,

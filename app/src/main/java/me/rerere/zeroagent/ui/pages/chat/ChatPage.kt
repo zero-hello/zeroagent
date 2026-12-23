@@ -857,7 +857,7 @@ internal fun ChatRoomHeader(
         Column(
             Modifier.align(Alignment.TopCenter).padding(horizontal = 56.dp).widthIn(max = 240.dp)
                 .clickable(interactions, indication = null, role = Role.Button, onClick = onSettings),
-            verticalArrangement = Arrangement.spacedBy((-7).dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             avatar()

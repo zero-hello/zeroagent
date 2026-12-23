@@ -330,7 +330,11 @@ internal fun ThreeStepOnboarding(
                         onMicrophonePermission, R.string.zero_setup_allow_permission)
                 }
             }
-            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            else -> {
+                val list = androidx.compose.foundation.lazy.rememberLazyListState()
+                LazyColumn(Modifier.weight(1f).onboardingScrollFade(palette.background, { list.canScrollBackward }) { list.canScrollForward },
+                    state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     addProvider()
                 }
@@ -348,6 +352,7 @@ internal fun ThreeStepOnboarding(
                         Text(status, color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
             }
         }
         if (failed) Text(stringResource(R.string.zero_setup_error), color = palette.error)
@@ -383,15 +388,18 @@ internal fun ThreeStepOnboarding(
     }
 }
 
-private fun Modifier.onboardingScrollFade(
+internal fun Modifier.onboardingScrollFade(
     background: Color,
+    canScrollBackward: () -> Boolean = { false },
     canScrollForward: () -> Boolean,
 ) = drawWithCache {
     val height = 14.dp.toPx().coerceAtMost(size.height)
     val top = size.height - height
+    val head = Brush.verticalGradient(listOf(background, background.copy(alpha = 0f)).normalizeColorSpace(), 0f, height)
     val fade = Brush.verticalGradient(listOf(background.copy(alpha = 0f), background).normalizeColorSpace(), top, size.height)
     onDrawWithContent {
         drawContent()
+        if (canScrollBackward() && height > 0f) drawRect(head, size = Size(size.width, height))
         if (canScrollForward() && height > 0f) {
             drawRect(fade, topLeft = Offset(0f, top), size = Size(size.width, height))
         }

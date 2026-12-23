@@ -131,8 +131,8 @@ fun ZeroGlassCustomizer(
                     val glassEnabled = previewSettings.enabled && view.isHardwareAccelerated
                     val labelStyle = MaterialTheme.typography.labelLarge.copy(
                         shadow = if (glassEnabled) Shadow(
-                            color = Color(0x66F2F4F8), offset = Offset.Zero,
-                            blurRadius = with(density) { 0.9.dp.toPx() },
+                            color = Color(0xE0071228), offset = Offset(0f, 1f),
+                            blurRadius = with(density) { 2.dp.toPx() },
                         ) else null,
                     )
                     // Compact Clear controls apply a 3.33× dodge. Preserve the stripe colours
@@ -152,7 +152,10 @@ fun ZeroGlassCustomizer(
                                     },
                                 ) {
                                     Text(
-                                        stringResource(label), modifier = Modifier.padding(vertical = 10.dp),
+                                        stringResource(label), modifier = Modifier
+                                    .background(if (glassEnabled) Color(0x6508152E) else Color.Transparent,
+                                        androidx.compose.foundation.shape.CircleShape)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp), maxLines = 1,
                                         style = labelStyle,
                                         color = if (glassEnabled) PreviewControlInk else ZeroTheme.colors.textPrimary,
                                     )

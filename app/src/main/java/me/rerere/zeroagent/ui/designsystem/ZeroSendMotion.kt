@@ -45,7 +45,6 @@ internal fun zeroSentBubbleMotion(messageId: Uuid): Modifier {
             translationX = offset.x * remaining
             translationY = offset.y * remaining
         }
-        alpha = (.7f + progress.value * .3f).coerceIn(0f, 1f)
         scaleX = 1f - .045f * remaining
         scaleY = scaleX
         transformOrigin = TransformOrigin(1f, 1f)

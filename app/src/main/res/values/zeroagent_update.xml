@@ -7,7 +7,7 @@
     <string name="update_manual_available">A new version is available.</string>
     <string name="update_manual_no_compatible_apk">A new version is available, but there is no APK for this device.</string>
     <string name="update_manual_failed">Could not check for updates. Check your connection and try again.</string>
-    <string name="update_bundled_changes">Version 3.4.0 makes dialogs and sheets easier to read, keeps the navigation bar expanded, and lets you download updates in the background. Long press a chat to delete it.</string>
+    <string name="update_bundled_changes">Assistant replies now show a read receipt only after the first text or reasoning arrives. Improved glass buttons, tabs, message menus and settings.</string>
     <string name="update_apk_ready">The update is ready to install.</string>
     <string name="update_install_ready_apk">Install now</string>
 </resources>

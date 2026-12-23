@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.service.readUserId
+import me.rerere.zeroagent.service.replyItemKey
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import me.rerere.zeroagent.ui.motion.MotionContent as AnimatedContent
 
@@ -317,7 +319,8 @@ private fun ChatListNormal(
     val groups by groupStore.groups.collectAsStateWithLifecycle()
     val conversationGroup = remember(groups, conversation.id) { groups.firstOrNull { it.id == conversation.id } }
     val phase = chatRoomPhase(loading, latest?.parts.orEmpty(), latest?.role == MessageRole.ASSISTANT)
-    val lastReadUserMessageId = remember(conversation.messageNodes) {
+    val lastReadUserMessageId = remember(conversation.messageNodes) { conversation.messageNodes.readUserId() }
+    val lastSentUserMessageId = remember(conversation.messageNodes) {
         conversation.messageNodes.lastOrNull { it.currentMessage.role == MessageRole.USER }?.currentMessage?.id
     }
     val showActivity = loading && !processingStatus.isNullOrBlank()
@@ -356,16 +359,20 @@ private fun ChatListNormal(
             if (searchHighlight != null) followLatest = false
         }
 
-        var lastUser by remember(conversation.id) { mutableStateOf(lastReadUserMessageId) }
-        LaunchedEffect(lastReadUserMessageId) {
-            if (lastReadUserMessageId != null && lastReadUserMessageId != lastUser) {
-                lastUser = lastReadUserMessageId
+        var lastUser by remember(conversation.id) { mutableStateOf(lastSentUserMessageId) }
+        LaunchedEffect(lastSentUserMessageId) {
+            if (lastSentUserMessageId != null && lastSentUserMessageId != lastUser) {
+                lastUser = lastSentUserMessageId
                 followLatest = true
                 state.requestScrollToItem(displayGroups.size)
             }
         }
         val captureProgress = LocalScrollCaptureInProgress.current
-        val terminalMessageKey = displayGroups.lastOrNull()?.id
+        fun itemKey(index: Int): String {
+            val group = displayGroups[index]
+            return replyItemKey(displayGroups.getOrNull(index - 1)?.displayMessage, group.displayMessage, group.id)
+        }
+        val terminalMessageKey = if (displayGroups.isEmpty()) null else itemKey(displayGroups.lastIndex)
         val awayFromLatest by remember(state, terminalMessageKey) {
             derivedStateOf {
                 val layout = state.layoutInfo
@@ -402,7 +409,7 @@ private fun ChatListNormal(
             ) {
                 itemsIndexed(
                     items = displayGroups,
-                    key = { _, group -> group.id },
+                    key = { index, _ -> itemKey(index) },
                     contentType = { _, group -> group.displayMessage.role },
                 ) { index, group ->
                     val message = group.displayMessage
@@ -417,7 +424,7 @@ private fun ChatListNormal(
                         MaterialTheme.colorScheme.secondaryContainer,
                         MaterialTheme.shapes.medium,
                     ) else Modifier
-                    Column(Modifier.animateItem().widthIn(max = AppLayout.chatWidth).fillMaxWidth()
+                    Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth()
                         .padding(top = if (joinsPrevious) 3.dp else 14.dp).then(highlightModifier)) {
                         if (showsTimestamp) {
                             Text(
@@ -444,6 +451,8 @@ private fun ChatListNormal(
                                 node = node,
                                 displayMessage = group.displayMessage,
                                 showReceipt = !selecting && group.displayMessage.id == lastReadUserMessageId,
+                                waitingForReply = !selecting && loading && node.currentMessage.isSynthetic &&
+                                    node.role == MessageRole.ASSISTANT && node.currentMessage.parts.isEmpty(),
                                 joinsPreviousBubble = joinsPrevious,
                                 joinsNextBubble = joinsNext,
                                 turnFooter = turnFooters[group.displayMessage.id.toString()],
@@ -500,46 +509,17 @@ private fun ChatListNormal(
                     }
                 }
 
-                if (phase != ChatRoomPhase.IDLE || showActivity) {
-                    item(LoadingIndicatorKey) {
-                        Box(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                            if (conversationGroup != null && loading) {
+                if (phase == ChatRoomPhase.WORKING || (showActivity && conversationGroup != null)) {
+                        item(LoadingIndicatorKey) {
+                            if (conversationGroup != null) {
                                 val members = conversationGroup.memberIds.mapNotNull { id -> settings.assistants.firstOrNull { it.id == id } }
                                 GroupWorkStatus(members, processingStatus.orEmpty().ifBlank { stringResource(R.string.chat_room_working) })
                             } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    if (phase == ChatRoomPhase.REPLYING) {
-                                        Text(
-                                            stringResource(R.string.chat_room_replying, assistant?.name.orEmpty()),
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                        ReplyWaitingDots(
-                                            label = "",
-                                            motionEnabled = motionEnabled,
-                                        )
-                                    } else if (phase == ChatRoomPhase.WORKING) {
-                                        Text(stringResource(R.string.chat_room_working), style = MaterialTheme.typography.labelMedium)
-                                    }
-                                    AnimatedVisibility(
-                                        visible = processingStatus != null,
-                                    ) {
-                                        Text(
-                                            text = processingStatus ?: "",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
+                                Text(stringResource(R.string.chat_room_working), style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
-                }
-
-                if (accessibilityFallback != null && !selecting) {
+                    if (accessibilityFallback != null && !selecting) {
                     item(key = "agent-app-accessibility-guide") {
                         val packageName = (accessibilityFallback["package"] as? JsonPrimitive)?.contentOrNull
                         val browserUrl = (accessibilityFallback["app_link"] as? JsonPrimitive)?.contentOrNull

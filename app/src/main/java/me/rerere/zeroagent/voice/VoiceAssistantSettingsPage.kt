@@ -28,6 +28,7 @@ import kotlin.math.roundToInt
 internal fun VoiceAssistantSettingsPage() {
     val c = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appScope = org.koin.compose.koinInject<me.rerere.zeroagent.AppScope>()
     val prefs = remember(c) { VoiceSettings.get(c) }
     val o by prefs.options.collectAsStateWithLifecycle()
     val model by WakeModelStore.status.collectAsStateWithLifecycle()
@@ -58,7 +59,7 @@ internal fun VoiceAssistantSettingsPage() {
         if (!allowed) notice = c.getString(R.string.chrome_allow)
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch { WakeModelStore.install(c, uri) }
+        if (uri != null) WakeModelStore.request(appScope, c, uri)
     }
     SettingsDetail(stringResource(R.string.hey_zero_title)) {
         Section(stringResource(R.string.chrome_role)) {
@@ -112,11 +113,17 @@ internal fun VoiceAssistantSettingsPage() {
         Section(stringResource(R.string.chrome_offline)) {
             Text(model.message)
             Text(remember(c) { WakeModelStore.directory(c).absolutePath }, style = MaterialTheme.typography.bodySmall)
-            if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (model.phase == WakeModelStore.Phase.Downloading || model.phase == WakeModelStore.Phase.Importing) {
+                LinearProgressIndicator(progress = { model.progress }, modifier = Modifier.fillMaxWidth())
+            } else if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             FlowRow {
-                TextButton(enabled = !model.busy, onClick = { scope.launch { WakeModelStore.install(c, null) } }) { Text(stringResource(R.string.ui_download_17_mb)) }
+                if (model.busy) {
+                    if (model.phase in listOf(WakeModelStore.Phase.Downloading, WakeModelStore.Phase.Importing, WakeModelStore.Phase.Installing)) TextButton(onClick = WakeModelStore::cancel) { Text(stringResource(R.string.cancel)) }
+                } else TextButton(onClick = { WakeModelStore.request(appScope, c, null) }) {
+                    Text(if (model.ready) "重新下載（17 MB）" else stringResource(R.string.ui_download_17_mb))
+                }
                 TextButton(enabled = !model.busy, onClick = { importer.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ui_import_tar_bz2)) }
-                TextButton(enabled = !model.busy, onClick = { scope.launch { WakeModelStore.reload(c, true) } }) { Text(stringResource(R.string.ui_reload)) }
+                TextButton(enabled = !model.busy, onClick = { appScope.launch { WakeModelStore.reload(c.applicationContext, true) } }) { Text(stringResource(R.string.ui_reload)) }
             }
         }
     }

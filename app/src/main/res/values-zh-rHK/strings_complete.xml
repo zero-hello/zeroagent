@@ -3478,7 +3478,7 @@
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent 會從這裡建立新分支。原本的回覆和後續聊天會完整保留。</string>
     <string name="unpin_chat">取消釘選聊天</string>
     <string name="update_apk_ready">更新檔已就緒。</string>
-    <string name="update_bundled_changes">3.4.0 改善了彈窗和底部面板的可讀性，底部導覽列會保持展開。更新支援背景續傳，長按聊天室即可刪除對話。</string>
+    <string name="update_bundled_changes">長按對話可置頂、取消置頂或刪除。Hey Zero 模型下載會顯示進度，離開設定頁後仍會繼續。</string>
     <string name="update_card_check_failed">檢查更新失敗</string>
     <string name="update_card_close">關閉</string>
     <string name="update_card_downloading">正在下載，請查看狀態列以瞭解進度</string>

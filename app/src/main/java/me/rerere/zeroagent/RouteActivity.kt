@@ -1,5 +1,15 @@
 package me.rerere.zeroagent
 
+import me.rerere.zeroagent.ui.designsystem.glass.LocalLeavingRoute
+
+import androidx.compose.ui.draw.clipToBounds
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.focus.focusProperties
+
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
@@ -574,10 +584,19 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
         )
         val settingsDetailMetadata = ListDetailSceneStrategy.detailPane(sceneKey = SETTINGS_SCENE)
         val motionDecorator = remember { NavEntryDecorator<NavKey> { entry ->
-            CompositionLocalProvider(LocalMotionRoute provides entry.contentKey.toString()) {
+            val transition = LocalNavAnimatedContentScope.current.transition
+            val exiting = transition.targetState == EnterExitState.PostExit
+            val input = if (!exiting) Modifier else Modifier.clearAndSetSemantics { }
+                .focusProperties { canFocus = false }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                    }
+                }
+            CompositionLocalProvider(LocalLeavingRoute provides exiting) {
                 // Keep the host viewport stable. Each destination keeps its own width while leaving.
                 Box(
-                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                    modifier = Modifier.fillMaxSize().clipToBounds().then(input).background(MaterialTheme.colorScheme.background),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     Box(

@@ -79,20 +79,49 @@ internal class ZeroMenuHost {
         if (request?.owner === at) request = null
     }
 
+    private fun chooseReactionAction(menu: Request, action: () -> Unit) {
+        if (request !== menu) return
+        request = null
+        action()
+    }
+
     @Composable
     fun Overlay() {
         val menu = request ?: return
         key(menu) {
-            val radius = with(LocalDensity.current) { 16.dp.toPx() }
-            LiquidMenu(
-                entries = menu.actions,
-                externalAnchor = Rect(menu.center, radius),
-                reactions = menu.reactions,
-                selectedReaction = menu.selectedReaction,
-                onReact = menu.react,
-                onClosed = { if (request === menu) request = null },
-                anchor = {},
-            )
+            if (menu.reactions.isNotEmpty()) {
+                me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog(onDismissRequest = { request = null }) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth()) {
+                            menu.reactions.forEach { emoji ->
+                                Box(Modifier.weight(1f).height(48.dp).semantics { selected = emoji == menu.selectedReaction }
+                                    .clickable(role = Role.Button) { chooseReactionAction(menu) { menu.react?.invoke(emoji) } },
+                                    contentAlignment = Alignment.Center) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
+                            }
+                        }
+                        menu.actions.forEach { entry ->
+                            val tint = if (entry.destructive) ZeroTheme.colors.destructive else ZeroTheme.colors.textPrimary
+                            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { chooseReactionAction(menu, entry.onClick) }
+                                .heightIn(min = 48.dp).padding(horizontal = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(entry.icon, null, Modifier.size(20.dp), tint = tint)
+                                Text(entry.title, color = tint)
+                            }
+                        }
+                    }
+                }
+            } else {
+                val radius = with(LocalDensity.current) { 16.dp.toPx() }
+                LiquidMenu(
+                    entries = menu.actions,
+                    externalAnchor = Rect(menu.center, radius),
+                    reactions = menu.reactions,
+                    selectedReaction = menu.selectedReaction,
+                    onReact = menu.react,
+                    onClosed = { if (request === menu) request = null },
+                    anchor = {},
+                )
+            }
         }
     }
 }
@@ -148,6 +177,7 @@ private fun LiquidMenu(
         menuWidth = if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp,
         alignToAnchorStart = aboveAnchorGap != null || externalAnchor != null,
         aboveAnchorGap = aboveAnchorGap,
+        forceBelowAnchor = aboveAnchorGap == null && externalAnchor == null,
         morphFromAnchor = true,
         exportChildBackdrop = false,
         externalAnchorBounds = externalAnchor,

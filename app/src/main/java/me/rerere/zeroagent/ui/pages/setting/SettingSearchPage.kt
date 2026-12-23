@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
@@ -315,7 +314,7 @@ private fun SearchProviderCard(
                     imageVector = ZeroIcons.More,
                     contentDescription = stringResource(R.string.accessibility_more_options)
                 )
-                DropdownMenu(
+                me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false }
                 ) {

@@ -160,6 +160,9 @@ data class Assistant(
     val primaryConversationId: Uuid? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val hiddenFromChats: Boolean = false,
+    // No conversation row exists until the first message for agents without a model.
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val pendingHubPin: Boolean = false,
 )
 
 @Serializable

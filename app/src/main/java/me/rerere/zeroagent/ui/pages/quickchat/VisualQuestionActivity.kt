@@ -249,7 +249,7 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
                             TextButton({ choosing = true }, enabled = !busy) {
                                 Text(target.first.name + " · " + target.second.displayName.ifBlank { target.second.modelId } + "  ▾")
                             }
-                            DropdownMenu(choosing, { choosing = false }) {
+                            me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(choosing, { choosing = false }) {
                                 choices.forEach { (p, m) -> DropdownMenuItem(text = { Text(p.name + " · " + m.displayName.ifBlank { m.modelId }) },
                                     onClick = { modelId = m.id; choosing = false; answer = "" }) }
                             }

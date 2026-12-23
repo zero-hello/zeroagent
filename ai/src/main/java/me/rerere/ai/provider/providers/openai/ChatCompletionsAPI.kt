@@ -106,6 +106,7 @@ class ChatCompletionsAPI(
             .addHeader("Authorization", "Bearer ${keyRoulette.next(providerSetting.apiKey, providerSetting.id.toString())}")
             .configureReferHeaders(providerSetting.baseUrl)
             .configureSessionHeaders(providerSetting.baseUrl, params.sessionId)
+            .tag(me.rerere.ai.provider.GenerationAccepted::class.java, params.accepted)
             .build()
 
         val response = client.newCall(request).await()
@@ -189,6 +190,7 @@ class ChatCompletionsAPI(
             .addHeader("Content-Type", "application/json")
             .configureReferHeaders(providerSetting.baseUrl)
             .configureSessionHeaders(providerSetting.baseUrl, params.sessionId)
+            .tag(me.rerere.ai.provider.GenerationAccepted::class.java, params.accepted)
             .build()
 
         // just for debugging response body

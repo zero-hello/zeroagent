@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.service.withWaitingReply
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -307,9 +308,10 @@ class ChatVM(
      */
     // UI-only projections. Only the service admits a turn and persists processed content.
     private val sending = MutableStateFlow(emptyList<me.rerere.zeroagent.data.model.MessageNode>())
-    val displayConversation = combine(conversation, sending) { saved, pending ->
+    val displayConversation = combine(conversation, sending, chatService.replyState(_conversationId)) { saved, pending, reply ->
         val missing = pending.filter { node -> saved.messageNodes.none { it.id == node.id } }
-        if (missing.isEmpty()) saved else saved.copy(messageNodes = saved.messageNodes + missing, chatSuggestions = emptyList())
+        if (missing.isEmpty()) saved.withWaitingReply(reply)
+        else saved.copy(messageNodes = saved.messageNodes + missing, chatSuggestions = emptyList())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, conversation.value)
 
     fun handleMessageSend(content: List<UIMessagePart>,answer: Boolean = true) {

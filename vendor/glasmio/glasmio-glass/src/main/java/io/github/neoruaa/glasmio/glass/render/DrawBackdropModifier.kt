@@ -831,8 +831,9 @@ private class DrawBackdropNode(
                 this@draw.drawContent()
                 onDrawFront?.invoke(this)
             }
-        } else if (resolveOutline(shapeProvider.shape, size, layoutDirection, this).needsConcaveClip()) {
-            // The hardware outline clip can omit protrusions from concave shapes.
+        } else {
+            // Layer outline invalidation can lag an interrupted lift by one frame. Use the
+            // current drawing outline for the fallback, even on convex and round shapes.
             withForegroundClip {
                 onDrawBehind?.invoke(this)
                 drawBackdropLayer()
@@ -840,12 +841,6 @@ private class DrawBackdropNode(
                 this@draw.drawContent()
                 onDrawFront?.invoke(this)
             }
-        } else {
-            onDrawBehind?.invoke(this)
-            drawBackdropLayer()
-            onDrawSurface?.invoke(this)
-            drawContent()
-            onDrawFront?.invoke(this)
         }
 
         if (io.github.neoruaa.glasmio.core.GlassInspection.bounds.value) {

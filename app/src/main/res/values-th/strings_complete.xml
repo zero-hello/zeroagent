@@ -3447,7 +3447,7 @@
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent จะเริ่มสาขาใหม่ที่นี่และเก็บคําตอบต้นฉบับและข้อความในภายหลังทั้งหมด</string>
     <string name="unpin_chat">ยกเลิกการแชท</string>
     <string name="update_apk_ready">การอัปเดตพร้อมที่จะติดตั้ง</string>
-    <string name="update_bundled_changes">เวอร์ชัน 3.4.0 ทําให้กล่องโต้ตอบและแผ่นงานอ่านง่ายขึ้นช่วยให้แถบนําทางขยายออกไปและช่วยให้คุณดาวน์โหลดการอัปเดตในพื้นหลัง กดแชทยาวเพื่อลบออก</string>
+    <string name="update_bundled_changes">กดแชตค้างไว้เพื่อปักหมุด เลิกปักหมุด หรือลบ การดาวน์โหลดโมเดล Hey Zero จะดำเนินต่อแม้จะออกจากหน้าการตั้งค่า</string>
     <string name="update_card_check_failed">ตรวจสอบการปรับปรุงล้มเหลว</string>
     <string name="update_card_close">ปิด</string>
     <string name="update_card_downloading">การดาวน์โหลดโปรดตรวจสอบแถบสถานะสําหรับความคืบหน้า</string>

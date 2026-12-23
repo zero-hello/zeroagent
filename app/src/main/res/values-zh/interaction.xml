@@ -1,0 +1,4 @@
+<resources>
+    <string name="agent_run_time">执行时间</string>
+    <string name="voice_assistant_subtitle">管理 Hey Zero 唤醒词、悬浮助理和语音偏好。</string>
+</resources>

@@ -751,7 +751,7 @@
     <string name="ui_zeroagent_will_show_your_choices_if_the">モデルが利用できなくなった場合、ZeroAgentが選択内容を表示します。</string>
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgentはここで新しいブランチを開始し、元の返信とそれ以降のすべてのメッセージを保持します。</string>
     <string name="update_apk_ready">アップデートはインストールの準備ができています。</string>
-    <string name="update_bundled_changes">バージョン3.4.0では、ダイアログやシートの読み取りがしやすくなり、ナビゲーションバーが拡張され、バックグラウンドで更新をダウンロードできます。チャットを長押しして削除してください。</string>
+    <string name="update_bundled_changes">チャットを長押しすると、固定、固定解除、削除ができます。Hey Zero のモデルは設定画面を閉じてもダウンロードが続き、進み具合を確認できます。</string>
     <string name="update_download_channel">アプリの更新</string>
     <string name="update_download_failed">ダウンロードは失敗しました。タップしてもう一度試してください。</string>
     <string name="update_download_install">ダウンロードしてインストール</string>

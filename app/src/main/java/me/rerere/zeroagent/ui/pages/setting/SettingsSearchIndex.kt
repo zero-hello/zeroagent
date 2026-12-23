@@ -89,6 +89,7 @@ fun settingsSearchIndex(developerMode: Boolean, modelId: String? = null): List<S
         ),
         SettingsSearchEntry(
             titleRes = R.string.hey_zero_title,
+            descriptionRes = R.string.voice_assistant_subtitle,
             groupRes = R.string.setting_page_group_models,
             route = Screen.VoiceAssistant,
         ),

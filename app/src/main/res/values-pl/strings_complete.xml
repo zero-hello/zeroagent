@@ -3478,7 +3478,7 @@
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent rozpocznie tutaj nową gałąź i zachowa oryginalną odpowiedź i wszystkie późniejsze wiadomości.</string>
     <string name="unpin_chat">Odkręć czat</string>
     <string name="update_apk_ready">Aktualizacja jest gotowa do zainstalowania.</string>
-    <string name="update_bundled_changes">Wersja 3.4.0 ułatwia odczytywanie okien i okien dialogowych, rozszerza pasek nawigacyjny i pozwala pobierać aktualizacje w tle. Długie naciśnięcie czatu, aby go usunąć.</string>
+    <string name="update_bundled_changes">Przytrzymaj czat, aby go przypiąć, odpiąć lub usunąć. Pobieranie modelu Hey Zero trwa również po wyjściu z ustawień.</string>
     <string name="update_card_check_failed">Aktualizacja Check nie powiodła się</string>
     <string name="update_card_close">Blisko</string>
     <string name="update_card_downloading">Pobieranie, sprawdź pasek stanu pod kątem postępów</string>

@@ -44,7 +44,7 @@ internal fun ToolInspector() {
     var menu by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ menu = true }) { Text("${category ?: "全部分類"} · ${visible.size}") }
-        DropdownMenu(menu, { menu = false }) {
+        me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_categories, entries.size)) }, { category = null; menu = false; selected = null })
             categories.forEach { (name, count) ->
                 DropdownMenuItem({ Text("$name · $count") }, { category = name; menu = false; selected = null })

@@ -26,6 +26,7 @@ class ConversationSession(
 ) {
     // 会话状态
     val state = MutableStateFlow(initial)
+    internal val reply = MutableStateFlow<AgentReply?>(null)
     internal val consent = me.rerere.zeroagent.data.ai.tools.SpokenConsent(id)
     internal val interactiveSend = Mutex()
 
@@ -98,6 +99,7 @@ class ConversationSession(
     fun setJob(job: Job?, cancelPrevious: Boolean = true) {
         val previous = _generationJob.value
         _generationJob.value = job
+        reply.value = null
         if (admissions.isEmpty()) visibleWork.value = job
         if (cancelPrevious) previous?.cancel()
         if (job != null) activeJobs.add(job)
@@ -108,6 +110,7 @@ class ConversationSession(
                 if (!cancelPrevious && cause is CancellationException) previous?.cancel()
                 // A replaced job must not clear or advance its successor.
                 if (_generationJob.compareAndSet(job, null)) {
+                        reply.value = null
                     if (admissions.isEmpty()) visibleWork.value = null
                     onGenerationFinished(id, cause)
                     if (refCount.get() <= 0) scheduleIdleCheck()

@@ -3478,7 +3478,7 @@
     <string name="ui_zeroagent_will_start_a_new_branch_here">Ang ZeroAgent ay magsisimula ng isang bagong sangay dito at panatilihin ang orihinal na tugon at lahat ng mga mensahe sa ibang pagkakataon.</string>
     <string name="unpin_chat">I-unpin ang Chat</string>
     <string name="update_apk_ready">Ang pag-update ay handa nang i-install.</string>
-    <string name="update_bundled_changes">Ang Bersyon 3.4.0 ay ginagawang mas madaling basahin ang mga dialog at sheet, pinapanatiling pinalawak ang navigation bar, at hinahayaan kang mag-download ng mga update sa background. Long pindutin ang isang chat upang tanggalin ito.</string>
+    <string name="update_bundled_changes">Pindutin nang matagal ang chat para i-pin, i-unpin, o burahin ito. Magpapatuloy ang pag-download ng modelo ng Hey Zero kahit umalis ka sa mga setting.</string>
     <string name="update_card_check_failed">Nabigo ang pag-update ng tseke</string>
     <string name="update_card_close">Malapit</string>
     <string name="update_card_downloading">Pag-download, mangyaring suriin ang status bar para sa pag-unlad</string>

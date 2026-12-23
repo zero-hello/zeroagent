@@ -32,6 +32,8 @@ data class UIMessage(
     val agentTaskCheckpoint: AgentTaskCheckpoint? = null,
     val authorAgentId: Uuid? = null,
     val authorAgentName: String? = null,
+    // Local evidence of a model token. Old records and tool-only replies have no receipt.
+    val receivedUserId: Uuid? = null,
 ) {
     fun summaryAsText(maxLength: Int = Int.MAX_VALUE): String {
         val text = "[${role.name}]: " + parts.joinToString(separator = "\n") { part ->

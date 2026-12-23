@@ -75,6 +75,7 @@ fun SettingModelPage(vm: SettingVM = koinViewModel()) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pagerState = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
+    val paging = remember { androidx.compose.runtime.mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     Scaffold(
         containerColor = CustomColors.topBarColors.containerColor,
@@ -87,14 +88,18 @@ fun SettingModelPage(vm: SettingVM = koinViewModel()) {
             )
         },
         bottomBar = {
-            me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+            me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.targetPage, { index ->
+                paging.value?.cancel()
+                paging.value = scope.launch { pagerState.scrollToPage(index) }
+            },
                 stringResource(R.string.setting_model_page_tab_model) to ZeroIcons.Brain,
                 stringResource(R.string.setting_model_page_tab_prompt) to ZeroIcons.Edit,
                 stringResource(R.string.model_persona_title) to ZeroIcons.Brain,
             )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-    ) { contentPadding ->
+    ) { scaffoldInsets ->
+        val contentPadding = scaffoldInsets + PaddingValues(bottom = 40.dp)
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),

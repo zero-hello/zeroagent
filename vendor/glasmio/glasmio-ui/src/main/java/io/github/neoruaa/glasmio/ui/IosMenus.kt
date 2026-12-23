@@ -249,6 +249,7 @@ internal class IosPopupPositionProvider(
     private val anchorOvershootVerticalPx: Int,
     initialOpensAbove: Boolean? = null,
     private val aboveAnchorGapPx: Int? = null,
+    private val belowGapPx: Int = 0,
     private val onAnchorOriginResolved: (Float) -> Unit,
     private val onDirectionResolved: (opensAbove: Boolean) -> Unit,
 ) : PopupPositionProvider {
@@ -303,7 +304,7 @@ internal class IosPopupPositionProvider(
         } else anchorOvershootVerticalPx
         val requestedTop = when {
             aboveAnchorGapPx != null -> anchorBounds.top - aboveAnchorGapPx - targetMenuHeightPx
-            forceBelowAnchor -> anchorBounds.bottom
+            forceBelowAnchor -> anchorBounds.bottom + belowGapPx
             resolvedDirection -> anchorBounds.bottom - targetMenuHeightPx
             else -> anchorBounds.top
         }
@@ -389,7 +390,6 @@ fun GlasmioContextMenu(
     val interactiveHighlight = remember(animationScope) {
         InteractiveHighlight(animationScope = animationScope)
     }
-    val panelGesture = if (panelMotion != null && isInteractive) Modifier.menuPanelDrag(panelMotion) else Modifier
     val progress = animationProgress.coerceIn(0f, 1f)
     val menuHeight = heightOverride ?: with(LocalDensity.current) { paddedMenuHeight(44.dp.roundToPx() * itemCount) }
     val radius = reveal?.cornerRadius ?: 34.dp
@@ -434,13 +434,7 @@ fun GlasmioContextMenu(
     val colors = materialContext.colors
     val menuLayerBlock: GraphicsLayerScope.() -> Unit = {
         val resolvedMenuScale = menuScale()
-        if (panel != null) panel.applyTo(this) else {
-            transformOrigin = startOrigin
-            applyGlassDragScale(
-                pressProgress = interactiveHighlight.pressProgress,
-                offset = interactiveHighlight.offset,
-            )
-        }
+        transformOrigin = startOrigin
         val dragScaleX = scaleX
         val dragScaleY = scaleY
         val dragTranslationX = translationX
@@ -508,8 +502,7 @@ fun GlasmioContextMenu(
                         // Measure outside the animated glass layer. Capturing a pressed row
                         // includes transient drag scale and gives the child a stale endpoint.
                         onMenuBoundsChanged?.invoke(bounds)
-                    }
-                    .then(panelGesture),
+                    },
             ) {
                 if (morphMotion != null && morphMotion.initialized && menuScreenOrigin != null) {
                     LiquidMenuMorphSurface(
@@ -535,9 +528,7 @@ fun GlasmioContextMenu(
                         highlight = interactiveHighlight,
                         contentModifier = Modifier.graphicsLayer { alpha = contentAlpha.coerceIn(0f, 1f) }
                             .then(selection?.modifier ?: Modifier),
-                        panelTransform = panel?.let { flex ->
-                            { flex.applyTo(this, morphMotion.frame.contentProgress) }
-                        },
+                        panelTransform = {},
                         content = { childBackdrop -> retainedContent(this, childBackdrop) },
                     )
                 } else if (morphMotion != null) {
@@ -583,9 +574,7 @@ fun GlasmioContextMenu(
                         }
                     }
                     if (reveal == null) {
-                        val press = if (panel == null) interactiveHighlight.modifier.then(interactiveHighlight.gestureModifier)
-                            else Modifier
-                        Column(Modifier.fillMaxSize().then(surface).then(press).then(contents), content = rowContent)
+                        Column(Modifier.fillMaxSize().then(surface).then(contents), content = rowContent)
                     } else {
                         Box(Modifier.fillMaxSize()) {
                             Spacer(
@@ -777,7 +766,7 @@ fun GlasmioMenu(
             if (popupAlive && (morphSourceBounds[0] == null || sourceAnchor.isLiveSourceHidden)) coroutineScope {
                 // Clear the content before collapsing the anchor field. Re-opening cancels
                 // this transaction and leaves the live contour and velocity untouched.
-                if (morphSourceBounds[0] != null) menuAlpha.animateTo(0f, tween(80))
+                if (morphSourceBounds[0] != null) launch { menuAlpha.animateTo(0f, DropdownMorphSpring) }
                 if (morphSourceBounds[0] != null && liquidMotion.initialized) launch {
                     liquidMotion.setOpeningDirection(opensAbove && !forceBelowAnchor)
                     sourceAnchor.liveBounds?.let {
@@ -945,6 +934,7 @@ fun GlasmioMenu(
                     // Resizing an open menu changes its target without changing its opening edge.
                     initialOpensAbove = opensAbove.takeIf { surfaceReady },
                     aboveAnchorGapPx = aboveAnchorGap?.let { with(density) { it.roundToPx() } },
+                    belowGapPx = with(density) { 8.dp.roundToPx() },
                     onAnchorOriginResolved = { anchorFractionX = it },
                 ) { resolved ->
                     opensAbove = resolved
@@ -1039,7 +1029,7 @@ fun GlasmioMenu(
                             // Separate the popup window size from its animation shell, which
                             // can exceed the window when a wide menu needs room for shadows.
                             if (!resolvedFullScreen || resolvedFullScreenMenuOffset != null) {
-                                val contentAlpha = if (usesMorph) {
+                                val contentAlpha = if (usesMorph && expanded) {
                                     menuAlpha.value.coerceIn(0f, 1f)
                                 } else 1f
                                 GlasmioContextMenu(
@@ -1050,7 +1040,7 @@ fun GlasmioMenu(
                                     backdrop = backdrop,
                                     animationProgress = progress.value,
                                     transformOriginProgress = if (usesMorph) 1f else 0f,
-                                    menuAlpha = if (usesMorph) 1f else menuAlpha.value,
+                                    menuAlpha = if (usesMorph && expanded) 1f else menuAlpha.value,
                                     contentAlpha = contentAlpha,
                                     shadowAlpha = if (usesMorph) shadowAlpha.value else 1f,
                                     opensAbove = opensAbove,

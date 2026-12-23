@@ -40,12 +40,10 @@ fun ZeroAgentLaunchOverlay(ready: Boolean = true, onFinished: () -> Unit) {
         fade.animateTo(0f, tween(if (motion) 160 else 0))
         finish.value()
     }
-    Surface(Modifier.fillMaxSize().graphicsLayer {
-        alpha = fade.value
-    }, color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().graphicsLayer {
-                alpha = 1f
+                alpha = fade.value
                 scaleX = .94f + .06f * progress.value
                 scaleY = scaleX
                 translationY = (1f - progress.value) * 12.dp.toPx()

@@ -6,7 +6,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.File
@@ -28,7 +27,29 @@ internal object WakeModelStore {
         "tokens.txt" to "fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53",
     )
     private val lock = Mutex()
-    data class Status(val ready: Boolean = false, val busy: Boolean = false, val message: String = "尚未下載", val revision: Long = 0)
+    enum class Phase { Missing, Checking, Downloading, Importing, Installing, Installed, Loading, Loaded, Failed }
+    data class Status(
+        val ready: Boolean = false, val phase: Phase = Phase.Missing,
+        val message: String = "尚未下載", val revision: Long = 0, val bytes: Long = 0,
+    ) {
+        val busy get() = when (phase) {
+            Phase.Checking, Phase.Downloading, Phase.Importing, Phase.Installing, Phase.Loading -> true
+            else -> false
+        }
+        val progress get() = (bytes.toFloat() / ARCHIVE_SIZE).coerceIn(0f, 1f)
+    }
+    private const val ARCHIVE_SIZE = 17626723L
+    @Volatile private var transfer: Job? = null
+
+    @Synchronized fun request(scope: CoroutineScope, context: Context, uri: Uri?) {
+        if (transfer?.isCompleted == false || state.value.busy) return
+        val app = context.applicationContext
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { install(app, uri) }
+        transfer = job
+        job.start()
+    }
+
+    @Synchronized fun cancel() { transfer?.cancel() }
     private val state = MutableStateFlow(Status())
     val status = state.asStateFlow()
     fun directory(c: Context) = File(c.noBackupFilesDir, FOLDER)
@@ -49,18 +70,69 @@ internal object WakeModelStore {
         f.isFile && f.digest() == hash
     } && File(dir, "keywords.txt").let { it.isFile && it.readText().trim() == KEYWORDS }
 
+    private fun recover(target: File) {
+        val previous = File(target.parentFile, "previous")
+        if (!target.exists() && previous.isDirectory && valid(previous)) check(previous.renameTo(target))
+    }
+
     suspend fun reload(c: Context, force: Boolean = false) = withContext(Dispatchers.IO) {
-        lock.withLock {
-            val old = state.value
-            val ok = runCatching { valid(directory(c)) }.getOrDefault(false)
-            state.value = Status(ok, false, if (ok) "模型已驗證" else "請下載或匯入官方 GigaSpeech 模型", old.revision + if (force) 1 else 0)
+        if (!force && transfer?.isCompleted == false) return@withContext
+        if (!lock.tryLock()) return@withContext
+        val old = state.value
+        try {
+            val target = directory(c)
+            if (force) state.value = old.copy(phase = Phase.Checking, message = "正在檢查本機模型…")
+            recover(target)
+            val ok = valid(target)
+            if (!force && old.ready == ok && old.phase in setOf(Phase.Loaded, Phase.Failed)) return@withContext
+            if (!ok) {
+                state.value = Status(message = "未安裝或檔案不完整，請下載或匯入官方 GigaSpeech 模型", revision = old.revision)
+            } else if (!force) {
+                state.value = Status(true, Phase.Installed, "已安裝 · 檔案驗證通過", old.revision)
+            } else {
+                state.value = old.copy(phase = Phase.Loading, message = "正在載入本機 KWS…")
+                verifyWakeStream(target)
+                state.value = Status(true, Phase.Loaded, "已安裝 · KWS 載入成功", old.revision + 1)
+            }
+        } catch (cancel: CancellationException) {
+            state.value = old
+            throw cancel
+        } catch (_: LinkageError) {
+            state.value = old.copy(phase = Phase.Failed, message = "無法載入 KWS 原生程式庫")
+        } catch (_: Exception) {
+            state.value = old.copy(phase = Phase.Failed, message = "本機檢查或 KWS 載入失敗，請重試")
+        } finally { lock.unlock() }
+    }
+
+    private suspend fun install(c: Context, uri: Uri?) {
+        val target = directory(c)
+        installFrom(target, uri != null, ::verifyWakeStream, waitForLocalCheck = true) { consume ->
+            if (uri != null) requireNotNull(c.contentResolver.openInputStream(uri)).use { consume(it) }
+            else {
+                val conn = URL(URL_ARCHIVE).openConnection() as HttpsURLConnection
+                try {
+                    conn.connectTimeout = 20000
+                    conn.readTimeout = 45000
+                    conn.instanceFollowRedirects = true
+                    conn.useCaches = false
+                    check(conn.responseCode == 200)
+                    conn.inputStream.use { consume(it) }
+                } finally { conn.disconnect() }
+            }
         }
     }
-    suspend fun install(c: Context, uri: Uri?) = withContext(Dispatchers.IO) {
-        lock.withLock {
+
+    internal suspend fun installFrom(
+        target: File, importing: Boolean, probe: (File) -> Unit, waitForLocalCheck: Boolean = false,
+        readSource: suspend (suspend (InputStream) -> Unit) -> Unit,
+    ) {
+        // The app-scoped job is already single-flight. Wait for an in-progress page-entry check.
+        if (waitForLocalCheck) lock.lock() else if (!lock.tryLock()) return
+        try {
             val previous = state.value
-            state.value = previous.copy(busy = true, message = "正在取得並驗證模型…")
-            val target = directory(c)
+            val phase = if (importing) Phase.Importing else Phase.Downloading
+            val label = if (importing) "正在匯入" else "正在下載"
+            state.value = previous.copy(phase = phase, message = label, bytes = 0)
             val parent = requireNotNull(target.parentFile).apply { mkdirs() }
             val archive = File(parent, "model.part")
             val stage = File(parent, "staging")
@@ -68,30 +140,30 @@ internal object WakeModelStore {
             try {
                 stage.deleteRecursively()
                 check(stage.mkdir())
-                val conn = if (uri == null) (URL(URL_ARCHIVE).openConnection() as HttpsURLConnection).apply {
-                    connectTimeout = 20000
-                    readTimeout = 45000
-                    instanceFollowRedirects = true
-                } else null
-                try {
-                    val source = conn?.inputStream ?: requireNotNull(c.contentResolver.openInputStream(requireNotNull(uri)))
-                    source.use { input -> archive.outputStream().use { sink ->
+                recover(target)
+                readSource { input ->
+                    archive.outputStream().use { sink ->
                         val bytes = ByteArray(65536)
                         var size = 0L
                         while (true) {
-                            ensureActive()
+                            currentCoroutineContext().ensureActive()
                             val n = input.read(bytes)
                             if (n < 0) break
                             size += n
-                            require(size <= 17626723L)
+                            require(size <= ARCHIVE_SIZE)
                             sink.write(bytes, 0, n)
+                            val percent = (100 * size / ARCHIVE_SIZE).toInt()
+                            if (percent != (100 * state.value.bytes / ARCHIVE_SIZE).toInt()) {
+                                state.value = state.value.copy(message = "$label $percent%", bytes = size)
+                            }
                         }
-                    } }
-                } finally { conn?.disconnect() }
-                check(archive.digest() == ARCHIVE_SHA)
+                    }
+                }
+                state.value = state.value.copy(phase = Phase.Installing, message = "正在驗證並安裝模型…")
+                check(archive.length() == ARCHIVE_SIZE && archive.digest() == ARCHIVE_SHA)
                 TarArchiveInputStream(BZip2CompressorInputStream(archive.inputStream().buffered())).use { tar ->
                     while (true) {
-                        ensureActive()
+                        currentCoroutineContext().ensureActive()
                         val entry = tar.nextEntry ?: break
                         val name = entry.name.substringAfterLast('/')
                         if (name !in hashes || !entry.isFile || entry.isLink || entry.isSymbolicLink) continue
@@ -100,6 +172,9 @@ internal object WakeModelStore {
                 }
                 File(stage, "keywords.txt").writeText(KEYWORDS + "\n")
                 check(valid(stage))
+                state.value = state.value.copy(phase = Phase.Loading, message = "正在測試 KWS 載入…")
+                probe(stage)
+                currentCoroutineContext().ensureActive()
                 backup.deleteRecursively()
                 if (target.exists()) check(target.renameTo(backup))
                 if (!stage.renameTo(target)) {
@@ -107,16 +182,18 @@ internal object WakeModelStore {
                     error("Model swap failed")
                 }
                 backup.deleteRecursively()
-                state.value = Status(true, false, "模型已驗證", previous.revision + 1)
+                state.value = Status(true, Phase.Loaded, "已安裝 · KWS 載入成功", previous.revision + 1)
             } catch (e: CancellationException) {
-                state.value = previous
+                state.value = previous.copy(message = if (previous.ready) "已取消 · 保留原模型" else "已取消下載")
                 throw e
+            } catch (_: LinkageError) {
+                state.value = previous.copy(phase = Phase.Failed, message = "KWS 載入失敗，請檢查裝置支援")
             } catch (_: Exception) {
-                state.value = previous.copy(message = "安裝失敗，請檢查網路或選擇官方 GigaSpeech .tar.bz2（通用版）")
+                state.value = previous.copy(phase = Phase.Failed, message = "下載或安裝失敗，請檢查網路或選擇官方 GigaSpeech .tar.bz2（通用版）")
             } finally {
                 archive.delete()
                 stage.deleteRecursively()
             }
-        }
+        } finally { lock.unlock() }
     }
 }

@@ -42,7 +42,7 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
     val density = LocalDensity.current
     val colors = ZeroTheme.colors
     val topInset = WindowInsets.safeDrawing.getTop(density)
-    val topPadding = with(density) { topInset.toDp() } + 8.dp
+    val topPadding = with(density) { topInset.toDp() } + 80.dp
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.LaunchedEffect(state, owner) {
         owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -52,8 +52,6 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
             } finally { TopNotice.detachHost() }
         }
     }
-    val source = LocalZeroToastSources.current?.current ?: LocalZeroGlassBackdrop.current
-    val popupSource = source?.let { rememberCrossWindowBackdrop(it) }
     Toaster(
         state = state,
         darkTheme = darkTheme,
@@ -61,16 +59,12 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
         alignment = Alignment.TopCenter,
         containerPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPadding),
         contentPadding = { PaddingValues(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp) },
-        background = { SolidColor(Color.Transparent) },
+        background = { SolidColor(colors.surfaceElevated.copy(alpha = .99f)) },
         border = { BorderStroke(0.dp, Color.Transparent) },
         elevation = 0.dp,
         shape = { ContinuousRoundedRectangle(24.dp) },
         toastBox = { toast, content ->
-            CompositionLocalProvider(LocalZeroGlassBackdrop provides popupSource) {
-                ZeroGlassSurface(modifier = Modifier.dismissUp { state.dismiss(toast.id) }, role = GlassRole.Header, shape = ContinuousRoundedRectangle(24.dp), castShadow = true) {
-                    content()
-                }
-            }
+            Box(Modifier.dismissUp { state.dismiss(toast.id) }) { content() }
         },
         contentColor = { if (it.type == ToastType.Error) colors.destructive else colors.textPrimary },
         actionSlot = { toast ->

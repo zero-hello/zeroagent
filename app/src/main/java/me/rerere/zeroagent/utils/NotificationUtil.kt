@@ -115,8 +115,8 @@ object NotificationUtil {
                 setDefaults(NotificationCompat.DEFAULT_ALL)
             }
 
-            // Android 15+ Live Update 支持
-            if (config.requestPromotedOngoing && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            // API 35 uses the standard ongoing progress notification.
+            if (config.requestPromotedOngoing && Build.VERSION.SDK_INT >= 36) {
                 setRequestPromotedOngoing(true)
             }
 

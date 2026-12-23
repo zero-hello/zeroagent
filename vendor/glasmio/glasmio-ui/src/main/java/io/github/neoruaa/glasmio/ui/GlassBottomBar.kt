@@ -1,5 +1,7 @@
 package io.github.neoruaa.glasmio.ui
 
+import io.github.neoruaa.glasmio.glass.glassRelief
+
 
 import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.glass.*
@@ -1084,7 +1086,8 @@ fun <T> GlasmioNavigationBar(
                                 if (appearance.usesRefraction) selectionPressProgressState.value else 0f
                             },
                         )
-                        .then(indicatorBackdropModifier),
+                        .then(indicatorBackdropModifier)
+                        .glassRelief(Capsule(), colors.accent) { .55f + .45f * selectionPressProgressState.value },
                 )
             }
         }

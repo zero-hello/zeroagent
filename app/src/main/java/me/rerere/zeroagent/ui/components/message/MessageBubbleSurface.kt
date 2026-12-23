@@ -52,14 +52,7 @@ fun MessageBubbleSurface(
         }
         onDrawBehind { drawPath(tail, base) }
     } else modifier
-    val borderColor = androidx.compose.animation.animateColorAsState(
-        targetValue = when {
-            user -> Color.Transparent
-            generating -> colors.accentOlive
-            else -> colors.borderSubtle
-        }, label = "Message border",
-    ).value
-    val border = BorderStroke(1.dp, borderColor)
+    val border = if (user) null else BorderStroke(1.dp, colors.borderSubtle)
     if (onClick != null) Surface(onClick = onClick, modifier = withTail, shape = shape,
         color = base, contentColor = foreground, border = border, content = content)
     else Surface(modifier = withTail, shape = shape, color = base, contentColor = foreground,

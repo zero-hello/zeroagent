@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.translate
+import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -84,8 +90,30 @@ internal fun ComposerEffortCard(
             }, track = {
                 Box(Modifier.fillMaxWidth().height(12.dp).background(muted.copy(alpha = .2f), CircleShape)) {
                     if (enabled && positions.size > 1 && index > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(index.toFloat() / positions.lastIndex)
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF2881FF), Color(0xFFA258FF))), CircleShape))
+                        .effortBand())
                 }
             })
+    }
+}
+
+@Composable
+private fun Modifier.effortBand(): Modifier {
+    val phase = if (rememberMotionEnabled()) {
+        rememberInfiniteTransition(label = "effort").animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing)), label = "effort colors",
+        )
+    } else null
+    return clip(CircleShape).drawWithCache {
+        val blue = Color(0xFF2881FF)
+        val purple = Color(0xFFA258FF)
+        val width = size.width.coerceAtLeast(1f)
+        val band = Brush.horizontalGradient(listOf(blue, purple, blue), endX = 2f * width,
+            tileMode = androidx.compose.ui.graphics.TileMode.Repeated)
+        onDrawBehind {
+            translate(left = -2f * width * (phase?.value ?: 0f)) {
+                drawRect(band, size = size.copy(width = 3f * width))
+            }
+        }
     }
 }

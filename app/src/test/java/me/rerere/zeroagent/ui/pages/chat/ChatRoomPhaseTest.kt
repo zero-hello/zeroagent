@@ -22,7 +22,8 @@ class ChatRoomPhaseTest {
     @Test fun workAndReplyFollowExecution() {
         val tool = UIMessagePart.Tool("call-read", "web_fetch", "{}", executionStartedAt = 1)
         assertEquals(ChatRoomPhase.IDLE, chatRoomPhase(false, listOf(tool), true))
-        assertEquals(ChatRoomPhase.REPLYING, chatRoomPhase(true, emptyList(), false))
+        assertEquals(ChatRoomPhase.SENDING, chatRoomPhase(true, emptyList(), false))
+        assertEquals(ChatRoomPhase.REPLYING, chatRoomPhase(true, emptyList(), true))
         assertEquals(ChatRoomPhase.WORKING, chatRoomPhase(true, listOf(tool), true))
         assertEquals(ChatRoomPhase.REPLYING, chatRoomPhase(true, listOf(tool.copy(output = listOf(UIMessagePart.Text("done")))), true))
     }

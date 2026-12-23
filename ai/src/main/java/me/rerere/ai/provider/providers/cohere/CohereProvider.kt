@@ -61,6 +61,7 @@ class CohereProvider(private val client: OkHttpClient) : Provider<ProviderSettin
 
     private fun request(setting: ProviderSetting.OpenAI, messages: List<UIMessage>, params: TextGenerationParams, stream: Boolean): Request =
         Request.Builder().url(resolveProviderEndpoint(setting.baseUrl, "/v2/chat"))
+            .tag(me.rerere.ai.provider.GenerationAccepted::class.java, params.accepted)
             .headers(setting.mergeCustomHeaders(params.customHeaders))
             .header("Authorization", "Bearer ${key(setting)}")
             .header("Accept", if (stream) "text/event-stream" else "application/json")

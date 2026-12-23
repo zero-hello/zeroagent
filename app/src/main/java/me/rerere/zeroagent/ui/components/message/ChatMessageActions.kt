@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.coroutines.delay
 import kotlinx.datetime.toJavaLocalDateTime
 import me.rerere.ai.core.MessageRole
@@ -263,21 +264,17 @@ fun ChatMessageActionsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.TextButton(onClick = { onDismissRequest(); onQuote() }) {
-                    Text(stringResource(R.string.chat_quote_reply))
-                }
-                if (onRegenerate != null) androidx.compose.material3.TextButton(onClick = { onDismissRequest(); onRegenerate() }) {
-                    Text(stringResource(R.string.chat_regenerate_reply))
-                }
+            MessageActionRow(stringResource(R.string.chat_quote_reply), ZeroIcons.Chat) { onDismissRequest(); onQuote() }
+            if (onRegenerate != null) MessageActionRow(stringResource(R.string.chat_regenerate_reply), ZeroIcons.Refresh) {
+                onDismissRequest(); onRegenerate()
             }
             if (review != null && reviewNodeId != null) {
-                TextButton(onClick = { review.toggle(reviewNodeId); onDismissRequest() }) {
-                    Text(if (review.has(reviewNodeId)) "移除待處理標記" else "標為待處理")
+                MessageActionRow(if (review.has(reviewNodeId)) "移除待處理標記" else "標為待處理", ZeroIcons.Edit) {
+                    review.toggle(reviewNodeId); onDismissRequest()
                 }
             }
             // Select and Copy
@@ -498,6 +495,17 @@ fun ChatMessageActionsSheet(
                     Text(model.displayName)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MessageActionRow(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) {
+    Card(onClick = action, shape = MaterialTheme.shapes.medium) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, modifier = Modifier.padding(4.dp))
+            Text(label, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

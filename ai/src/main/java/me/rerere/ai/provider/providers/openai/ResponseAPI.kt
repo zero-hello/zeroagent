@@ -209,6 +209,7 @@ class ResponseAPI(
             .addHeader("Content-Type", "application/json")
             .configureReferHeaders(providerSetting.baseUrl)
             .configureSessionHeaders(providerSetting.baseUrl, params.sessionId)
+            .tag(me.rerere.ai.provider.GenerationAccepted::class.java, params.accepted)
             .build()
 
         // await() waits for the response headers; reading the body can still block.
@@ -244,6 +245,7 @@ class ResponseAPI(
             )
             .configureReferHeaders(providerSetting.baseUrl)
             .configureSessionHeaders(providerSetting.baseUrl, params.sessionId)
+            .tag(me.rerere.ai.provider.GenerationAccepted::class.java, params.accepted)
             .build()
 
         val completionReceived = AtomicBoolean(false)

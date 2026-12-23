@@ -141,6 +141,7 @@ class GenerationLoop(
         // result. ChatService uses this to reassert the foreground service before a background
         // continuation opens a new socket.
         onBeforeModelRequest: suspend () -> Unit = {},
+        onRequestHandoff: (Uuid) -> Unit = {},
         awaitToolStartPersistence: Boolean = false,
         // Returns true when the loop may run [toolName] without flipping it to Pending.
         // ChatService injects a closure over the user's blacklist + the YOLO toggle + the
@@ -407,6 +408,7 @@ class GenerationLoop(
                 try {
                     onBeforeModelRequest()
                     requestExecutor.execute(
+                        onRequestHandoff = onRequestHandoff,
                         assistant = assistant.copy(temperature = recalled.mood.takeIf { contextualMemory.enabled && "recalled" !in excludedContext }?.temperature(assistant.temperature) ?: assistant.temperature),
                         settings = settings,
                         systemAddendum = listOfNotNull(systemAddendum, deviceContext, languageContext,

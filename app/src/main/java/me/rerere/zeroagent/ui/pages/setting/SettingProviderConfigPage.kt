@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import me.rerere.zeroagent.ui.pages.gettingstarted.onboardingScrollFade
 import androidx.compose.ui.util.fastFilter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dokar.sonner.ToastType
@@ -158,6 +159,7 @@ internal fun SettingProviderConfigPage(
         )
         return
     }
+    val formScroll = rememberScrollState()
     val internalProvider = provider
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -165,8 +167,9 @@ internal fun SettingProviderConfigPage(
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .onboardingScrollFade(MaterialTheme.colorScheme.background, { formScroll.canScrollBackward }) { formScroll.canScrollForward }
+            .verticalScroll(formScroll)
+            .padding(horizontal = 16.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ProviderConfigure(

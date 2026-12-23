@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import androidx.compose.ui.draw.clip
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
 import me.rerere.zeroagent.ui.display.hdrHighlightOutput
 
 import me.rerere.zeroagent.ui.display.supportsWaterHdr
@@ -36,7 +39,6 @@ import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider
 import io.github.neoruaa.glasmio.glass.NavigationGlassMaterial
 import io.github.neoruaa.glasmio.glass.progressiveBlurBackdrop
-import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
 import io.github.neoruaa.glasmio.glass.render.Backdrop
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.display.supportsZeroHdr
@@ -54,7 +56,22 @@ internal fun zeroGlassTier(sdk: Int): ZeroGlassTier = when {
 }
 
 /** Control lenses belong to their Glasmio components. These roles only describe floating surfaces. */
-enum class GlassRole { Header, Button, Composer, Menu, Preview }
+enum class GlassRole { Header, Button, Composer, Menu, Preview, Card }
+
+/** Local control plane. Never replay a page or a panel's own labels inside its actions. */
+@Composable
+internal fun ModalControlPlane(
+    face: Backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+    content: @Composable () -> Unit,
+) {
+    GlasmioBackdropProvider(face) {
+        CompositionLocalProvider(
+            LocalZeroGlassBackdrop provides face, LocalZeroStripHost provides null,
+            LocalSlots provides null, InsideGlassSurface provides false,
+            LocalZeroMenuHost provides null, content = content,
+        )
+    }
+}
 
 internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
@@ -162,8 +179,10 @@ fun ZeroGlassSurface(
 ) {
     val settings = LocalZeroGlassSettings.current
     val page = LocalZeroGlassBackdrop.current
-    val action = role == GlassRole.Composer || role == GlassRole.Button || role == GlassRole.Header || role == GlassRole.Preview
-    val inline = LocalZeroStripHost.current.takeUnless { role == GlassRole.Button }
+    val action = enabled && role != GlassRole.Menu && (role != GlassRole.Header || onClick != null || LocalInlineHighlight.current != null)
+    // Team cards and their glyphs share one lazy item lifetime. Never leave a deferred
+    // card plane in the next tab, even during a rapid switch before the first layout.
+    val inline = LocalZeroStripHost.current.takeUnless { role == GlassRole.Button || role == GlassRole.Card }
     if (settings.enabled && page == null && inline != null && !InsideGlassSurface.current) {
         // Move only the face and the glyph recording into the foreground, not the touch target.
         inline.Inline(
@@ -184,11 +203,13 @@ fun ZeroGlassSurface(
         return
     }
     val nested = InsideGlassSurface.current
-    val source = page ?: if (LocalZeroStripHost.current != null || nested) null else
-        LocalZeroToastSources.current?.current?.let { rememberCrossWindowBackdrop(it) }
+    val face = modifier.withAction(enabled, onClick, onLongClick)
+        .tetheredFace(role, action && (!nested || role == GlassRole.Button), LocalInlineHighlight.current)
+    // A detached inline button has no page coordinates. Bind to the local theme surface.
+    val source = page ?: if (!nested && settings.enabled) rememberCanvasBackdrop(ZeroTheme.colors.surface) else null
     if (nested || source == null || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
         val background = if (nested || settings.enabled) Modifier else Modifier.background(ZeroTheme.colors.surfaceElevated, shape)
-        Box(modifier.withAction(enabled, onClick, onLongClick).then(background), contentAlignment = contentAlignment, content = content)
+        Box(face.clip(shape).then(background), contentAlignment = contentAlignment, content = content)
         return
     }
     val appearance = LocalGlassAppearance.current
@@ -199,18 +220,31 @@ fun ZeroGlassSurface(
             InsideGlassSurface provides true,
         ) {
             GlassSurface(
-                modifier = modifier.hdrHighlightOutput(),
+                modifier = face.hdrHighlightOutput(),
                 backdrop = source,
                 shape = shape,
-                material = NavigationGlassMaterial.Clear,
+                material = when (role) {
+                    GlassRole.Preview -> NavigationGlassMaterial.Clear
+                    GlassRole.Menu -> NavigationGlassMaterial.RegularMedium
+                    else -> NavigationGlassMaterial.RegularSmall
+                },
+                frostRadius = when (role) {
+                    GlassRole.Menu -> 18.dp
+                    GlassRole.Composer -> 12.dp
+                    GlassRole.Header, GlassRole.Button -> 8.dp
+                    GlassRole.Card -> 6.dp
+                    GlassRole.Preview -> null
+                },
+                navigationSurfaceAlphaMultiplier = when (role) {
+                    GlassRole.Card -> .66f
+                    GlassRole.Preview -> 1.25f
+                    else -> 1f
+                },
                 enabled = enabled,
                 contentAlignment = contentAlignment,
-                observeContentPress = action,
-                contentHighlight = LocalInlineHighlight.current,
-                castExteriorShadow = castShadow,
-                nativeNavigationFlex = action,
-                onClick = onClick,
-                onLongClick = onLongClick,
+                observeContentPress = false,
+                castExteriorShadow = castShadow || role == GlassRole.Menu,
+                nativeNavigationFlex = false,
                 content = content,
             )
         }

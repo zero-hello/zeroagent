@@ -146,6 +146,7 @@ class LlamaCppProvider(
         unloadWhenIdle?.cancel()
         try {
             ensureModelReady(messages, params)
+            params.accepted?.accept()
             generateFromLoadedModel(runtime, messages, params)
         } finally {
             scheduleIdleUnload()
@@ -163,6 +164,7 @@ class LlamaCppProvider(
             unloadWhenIdle?.cancel()
             try {
                 ensureModelReady(messages, params)
+                params.accepted?.accept()
                 emitAll(streamFromLoadedModel(runtime, messages, params))
             } finally {
                 scheduleIdleUnload()

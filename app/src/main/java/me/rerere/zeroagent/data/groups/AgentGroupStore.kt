@@ -36,6 +36,10 @@ internal class AgentGroupStore private constructor(context: Context) {
         }
     }
 
+    suspend fun setPinned(id: Uuid, pinned: Boolean) = withContext(Dispatchers.IO) {
+        mutate { groups -> groups.map { if (it.id == id) it.copy(pinned = pinned) else it } }
+    }
+
     suspend fun remove(id: Uuid) = withContext(Dispatchers.IO) {
         mutate { current -> current.filterNot { it.id == id } }
     }

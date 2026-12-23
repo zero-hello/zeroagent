@@ -3478,7 +3478,7 @@
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent यहां एक नई शाखा शुरू करेगा और मूल उत्तर और बाद के सभी संदेशों को रखेगा।</string>
     <string name="unpin_chat">चैट को अनपिन करें</string>
     <string name="update_apk_ready">अद्यतन स्थापित करने के लिए तैयार है।</string>
-    <string name="update_bundled_changes">संस्करण 3.4.0 संवाद और चादरों को पढ़ने में आसान बनाता है, नेविगेशन बार का विस्तार रखता है, और आपको पृष्ठभूमि में अपडेट डाउनलोड करने देता है। इसे हटाने के लिए एक चैट को लंबे समय तक दबाएं।</string>
+    <string name="update_bundled_changes">चैट को पिन करने, अनपिन करने या मिटाने के लिए उसे दबाकर रखें। सेटिंग से बाहर निकलने पर भी Hey Zero मॉडल का डाउनलोड जारी रहता है।</string>
     <string name="update_card_check_failed">अद्यतन की जाँच असफल</string>
     <string name="update_card_close">बंद करना</string>
     <string name="update_card_downloading">डाउनलोड करना, कृपया प्रगति के लिए स्टेटस बार की जांच करें</string>

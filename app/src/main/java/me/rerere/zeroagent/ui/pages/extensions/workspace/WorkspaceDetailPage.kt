@@ -36,7 +36,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
@@ -971,7 +970,7 @@ private fun WorkspaceFileCard(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
                 }
-                DropdownMenu(
+                me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {

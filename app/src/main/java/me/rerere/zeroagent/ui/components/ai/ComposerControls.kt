@@ -1,9 +1,5 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +26,6 @@ import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.ZeroMotion
 import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
@@ -137,11 +132,8 @@ private fun GlassComposerAction(
         onLongClick = onLongSend.takeIf { mode == ComposerPrimary.Send },
         role = GlassRole.Button,
     ) {
-        AnimatedContent(
-            targetState = mode,
-            label = "Composer action icon",
-            transitionSpec = { fadeIn(ZeroMotion.snappy()) togetherWith fadeOut(ZeroMotion.fluid()) },
-        ) { current ->
+        androidx.compose.runtime.key(mode) {
+            val current = mode
             val icon = when (current) {
                 ComposerPrimary.Voice -> ZeroIcons.Mic
                 ComposerPrimary.Stop -> ZeroIcons.Stop

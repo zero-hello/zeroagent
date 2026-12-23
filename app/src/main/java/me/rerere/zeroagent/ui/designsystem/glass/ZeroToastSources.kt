@@ -29,6 +29,7 @@ internal class ZeroToastSources {
 
     @Composable
     fun Register() {
+        if (LocalLeavingRoute.current) return
         val page = LocalZeroGlassBackdrop.current as? LayerBackdrop ?: return
         val entry = remember(page) { Entry(page) }
         DisposableEffect(entry) {
@@ -43,4 +44,5 @@ internal class ZeroToastSources {
     }
 }
 
+internal val LocalLeavingRoute = staticCompositionLocalOf { false }
 internal val LocalZeroToastSources = staticCompositionLocalOf<ZeroToastSources?> { null }

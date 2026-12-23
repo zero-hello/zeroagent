@@ -1,5 +1,7 @@
 package io.github.neoruaa.glasmio.ui
 
+import io.github.neoruaa.glasmio.glass.glassRelief
+
 import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.glass.*
 import io.github.neoruaa.glasmio.icons.*
@@ -158,7 +160,7 @@ fun GlasmioSwitch(
             valueRange = 0f..1f,
             visibilityThreshold = 0.001f,
             initialScale = 1f,
-            pressedScale = 1.5f,
+            pressedScale = 1.06f,
             onDragStarted = {},
             onDragStopped = {
                 if (!currentEnabled) return@DampedDragAnimation
@@ -271,6 +273,7 @@ fun GlasmioSwitch(
                     horizontalProgress = { if (appearance.usesRefraction) animation.pressProgress else 0f },
                 )
                 .clip(Capsule())
+                .glassRelief(Capsule(), onColor) { maxOf(animation.value * .65f, animation.pressProgress) }
                 .then(if (appearance.usesRefraction && isLifted) thumbGlassModifier else restingThumbModifier),
         )
     }
@@ -366,7 +369,7 @@ fun GlasmioSlider(
                 valueRange = valueRange,
                 visibilityThreshold = (valueRange.endInclusive - valueRange.start) / 1000f,
                 initialScale = 1f,
-                pressedScale = 1.5f,
+                pressedScale = 1.06f,
                 onDragStarted = {},
                 onDragStopped = {},
                 onDrag = { _, _ -> },
@@ -440,7 +443,8 @@ fun GlasmioSlider(
                     NativeControlLensStyle.SliderThumb,
                     horizontalProgress = { if (appearance.usesRefraction) animation.pressProgress else 0f },
                 )
-                .then(if (usingLens) thumbGlassModifier else Modifier.background(Color(0xFFF3F6FB), Capsule())),
+                .then(if (usingLens) thumbGlassModifier else Modifier)
+                .background(Color(0xFFF3F6FB).copy(alpha = if (usingLens) .86f else 1f), Capsule()),
         )
         // Use a stationary input surface. Measuring deltas in the translated thumb's
         // coordinates subtracts its own movement and makes dragging feel damped.
@@ -673,7 +677,8 @@ fun <T> GlasmioSegmentedControl(
                         )
                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                     }
-                    .background(indicatorColor, Capsule()),
+                    .background(indicatorColor, Capsule())
+                    .glassRelief(Capsule(), colors.accent) { .65f },
             )
         }
         Row(
@@ -743,7 +748,7 @@ fun <T> GlasmioSegmentedControl(
                             if (appearance.usesRefraction) animation.pressProgress else 0f
                         },
                     )
-                    .then(if (appearance.usesRefraction && isLifted) indicatorGlassModifier else Modifier),
+                    .then(if (appearance.usesRefraction && isLifted) indicatorGlassModifier.glassRelief(Capsule(), colors.accent) { animation.pressProgress } else Modifier),
             )
         }
     }

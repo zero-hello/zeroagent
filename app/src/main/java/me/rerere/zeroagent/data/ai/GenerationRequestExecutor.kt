@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.data.ai
 
+import me.rerere.zeroagent.service.ReplyReceipt
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.coroutineScope
@@ -114,6 +115,7 @@ internal class GenerationRequestExecutor(
         excludedContext: Set<String> = emptySet(),
         recalledPrompt: String? = null,
         continuePartial: Boolean = false,
+        onRequestHandoff: (Uuid) -> Unit = {},
     ) {
         val userTurnId = conversationId?.let {
             messages.lastOrNull { message -> message.role == MessageRole.USER && !message.isSynthetic }?.id?.toString()
@@ -235,6 +237,10 @@ internal class GenerationRequestExecutor(
         var handedOffContext = emptyList<ReplyContextEntry>()
         var pendingNewReplyReceipt = false
 
+        val turn = messages.lastOrNull { it.role == MessageRole.USER && !it.isSynthetic }?.id
+        val receipt = ReplyReceipt(turn?.takeIf { user ->
+            firstRequest.any { it.role == MessageRole.USER && it.id == user }
+        }, onRequestHandoff)
         fun captureHandoff(request: List<UIMessage>) {
             aiLoggingManager.addLog(AILogging.Generation(request.size, tools.size, stream))
             if (!trackContext || conversationId == null || !LabPreferences.enabled(context, "reply_context")) return
@@ -259,7 +265,11 @@ internal class GenerationRequestExecutor(
                         pendingNewReplyReceipt = false
                     }
             }
-            onUpdateMessages(updatedMessages)
+            val reply = updatedMessages.lastOrNull()
+            val stamped = if (reply != null && (continuePartial || reply.id !in priorMessageIds)) {
+                receipt.applyTo(reply, if (continuePartial) preStreamMessages.lastOrNull { it.id == reply.id } else null)
+            } else reply
+            onUpdateMessages(if (stamped !== reply && stamped != null) updatedMessages.dropLast(1) + stamped else updatedMessages)
         }
         var messages: List<UIMessage> = preStreamMessages
         val params = TextGenerationParams(
@@ -281,6 +291,7 @@ internal class GenerationRequestExecutor(
                 addAll(model.customBodies)
             },
             sessionId = (conversationId ?: Uuid.random()).toString(),
+            accepted = me.rerere.ai.provider.GenerationAccepted { receipt.accept() },
         )
         try {
             if (preStreamMessages != initialMessages) publish(preStreamMessages)
@@ -422,7 +433,8 @@ internal class GenerationRequestExecutor(
                                     }
                                     shouldRetry
                                 }.collect {
-                                    receivedAnyChunk = true
+                                    receipt.accept()
+                                receivedAnyChunk = true
                                     val meaningful = isMeaningfulStreamChunk(it)
                                     if (meaningful) {
                                         receivedMeaningfulOutput = true
@@ -500,7 +512,8 @@ internal class GenerationRequestExecutor(
                         )
                     }
                 }
-                messages = messages.handleTextGenerationResult(result = result, model = model)
+                receipt.accept()
+            messages = messages.handleTextGenerationResult(result = result, model = model)
                 publish(messages)
             }
         } finally {

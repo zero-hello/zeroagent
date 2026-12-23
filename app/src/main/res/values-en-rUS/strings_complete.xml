@@ -3478,7 +3478,7 @@
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent will start a new branch here and keep the original reply and all later messages.</string>
     <string name="unpin_chat">Unpin the Chat</string>
     <string name="update_apk_ready">The update is ready to install.</string>
-    <string name="update_bundled_changes">Version 3.4.0 makes dialogs and sheets easier to read, keeps the navigation bar expanded, and lets you download updates in the background. Long press a chat to delete it.</string>
+    <string name="update_bundled_changes">Long press a chat to pin, unpin or delete it. You can now follow the Hey Zero model download even after leaving the settings page.</string>
     <string name="update_card_check_failed">Check update failed</string>
     <string name="update_card_close">Close</string>
     <string name="update_card_downloading">Downloading, please check status bar for progress</string>

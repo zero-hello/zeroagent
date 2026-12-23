@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import io.github.neoruaa.glasmio.glass.captureGlassPress
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -117,13 +116,13 @@ internal class ZeroStripHost {
             else -> Modifier
         }
         val slot = rememberSlot {
-            CompositionLocalProvider(LocalInlineHighlight provides touch) {
+            CompositionLocalProvider(LocalInlineHighlight provides touch.takeIf { observeContentPress || onClick != null }) {
                 surface { Spacer(Modifier.fillMaxSize().drawWithContent { drawLayer(glyphs) }) }
             }
         }
         slot.touch = touch
         Box(
-            modifier.then(if (onClick != null && onLongClick == null) Modifier.captureGlassPress(clickSource, onClick) else Modifier)
+            modifier
                 .withAction(enabled, onClick, onLongClick, clickSource)
                 .then(tracking)
                 .onGloballyPositioned {

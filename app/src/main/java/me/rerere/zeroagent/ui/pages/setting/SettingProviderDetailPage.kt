@@ -460,7 +460,7 @@ private fun ModelList(
     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost(modifier = Modifier.fillMaxSize(), sampledContent = {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = clearance + 20.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = maxOf(clearance, 80.dp) + 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = lazyListState
@@ -1059,7 +1059,7 @@ internal fun ModelPicker(
                         .fillMaxWidth()
                         .weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 16.dp),
                 ) {
                     if (filteredModels.isEmpty()) {
                         item(key = "provider-catalog-empty") {
@@ -1130,6 +1130,7 @@ internal fun ModelPicker(
                                     }
                                 }
                                 IconButton(
+                                    modifier = Modifier.padding(4.dp),
                                     onClick = {
                                         if (selectedModels.any { model -> model.modelId == it.modelId }) {
                                             // 从selectedModels中计算出要删除的model，因为删除需要id匹配，而不是ModelId

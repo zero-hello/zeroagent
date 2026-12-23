@@ -31,6 +31,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
+import me.rerere.zeroagent.service.withWaitingReply
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
@@ -233,6 +235,34 @@ class ZeroFlowChatSurfacesScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
+    fun longChatNameClearsAvatarAndBackAtLargeFontScale() {
+        val name = "跨語言行動研究團隊 · ZeroAgent International Research & Collaboration"
+        compose.setZeroFlowContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current.density
+            CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density, 1.5f),
+            ) {
+                ZeroTheme.Provide(isDark = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        ChatRoomHeader(name, {}, {}) {
+                            Box(Modifier.size(44.dp).testTag("large-font-avatar"))
+                        }
+                    }
+                }
+            }
+        }
+        val title = compose.onNodeWithText(name, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val avatar = compose.onNodeWithTag("large-font-avatar", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val backLabel = RuntimeEnvironment.getApplication().getString(R.string.back)
+        val back = compose.onNodeWithContentDescription(backLabel).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val viewport = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue(title.top > avatar.bottom)
+        org.junit.Assert.assertTrue(title.left > back.right)
+        org.junit.Assert.assertTrue(title.right < viewport.right && title.width > 0f)
+    }
+
     @OptIn(ExperimentalRoborazziApi::class)
     @Test
     @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
@@ -275,12 +305,14 @@ class ZeroFlowChatSurfacesScreenshotTest {
             val settings = Settings(assistants = listOf(agent), assistantId = agent.id)
             val greeting = UIMessage.assistant("早安，Zero。今天先從哪件事開始？")
             val request = UIMessage.user("幫我整理三個露營燈選項。")
-            val working = UIMessage.assistant("我先看看現有選項。 ").copy(parts = listOf(
+            val working = UIMessage.assistant("我先看看現有選項。 ").copy(receivedUserId = request.id, parts = listOf(
                 UIMessagePart.Text("我先看看現有選項。"),
                 UIMessagePart.Tool("fixture-search", "search_web", "{}", executionStartedAt = 1L),
             ))
             val conversation = Conversation(assistantId = agent.id, messageNodes = emptyList())
             var messages by mutableStateOf(listOf(greeting))
+            var turn by mutableStateOf<me.rerere.zeroagent.service.AgentReply?>(null)
+            val transcript = androidx.compose.foundation.lazy.LazyListState()
             var loading by mutableStateOf(false)
             val appPreviewState = MutableStateFlow<AgentAppDisplay.Preview?>(null)
             val appPreview = AgentAppDisplay.Preview(
@@ -301,8 +333,8 @@ class ZeroFlowChatSurfacesScreenshotTest {
                         ZeroGlassHost(Modifier.fillMaxSize().background(ZeroTheme.colors.background), sampledContent = {
                             ChatList(
                                 innerPadding = PaddingValues(top = 100.dp, bottom = 75.dp),
-                                conversation = remember(messages) { conversation.updateCurrentMessages(messages) },
-                                state = rememberLazyListState(),
+                                conversation = remember(messages, turn) { conversation.updateCurrentMessages(messages).withWaitingReply(turn) },
+                                state = transcript,
                                 loading = loading,
                                 previewMode = false,
                                 settings = settings,
@@ -392,12 +424,21 @@ class ZeroFlowChatSurfacesScreenshotTest {
                     messages = listOf(greeting, request)
                 }
                 compose.mainClock.advanceTimeBy(500)
-                val replyBounds = compose.onNodeWithText(compose.activity.getString(R.string.chat_room_replying, agent.name))
-                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-                check(kotlin.math.abs(replyBounds.left - 16f) <= 1f && replyBounds.left < greetingBounds.left) {
-                    "Reply status should use the list inset without reserving a second avatar: $replyBounds vs $greetingBounds"
+                val waiting = compose.activity.getString(R.string.chat_room_replying, agent.name)
+                compose.onNodeWithContentDescription(waiting).assertDoesNotExist()
+                compose.onNodeWithText(compose.activity.getString(R.string.chat_room_read)).assertDoesNotExist()
+                compose.runOnIdle {
+                    turn = me.rerere.zeroagent.service.AgentReply(request.id, null, null, kotlin.uuid.Uuid.random())
                 }
-                capture("chat-room-agent-replying")
+                compose.mainClock.advanceTimeBy(500)
+                compose.waitForIdle()
+                compose.mainClock.advanceTimeByFrame()
+                try {
+                    compose.onNodeWithContentDescription(waiting, useUnmergedTree = true).assertIsDisplayed()
+                } catch (failure: AssertionError) {
+                    throw AssertionError(transcript.layoutInfo.visibleItemsInfo.joinToString { "${it.key}=${it.size}" } + "\n" + compose.onRoot(useUnmergedTree = true).printToString(), failure)
+                }
+                compose.onNodeWithText(compose.activity.getString(R.string.chat_room_read)).assertDoesNotExist()
             } finally {
                 compose.runOnUiThread {
                     appPreviewState.value = null

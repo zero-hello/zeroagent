@@ -7,7 +7,7 @@
     <string name="update_manual_available">找到新版本。</string>
     <string name="update_manual_no_compatible_apk">找到新版本，但沒有適合這台裝置的安裝檔。</string>
     <string name="update_manual_failed">無法檢查更新。請確認網路連線後再試一次。</string>
-    <string name="update_bundled_changes">3.4.0 改善了彈窗和底部面板的可讀性，底部導覽列會保持展開。更新支援背景續傳，長按聊天室即可刪除對話。</string>
+    <string name="update_bundled_changes">收到有效回覆或思考內容後才顯示已讀。修正玻璃按鈕拖曳、快速切頁、訊息長按選單和設定列表遮擋。</string>
     <string name="update_apk_ready">更新檔已就緒。</string>
     <string name="update_install_ready_apk">立即安裝</string>
 </resources>

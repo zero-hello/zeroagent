@@ -105,7 +105,7 @@ fun LiquidMenuMorphSurface(
     }
     val source = rememberCrossWindowBackdrop(backdrop)
     val anchorBackdrop = sourceBackdrop?.let { rememberCrossWindowBackdrop(it) }
-    val menuFrost = navigationGlassFrostPoints(appearance.resolvedGlassDiffusion).dp
+    val menuFrost = maxOf(16.dp, navigationGlassFrostPoints(appearance.resolvedGlassDiffusion).dp)
     val renderer = rememberGlassMorphRenderer(
         source, active = true, blurRadius = menuFrost,
         programs = shaderPrograms, materialPreset = NavigationGlassMaterial.RegularMedium, isDark = context.isDark,

@@ -3478,7 +3478,7 @@
     <string name="ui_zeroagent_will_start_a_new_branch_here">ZeroAgent zde spustí novou pobočku a ponechá si původní odpověď a všechny pozdější zprávy.</string>
     <string name="unpin_chat">Rozbalte chat</string>
     <string name="update_apk_ready">Aktualizace je připravena k instalaci.</string>
-    <string name="update_bundled_changes">Verze 3.4.0 usnadňuje čtení dialogů a listů, udržuje navigační panel rozšířený a umožňuje stahovat aktualizace na pozadí. Dlouhé stisknutím chatu jej odstraníte.</string>
+    <string name="update_bundled_changes">Podržením chat připnete, odepnete nebo smažete. Stahování modelu Hey Zero pokračuje i po opuštění nastavení.</string>
     <string name="update_card_check_failed">Aktualizace kontroly selhala</string>
     <string name="update_card_close">Zavřít</string>
     <string name="update_card_downloading">Stažení, zkontrolujte prosím stavový řádek pro průběh</string>
