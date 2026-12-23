@@ -30,6 +30,8 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.neoruaa.glasmio.glass.InteractiveHighlight
+import io.github.neoruaa.glasmio.glass.positionModifier
+import io.github.neoruaa.glasmio.glass.rememberClickSource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.zIndex

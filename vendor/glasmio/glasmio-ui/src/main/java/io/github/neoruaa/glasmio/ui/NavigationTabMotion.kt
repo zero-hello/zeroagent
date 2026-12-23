@@ -38,21 +38,12 @@ internal class NavigationTabMotion(
     private val onDragCancelled: NavigationTabMotion.() -> Unit,
     private val onDrag: NavigationTabMotion.(position: Offset, amount: Offset) -> Unit,
 ) {
-    private val center = LiquidMenuSpring(if (isTopBar) .05f * density else .195f * density, .5f * density).apply { reset(initialCenterPx) }
+    private val center = LiquidMenuSpring(.05f * density, .5f * density).apply { reset(initialCenterPx) }
     private val width = LiquidMenuSpring(.05f * density, .5f * density).apply { reset(initialWidthPx) }
     private val lift = LiquidMenuSpring(.001f, .015f)
     private val horizontalFlex = LiquidMenuSpring(.001f, .015f).apply { reset(1f) }
     private val verticalFlex = LiquidMenuSpring(.001f, .015f).apply { reset(1f) }
     private val flexDrift = LiquidMenuSpring(.05f * density, .5f * density)
-    // Delay the *visual* tracking sample only. The up event always carries the true
-    // position, and retargets the current oscillator without resetting its velocity.
-    // Track elapsed frame time too. A paused platform clock (e.g. when a
-    // Compose frame clock is advanced explicitly) must not pin a pending sample.
-    private var trackingClockNanos = 0L
-    private val sampleTimes = LongArray(16)
-    private val sampleCenters = FloatArray(sampleTimes.size)
-    private var readIndex = 0
-    private var writeIndex = 0
     private var targetCenter = initialCenterPx
     private var targetWidth = initialWidthPx
     private var tracking = false
@@ -100,7 +91,7 @@ internal class NavigationTabMotion(
                     onDragStarted(downPosition)
                     awaitHorizontalControlGesture(
                         down = down,
-                        allowPointerHandoff = false, capture = true,
+                        allowPointerHandoff = false,
                         onTap = { up ->
                             finishDrag(up.position, up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis)
                         },
@@ -142,25 +133,16 @@ internal class NavigationTabMotion(
     }
 
     fun moveTo(centerPx: Float, widthPx: Float, tracking: Boolean = false) {
-        if (!tracking) readIndex = writeIndex
         if (targetCenter == centerPx && targetWidth == widthPx && this.tracking == tracking) return
         targetCenter = centerPx
         targetWidth = widthPx
         this.tracking = tracking
         // Retarget the same oscillators so the release and reversals inherit their momentum.
-        if (tracking && !isTopBar) {
-            val slot = writeIndex % sampleTimes.size
-            sampleTimes[slot] = maxOf(trackingClockNanos, System.nanoTime()) + 20_000_000L
-            sampleCenters[slot] = centerPx
-            writeIndex++
-            readIndex = maxOf(readIndex, writeIndex - sampleTimes.size)
-        } else {
-            center.target(centerPx, when {
-                tracking -> TopTrackingCenter
-                isTopBar -> TopRestingCenter
-                else -> BottomRestingCenter
-            })
-        }
+        center.target(centerPx, when {
+            tracking -> TrackingCenter
+            isTopBar -> TopRestingCenter
+            else -> BottomRestingCenter
+        })
         width.target(widthPx, when {
             !tracking -> RestingWidth
             isTopBar -> TopTrackingWidth
@@ -170,7 +152,6 @@ internal class NavigationTabMotion(
     }
 
     fun snapTo(centerPx: Float, widthPx: Float) {
-        readIndex = writeIndex
         targetCenter = centerPx
         targetWidth = widthPx
         tracking = false
@@ -195,7 +176,6 @@ internal class NavigationTabMotion(
     }
 
     fun cancelPress() {
-        readIndex = writeIndex
         isDragging = false
         liftRequested = false
         releasePending = false
@@ -206,7 +186,7 @@ internal class NavigationTabMotion(
     }
 
     private val needsFrame: Boolean
-        get() = readIndex != writeIndex || isMoving || !lift.isSettled || releasePending ||
+        get() = isMoving || !lift.isSettled || releasePending ||
             (liftRequested && liftedFor < MinimumLiftSeconds) ||
             movementPending || !horizontalFlex.isSettled || !verticalFlex.isSettled || !flexDrift.isSettled
 
@@ -217,15 +197,6 @@ internal class NavigationTabMotion(
             val motion = coroutineContext[MotionDurationScale]
             while (needsFrame) withFrameNanos { now ->
                 val scale = motion?.scaleFactor ?: 1f
-                val elapsed = if (previousFrame == 0L) 0L else (now - previousFrame).coerceAtLeast(0L)
-                trackingClockNanos = maxOf(System.nanoTime(), trackingClockNanos + elapsed)
-                if (readIndex != writeIndex) {
-                    val cutoff = if (scale <= 0f) Long.MAX_VALUE else trackingClockNanos
-                    while (readIndex < writeIndex && sampleTimes[readIndex % sampleTimes.size] <= cutoff) {
-                        center.target(sampleCenters[readIndex % sampleTimes.size], TrackingCenter)
-                        readIndex++
-                    }
-                }
                 if (scale <= 0f) {
                     center.finish()
                     width.finish()
@@ -321,13 +292,12 @@ internal class NavigationTabMotion(
 
     private companion object {
         const val MinimumLiftSeconds = .22f
-        val TopTrackingCenter = LiquidMenuSpringSpec(.85f, .20f)
-        val TrackingCenter = LiquidMenuSpringSpec(.90f, (2.0 * kotlin.math.PI / 32.0).toFloat())
+        val TrackingCenter = LiquidMenuSpringSpec(.85f, .20f)
         val TopRestingCenter = LiquidMenuSpringSpec(.90f, .40f)
-        val BottomRestingCenter = LiquidMenuSpringSpec(.85f, (2.0 * kotlin.math.PI / 15.71).toFloat())
+        val BottomRestingCenter = LiquidMenuSpringSpec(.85f, .40f)
         val TopTrackingWidth = LiquidMenuSpringSpec(.90f, .30f)
         val BottomTrackingWidth = LiquidMenuSpringSpec(.85f, .30f)
         val RestingWidth = LiquidMenuSpringSpec(.85f, .60f)
-        val LensLift = LiquidMenuSpringSpec(1f, (2.0 * kotlin.math.PI / 25.13).toFloat())
+        val LensLift = LiquidMenuSpringSpec(1f, .25f)
     }
 }

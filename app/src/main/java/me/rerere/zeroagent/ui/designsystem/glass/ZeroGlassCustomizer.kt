@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousRoundedRectangle
-import io.github.neoruaa.glasmio.glass.LocalClickGlowPeak
 import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 import io.github.neoruaa.glasmio.ui.GlasmioSlider
 import kotlin.math.roundToInt
@@ -58,7 +57,6 @@ private val previewLabels = listOf("光與影", "潮汐", "暮色", "晨霧")
 private val skies = listOf(0xFF214783, 0xFF115663, 0xFF80374D, 0xFF413778)
 private val horizons = listOf(0xFF101C45, 0xFF092D40, 0xFF401E40, 0xFF171A47)
 internal val PreviewControlInk = Color(0xFFF6F8FD)
-internal const val PreviewGlowPeak = .14f
 internal const val GlassDensitySliderTag = "zero-glass-density-slider"
 internal const val GlassPreviewScrollTag = "zero-glass-preview-scroll"
 
@@ -131,35 +129,28 @@ fun ZeroGlassCustomizer(
                     val glassEnabled = previewSettings.enabled && view.isHardwareAccelerated
                     val labelStyle = MaterialTheme.typography.labelLarge.copy(
                         shadow = if (glassEnabled) Shadow(
-                            color = Color(0xE0071228), offset = Offset(0f, 1f),
-                            blurRadius = with(density) { 2.dp.toPx() },
+                            color = Color(0x66F2F4F8), offset = Offset.Zero,
+                            blurRadius = with(density) { 0.9.dp.toPx() },
                         ) else null,
                     )
-                    // Compact Clear controls apply a 3.33× dodge. Preserve the stripe colours
-                    // under the labels while keeping the full press lift and refraction.
-                    CompositionLocalProvider(LocalClickGlowPeak provides PreviewGlowPeak) {
-                        Row(
-                            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            previewActions.forEachIndexed { index, label ->
-                                ZeroGlassSurface(
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                        .testTag("zero-glass-preview-lens-$index"),
-                                    role = GlassRole.Preview,
-                                    onClick = {
-                                        view.zeroHaptic(ZeroHaptic.SoftImpact)
-                                    },
-                                ) {
-                                    Text(
-                                        stringResource(label), modifier = Modifier
-                                    .background(if (glassEnabled) Color(0x6508152E) else Color.Transparent,
-                                        androidx.compose.foundation.shape.CircleShape)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp), maxLines = 1,
-                                        style = labelStyle,
-                                        color = if (glassEnabled) PreviewControlInk else ZeroTheme.colors.textPrimary,
-                                    )
-                                }
+                    Row(
+                        Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        previewActions.forEachIndexed { index, label ->
+                            ZeroGlassSurface(
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                    .testTag("zero-glass-preview-lens-$index"),
+                                role = GlassRole.Preview,
+                                onClick = {
+                                    view.zeroHaptic(ZeroHaptic.SoftImpact)
+                                },
+                            ) {
+                                Text(
+                                    stringResource(label), modifier = Modifier.padding(vertical = 10.dp),
+                                    style = labelStyle,
+                                    color = if (glassEnabled) PreviewControlInk else ZeroTheme.colors.textPrimary,
+                                )
                             }
                         }
                     }

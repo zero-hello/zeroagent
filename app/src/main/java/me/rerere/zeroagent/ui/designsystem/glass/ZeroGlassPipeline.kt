@@ -179,10 +179,14 @@ fun ZeroGlassSurface(
 ) {
     val settings = LocalZeroGlassSettings.current
     val page = LocalZeroGlassBackdrop.current
-    val action = enabled && role != GlassRole.Menu && (role != GlassRole.Header || onClick != null || LocalInlineHighlight.current != null)
+    val action = enabled && when (role) {
+        GlassRole.Menu, GlassRole.Card -> false
+        GlassRole.Header -> onClick != null || LocalInlineHighlight.current != null
+        else -> true
+    }
     // Team cards and their glyphs share one lazy item lifetime. Never leave a deferred
     // card plane in the next tab, even during a rapid switch before the first layout.
-    val inline = LocalZeroStripHost.current.takeUnless { role == GlassRole.Button || role == GlassRole.Card }
+    val inline = LocalZeroStripHost.current.takeUnless { role == GlassRole.Card }
     if (settings.enabled && page == null && inline != null && !InsideGlassSurface.current) {
         // Move only the face and the glyph recording into the foreground, not the touch target.
         inline.Inline(
@@ -203,13 +207,11 @@ fun ZeroGlassSurface(
         return
     }
     val nested = InsideGlassSurface.current
-    val face = modifier.withAction(enabled, onClick, onLongClick)
-        .tetheredFace(role, action && (!nested || role == GlassRole.Button), LocalInlineHighlight.current)
     // A detached inline button has no page coordinates. Bind to the local theme surface.
     val source = page ?: if (!nested && settings.enabled) rememberCanvasBackdrop(ZeroTheme.colors.surface) else null
     if (nested || source == null || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
         val background = if (nested || settings.enabled) Modifier else Modifier.background(ZeroTheme.colors.surfaceElevated, shape)
-        Box(face.clip(shape).then(background), contentAlignment = contentAlignment, content = content)
+        Box(modifier.withAction(enabled, onClick, onLongClick).clip(shape).then(background), contentAlignment = contentAlignment, content = content)
         return
     }
     val appearance = LocalGlassAppearance.current
@@ -220,31 +222,18 @@ fun ZeroGlassSurface(
             InsideGlassSurface provides true,
         ) {
             GlassSurface(
-                modifier = face.hdrHighlightOutput(),
+                modifier = modifier.withAction(enabled, onClick.takeUnless { action }, onLongClick).hdrHighlightOutput(),
                 backdrop = source,
                 shape = shape,
-                material = when (role) {
-                    GlassRole.Preview -> NavigationGlassMaterial.Clear
-                    GlassRole.Menu -> NavigationGlassMaterial.RegularMedium
-                    else -> NavigationGlassMaterial.RegularSmall
-                },
-                frostRadius = when (role) {
-                    GlassRole.Menu -> 18.dp
-                    GlassRole.Composer -> 12.dp
-                    GlassRole.Header, GlassRole.Button -> 8.dp
-                    GlassRole.Card -> 6.dp
-                    GlassRole.Preview -> null
-                },
-                navigationSurfaceAlphaMultiplier = when (role) {
-                    GlassRole.Card -> .66f
-                    GlassRole.Preview -> 1.25f
-                    else -> 1f
-                },
+                material = NavigationGlassMaterial.Clear,
                 enabled = enabled,
                 contentAlignment = contentAlignment,
-                observeContentPress = false,
-                castExteriorShadow = castShadow || role == GlassRole.Menu,
-                nativeNavigationFlex = false,
+                observeContentPress = action,
+                contentHighlight = LocalInlineHighlight.current,
+                castExteriorShadow = castShadow,
+                nativeNavigationFlex = action,
+                onClick = onClick.takeIf { action },
+                onLongClick = onLongClick,
                 content = content,
             )
         }

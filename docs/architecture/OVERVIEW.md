@@ -1,5 +1,10 @@
 # 專案架構
 
+## v3.4.3 玻璃與控制項
+
+- `4180e75f` 的七個鎖定檔由 AGENTS.md 列管。ZeroGlassPipeline 直接委派 GlassSurface，CapturedPress 只負責點擊介面與指標橋接。ZeroLiquidBottomBar 和 PageDocks 共用 GlasmioNavigationBar。NavigationTabMotion、InteractiveHighlight 和 HorizontalControlGesture 取自 Glasmio v0.1.6，來源及介面差異見 SOURCE_NOTICE.md。
+- ZeroGlassCustomizer 和 ComposerEffortCard 共用 GlasmioSlider。ZeroLiquidActionMenu 的按鈕選單不取得來源形變，面板與文字同層呈現。SettingProviderDetailPage 排除實際 ActionDock 範圍，RouteActivity 只在 GettingStarted 頁向 ZeroAgentToaster 和引導內容提供共用通知高度。
+
 ## v3.4.2 回覆與控制項
 
 - GenerationRequestExecutor 將 GenerationAccepted 當作請求的本機標記。AIRequestInterceptor 只在收到成功回應後通知，離線推論則由已就緒的 provider 通知。未經攔截器的輸出可由首個回傳事件接手。

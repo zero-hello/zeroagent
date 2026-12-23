@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 import io.github.neoruaa.glasmio.ui.GlasmioMenu
 import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
@@ -178,7 +179,12 @@ private fun LiquidMenu(
         alignToAnchorStart = aboveAnchorGap != null || externalAnchor != null,
         aboveAnchorGap = aboveAnchorGap,
         forceBelowAnchor = aboveAnchorGap == null && externalAnchor == null,
-        morphFromAnchor = true,
+        // A button menu uses Glasmio's ordinary popup. Never transfer the composer
+        // or the page's text into the expanding surface.
+        morphFromAnchor = externalAnchor != null,
+        keepAnchorVisible = externalAnchor == null,
+        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+        panelColor = ZeroTheme.colors.surfaceElevated,
         exportChildBackdrop = false,
         externalAnchorBounds = externalAnchor,
         anchor = anchor,

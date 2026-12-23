@@ -265,8 +265,13 @@ internal fun ThreeStepOnboarding(
     onPermissionsLater: () -> Unit = {},
 ) {
     val palette = MaterialTheme.colorScheme
+    val banners = me.rerere.zeroagent.ui.components.ui.LocalSetupNotices.current
+    val bannerHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+        (banners?.values?.sum() ?: 0).toDp()
+    }
     Column(
-        Modifier.fillMaxSize().background(palette.background).systemBarsPadding().imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().background(palette.background).systemBarsPadding().imePadding()
+            .padding(top = bannerHeight).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (step == 3) TextButton(

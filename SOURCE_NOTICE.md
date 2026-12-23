@@ -50,6 +50,7 @@ ZeroAgent v3.2.2 的浮動控制項採用以下四個來源。完整授權隨 AP
 
 [NEORUAA/Glasmio v0.1.6](https://github.com/NEORUAA/Glasmio/tree/611819ef9d62a65ebe7cff01275d234a450bf958) 採 Apache-2.0，Copyright 2026 NEORUAA。授權與其他作者聲明見 [LICENSE](vendor/glasmio/LICENSE) 及 [THIRD_PARTY_NOTICES.md](vendor/glasmio/THIRD_PARTY_NOTICES.md)。APK 另附 `glasmio/LICENSE` 及 `glasmio/THIRD_PARTY_NOTICES.md`。
 
+- v3.4.3 依上述 v0.1.6 提交直接取回 `InteractiveHighlight.kt`、`HorizontalControlGesture.kt` 與 `NavigationTabMotion.kt`。`GlassControls.kt` 的 `GlasmioSwitch`、`GlasmioSlider`、`GlasmioSegmentedControl` 使用上游的位移、按壓、透鏡與繪製順序。僅保留開關交由父列處理輸入的選項，並為滑桿提供既有推理色帶插槽。`CapturedPress.kt` 將鎖定表面的指標輸入接回 `gestureModifier`。`IosMenus.kt` 支援一般選單指定底板色。`GlassSurface.kt`、`GlassBottomBar.kt` 與其餘五個鎖定檔保留 ZeroAgent `4180e75f` 原檔。
 - `vendor/glasmio/glasmio-core` 的 GlassAppearance 使用 ZeroAgent 主題，出廠霧化設為 0%。
 - `glasmio-glass` 提供 GlasmioBackdropHost、GlassSurface、NativeGlassMipPyramid、NavigationGlassFilter、NativeGlassCompletion、NavigationNativeUnion、NativeControlLens 和液態選單距離場。ZeroAgent 調整共同錄製、霧化端點、Regular 文字區的原生 min/max 與局部 mip 採樣、手勢觀察與亮度節流。`NativeControlLens.kt` 對滑桿、開關和分頁分別調整既有 AIR 位移場的軌道取樣，Switch 和 Slider 仍使用零前景色散。
 - `glasmio-ui` 提供導覽、Switch、Slider、分段控制和 V2 選單。ZeroAgent 改裝分頁提交時機、觸控動態、色彩、按壓與選單錨點。`glasmio-scaffold` 保留捲動縮合及尾端搜尋按鈕，另加固定欄位的背景宿主。`glasmio-preference` 保留偏好元件。Gradle 使用專案 SDK 與 Compose 版本。符號解析器獨立使用 `glasmio-icons:0.1.4`。

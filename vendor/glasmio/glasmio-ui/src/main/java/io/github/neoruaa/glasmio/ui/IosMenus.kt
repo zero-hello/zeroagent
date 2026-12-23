@@ -70,6 +70,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.Paint
@@ -350,6 +351,7 @@ fun GlasmioContextMenu(
     morphSourceUsesInnerShadows: Boolean = true,
     morphSourceNativeMaterial: GlassMaterialSource? = null,
     morphSourceBackdrop: Backdrop? = null,
+    panelColor: Color = Color.Unspecified,
     content: @Composable ColumnScope.(LayerBackdrop) -> Unit,
 ) {
     if (!visible) return
@@ -560,7 +562,9 @@ fun GlasmioContextMenu(
                         shadowAlpha = shadowAlpha,
                         layerBlock = menuLayerBlock,
                     )
-                    val contents = Modifier.clip(menuShape).padding(contentInset)
+                    val contents = Modifier.clip(menuShape)
+                        .then(if (panelColor != Color.Unspecified) Modifier.background(panelColor) else Modifier)
+                        .padding(contentInset)
                         .then(
                             if (reveal != null) Modifier.wrapContentWidth(androidx.compose.ui.AbsoluteAlignment.Left, unbounded = true)
                                 .width(reveal.contentWidth)
@@ -646,6 +650,7 @@ fun GlasmioMenu(
     overlayContent: @Composable BoxScope.(() -> Float) -> Unit = {},
     anchor: @Composable (onClick: () -> Unit) -> Unit,
     morphFromAnchor: Boolean = true,
+    panelColor: Color = Color.Unspecified,
     viewportBounds: Rect? = null,
     anchorEnabled: Boolean = true,
     aboveAnchorGap: androidx.compose.ui.unit.Dp? = null,
@@ -1038,6 +1043,7 @@ fun GlasmioMenu(
                                         Modifier.absoluteOffset { resolvedFullScreenMenuOffset ?: IntOffset.Zero }
                                     } else Modifier,
                                     backdrop = backdrop,
+                                    panelColor = panelColor,
                                     animationProgress = progress.value,
                                     transformOriginProgress = if (usesMorph) 1f else 0f,
                                     menuAlpha = if (usesMorph && expanded) 1f else menuAlpha.value,

@@ -6,7 +6,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.translate
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -14,7 +13,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import io.github.neoruaa.glasmio.ui.GlasmioSlider
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -75,7 +76,7 @@ internal fun ComposerEffortCard(
                 style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("  ›", style = MaterialTheme.typography.titleMedium)
         }
-        Slider(value = index.toFloat(), onValueChange = { raw ->
+        GlasmioSlider(value = index.toFloat(), onValueChange = { raw ->
             positions.getOrNull(raw.roundToInt())?.takeIf { it != level }?.let {
                 preview = it
                 feedback(ZeroFeedbackEvent.Select)
@@ -84,15 +85,10 @@ internal fun ComposerEffortCard(
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("composer_effort")
                 .semantics { stateDescription = level.effortName() },
             enabled = enabled && positions.size > 1,
-            valueRange = 0f..positions.lastIndex.coerceAtLeast(1).toFloat(), steps = (positions.size - 2).coerceAtLeast(0),
-            thumb = {
-                Box(Modifier.size(24.dp).shadow(2.dp, CircleShape).background(if (enabled) Color(0xFFFCFCFF) else muted, CircleShape))
-            }, track = {
-                Box(Modifier.fillMaxWidth().height(12.dp).background(muted.copy(alpha = .2f), CircleShape)) {
-                    if (enabled && positions.size > 1 && index > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(index.toFloat() / positions.lastIndex)
-                        .effortBand())
-                }
-            })
+            valueRange = 0f..positions.lastIndex.coerceAtLeast(1).toFloat(),
+            backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+            activeTrack = Modifier.effortBand(),
+        )
     }
 }
 

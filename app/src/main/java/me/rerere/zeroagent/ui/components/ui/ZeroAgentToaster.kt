@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -37,12 +41,15 @@ import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 
+internal val LocalSetupNotices = staticCompositionLocalOf<SnapshotStateMap<Any, Int>?> { null }
+
 @Composable
 internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
     val density = LocalDensity.current
     val colors = ZeroTheme.colors
     val topInset = WindowInsets.safeDrawing.getTop(density)
-    val topPadding = with(density) { topInset.toDp() } + 80.dp
+    val setupNotices = LocalSetupNotices.current
+    val topPadding = with(density) { topInset.toDp() } + if (setupNotices != null) 0.dp else 80.dp
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.LaunchedEffect(state, owner) {
         owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -64,7 +71,14 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
         elevation = 0.dp,
         shape = { ContinuousRoundedRectangle(24.dp) },
         toastBox = { toast, content ->
-            Box(Modifier.dismissUp { state.dismiss(toast.id) }) { content() }
+            val notice = androidx.compose.runtime.remember(toast.id) { Any() }
+            DisposableEffect(setupNotices, notice) {
+                onDispose { setupNotices?.remove(notice) }
+            }
+            val measure = if (setupNotices != null) Modifier.onSizeChanged {
+                setupNotices[notice] = it.height
+            } else Modifier
+            Box(measure.dismissUp { state.dismiss(toast.id) }) { content() }
         },
         contentColor = { if (it.type == ToastType.Error) colors.destructive else colors.textPrimary },
         actionSlot = { toast ->

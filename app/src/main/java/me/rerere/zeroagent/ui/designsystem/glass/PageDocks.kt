@@ -13,13 +13,14 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.icons.SfSymbol
-import io.github.neoruaa.glasmio.scaffold.GlasmioNavigationBarWithTrailingItem
+import io.github.neoruaa.glasmio.ui.GlasmioNavigationBar
+import io.github.neoruaa.glasmio.ui.NavigationBarSurfaceHeight
 import io.github.neoruaa.glasmio.ui.GlasmioBottomToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioTabItem
 import me.rerere.zeroagent.ui.display.ZeroHaptic
 import me.rerere.zeroagent.ui.display.zeroHaptic
 
-// The last destination occupies the merged trailing slot. Only the home dock has a detached search action.
+// Use the same tab geometry as the home bar. No item is a trailing action.
 @Composable
 internal fun PageDock(selected: Int, onSelect: (Int) -> Unit, vararg labels: Pair<String, ImageVector>) {
     val items = labels.mapIndexed { index, (label, icon) -> GlasmioTabItem(index, label, SfSymbol.House, vector = icon) }
@@ -28,8 +29,8 @@ internal fun PageDock(selected: Int, onSelect: (Int) -> Unit, vararg labels: Pai
     val expanded = remember { mutableFloatStateOf(0f) }
     DockSlot(Modifier) {
         if (source != null && LocalZeroGlassSettings.current.enabled) {
-            GlasmioNavigationBarWithTrailingItem(
-                items = items.dropLast(1), trailingItem = items.last(), detachTrailingItem = false,
+            GlasmioNavigationBar(
+                items = items, compactSize = NavigationBarSurfaceHeight,
                 selectedKey = selected, onSelected = { view.zeroHaptic(ZeroHaptic.SelectionTick); onSelect(it) },
                 onReselect = null, onExpand = {}, compactProgress = expanded, backdrop = source,
                 modifier = Modifier.fillMaxWidth(),

@@ -117,6 +117,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentToaster
+import me.rerere.zeroagent.ui.components.ui.LocalSetupNotices
 import com.dokar.sonner.rememberToasterState
 import kotlinx.serialization.Serializable
 import me.rerere.zeroagent.data.datastore.SettingsStore
@@ -687,8 +688,10 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
             }
         }
 
+        val setupNotices = remember { androidx.compose.runtime.mutableStateMapOf<Any, Int>() }
         SharedTransitionLayout {
             CompositionLocalProvider(
+                LocalSetupNotices provides setupNotices.takeIf { backStack.lastOrNull() == Screen.GettingStarted },
                 LocalNavController provides Navigator(backStack),
                 LocalSharedTransitionScope provides this,
                 LocalSettings provides settings,

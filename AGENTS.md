@@ -52,6 +52,8 @@ Android／Kotlin／Compose、Koin、Room、DataStore。產品 Web 伺服器與�
 
 **永久鎖定**　`v3.3.2` 液態玻璃 AGSL 著色器與光學參數已定案封存（公開提交 `4180e75f`，本機等價提交 `172dd2444`）。除非使用者明確點名要求，未來任何版本更新嚴禁自行調整、重校或重寫折射、強度映射、透色、模糊、高光、邊框、底色透明度與透鏡取樣。新增玻璃元件直接共用原版材質。
 
+**互動原碼規則**　凡需新增或修正液態玻璃互動功能，一律直接查閱並移植 `Glasmio` 倉庫原碼，嚴禁模型自行猜測重寫。記錄所用提交、檔案及函式。`GlassSurface.kt`、`NativeControlLens.kt`、`NativeControlLensOptics.kt`、`NavigationGlassFilter.kt`、`NavigationGlassGeometry.kt`、`NativeGlassRefraction.kt`、`GlassBottomBar.kt` 須維持 `4180e75f` 原檔，介面相容調整放在呼叫端。
+
 延續現有 ZeroFlow 排版、字體、動效及 Android 安全區。依使用者指定的裝置、驗收方式與輪數執行。
 
 ## 驗證與發布

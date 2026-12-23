@@ -769,10 +769,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
 ): Modifier {
     val diffusion = appearance.resolvedGlassDiffusion
     val intensity = appearance.resolvedGlassIntensity
-    // Text-bearing surfaces request an explicit blur floor independent of user diffusion.
-    val readable = blurRadius.value.isFinite() && blurRadius.value >= 5f &&
-        (material == NavigationGlassMaterial.RegularSmall || material == NavigationGlassMaterial.RegularMedium)
-    val opticalMaterial = if (!readable && diffusion <= .25f) NavigationGlassMaterial.Clear else material
+    val opticalMaterial = if (diffusion <= .25f) NavigationGlassMaterial.Clear else material
     val nativeRecipe = if (isRuntimeShaderSupported() && navigationMaterial && innerShadows != null && surfaceOverlay == null &&
         sampleBackdrop && appearance.usesBackdrop) {
         NavigationMaterialRecipe.resolve(
@@ -845,12 +842,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                     }
                     ?: (size.minDimension / density)
                 val geometry = if (cachedGeometry == null || geometryExtent != extent) {
-                    val original = navigationGlassGeometryProfile(extent, opticalMaterial, intensity)
-                    val profile = if (readable) original.copy(
-                        innerAmount = minOf(original.innerAmount, original.innerHeight * .45f, 3f),
-                        outerAmount = 0f,
-                    ) else original
-                    profile.also { cachedGeometry = it; geometryExtent = extent }
+                    navigationGlassGeometryProfile(extent, opticalMaterial, intensity).also { cachedGeometry = it; geometryExtent = extent }
                 } else requireNotNull(cachedGeometry)
                 val height = if (refractionHeight.value.isFinite()) {
                     minOf(refractionHeight.toPx(), glassWallLimit(extent * density)) * glassWallScale(intensity)
@@ -898,7 +890,7 @@ internal fun Modifier.navigationGlassBackgroundResolved(
                 if (nativeOptics) {
                     nativeNavigationGlassFilter(
                         geometry, isDark,
-                        blurRadiusOverridePx = if (!readable && diffusion <= .25f && blurRadius.value != 0f) null else if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
+                        blurRadiusOverridePx = if (diffusion <= .25f && blurRadius.value != 0f) null else if (blurRadius.value.isFinite()) blurRadius.toPx() else null,
                         refractionEnabled = appearance.usesRefraction,
                         clear = opticalMaterial == NavigationGlassMaterial.Clear,
                         field = nativeField,
@@ -1385,9 +1377,6 @@ fun GlassSurface(
         val anchor = menuAnchor
         Box(
             modifier = surfaceModifier
-                .then(if (material == NavigationGlassMaterial.RegularSmall || material == NavigationGlassMaterial.RegularMedium)
-                    Modifier.clip(shape).glassRelief(shape, colors.accent) { pressProgressState.value }
-                else Modifier)
                 .then(
                     if (sharesToolbarSurface || sharesContactSurface || fuseButtonPress) Modifier
                     else if (pressHighlight != null) externalHighlightModifier

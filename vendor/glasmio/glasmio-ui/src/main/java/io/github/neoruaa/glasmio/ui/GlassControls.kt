@@ -1,7 +1,5 @@
 package io.github.neoruaa.glasmio.ui
 
-import io.github.neoruaa.glasmio.glass.glassRelief
-
 import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.glass.*
 import io.github.neoruaa.glasmio.icons.*
@@ -46,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -160,7 +159,7 @@ fun GlasmioSwitch(
             valueRange = 0f..1f,
             visibilityThreshold = 0.001f,
             initialScale = 1f,
-            pressedScale = 1.06f,
+            pressedScale = 1.5f,
             onDragStarted = {},
             onDragStopped = {
                 if (!currentEnabled) return@DampedDragAnimation
@@ -208,7 +207,7 @@ fun GlasmioSwitch(
             val velocity = animation.velocity / 50f
             scaleX = 1f / (1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f))
             scaleY = 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-        }.background(Color(0xFFF3F6FB), Capsule())
+        }.background(Color.White, Capsule())
     }
     val thumbGlassModifier = remember(thumbBackdrop, animation, appearance, colors.isDark, onColor) {
         Modifier.drawPlainBackdrop(
@@ -231,7 +230,7 @@ fun GlasmioSwitch(
                 scaleY = 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
             },
             onDrawSurface = {
-                if (!appearance.usesRefraction) drawRect(Color(0xFFF3F6FB))
+                if (!appearance.usesRefraction) drawRect(Color.White)
             },
         )
     }
@@ -254,7 +253,6 @@ fun GlasmioSwitch(
     ) {
         Box(
             Modifier
-                .clip(Capsule())
                 .then(if (appearance.usesRefraction && isLifted) Modifier.layerBackdrop(trackBackdrop, reuseContent = true) else Modifier)
                 .clip(Capsule())
                 .drawBehind { drawRect(colorLerp(track, onColor, animation.value)) }
@@ -272,8 +270,6 @@ fun GlasmioSwitch(
                     NativeControlLensStyle.SwitchThumb,
                     horizontalProgress = { if (appearance.usesRefraction) animation.pressProgress else 0f },
                 )
-                .clip(Capsule())
-                .glassRelief(Capsule(), onColor) { maxOf(animation.value * .65f, animation.pressProgress) }
                 .then(if (appearance.usesRefraction && isLifted) thumbGlassModifier else restingThumbModifier),
         )
     }
@@ -292,6 +288,7 @@ fun GlasmioSlider(
     enabled: Boolean = true,
     backdrop: Backdrop = LocalGlassBackdrop.current,
     onValueChangeFinished: (() -> Unit)? = null,
+    activeTrack: Modifier? = null,
 ) {
     require(value.isFinite()) { "Slider value must be finite." }
     require(valueRange.start.isFinite() && valueRange.endInclusive.isFinite() &&
@@ -369,7 +366,7 @@ fun GlasmioSlider(
                 valueRange = valueRange,
                 visibilityThreshold = (valueRange.endInclusive - valueRange.start) / 1000f,
                 initialScale = 1f,
-                pressedScale = 1.06f,
+                pressedScale = 1.5f,
                 onDragStarted = {},
                 onDragStopped = {},
                 onDrag = { _, _ -> },
@@ -404,12 +401,20 @@ fun GlasmioSlider(
                         )
                     }
                 },
+                onDrawSurface = {
+                    if (!appearance.usesRefraction) {
+                        drawRect(Color.White)
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = 0.12f),
+                            cornerRadius = CornerRadius(size.height / 2f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                        )
+                    }
+                },
             )
         }
-        val lifted by remember(animation) { derivedStateOf { animation.pressProgress > .0001f } }
-        val usingLens = appearance.usesRefraction && lifted
         Box(
-            Modifier.then(if (usingLens) Modifier.layerBackdrop(trackBackdrop, reuseContent = true) else Modifier)
+            Modifier.then(if (appearance.usesRefraction) Modifier.layerBackdrop(trackBackdrop, reuseContent = true) else Modifier)
                 .fillMaxWidth(),
         ) {
             Box(
@@ -422,7 +427,7 @@ fun GlasmioSlider(
             Box(
                 Modifier
                     .clip(Capsule())
-                    .background(accent)
+                    .then(activeTrack ?: Modifier.background(accent))
                     .height(6.dp)
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
@@ -443,8 +448,7 @@ fun GlasmioSlider(
                     NativeControlLensStyle.SliderThumb,
                     horizontalProgress = { if (appearance.usesRefraction) animation.pressProgress else 0f },
                 )
-                .then(if (usingLens) thumbGlassModifier else Modifier)
-                .background(Color(0xFFF3F6FB).copy(alpha = if (usingLens) .86f else 1f), Capsule()),
+                .then(thumbGlassModifier),
         )
         // Use a stationary input surface. Measuring deltas in the translated thumb's
         // coordinates subtracts its own movement and makes dragging feel damped.
@@ -457,7 +461,7 @@ fun GlasmioSlider(
                         animation.press()
                         try {
                             awaitHorizontalControlGesture(
-                                down, capture = true, allowPointerHandoff = false,
+                                down,
                                 onTap = { up ->
                                     updateFromPosition(up.position.x)
                                     currentOnValueChangeFinished?.invoke()
@@ -565,7 +569,7 @@ fun <T> GlasmioSegmentedControl(
         if (appearance.reduceTransparency) it.compositeOver(colors.elevatedBackground) else it
     }
     val indicatorHeight = height - 4.dp
-    val indicatorColor = if (isLight) Color(0xFFF3F6FB) else Color(0xFF636366)
+    val indicatorColor = if (isLight) Color.White else Color(0xFF636366)
 
     // The native background and lifted label planes have independent recordings.
     val dragCoordinateSpace = remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -677,8 +681,7 @@ fun <T> GlasmioSegmentedControl(
                         )
                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                     }
-                    .background(indicatorColor, Capsule())
-                    .glassRelief(Capsule(), colors.accent) { .65f },
+                    .background(indicatorColor, Capsule()),
             )
         }
         Row(
@@ -748,7 +751,7 @@ fun <T> GlasmioSegmentedControl(
                             if (appearance.usesRefraction) animation.pressProgress else 0f
                         },
                     )
-                    .then(if (appearance.usesRefraction && isLifted) indicatorGlassModifier.glassRelief(Capsule(), colors.accent) { animation.pressProgress } else Modifier),
+                    .then(if (appearance.usesRefraction && isLifted) indicatorGlassModifier else Modifier),
             )
         }
     }

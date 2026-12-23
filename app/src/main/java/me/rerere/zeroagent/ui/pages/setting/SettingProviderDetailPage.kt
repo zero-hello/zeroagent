@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -457,10 +460,16 @@ private fun ModelList(
 
     var footerHeight by remember { mutableStateOf(0) }
     val clearance = with(androidx.compose.ui.platform.LocalDensity.current) { footerHeight.toDp() }
+    val safeBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost(modifier = Modifier.fillMaxSize(), sampledContent = {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = maxOf(clearance, 80.dp) + 32.dp),
+            // Reserve the dock's measured bounds outside the scroll viewport. The last
+            // item still gets its own scrollable gutter above the system navigation area.
+            modifier = Modifier.fillMaxSize().padding(bottom = clearance),
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp, top = 16.dp,
+                bottom = safeBottom + 32.dp,
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = lazyListState

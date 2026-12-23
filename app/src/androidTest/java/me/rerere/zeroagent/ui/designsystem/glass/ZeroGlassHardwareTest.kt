@@ -26,7 +26,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
-import io.github.neoruaa.glasmio.glass.LocalClickGlowPeak
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -103,7 +102,7 @@ class ZeroGlassHardwareTest {
         // Run the real Glasmio press program and measure the face, not font antialiasing.
         val bands = listOf(Color(0xff5e5ca6), Color(0xffa88199), Color(0xff5998bb))
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(3f), LocalClickGlowPeak provides PreviewGlowPeak) {
+            CompositionLocalProvider(LocalDensity provides Density(3f)) {
                 ZeroTheme.Provide(isDark = true) {
                     ZeroGlassHost(Modifier.size(144.dp, 88.dp).testTag("swatches"), sampledContent = {
                         Box(Modifier.fillMaxSize().drawBehind {

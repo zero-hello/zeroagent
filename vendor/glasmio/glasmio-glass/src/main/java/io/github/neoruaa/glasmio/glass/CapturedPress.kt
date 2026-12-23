@@ -12,6 +12,14 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 
+// The locked 3.3.2 surface and inline host expose click and position separately.
+// Use the upstream gesture observer on the same target, with no second motion clock.
+@Composable
+fun InteractiveHighlight.rememberClickSource(): MutableInteractionSource =
+    androidx.compose.runtime.remember(this) { MutableInteractionSource() }
+
+val InteractiveHighlight.positionModifier: Modifier get() = gestureModifier
+
 @Composable
 fun Modifier.captureGlassPress(source: MutableInteractionSource?, click: () -> Unit): Modifier {
     val latest = rememberUpdatedState(click)
