@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -42,15 +46,18 @@ fun SettingRootPage() {
         onDismissRequest = { confirmEnable = false },
         title = { Text(stringResource(R.string.zeroagent6s_root_allow)) },
         text = { Text(stringResource(R.string.root_enable_warning)) },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
             confirmEnable = false
             scope.launch { manager.request() }
         }) { Text(stringResource(R.string.confirm)) } },
-        dismissButton = { TextButton(onClick = { confirmEnable = false }) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmEnable = false }) { Text(stringResource(R.string.cancel)) } },
     )
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(me.rerere.zeroagent.R.string.zeroagent6s_root_title)) }, navigationIcon = {
+    Scaffold(topBar = { GlasmioTopBar(
+        title = stringResource(me.rerere.zeroagent.R.string.zeroagent6s_root_title),
+        navigation = {
         me.rerere.zeroagent.ui.components.nav.BackButton()
-    }, colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors) }) { inset ->
+    },
+    ) }) { inset ->
         Column(Modifier.padding(inset).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(me.rerere.zeroagent.R.string.zeroagent6s_root_heading), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(me.rerere.zeroagent.R.string.zeroagent6s_root_intro))
@@ -62,7 +69,7 @@ fun SettingRootPage() {
             })
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            OutlinedButton(enabled = enabled && !busy, onClick = { scope.launch { manager.refresh() } }) {
+            GlasmioButton(enabled = enabled && !busy, onClick = { scope.launch { manager.refresh() } }) {
                 Text(stringResource(R.string.root_recheck))
             }
             Text(stringResource(me.rerere.zeroagent.R.string.zeroagent6s_root_approval))

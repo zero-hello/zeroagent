@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.gettingstarted
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import android.Manifest
 import android.content.Intent
@@ -36,11 +40,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -274,7 +275,7 @@ internal fun ThreeStepOnboarding(
             .padding(top = bannerHeight).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (step == 3) TextButton(
+        if (step == 3) GlasmioButton(size = GlasmioButtonSize.Small,
             modifier = Modifier.align(Alignment.End), enabled = !saving && !settings.init, onClick = onSkip,
         ) { Text(stringResource(R.string.zero_setup_skip)) }
         val heading = when (step) {
@@ -364,23 +365,22 @@ internal fun ThreeStepOnboarding(
         if (step == 2) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                TextButton(modifier = Modifier.weight(1f), onClick = onPermissionsLater) {
+                GlasmioButton(size = GlasmioButtonSize.Small, modifier = Modifier.weight(1f), onClick = onPermissionsLater) {
                     Text(stringResource(R.string.zero_setup_permissions_later))
                 }
-                Button(modifier = Modifier.weight(1f), enabled = !saving, onClick = onNext,
-                    colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue)) {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, modifier = Modifier.weight(1f), enabled = !saving, onClick = onNext,
+                    ) {
                     Text(stringResource(R.string.zero_setup_continue))
                 }
             }
         } else {
-            Button(
+            GlasmioButton(emphasis = GlassEmphasis.Prominent,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving && when (step) {
                     1 -> nickname.isNotBlank()
                     3 -> settings.providers.any { settings.verifiedChatModel(it) != null }
                     else -> true
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = ZeroMessageBlue, contentColor = ZeroOnAccentBlue),
                 onClick = onNext,
             ) {
                 Text(stringResource(when (step) {
@@ -423,7 +423,7 @@ private fun SetupPermission(icon: ImageVector, title: Int, granted: Boolean, req
     val compact = configuration.screenWidthDp / configuration.fontScale < 320f
     val actionContent: @Composable () -> Unit = {
         if (granted) PermissionGranted()
-        else if (request != null) TextButton(onClick = request) { Text(stringResource(action)) }
+        else if (request != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = request) { Text(stringResource(action)) }
     }
     val card = Modifier.fillMaxWidth().clip(ContinuousRoundedRectangle(20.dp))
         .background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 12.dp, vertical = 8.dp)

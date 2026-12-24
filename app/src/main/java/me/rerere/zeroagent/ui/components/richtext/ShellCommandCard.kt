@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.content.ClipData
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +42,7 @@ internal fun ShellCommandCard(code: String, risk: ShellRisk, modifier: Modifier 
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(risk.label, Modifier.weight(1f), color = accent, style = MaterialTheme.typography.labelLarge)
-                TextButton(onClick = { if (risk == ShellRisk.READ) copyCommand() else confirming = true }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { if (risk == ShellRisk.READ) copyCommand() else confirming = true }) {
                     Text(if (risk == ShellRisk.READ) "複製" else "確認複製", color = accent)
                 }
             }
@@ -55,6 +58,6 @@ internal fun ShellCommandCard(code: String, risk: ShellRisk, modifier: Modifier 
             Text(code, fontFamily = JetbrainsMono, style = MaterialTheme.typography.bodySmall)
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_only_to_the_clipboard_and_will))
         } },
-        confirmButton = { TextButton(onClick = ::copyCommand) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_409), color = accent) } },
-        dismissButton = { TextButton(onClick = { confirming = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = ::copyCommand) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_409), color = accent) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirming = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
 }

@@ -1,9 +1,11 @@
 package me.rerere.zeroagent.data.local
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.content.Context
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -116,10 +118,10 @@ internal object LocalModelGuard {
         AlertDialog(onDismissRequest = { if (!current.glass) answer(false) },
             title = { Text(if (current.glass) "關閉液態玻璃以提升效能？" else "本機模型載入警告") },
             text = { Text(current.message) },
-            confirmButton = { TextButton(onClick = { answer(true) }) {
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { answer(true) }) {
                 Text(if (current.glass) "關閉液態玻璃" else "強制載入")
             } },
-            dismissButton = { TextButton(onClick = { answer(false) }) {
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { answer(false) }) {
                 Text(if (current.glass) "忽略" else "取消")
             } })
     }

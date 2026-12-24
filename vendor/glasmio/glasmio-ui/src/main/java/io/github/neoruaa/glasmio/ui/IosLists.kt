@@ -4,10 +4,19 @@ import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.glass.*
 import io.github.neoruaa.glasmio.icons.*
 
+import androidx.annotation.RestrictTo
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +28,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
@@ -26,8 +37,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -52,18 +65,138 @@ import androidx.compose.animation.core.*
 import androidx.compose.runtime.*
 import com.kyant.shapes.Capsule
 import com.kyant.capsule.ContinuousRoundedRectangle
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 
+@Composable
+fun GlasmioSectionIndex(
+    sections: List<String>,
+    onSectionSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (sections.isEmpty()) return
+    val currentSelect by rememberUpdatedState(onSectionSelected)
+    val accent = LocalGlassColors.current.accent
+    BoxWithConstraints(modifier.width(15.dp)) {
+        // The compact phone branch adds 6 pt to the roughly 8 pt capital height.
+        val pitch = 14.dp
+        val capacity = (maxHeight / pitch).toInt().coerceIn(1, sections.size)
+        val compressed = capacity < sections.size
+        val visibleCount = if (compressed && capacity > 2 && capacity % 2 == 0) capacity - 1 else capacity
+        Box(
+            Modifier.fillMaxWidth().height(minOf(maxHeight, pitch * visibleCount))
+                .pointerInput(sections) {
+                    awaitEachGesture {
+                        var previous = -1
+                        fun select(change: androidx.compose.ui.input.pointer.PointerInputChange) {
+                            val index = (change.position.y * sections.size / size.height.coerceAtLeast(1))
+                                .toInt().coerceIn(sections.indices)
+                            if (index != previous) {
+                                previous = index
+                                currentSelect(index)
+                            }
+                            change.consume()
+                        }
+                        val down = awaitFirstDown()
+                        select(down)
+                        drag(down.id) { select(it) }
+                    }
+                },
+        ) {
+            Column(Modifier.matchParentSize().clearAndSetSemantics {}) {
+                repeat(visibleCount) { i ->
+                    val section = (i * sections.lastIndex.toFloat() / (visibleCount - 1).coerceAtLeast(1)).roundToInt()
+                    val label = if (compressed && visibleCount > 2 && i % 2 == 1) "•" else sections[section]
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(label, color = accent, fontSize = 11.sp, lineHeight = 12.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+            Column(Modifier.matchParentSize()) {
+                sections.forEachIndexed { index, label ->
+                    Box(Modifier.weight(1f).fillMaxWidth().semantics {
+                        contentDescription = label
+                        onClick {
+                            currentSelect(index)
+                            true
+                        }
+                    })
+                }
+            }
+        }
+    }
+}
+
 private val GroupedListRadius = 26.dp
+private val RegularListRowHeight = 52.dp
 private val GroupedListShape = ContinuousRoundedRectangle(GroupedListRadius)
-private val LocalGroupedListCoordinates = staticCompositionLocalOf<State<LayoutCoordinates?>?> { null }
+internal val LocalGroupedListCoordinates = staticCompositionLocalOf<State<LayoutCoordinates?>?> { null }
+
+private val OptionRowIconSize = 24.dp
+internal val LocalOptionTrailing = staticCompositionLocalOf { false }
+internal val LocalOptionRowContentAlpha = staticCompositionLocalOf { 1f }
+
+/** Shared leading, label and trailing layout for list and preference rows. */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+@Composable
+fun GlasmioOptionRow(
+    modifier: Modifier,
+    bodySizing: Modifier,
+    contentAlpha: Float,
+    showTopSeparator: Boolean,
+    leading: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    bodyVerticalPadding: Dp = 0.dp,
+    labelVerticalPadding: Dp = 0.dp,
+    labels: @Composable () -> Unit,
+    trailing: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier.padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leading != null) {
+            Box(Modifier.alpha(contentAlpha)) { leading() }
+            Spacer(Modifier.width(8.dp))
+        }
+        if (icon != null) {
+            Box(
+                Modifier.alpha(contentAlpha)
+                    .width(OptionRowIconSize),
+                contentAlignment = Alignment.Center,
+            ) { icon() }
+            Spacer(Modifier.width(16.dp))
+        }
+        Row(
+            Modifier.weight(1f)
+                .then(bodySizing)
+                .glasmioGroupedListSeparator(LocalGlassColors.current.separator, visible = showTopSeparator)
+                .graphicsLayer { alpha = contentAlpha; compositingStrategy = CompositingStrategy.ModulateAlpha }
+                .padding(vertical = bodyVerticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                Modifier.weight(1f).padding(vertical = labelVerticalPadding),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                labels()
+            }
+            CompositionLocalProvider(
+                LocalOptionTrailing provides true,
+                LocalOptionRowContentAlpha provides contentAlpha,
+                LocalOptionTrailingIconInset provides 2.dp,
+            ) { trailing() }
+        }
+    }
+}
 
 /** Clips the group's measured bounds once. Paint its children with the no-argument row background. */
-fun Modifier.glasmioGroupedListClip(): Modifier = clip(GroupedListShape)
+fun Modifier.glasmioGroupedListClip(): Modifier = clip(SkiaConvexShape(GroupedListShape))
 
 /** Paints a row inside a parent that owns the grouped clip. */
 @Composable
@@ -94,13 +227,15 @@ fun Modifier.glasmioGroupedListRowBackground(groupHeight: Dp, rowTop: Dp): Modif
     return glasmioGroupedListBackground(remember(groupHeight, rowTop) { GroupedListSlice(groupHeight, rowTop) })
 }
 
-// Two regular 52dp rows have fully extended corners. Taller groups have the same edge profile.
+// Keep the edge profile fully extended in the synthetic outline for virtual rows.
 private val FirstRegularGroupRow = GroupedListSlice(height = null, top = 0.dp)
 private val LastRegularGroupRow = GroupedListSlice(height = null, top = null)
 
 private class GroupedListSlice(private val height: Dp?, private val top: Dp?) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
-        val groupHeight = height?.roundToPx()?.toFloat() ?: maxOf(104.dp.toPx(), size.height + 52.dp.toPx())
+        val groupHeight = height?.roundToPx()?.toFloat() ?: maxOf(
+            (GroupedListRadius * 4).toPx(), size.height + RegularListRowHeight.toPx(),
+        )
         val rowTop = top?.roundToPx()?.toFloat() ?: (groupHeight - size.height)
         if (size.width <= 0f || size.height <= 0f || rowTop >= groupHeight) return@with Outline.Rectangle(Rect.Zero)
         val rowBounds = Rect(0f, 0f, size.width, size.height)
@@ -170,7 +305,11 @@ fun Modifier.glasmioGroupedListBackground(
     val row = if (shape is GroupedListSlice) drawWithContent {
         clipRect { this@drawWithContent.drawContent() }
     } else this
-    return row.clip(shape).groupedListMaterial(shape)
+    // Virtual slices and plain rows are short-lived per-row clips; only whole groups get a retained layer.
+    // A sheet cell samples the moving sheet, so its layer would re-render every frame: clip directly.
+    val retained = shape === GroupedListShape && LocalIosSheetMaterialContext.current == null
+    val clipped = if (retained) row.clipShapeInLayer(shape) else row.clip(shape)
+    return clipped.groupedListMaterial(shape)
 }
 
 @Composable
@@ -178,27 +317,26 @@ private fun Modifier.groupedListMaterial(shape: Shape): Modifier {
     val colors = LocalGlassColors.current
     val sheetMaterial = LocalIosSheetMaterialContext.current
     val sheetBackdrop = LocalIosSheetBackdrop.current
-    return then(
-        if (sheetMaterial != null) Modifier.sheetCellBackground(sheetMaterial, sheetBackdrop, shape)
-        else Modifier.background(colors.elevatedBackground.copy(
-            alpha = LocalGroupedListBackgroundAlpha.current.coerceIn(0f, 1f),
-        )),
-    )
+    if (sheetMaterial != null) return sheetCellBackground(sheetMaterial, sheetBackdrop, shape)
+    val fill = colors.elevatedBackground.copy(alpha = LocalGroupedListBackgroundAlpha.current.coerceIn(0f, 1f))
+    return background(fill).controlLensCardBackground(shape, fill)
 }
 
 /** Figma node 781:15374 grouped-list container. Use ordinary rows inside for GPU efficiency. */
 @Composable
 fun GlasmioGroupedList(
     modifier: Modifier = Modifier,
-    // Disable the frame only when the parent already owns the grouped-cell material.
+    // Disable the frame when the parent or rows provide the grouped-cell background.
     framed: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalGlassColors.current
     val shape = GroupedListShape
     val groupCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val swipeActionsState = rememberGlasmioSwipeActionsState()
+    val sheetGroup = framed && LocalIosSheetMaterialContext.current != null && !LocalMergedGlassCards.current
     Column(
-        modifier
+        (if (sheetGroup) modifier.sheetCardGroup() else modifier)
             .fillMaxWidth()
             .then(
                 if (framed) {
@@ -215,6 +353,7 @@ fun GlasmioGroupedList(
     ) {
         CompositionLocalProvider(
             LocalGroupedListCoordinates provides if (framed) groupCoordinates else null,
+            LocalGroupedListSwipeActions provides swipeActionsState,
             LocalMergedGlassCards provides true,
             LocalGroupedListIconColor provides colors.accent,
             LocalContentColor provides colors.content,
@@ -306,6 +445,61 @@ fun GlasmioListRow(
     )
 }
 
+/** A standard option label followed by a full-width adjustment inside the row. */
+@Composable
+fun GlasmioListRow(
+    title: String,
+    adjustment: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    systemName: String? = null,
+    enabled: Boolean = true,
+    showTopSeparator: Boolean = true,
+    detail: String? = null,
+) {
+    val colors = LocalGlassColors.current
+    Box(modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
+            GlasmioOptionRow(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                bodySizing = Modifier,
+                contentAlpha = if (enabled) 1f else 0.4f,
+                showTopSeparator = false,
+                icon = systemName?.let { name ->
+                    { SfIcon(name, contentDescription = null, size = OptionRowIconSize, tint = colors.accent) }
+                },
+                labels = {
+                    GlasmioListRowText(title)
+                    subtitle?.let {
+                        IosSheetText(it, style = IosTypography.subheadline, color = colors.secondaryContent,
+                            role = IosSheetTextRole.Secondary)
+                    }
+                },
+                trailing = {
+                    detail?.let {
+                        IosSheetText(
+                            it,
+                            modifier = Modifier.padding(start = 12.dp),
+                            style = IosTypography.subheadline,
+                            color = colors.secondaryContent,
+                            role = IosSheetTextRole.Secondary,
+                            maxLines = 1,
+                        )
+                    }
+                },
+            )
+            Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
+                adjustment()
+            }
+        }
+        if (showTopSeparator) {
+            Box(Modifier.matchParentSize()
+                .padding(start = if (systemName == null) 20.dp else 60.dp, end = 20.dp)
+                .glasmioGroupedListSeparator(colors.separator))
+        }
+    }
+}
+
 /** Uses custom labels within the regular grouped list row layout. */
 @Composable
 fun GlasmioListRow(
@@ -322,36 +516,27 @@ fun GlasmioListRow(
     showDisclosure: Boolean = onClick != null && trailing == null,
 ) {
     val colors = LocalGlassColors.current
-    val inSheet = LocalIosSheetMaterialContext.current != null
-    Row(
-        modifier
+    val icon: (@Composable () -> Unit)? = systemName?.let { name ->
+        { SfIcon(name, contentDescription = null, size = OptionRowIconSize, tint = colors.accent) }
+    }
+    GlasmioOptionRow(
+        modifier = modifier
             .fillMaxWidth()
-            .then(if (subtitleContent == null) Modifier.height(52.dp) else Modifier)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = if (inSheet) 20.dp else 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading?.let {
-            Box(Modifier.alpha(if (enabled) 1f else 0.4f)) { it() }
-            Spacer(Modifier.width(8.dp))
-        }
-        systemName?.let {
-            SfIcon(it, null, modifier = Modifier.alpha(if (enabled) 1f else 0.4f), size = 23.dp, tint = colors.accent)
-            Spacer(Modifier.width(12.dp))
-        }
-        Row(
-            Modifier.weight(1f)
-                .then(if (subtitleContent == null) Modifier.fillMaxHeight() else Modifier.heightIn(min = 68.dp))
-                .glasmioGroupedListSeparator(colors.separator, visible = showTopSeparator)
-                .alpha(if (enabled) 1f else 0.4f),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).padding(vertical = if (subtitleContent == null) 0.dp else 12.dp)) {
-                titleContent()
-                subtitleContent?.invoke()
-            }
+            .then(if (subtitleContent == null) Modifier.height(RegularListRowHeight) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier),
+        bodySizing = if (subtitleContent == null) Modifier.fillMaxHeight() else Modifier.heightIn(min = 68.dp),
+        contentAlpha = if (enabled) 1f else 0.4f,
+        showTopSeparator = showTopSeparator,
+        leading = leading,
+        icon = icon,
+        labelVerticalPadding = if (subtitleContent == null) 0.dp else 12.dp,
+        labels = {
+            titleContent()
+            subtitleContent?.invoke()
+        },
+        trailing = {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 detail?.let {
@@ -362,54 +547,72 @@ fun GlasmioListRow(
                     CompositionLocalProvider(
                         LocalGroupedListIconColor provides colors.content,
                         LocalContentColor provides colors.content,
+                        LocalOptionTrailingIconInset provides if (showDisclosure) 0.dp else LocalOptionTrailingIconInset.current,
+                        LocalOptionTrailing provides if (showDisclosure) false else LocalOptionTrailing.current,
                     ) { trailingContent() }
                 }
                 if (showDisclosure) {
-                    Box(Modifier.size(width = 8.dp, height = 22.dp), contentAlignment = Alignment.Center) {
-                        SfIcon(
-                            "chevron.forward",
-                            null,
-                            modifier = Modifier.requiredSize(22.dp),
-                            size = 22.dp,
-                            fontSize = 17.sp,
-                            weight = FontWeight(590),
-                            mirrored = true,
-                            tint = colors.tertiaryContent,
-                            fontFeatureSettings = "'ss15' 1",
-                            fitGlyphToBounds = false,
-                        )
+                    Box(Modifier.padding(end = 2.dp).size(width = 8.dp, height = 22.dp),
+                        contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalOptionTrailingIconInset provides 0.dp) {
+                            ListDisclosureChevron(colors.tertiaryContent)
+                        }
                     }
                 }
             }
-        }
-    }
+        },
+    )
 }
 
-/** Figma 50:56535: the section label is emphasized body text, with its original casing. */
 @Composable
-fun GlasmioSectionTitle(title: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier.fillMaxWidth().height(39.dp).padding(horizontal = 16.dp).padding(bottom = 9.dp),
-        contentAlignment = Alignment.BottomStart,
-    ) {
-        IosSheetText(
-            title,
-            style = IosTypography.body.copy(fontWeight = FontWeight(590)),
-            color = LocalGlassColors.current.secondaryContent,
-            role = IosSheetTextRole.Secondary,
-        )
-    }
+internal fun ListDisclosureChevron(tint: Color, fontSize: TextUnit = 17.sp) {
+    SfIcon(
+        "chevron.forward",
+        null,
+        modifier = Modifier.requiredSize(22.dp),
+        size = 22.dp,
+        fontSize = fontSize,
+        weight = FontWeight(590),
+        mirrored = true,
+        tint = tint,
+        fontFeatureSettings = "'ss15' 1",
+        fitGlyphToBounds = false,
+    )
 }
 
-/** Figma 35:55757. The footer expands naturally when its explanatory text wraps. */
+/** A card group label aligned with an iconless option row. */
 @Composable
-fun GlasmioGroupedTableFooter(text: String, modifier: Modifier = Modifier) {
+fun GlasmioCardTitle(title: String, modifier: Modifier = Modifier) {
     IosSheetText(
-        text,
-        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
-        style = IosTypography.body.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = GlasmioTheme.letterSpacing((-0.08).sp)),
+        title,
+        modifier = modifier.fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 8.dp, bottom = 6.dp),
+        style = IosTypography.body.copy(fontWeight = FontWeight(590)),
         color = LocalGlassColors.current.secondaryContent,
         role = IosSheetTextRole.Secondary,
+    )
+}
+
+/** A section label using the standard card group title style. */
+@Composable
+fun GlasmioSectionTitle(title: String, modifier: Modifier = Modifier) {
+    GlasmioCardTitle(title, modifier)
+}
+
+/** Explanatory text below a grouped card. */
+@Composable
+fun GlasmioGroupedTableFooter(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier.fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 8.dp),
+        style = MaterialTheme.typography.bodySmall.copy(
+            letterSpacing = GlasmioTheme.letterSpacing(0.4.sp),
+            lineHeightStyle = LineHeightStyle.Default,
+        ),
+        color = if (LocalGlassColors.current.isDark) Color(0xB2EBEBF5) else Color(0x993C3C43),
     )
 }
 
@@ -422,9 +625,13 @@ fun GlasmioListValuePill(
     enabled: Boolean = true,
 ) {
     val colors = LocalGlassColors.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
-        modifier.height(34.dp).clip(Capsule()).background(colors.segmentedControlBackground)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        Modifier.offset(x = if (LocalOptionTrailing.current) 2.dp else 0.dp).then(modifier)
+            .height(34.dp)
+            .background(if (pressed) colors.systemGray4 else colors.segmentedControlBackground, ConvexCapsule)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -432,7 +639,7 @@ fun GlasmioListValuePill(
     }
 }
 
-/** Reveals independent actions beside the row, on the system secondary background. */
+/** Reveals independent actions beside an elevated row, over the surrounding surface. */
 @Composable
 fun GlasmioListSwipeActions(
     revealed: Boolean,
@@ -456,41 +663,62 @@ fun GlasmioListSwipeActions(
         animationSpec = if (dragging) snap() else spring(stiffness = Spring.StiffnessMediumLow),
         label = "ListSwipeActions",
     )
-    val visible = revealed || dragging || kotlin.math.abs(offset) > 0.5f
+    val hasVisibleOffset by remember { derivedStateOf { abs(offset) > 0.5f } }
+    val visible = revealed || dragging || hasVisibleOffset
     val dragState = rememberDraggableState { delta ->
         dragOffset = (dragOffset + delta).coerceIn(
             if (towardRight) 0f else -distance,
             if (towardRight) distance else 0f,
         )
     }
-    val colors = LocalGlassColors.current
-    val background = if (colors.isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-    val rowBackground = if (colors.isDark) Color.Black else Color.White
-    Layout(modifier = modifier.swipeBackExcluded().fillMaxWidth().clipToBounds().background(background), content = {
-        Row(
-            Modifier.onSizeChanged { actionWidth = it.width }
-                .padding(start = if (actionsAtStart) 16.dp else 0.dp, end = if (actionsAtStart) 0.dp else 16.dp)
-                .alpha(if (visible) 1f else 0f)
-                .then(if (visible) Modifier else Modifier.clearAndSetSemantics {}),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = actions,
-        )
-        Box(
-            Modifier.fillMaxWidth().absoluteOffset { IntOffset(offset.roundToInt(), 0) }
-                .clip(Capsule()).background(rowBackground)
-                .draggable(
-                    state = dragState,
-                    orientation = Orientation.Horizontal,
-                    onDragStarted = { dragOffset = offset; dragging = true },
-                    onDragStopped = {
-                        onRevealedChange(kotlin.math.abs(dragOffset) >= distance / 2f)
-                        dragging = false
-                    },
-                ),
-            propagateMinConstraints = true,
-        ) { content() }
-    }) { measurables, constraints ->
+    val rowBackground = LocalGlassColors.current.elevatedBackground
+    val cardClip = if (LocalGroupedListCoordinates.current == null) Modifier.glasmioGroupedListClip()
+    else Modifier.clipToBounds()
+    Layout(
+        modifier = modifier
+            .swipeBackExcluded()
+            .fillMaxWidth()
+            .then(cardClip),
+        content = {
+            Row(
+                modifier = Modifier
+                    .onSizeChanged { actionWidth = it.width }
+                    .padding(
+                        start = if (actionsAtStart) 16.dp else 0.dp,
+                        end = if (actionsAtStart) 0.dp else 16.dp,
+                    )
+                    .alpha(if (visible) 1f else 0f)
+                    .then(if (visible) Modifier else Modifier.clearAndSetSemantics {}),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .absoluteOffset { IntOffset(offset.roundToInt(), 0) }
+                    .clip(ConvexCapsule)
+                    .background(rowBackground)
+                    .controlLensBackground(Capsule()) { drawRect(rowBackground) }
+                    .draggable(
+                        state = dragState,
+                        orientation = Orientation.Horizontal,
+                        onDragStarted = {
+                            dragOffset = offset
+                            dragging = true
+                        },
+                        onDragStopped = {
+                            onRevealedChange(abs(dragOffset) >= distance / 2f)
+                            dragging = false
+                        },
+                    ),
+                propagateMinConstraints = true,
+            ) {
+                content()
+            }
+        },
+    ) { measurables, constraints ->
         val actionPlaceable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
         val rowPlaceable = measurables[1].measure(
             constraints.copy(minHeight = maxOf(constraints.minHeight, actionPlaceable.height)),
@@ -561,7 +789,7 @@ fun GlasmioListSwipeAction(
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Box(
-                Modifier.fillMaxWidth().height(38.dp).clip(Capsule()).background(containerColor),
+                Modifier.fillMaxWidth().height(38.dp).clip(ConvexCapsule).background(containerColor),
                 contentAlignment = Alignment.Center,
             ) { symbol() }
             Text(
@@ -577,7 +805,7 @@ fun GlasmioListSwipeAction(
     } else {
         Row(
             modifier.height(44.dp).width(if (style == GlasmioSwipeActionStyle.SymbolOnly) 60.dp else 84.dp)
-                .clip(Capsule()).background(containerColor)
+                .clip(ConvexCapsule).background(containerColor)
                 .clickable(role = Role.Button, onClick = onClick)
                 .then(descriptionModifier)
                 .padding(horizontal = if (style == GlasmioSwipeActionStyle.SymbolOnly) 8.dp else 4.dp),

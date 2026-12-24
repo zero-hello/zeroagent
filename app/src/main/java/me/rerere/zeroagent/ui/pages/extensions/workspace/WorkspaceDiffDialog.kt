@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -8,10 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -55,12 +56,12 @@ internal fun WorkspaceDiffDialog(
             }
         },
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onRestore, enabled = !restoring) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onRestore, enabled = !restoring) {
                 Text(stringResource(R.string.workspace_diff_restore))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss, enabled = !restoring) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss, enabled = !restoring) {
                 Text(stringResource(android.R.string.cancel))
             }
         },

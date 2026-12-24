@@ -1,14 +1,23 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,7 +66,7 @@ internal fun ConversationMenu(
                     ConversationNotesWorkspace(captureTodo, conversation.id, onHandoff = { notes = null })
                 }
             },
-            confirmButton = { TextButton(onClick = { notes = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { notes = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
     if (confirmClearDraft) {
@@ -66,34 +75,61 @@ internal fun ConversationMenu(
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_chat_draft)) },
             text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_unsent_text_and_attachments_will_be_removed)) },
             confirmButton = {
-                TextButton(onClick = { confirmClearDraft = false; onClearDraft() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_draft)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmClearDraft = false; onClearDraft() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_draft)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearDraft = false }) { Text(stringResource(R.string.cancel)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmClearDraft = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
     Box {
-        trigger { open = true }
-        me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text(if (preview) "返回對話" else "瀏覽訊息") }, onClick = { open = false; onPreview() })
+        val canSummarize = !locked && handoff == "true" && conversation.currentMessages.size >= 8
+        val canListTasks = !locked && todo == "true" && conversation.currentMessages.any { it.role == MessageRole.USER }
+        GlasmioMenu(
+            expanded = open, onExpandedChange = { open = it },
+            itemCount = 3 + (if (onTemporary != null) 1 else 0) + (if (canSummarize) 1 else 0) + (if (canListTasks) 1 else 0),
+            backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+            keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+            anchor = { toggle ->
+                trigger { toggle() }
+            },
+        ) { _, _ ->
+            GlasmioMenuItem(
+                title = if (preview) "返回對話" else "瀏覽訊息",
+                onClick = { open = false; onPreview() },
+            )
             if (onTemporary != null) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.temporary_chat)) }, onClick = { open = false; onTemporary() })
+                GlasmioMenuItem(
+                    title = stringResource(R.string.temporary_chat),
+                    onClick = { open = false; onTemporary() },
+                )
             }
-            if (!locked && handoff == "true" && conversation.currentMessages.size >= 8) {
-                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_summarize_this_chat_for_handoff)) }, onClick = { open = false; notes = "handoff" })
+            if (canSummarize) {
+                GlasmioMenuItem(
+                    title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_summarize_this_chat_for_handoff),
+                    onClick = { open = false; notes = "handoff" },
+                )
             }
-            if (!locked && todo == "true" && conversation.currentMessages.any { it.role == MessageRole.USER }) {
+            if (canListTasks) {
                 val last = conversation.currentMessages.lastOrNull { it.role == MessageRole.USER }?.toText().orEmpty()
                 val likelyTask = listOf("待辦", "提醒我", "約在", "截止", "記得", "明天要").any(last::contains)
-                DropdownMenuItem(text = { Text(if (likelyTask) "看看可能的待辦" else "整理聊天待辦") }, onClick = { open = false; notes = "todo" })
+                GlasmioMenuItem(
+                    title = if (likelyTask) "看看可能的待辦" else "整理聊天待辦",
+                    onClick = { open = false; notes = "todo" },
+                )
             }
-            DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_chat_draft_31)) }, onClick = { open = false; confirmClearDraft = true })
-            DropdownMenuItem(text = { Text(if (locked) "取消對話鎖定" else "鎖定這個對話") },
-                enabled = locked || ChatPrivacy.canLock(context), onClick = {
+            GlasmioMenuItem(
+                title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_chat_draft_31),
+                onClick = { open = false; confirmClearDraft = true },
+            )
+            GlasmioMenuItem(
+                title = if (locked) "取消對話鎖定" else "鎖定這個對話",
+                onClick = {
                     open = false
                     ChatPrivacy.setChatLock(context, conversation.id, !locked)
-                })
+                },
+                enabled = locked || ChatPrivacy.canLock(context),
+            )
         }
     }
 }

@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,7 +18,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,8 +95,8 @@ fun BackgroundPicker(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         onUpdate(null)
                     }
                 ) {
@@ -158,8 +159,8 @@ fun BackgroundPicker(
                 }
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showPickOption = false
                     }
                 ) {
@@ -188,8 +189,8 @@ fun BackgroundPicker(
                 )
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         if (urlInput.isNotBlank()) {
                             onUpdate(urlInput.trim())
                             showUrlInput = false
@@ -200,8 +201,8 @@ fun BackgroundPicker(
                 }
             },
             dismissButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showUrlInput = false
                     }
                 ) {

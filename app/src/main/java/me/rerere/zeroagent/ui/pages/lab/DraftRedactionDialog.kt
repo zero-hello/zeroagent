@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.lab
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +13,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Checkbox
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -118,7 +120,7 @@ internal fun DraftRedactionDialog(
                 if (items != null && items.all { it.content != null && it.spans.isEmpty() }) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_is_no_comparison_to_possible_private))
             }
         },
-        confirmButton = { TextButton(enabled = !corrected.isNullOrEmpty(), onClick = { corrected?.let(onSend) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_the_delivery)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_the_draft)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !corrected.isNullOrEmpty(), onClick = { corrected?.let(onSend) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_the_delivery)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_the_draft)) } },
     )
 }

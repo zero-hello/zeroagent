@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
-import androidx.compose.material3.ButtonDefaults
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,9 +31,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBo
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -315,8 +314,8 @@ fun UIAvatar(
                 }
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showPickOption = false
                     }
                 ) {
@@ -331,7 +330,7 @@ fun UIAvatar(
             onDismissRequest = {
                 showEmojiPicker = false
             },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
         ) {
             EmojiPicker(
                 onEmojiSelected = { emoji ->
@@ -364,8 +363,8 @@ fun UIAvatar(
                 )
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         if (urlInput.isNotBlank()) {
                             onUpdate?.invoke(Avatar.Image(urlInput.trim()))
                             showUrlInput = false
@@ -376,8 +375,8 @@ fun UIAvatar(
                 }
             },
             dismissButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showUrlInput = false
                     }
                 ) {

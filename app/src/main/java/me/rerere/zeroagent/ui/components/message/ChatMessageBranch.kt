@@ -1,12 +1,14 @@
 package me.rerere.zeroagent.ui.components.message
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +84,7 @@ fun ChatMessageBranchSelector(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { compare = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { compare = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
     Row(
@@ -107,6 +109,6 @@ fun ChatMessageBranchSelector(
         ) {
             Icon(ZeroIcons.Next, stringResource(R.string.accessibility_next_branch), Modifier.size(18.dp))
         }
-        TextButton(onClick = { compare = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compare_395)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { compare = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compare_395)) }
     }
 }

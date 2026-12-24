@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +17,8 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -162,23 +161,15 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(stringResource(R.string.setting_update_reminder_pause_description))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        UPDATE_PAUSE_DAY_OPTIONS.forEachIndexed { index, days ->
-                            SegmentedButton(
-                                selected = selectedUpdatePauseDays == days,
-                                onClick = { selectedUpdatePauseDays = days },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = UPDATE_PAUSE_DAY_OPTIONS.size,
-                                ),
-                            ) {
-                                Text(stringResource(R.string.setting_update_reminder_pause_days, days))
-                            }
-                        }
-                    }
+                    GlasmioSegmentedControl(
+                        items = UPDATE_PAUSE_DAY_OPTIONS.map { days -> days to stringResource(R.string.setting_update_reminder_pause_days, days) },
+                        selected = selectedUpdatePauseDays,
+                        onSelected = { days -> selectedUpdatePauseDays = days },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     if (!updateChecksEnabled) {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 updateDisplaySetting { copy(updateCheckDisabledUntilEpochMillis = 0L) }
                                 showUpdatePauseDialog = false
                             },
@@ -190,8 +181,8 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         val pausedUntil = System.currentTimeMillis() + selectedUpdatePauseDays * MILLIS_PER_DAY
                         updateDisplaySetting { copy(updateCheckDisabledUntilEpochMillis = pausedUntil) }
                         showUpdatePauseDialog = false
@@ -201,7 +192,7 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showUpdatePauseDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showUpdatePauseDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

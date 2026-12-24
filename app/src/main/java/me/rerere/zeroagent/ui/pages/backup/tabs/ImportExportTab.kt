@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -15,7 +17,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -292,8 +293,8 @@ fun ImportExportTab(
             title = { Text(stringResource(R.string.backup_page_local_backup_import)) },
             text = { Text(stringResource(R.string.backup_page_import_overwrite_confirm)) },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showImportConfirmDialog = false
                         importType = "local"
                         openDocumentLauncher.launch(arrayOf("application/zip"))
@@ -303,7 +304,7 @@ fun ImportExportTab(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showImportConfirmDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showImportConfirmDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

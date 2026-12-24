@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import android.graphics.Typeface
 import androidx.compose.foundation.background
@@ -27,14 +30,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.onSizeChanged
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
@@ -128,8 +129,8 @@ private fun AndroidTerminalPageContent(@Suppress("UNUSED_PARAMETER") id: String)
                 Text(stringResource(R.string.workspace_terminal_close_confirm_message))
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         sessionManager.closeTab(root, pendingCloseTab.id)
                         pendingCloseTabId = null
                     },
@@ -138,7 +139,7 @@ private fun AndroidTerminalPageContent(@Suppress("UNUSED_PARAMETER") id: String)
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { pendingCloseTabId = null }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingCloseTabId = null }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },
@@ -272,15 +273,14 @@ private fun WorkspaceTerminalContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.widthIn(max = 360.dp),
                     )
-                    TextButton(
+                    GlasmioButton(size = GlasmioButtonSize.Small,
                         onClick = { selectedTab?.let { onInterruptTab(it.id) } },
                         enabled = selectedTab != null && !selectedTab.finished,
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(R.string.embedded_terminal_interrupt)) }
-                    TextButton(onClick = { onResize(fontSize - 1) }, enabled = fontSize > 8f,
+                        ) { Text(stringResource(R.string.embedded_terminal_interrupt)) }
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onResize(fontSize - 1) }, enabled = fontSize > 8f,
                         modifier = Modifier.semantics { contentDescription = "縮小終端機文字" }) { Text("A−") }
                     Text("${fontSize.toInt()} sp", style = MaterialTheme.typography.labelMedium)
-                    TextButton(onClick = { onResize(fontSize + 1) }, enabled = fontSize < 32f,
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onResize(fontSize + 1) }, enabled = fontSize < 32f,
                         modifier = Modifier.semantics { contentDescription = "放大終端機文字" }) { Text("A+") }
                 }
             }
@@ -320,7 +320,7 @@ private fun WorkspaceTerminalContent(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     if (state.readiness == WorkspaceTerminalReadiness.Failed || state.readiness == WorkspaceTerminalReadiness.NotInstalled) {
-                        TextButton(onClick = onCreateTab, shapes = ButtonDefaults.shapes()) {
+                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = onCreateTab, ) {
                             Text(stringResource(R.string.embedded_terminal_retry))
                         }
                     }
@@ -466,16 +466,10 @@ private fun TerminalExtraKey(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
-    TextButton(
+    GlasmioButton(emphasis = if (selected) GlassEmphasis.Prominent else GlassEmphasis.Regular, size = GlasmioButtonSize.Small,
         onClick = onClick,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
         modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = selected },
-        colors = ButtonDefaults.textButtonColors(
-            containerColor = if (selected) ZeroTheme.colors.accentOliveSubtle else androidx.compose.ui.graphics.Color.Transparent,
-            contentColor = ZeroTheme.colors.textPrimary,
-        ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-    ) {
+        ) {
         Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }

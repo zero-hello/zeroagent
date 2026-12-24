@@ -1,7 +1,12 @@
 package io.github.neoruaa.glasmio.ui
 
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -15,7 +20,9 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
@@ -36,63 +43,105 @@ enum class GlasmioSheetGroupedListStyle { Native, ToolbarTint }
 val LocalGlasmioSheetGroupedListStyle = staticCompositionLocalOf { GlasmioSheetGroupedListStyle.Native }
 
 /** Portable equivalent of the sheet's rendering-mode/vibrancy trait environment. */
-@Immutable
+@Stable
 internal data class IosSheetMaterialContext(
     val isDark: Boolean,
-    val vibrancy: Float,
+    private val initialVibrancy: Float,
     val groupedListStyle: GlasmioSheetGroupedListStyle = GlasmioSheetGroupedListStyle.Native,
     val directBackplateVisible: Boolean = true,
+    private val animatedVibrancy: State<Float>? = null,
 ) {
-    val cellColor: Color get() = if (isDark) Color(0xFF2C2C2E) else Color.White
+    val vibrancy: Float get() = (animatedVibrancy?.value ?: initialVibrancy).coerceIn(0f, 1f)
+    val hasVibrancy by derivedStateOf { vibrancy > 0f }
+    val fullyVibrant by derivedStateOf { vibrancy >= 1f }
+    val cellColor: Color get() = if (isDark) Color(0xFF272729) else Color.White
     val separatorColor: Color get() = if (isDark) Color(0xFF545458).copy(alpha = 0.5f)
         else Color(0xFF3C3C43).copy(alpha = 0.12f)
     val secondaryLabelColor: Color get() = if (isDark) Color(0xFFEBEBF5).copy(alpha = 0.6f)
         else Color(0xFF3C3C43).copy(alpha = 0.6f)
-    val tableColor: Color get() =
-        (if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)).copy(alpha = 1f - vibrancy.coerceIn(0f, 1f))
+    val tableColor: Color get() {
+        val glass = vibrancy
+        return if (isDark) Color(0xFF1C1C1E).copy(alpha = 1f - glass)
+        else lightSheetTableFill(glass)
+    }
 
-    fun opaque() = copy(vibrancy = 0f)
+    fun opaque() = copy(initialVibrancy = 0f, animatedVibrancy = null)
 }
 
 internal val LocalIosSheetMaterialContext = compositionLocalOf<IosSheetMaterialContext?> { null }
 internal val LocalIosSheetBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
-private fun sheetCellFilter(bias: Float): ColorFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-    1f, 0f, 0f, 0f, bias * 255f,
-    0f, 1f, 0f, 0f, bias * 255f,
-    0f, 0f, 1f, 0f, bias * 255f,
+internal fun lightSheetTableFill(glassFraction: Float): Color {
+    val glass = glassFraction.coerceIn(0f, 1f)
+    return lerp(Color(0xFFF5F5F4), Color(0xFFE2E2E7), glass)
+        .copy(alpha = 1f - glass * (1f - SheetGroupedListBackgroundAlpha))
+}
+
+private val SheetCellFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+    1f, 0f, 0f, 0f, .06f * 255f,
+    0f, 1f, 0f, 0f, .06f * 255f,
+    0f, 0f, 1f, 0f, .06f * 255f,
     0f, 0f, 0f, 1f, 0f,
 )))
-
-private val LightCellFilter = sheetCellFilter(-0.06f)
-private val DarkCellFilter = sheetCellFilter(0.06f)
-private val DarkCellPlusColor = Color(1f, 1f, 1f, 0.06f)
+private val SheetCellPlusColor = Color(1f, 1f, 1f, 0.06f)
 
 /**
- * Native grouped-cell material transforms the backdrop, not the white carrier pixels.
- * The live CAColorMatrix is RGB identity with a -0.06 light / +0.06 dark bias and alpha identity.
+ * Light cells fade their colored fill. Dark native cells retain their live +0.06 RGB bias.
  */
+@Composable
 internal fun Modifier.sheetCellBackground(
     context: IosSheetMaterialContext,
     backdrop: Backdrop?,
-    @Suppress("UNUSED_PARAMETER") shape: Shape,
+    shape: Shape,
 ): Modifier {
-    val vibrant = context.vibrancy.coerceIn(0f, 1f)
-    if (context.groupedListStyle == GlasmioSheetGroupedListStyle.ToolbarTint) {
-        // Paint once over the existing backplate, exactly like GlasmioSheetToolbarButton.
-        // The opaque large carrier and its native dismissal transition remain unchanged.
-        val tint = context.cellColor.copy(alpha = 1f - vibrant * (1f - SheetGroupedListBackgroundAlpha))
-        return drawBehind { drawRect(tint) }
+    if (!context.isDark || context.groupedListStyle == GlasmioSheetGroupedListStyle.ToolbarTint) {
+        val fill: () -> Color = {
+            context.cellColor.copy(alpha = 1f - context.vibrancy * (1f - SheetGroupedListBackgroundAlpha))
+        }
+        val paintCell: DrawScope.() -> Unit = {
+            drawRect(fill())
+        }
+        return drawBehind(paintCell).controlLensBackground(shape, captureFill = fill) { paintCell() }
     }
-    if (vibrant >= 1f && context.isDark && context.directBackplateVisible) {
+    if (context.fullyVibrant && context.directBackplateVisible) {
         // Over an opaque sheet backplate, BlendMode.Plus with premultiplied (0.06, 0.06, 0.06, 0.06)
         // computes clamp(dst.rgb + 0.06, 0, 1) directly without saveLayer or backdrop DAG edges.
-        return drawBehind { drawRect(DarkCellPlusColor, blendMode = BlendMode.Plus) }
+        return drawBehind { drawRect(SheetCellPlusColor, blendMode = BlendMode.Plus) }
+            .controlLensBackground(shape, captureFill = { SheetCellPlusColor }, captureBlendMode = BlendMode.Plus) {
+                drawRect(SheetCellPlusColor, blendMode = BlendMode.Plus)
+            }
     }
-    if (vibrant > 0f && backdrop != null) {
-        return this then SheetCellBackgroundElement(context, backdrop)
+    if (context.hasVibrancy && backdrop != null) {
+        val capturePaint = remember { Paint() }
+        return then(SheetCellBackgroundElement(context, backdrop)).controlLensBackground(shape) { coordinates ->
+            drawFilteredSheetCell(context, backdrop, coordinates, Rect(Offset.Zero, size), capturePaint)
+        }
     }
-    return drawBehind { drawRect(context.cellColor) }
+    return drawBehind { drawRect(context.cellColor) }.controlLensBackground(shape, captureFill = { context.cellColor }) {
+        drawRect(context.cellColor)
+    }
+}
+
+private fun DrawScope.drawFilteredSheetCell(
+    context: IosSheetMaterialContext,
+    backdrop: Backdrop,
+    coordinates: LayoutCoordinates?,
+    bounds: Rect,
+    paint: Paint,
+) {
+    val vibrant = context.vibrancy.coerceIn(0f, 1f)
+    if (vibrant < 1f) {
+        drawRect(color = context.cellColor.copy(alpha = 1f - vibrant), topLeft = bounds.topLeft, size = bounds.size)
+    }
+    paint.colorFilter = SheetCellFilter
+    paint.alpha = vibrant
+    val canvas = drawContext.canvas
+    canvas.saveLayer(bounds, paint)
+    try {
+        with(backdrop) { drawBackdrop(density = this@drawFilteredSheetCell, coordinates = coordinates, layerBlock = null) }
+    } finally {
+        canvas.restore()
+    }
 }
 
 private class SheetCellBackgroundElement(
@@ -228,29 +277,7 @@ private class SheetCellBackgroundNode(
                 }
             }
             if (right > left && bottom > top) {
-                val visible = Rect(left, top, right, bottom)
-                val vibrant = context.vibrancy.coerceIn(0f, 1f)
-                if (vibrant < 1f) {
-                    drawRect(
-                        color = context.cellColor.copy(alpha = 1f - vibrant),
-                        topLeft = visible.topLeft,
-                        size = visible.size,
-                    )
-                }
-                filterPaint.colorFilter = if (context.isDark) DarkCellFilter else LightCellFilter
-                filterPaint.alpha = vibrant
-                canvas.saveLayer(visible, filterPaint)
-                try {
-                    with(currentBackdrop) {
-                        drawBackdrop(
-                            density = this@draw,
-                            coordinates = coords,
-                            layerBlock = null,
-                        )
-                    }
-                } finally {
-                    canvas.restore()
-                }
+                drawFilteredSheetCell(context, currentBackdrop, coords, Rect(left, top, right, bottom), filterPaint)
             }
         }
         drawContent()

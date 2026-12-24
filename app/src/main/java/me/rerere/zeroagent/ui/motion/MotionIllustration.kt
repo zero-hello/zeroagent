@@ -35,7 +35,7 @@ fun MotionIllustration(artwork: MotionArtwork, modifier: Modifier = Modifier, pl
 
 @Composable
 fun MotionNavigationIcon(selected: Boolean, content: @Composable () -> Unit) {
-    Box(Modifier.size(28.dp).statePulse(selected), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
         content()
         if (selected) MotionIllustration(MotionArtwork.Selection, Modifier.size(28.dp))
     }

@@ -1,17 +1,19 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+
+import io.github.neoruaa.glasmio.glass.glassBackdropSource
+import io.github.neoruaa.glasmio.glass.trackBackdropPosition
+
 import me.rerere.zeroagent.ui.designsystem.glass.frostedTopEdge
 import me.rerere.zeroagent.ui.designsystem.glass.ModalDim
 import androidx.compose.foundation.shape.RoundedCornerShape
 
 import com.kyant.capsule.ContinuousRoundedRectangle
-import io.github.neoruaa.glasmio.scaffold.GlasmioBackdropHost
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroStripHost
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroStripHost
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
@@ -33,8 +35,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
-import androidx.compose.material3.Card as MaterialCard
-import androidx.compose.material3.ModalBottomSheet as MaterialBottomSheet
+import io.github.neoruaa.glasmio.ui.GlasmioCard
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Scaffold as MaterialScaffold
 import me.rerere.zeroagent.ui.motion.*
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,7 +51,7 @@ import androidx.compose.ui.unit.dp
 
 private val EmptyScaffoldSlot: @Composable () -> Unit = {}
 
-/** Shared Material surfaces preserve official layout, motion, gestures and accessibility. */
+/** Route chrome is hosted by Glasmio whenever its slots cover the route. */
 @Composable
 fun ZeroAgentScaffold(
     modifier: Modifier = Modifier,
@@ -68,6 +71,31 @@ fun ZeroAgentScaffold(
     val hasChrome = topBar !== EmptyScaffoldSlot || bottomBar !== EmptyScaffoldSlot ||
         snackbarHost !== EmptyScaffoldSlot || floatingActionButton !== EmptyScaffoldSlot
     val ownsChrome = hasChrome && LocalZeroMenuHost.current == null
+    // Prefer the native scaffold for regular routes. The extended Material slots are
+    // required on routes whose FAB or snackbar has to participate in inset measurement.
+    if (ownsChrome && floatingActionButton === EmptyScaffoldSlot && snackbarHost === EmptyScaffoldSlot) {
+        val menus = remember { ZeroMenuHost() }
+        val glass = LocalZeroGlassSettings.current.enabled
+        val edge: @Composable (@Composable () -> Unit) -> Unit = { bar ->
+            val source = io.github.neoruaa.glasmio.glass.LocalGlassBackdrop.current
+            CompositionLocalProvider(LocalZeroGlassBackdrop provides source.takeIf { glass }) { bar() }
+        }
+        Box(modifier) {
+            CompositionLocalProvider(LocalZeroMenuHost provides menus, LocalContentColor provides contentColor) {
+                io.github.neoruaa.glasmio.scaffold.GlasmioScaffold(
+                    topBar = { edge(topBar) }, bottomBar = { edge(bottomBar) },
+                    containerColor = containerColor, contentWindowInsets = contentWindowInsets, edgeBlur = glass,
+                ) { insets ->
+                    val face = io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop(containerColor)
+                    io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider(face) {
+                        CompositionLocalProvider(LocalZeroGlassBackdrop provides null) { content(insets) }
+                    }
+                }
+                menus.Overlay()
+            }
+        }
+        return
+    }
     val shell: @Composable (@Composable (PaddingValues) -> Unit) -> Unit = { body ->
         MaterialScaffold(
             topBar = {
@@ -78,7 +106,7 @@ fun ZeroAgentScaffold(
                             scheme.copy(surface = Color.Transparent, surfaceContainer = Color.Transparent,
                                 surfaceContainerLow = Color.Transparent)
                         }) {
-                            CompositionLocalProvider(LocalZeroStripHost provides null, content = topBar)
+                            topBar()
                         }
                     }
                 }
@@ -96,24 +124,23 @@ fun ZeroAgentScaffold(
             shell(content)
         } else {
             val menus = remember { ZeroMenuHost() }
-            val strips = remember { ZeroStripHost() }
-            CompositionLocalProvider(LocalZeroMenuHost provides menus) {
-                GlasmioBackdropHost<PaddingValues>(
-                    sampledContent = { insets ->
-                        CompositionLocalProvider(LocalZeroGlassBackdrop provides null, LocalZeroStripHost provides strips) {
-                            Box(Modifier.fillMaxSize().background(containerColor)) { content(insets) }
+            val source = io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop()
+            val active = source.takeIf { LocalZeroGlassSettings.current.enabled }
+            CompositionLocalProvider(LocalZeroMenuHost provides menus, LocalZeroGlassBackdrop provides active) {
+                io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider(source) {
+                    shell { insets ->
+                        CompositionLocalProvider(LocalZeroGlassBackdrop provides null) {
+                            val sample = if (active == null) Modifier else Modifier.glassBackdropSource(source).trackBackdropPosition(source)
+                            Box(Modifier.fillMaxSize().then(sample).background(containerColor)) {
+                                me.rerere.zeroagent.ui.designsystem.glass.ModalControlPlane(
+                                    io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop(containerColor),
+                                ) { CompositionLocalProvider(LocalZeroMenuHost provides menus) { content(insets) } }
+                            }
                         }
-                    },
-                    overlayContent = { source, body ->
-                        val active = if (LocalZeroGlassSettings.current.enabled) source else null
-                        CompositionLocalProvider(LocalZeroGlassBackdrop provides active, LocalZeroStripHost provides null) {
-                            shell(body)
-                            LocalZeroToastSources.current?.Register()
-                            strips.Overlay()
-                            menus.Overlay()
-                        }
-                    },
-                )
+                    }
+                    LocalZeroToastSources.current?.Register()
+                    menus.Overlay()
+                }
             }
         }
     }
@@ -125,12 +152,11 @@ fun ZeroAgentCard(
     shape: Shape = MaterialTheme.shapes.extraLarge,
     colors: CardColors = CardDefaults.cardColors(containerColor = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.surface),
     elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    border: BorderStroke? = BorderStroke(1.dp, me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle),
+    border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit,
-) = MaterialCard(
-    modifier = modifier,
-    shape = shape, colors = colors, elevation = elevation, border = border, content = content,
-)
+) = GlasmioCard(modifier = if (border == null) modifier else modifier.border(border, shape)) {
+    Column(content = content)
+}
 
 @Composable
 fun ZeroAgentCard(
@@ -140,14 +166,15 @@ fun ZeroAgentCard(
     shape: Shape = MaterialTheme.shapes.extraLarge,
     colors: CardColors = CardDefaults.cardColors(containerColor = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.surface),
     elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    border: BorderStroke? = BorderStroke(1.dp, me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle),
+    border: BorderStroke? = null,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val interactions = interactionSource ?: remember { MutableInteractionSource() }
-    MaterialCard(onClick = onClick, modifier = modifier.pressScale(interactions, enabled),
-        enabled = enabled, shape = shape, colors = colors, elevation = elevation,
-        border = border, interactionSource = interactions, content = content)
+    val framed = if (border == null) modifier else modifier.border(border, shape)
+    GlasmioCard(
+        modifier = if (enabled) framed else framed.semantics { disabled() },
+        onClick = onClick.takeIf { enabled },
+    ) { Column(content = content) }
 }
 
 @Composable
@@ -170,30 +197,30 @@ fun ZeroAgentOutlinedCard(
 fun ZeroAgentModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+    sheetState: io.github.neoruaa.glasmio.ui.GlasmioSheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    sheetGesturesEnabled: Boolean = true,
     shape: Shape = MaterialTheme.shapes.large,
     containerColor: Color = ZeroTheme.colors.surface,
     contentColor: Color = if (containerColor == Color.Transparent) MaterialTheme.colorScheme.onSurface else contentColorFor(containerColor),
     tonalElevation: Dp = 0.dp,
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
-    contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing },
+    contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top) },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
     borderOnContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    MaterialBottomSheet(
+    val face = ZeroTheme.colors.surfaceElevated
+    val source = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
+        ?: io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop(face)
+    io.github.neoruaa.glasmio.ui.GlasmioBottomSheet(
         onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState,
-        sheetMaxWidth = sheetMaxWidth, sheetGesturesEnabled = sheetGesturesEnabled,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        containerColor = ZeroTheme.colors.surfaceElevated.copy(alpha = 1f),
-        contentColor = ZeroTheme.colors.textPrimary, tonalElevation = 0.dp, scrimColor = ModalDim,
-        dragHandle = { if (dragHandle != null) dragHandle() else BottomSheetDefaults.DragHandle() },
-        contentWindowInsets = contentWindowInsets, properties = properties,
+        backdrop = source, title = "", fitContent = true,
+        dismissOnBackPress = properties.shouldDismissOnBackPress,
+        dismissOnClickOutside = properties.shouldDismissOnClickOutside,
+        contentWindowInsets = contentWindowInsets,
+        contentBackground = { Box(Modifier.matchParentSize().background(face)) },
     ) {
-        ZeroWindowMotion(sheet = true)
         val column = this
         me.rerere.zeroagent.ui.designsystem.glass.ModalControlPlane { column.content() }
     }
@@ -203,7 +230,7 @@ fun ZeroAgentModalBottomSheet(
 @Composable
 fun ZeroAgentFloatingToolSheet(
     onDismissRequest: () -> Unit,
-    sheetState: SheetState,
+    sheetState: io.github.neoruaa.glasmio.ui.GlasmioSheetState,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ZeroAgentModalBottomSheet(
@@ -211,14 +238,4 @@ fun ZeroAgentFloatingToolSheet(
         sheetState = sheetState,
         content = content,
     )
-}
-
-@Composable
-internal fun GlassModelMenu(modifier: Modifier, content: @Composable () -> Unit) {
-    val source = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
-    val popup = source?.let { rememberCrossWindowBackdrop(it) }
-    CompositionLocalProvider(LocalZeroStripHost provides null, LocalZeroGlassBackdrop provides popup,
-        me.rerere.zeroagent.ui.designsystem.glass.InsideGlassSurface provides false) {
-        Box(modifier) { me.rerere.zeroagent.ui.designsystem.glass.FrostedDialogPanel(MaterialTheme.shapes.large, content) }
-    }
 }

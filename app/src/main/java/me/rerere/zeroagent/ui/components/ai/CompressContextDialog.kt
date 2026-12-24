@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -157,14 +158,14 @@ fun CompressContextDialog(
         },
         confirmButton = {
             if (isLoading) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     currentDeferred?.cancel()
                     currentDeferred = null
                 }) {
                     Text(stringResource(R.string.cancel))
                 }
             } else {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     errorMessage = null
                     val targetTokens = targetTokensK.toIntOrNull()
                         ?.coerceIn(1, Int.MAX_VALUE / 1_000)
@@ -181,7 +182,7 @@ fun CompressContextDialog(
         },
         dismissButton = {
             if (!isLoading) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                     Text(stringResource(R.string.cancel))
                 }
             }

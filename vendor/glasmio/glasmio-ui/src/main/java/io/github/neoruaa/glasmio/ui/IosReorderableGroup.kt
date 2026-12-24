@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sh.calvin.reorderable.ReorderableColumn
@@ -46,6 +48,7 @@ import kotlin.math.abs
  *
  * The grabber is the only drag target, so vertical scrolling remains available from the rest of
  * each row. The caller receives the complete reordered list and owns persistence.
+ * [separatorStartInset] adds extra leading inset to slot dividers (e.g. to clear a leading icon).
  */
 @Composable
 fun <T> GlasmioReorderableGroup(
@@ -55,6 +58,7 @@ fun <T> GlasmioReorderableGroup(
     moveUpLabel: String,
     moveDownLabel: String,
     modifier: Modifier = Modifier,
+    separatorStartInset: Dp = 0.dp,
     itemContent: @Composable RowScope.(T) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -115,13 +119,17 @@ fun <T> GlasmioReorderableGroup(
                 // isDragging resets before the settle animation, so hiding an item-owned
                 // divider with that flag would make it reappear in mid-flight on release.
                 val rowHeight = 52.dp.roundToPx()
-                val inset = 16.dp.toPx()
+                val inset = 20.dp.toPx()
+                val startInset = inset + separatorStartInset.toPx().coerceAtLeast(0f)
+                val leftInset = if (layoutDirection == LayoutDirection.Ltr) startInset else inset
+                val rightInset = if (layoutDirection == LayoutDirection.Ltr) inset else startInset
+                if (size.width <= leftInset + rightInset) return@drawBehind
                 for (index in 1 until items.size) {
                     val y = (rowHeight * index).toFloat()
                     drawLine(
                         color = colors.separator,
-                        start = Offset(inset, y),
-                        end = Offset(size.width - inset, y),
+                        start = Offset(leftInset, y),
+                        end = Offset(size.width - rightInset, y),
                         strokeWidth = 1.dp.toPx(),
                     )
                 }
@@ -134,7 +142,7 @@ fun <T> GlasmioReorderableGroup(
                         .height(52.dp)
                         .onGloballyPositioned { rowCoordinates[index] = it }
                         .background(if (isDragging || liftedIndex == index) colors.elevatedBackground else Color.Transparent)
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     itemContent(item)

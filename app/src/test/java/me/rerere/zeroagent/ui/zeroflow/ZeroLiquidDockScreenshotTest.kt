@@ -19,7 +19,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -29,7 +28,6 @@ import java.io.File
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroDockLensTag
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidBottomBar
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidNavItem
@@ -47,19 +45,20 @@ class ZeroLiquidDockScreenshotTest {
     private val compose = createZeroFlowComposeRule()
     @get:Rule val rules = withZeroFlowTestActivity(compose)
     private val selected = mutableIntStateOf(0)
+    private val bounds = mutableMapOf<Int, androidx.compose.ui.geometry.Rect>()
     private val selections = mutableListOf<Int>()
 
     @Test
-    fun pressLiftsBeforeMovementAndDragOnlySelectsOnRelease() {
+    fun pressedTabKeepsItsTargetAndDragOnlySelectsOnRelease() {
         setDock()
         val first = compose.onNodeWithContentDescription("對話")
         val last = compose.onNodeWithContentDescription("我的")
-        val lens = compose.onNodeWithTag(ZeroDockLensTag)
         val start = first.fetchSemanticsNode().boundsInRoot.center
         val end = last.fetchSemanticsNode().boundsInRoot.center
         first.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(350)
-        lens.assertIsDisplayed()
+        first.assertIsDisplayed()
+        check(bounds.getValue(0).width > 0f)
         first.assertIsSelected()
         first.performTouchInput { moveTo(center + Offset((end.x - start.x) * .55f, 0f), 80) }
         compose.mainClock.advanceTimeBy(240)
@@ -135,8 +134,7 @@ class ZeroLiquidDockScreenshotTest {
             tab.performTouchInput { down(center); up() }
             compose.mainClock.advanceTimeBy(900)
             tab.assertIsSelected()
-            val lens = compose.onNodeWithTag(ZeroDockLensTag).fetchSemanticsNode()
-            val difference = kotlin.math.abs(lens.boundsInRoot.center.x - tab.fetchSemanticsNode().boundsInRoot.center.x)
+            val difference = kotlin.math.abs(bounds.getValue(index).center.x - tab.fetchSemanticsNode().boundsInWindow.center.x)
             check(difference <= 1f) { "density=$density tab=$index offset=$difference px" }
         }
         check(selections == listOf(1, 2, 0))
@@ -167,11 +165,12 @@ class ZeroLiquidDockScreenshotTest {
                     ZeroLiquidBottomBar(
                         modifier = Modifier.align(Alignment.BottomCenter),
                         items = listOf(
-                            ZeroLiquidNavItem("對話", ZeroIcons.Chat),
-                            ZeroLiquidNavItem("團隊", ZeroIcons.Puzzle),
-                            ZeroLiquidNavItem("我的", ZeroIcons.User),
+                            ZeroLiquidNavItem("對話", io.github.neoruaa.glasmio.icons.SfSymbol.House),
+                            ZeroLiquidNavItem("團隊", io.github.neoruaa.glasmio.icons.SfSymbol.Layers),
+                            ZeroLiquidNavItem("我的", io.github.neoruaa.glasmio.icons.SfSymbol.PersonFilled),
                         ),
                         selectedIndex = selected.intValue,
+                        onItemBounds = { index, rect -> bounds[index] = rect },
                         onSelect = { selections.add(it); selected.intValue = it },
                     )
                 },

@@ -128,9 +128,10 @@ class ZeroFlowSettingsPreferencesScreenshotTest {
         compose.runOnIdle { check(saved.single() in .68f..0.83f); check(saved.single() == live.floatValue) }
 
         for (position in listOf(.02f, .21f, .63f, .98f)) {
+            // Glasmio's native continuous slider moves its thumb on drag, not a track tap.
+            val start = live.floatValue
             slider.performTouchInput {
-                down(Offset(width * position, centerY))
-                up()
+                swipe(Offset(width * start, centerY), Offset(width * position, centerY))
             }
             compose.runOnIdle {
                 check(kotlin.math.abs(live.floatValue - position) < .09f)

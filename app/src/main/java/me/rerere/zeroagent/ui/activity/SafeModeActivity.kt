@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.activity
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -21,12 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,8 +54,9 @@ class SafeModeActivity : ComponentActivity() {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     topBar = {
-                        TopAppBar(
-                            colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,title = { Text(stringResource(R.string.safe_mode_title)) })
+                        GlasmioTopBar(
+                            title = stringResource(R.string.safe_mode_title),
+                        )
                     }
                 ) { innerPadding ->
                     Column(
@@ -71,8 +72,8 @@ class SafeModeActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        OutlinedButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(
+                            onClick = {
                                 startActivity(Intent(this@SafeModeActivity, RouteActivity::class.java))
                                 finish()
                             },
@@ -90,8 +91,8 @@ class SafeModeActivity : ComponentActivity() {
                                     text = stringResource(R.string.safe_mode_crash_report),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
-                                OutlinedButton(
-                                    shapes = ButtonDefaults.shapes(), onClick = {
+                                GlasmioButton(
+                                    onClick = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         cm.setPrimaryClip(ClipData.newPlainText("crash", stackTrace))
                                     }

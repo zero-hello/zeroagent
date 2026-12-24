@@ -1,9 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import me.rerere.zeroagent.ui.motion.MotionNavigationIcon
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.ai.provider.withCatalogCapabilities
 
@@ -36,37 +38,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.Checkbox
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
 import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import me.rerere.zeroagent.ui.components.ui.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -235,13 +219,13 @@ internal fun SettingProviderConfigPage(
                 Text(stringResource(R.string.setting_provider_page_delete_dialog_text))
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showDeleteDialog = false
                         onDelete()
                     }

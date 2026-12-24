@@ -1,6 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting.locallm
 
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -11,11 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,10 +56,20 @@ fun LocalRuntimeControls(vm: SettingLocalLlmViewModel) {
         capabilities?.let { caps ->
             Text(stringResource(R.string.local_v11_abi, caps.processAbi ?: "?", caps.deviceAbis.joinToString()))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = forceCpu || !caps.gpuAvailable, enabled = caps.cpuAvailable,
-                    onClick = { vm.setForceCpu(true) }, label = { Text("CPU") })
-                FilterChip(selected = !forceCpu && caps.gpuAvailable, enabled = caps.gpuAvailable,
-                    onClick = { vm.setForceCpu(false) }, label = { Text("GPU") })
+                GlasmioButton(
+                    onClick = { vm.setForceCpu(true) },
+                    modifier = Modifier.semantics { this.selected = forceCpu || !caps.gpuAvailable },
+                    emphasis = if (forceCpu || !caps.gpuAvailable) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                    size = GlasmioButtonSize.Small,
+                    enabled = caps.cpuAvailable,
+                ) { Text("CPU") }
+                GlasmioButton(
+                    onClick = { vm.setForceCpu(false) },
+                    modifier = Modifier.semantics { this.selected = !forceCpu && caps.gpuAvailable },
+                    emphasis = if (!forceCpu && caps.gpuAvailable) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                    size = GlasmioButtonSize.Small,
+                    enabled = caps.gpuAvailable,
+                ) { Text("GPU") }
             }
             Text(stringResource(when (caps.reason) {
                 LocalRuntimeSupport.Reason.NATIVE_LIBRARY -> R.string.local_v11_native_missing
@@ -67,7 +79,7 @@ fun LocalRuntimeControls(vm: SettingLocalLlmViewModel) {
             }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(stringResource(R.string.local_v11_actual_backend, accelerator ?: stringResource(R.string.local_v11_not_loaded)))
-        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = vm::reDetectAccelerator) { Text(stringResource(R.string.local_llm_re_detect)) }
+        GlasmioButton(onClick = vm::reDetectAccelerator) { Text(stringResource(R.string.local_llm_re_detect)) }
     }
 }
 
@@ -92,7 +104,7 @@ fun LocalDownloadControls(vm: SettingLocalLlmViewModel) {
         }
     }
     var showRestrictions by remember { mutableStateOf(false) }
-    TextButton(onClick = { showRestrictions = !showRestrictions }) {
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showRestrictions = !showRestrictions }) {
         Text(if (showRestrictions) "收起下載條件" else "下載條件")
     }
     if (showRestrictions) {
@@ -120,17 +132,17 @@ fun LocalDownloadControls(vm: SettingLocalLlmViewModel) {
         notificationAllowed = it
     }
     if (importing) {
-        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = vm::pauseDownload) {
+        GlasmioButton(onClick = vm::pauseDownload) {
             Text(stringResource(R.string.cancel))
         }
     } else if (progress != null || paused) Column(modifier = Modifier.fillMaxWidth()) {
         file?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         if (waiting) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_wait_for_the_network_power_charging_conditions), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.local_v11_background_download), style = MaterialTheme.typography.bodySmall)
-        if (!notificationAllowed && Build.VERSION.SDK_INT >= 33) TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+        if (!notificationAllowed && Build.VERSION.SDK_INT >= 33) GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
             requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }) { Text(stringResource(R.string.local_v11_allow_notifications)) }
-        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { if (progress != null) vm.pauseDownload() else vm.resumeDownload() }) {
+        GlasmioButton(onClick = { if (progress != null) vm.pauseDownload() else vm.resumeDownload() }) {
             Text(stringResource(if (progress != null) R.string.local_v11_pause else R.string.local_v11_resume))
         }
     }

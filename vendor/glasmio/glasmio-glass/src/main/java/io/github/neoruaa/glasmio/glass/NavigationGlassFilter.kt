@@ -20,6 +20,7 @@ import io.github.neoruaa.glasmio.glass.render.effects.blur
 import io.github.neoruaa.glasmio.glass.render.effects.vibrancy
 import io.github.neoruaa.glasmio.glass.render.isRuntimeShaderSupported
 import io.github.neoruaa.glasmio.glass.render.optics.GlassSdfShader
+import io.github.neoruaa.glasmio.glass.render.optics.NativeGlassBoundaryField
 import io.github.neoruaa.glasmio.glass.render.optics.NativeGlassRefractionFunctions
 import io.github.neoruaa.glasmio.glass.render.optics.NativeGlassSdfFunctions
 import io.github.neoruaa.glasmio.glass.render.optics.glassCornerRadii
@@ -40,8 +41,9 @@ internal class NativeGlassFilterField(
     val configure: (android.graphics.RuntimeShader) -> Unit,
 )
 
-internal fun nativeGlassCompletionFieldFunctions(functions: String): String {
+internal fun nativeGlassCompletionFieldFunctions(functions: String, needsRoundedField: Boolean = false): String {
     var result = functions
+    if (needsRoundedField && !functions.contains("float3 nativeGlassRoundedField(")) result += NativeGlassSdfFunctions
     val hasShapeField = functions.contains("navigationGlassShapeField(")
     if (!hasShapeField) result += """
 float3 navigationGlassShapeField(float2 point) { return navigationGlassField(point); }
@@ -54,6 +56,9 @@ float navigationGlassShadowDistance(float2 point) { return navigationGlassField(
 float3 navigationGlassOpticalFieldFromShape(float2 point, float3 rawShapeField) {
     return ${if (hasShapeField) "navigationGlassField(point)" else "rawShapeField"};
 }
+"""
+    if (!functions.contains("navigationGlassHighlightStrength(")) result += """
+float navigationGlassHighlightStrength(float2 gradient) { return 1.0; }
 """
     return result + when {
         functions == NativeDefaultFieldShader -> NativeDefaultOffsetDistances
@@ -97,7 +102,7 @@ internal const val NativeGlassAtlasBackingCopy = false
 internal fun BackdropEffectScope.nativeNavigationGlassFilter(
     profile: NavigationGlassGeometryProfile,
     isDark: Boolean,
-    blurRadiusOverridePx: Float?,
+    blurRadius: Float,
     refractionEnabled: Boolean,
     clear: Boolean,
     sourceOrigin: Offset? = null,
@@ -109,30 +114,19 @@ internal fun BackdropEffectScope.nativeNavigationGlassFilter(
     completion: NativeGlassCompletion? = null,
     darkFraction: Float = if (isDark) 1f else 0f,
     glassDiffusion: Float = DefaultGlassDiffusion,
+    pairedMenu: NativeGlassCompletionTopology? = null,
 ) {
     val diffusion = normalizeGlassDiffusion(glassDiffusion)
-    // A null radius follows the material. Explicit zero always keeps a sharp optical plane.
-    val baseRadius = blurRadiusOverridePx?.takeIf { it.isFinite() }?.coerceAtLeast(0f)
-        ?: (navigationGlassFrostPoints(diffusion) * density)
-    // Text and its bevel use different levels in the same native mip chain.
-    // Scale once in the capture's coordinate system, including animated menus.
-    val radius = if (baseRadius > 0f && !clear && profile.textCoverage > 0f) {
-        val textRadius = max(baseRadius, (5f + 3f * diffusion) * density)
-        baseRadius + (textRadius - baseRadius) * profile.textCoverage
-    } else baseRadius
+    val baseRadius = blurRadius.takeIf { it.isFinite() && it > 0f } ?: 0f
+    val radius = if (clear) clearGlassDiffusionBlurRadius(baseRadius, diffusion) else baseRadius
     if (!isRuntimeShaderSupported()) {
         if (!clear) vibrancy()
         if (radius > 0f) blur(radius)
         return
     }
     val source = renderEffect?.asAndroidRenderEffect()
-    val fillRadius = when {
-        radius <= 0f -> 0f
-        clear -> clearGlassDiffusionFillRadius(density, diffusion)
-        // The Regular legibility sample must span a text stroke even at the
-        // clear endpoint. The independent refracted ray keeps its native LOD.
-        else -> max(8f * density, radius * (8f / 5f))
-    }
+    val fillRadius = if (clear) clearGlassDiffusionFillRadius(density, diffusion)
+    else if (radius <= 0f) 0f else radius * (8f / 5f)
     val fillOpacity = fillFraction.coerceIn(0f, 1f)
     val fillWeights = if (clear) clearGlassDiffusionFillWeights(fillOpacity, diffusion)
     else regularGlassDiffusionFillWeights(darkFraction.coerceIn(0f, 1f), fillOpacity, diffusion)
@@ -147,7 +141,7 @@ internal fun BackdropEffectScope.nativeNavigationGlassFilter(
     val texture = sourceSize ?: Size(size.width + padding * 2f, size.height + padding * 2f)
     val pyramid = cachedResource("Glasmio.NativeMip.Pyramid") { NativeGlassMipPyramid(this) }
     if (useAtlas && nativeAtlasNavigationFilter(pyramid, source, texture, maximumLod, profile,
-            fillWeights, radius, fillRadius, outerOpacity, refractionEnabled, sourceOrigin, field, completion)) return
+            fillWeights, radius, fillRadius, outerOpacity, refractionEnabled, sourceOrigin, field, completion, pairedMenu)) return
     val levels = pyramid.levels(source, IntSize(ceil(texture.width).toInt(), ceil(texture.height).toInt()),
         maximumLod, NativeGlassMipKernel.Compute13Tap)
     val fieldFunctions = field?.shaderFunctions ?: NativeDefaultFieldShader
@@ -247,7 +241,7 @@ fun BackdropEffectScope.warmupNativeSheetGlass(
     nativeNavigationGlassFilter(
         profile = navigationGlassGeometryProfile(160f, NavigationGlassMaterial.RegularLarge),
         isDark = isDark,
-        blurRadiusOverridePx = null,
+        blurRadius = 5f * density,
         refractionEnabled = true,
         clear = false,
         field = null,
@@ -263,7 +257,6 @@ private data class NativeAtlasMaterialSourceKey(
     val nativeGammaStorage: Boolean,
     val completionTopology: NativeGlassCompletionTopology?,
     val samplingLayoutKey: String,
-    val hasOpticalStage: Boolean,
 )
 
 private data class NativeAtlasTwoRateOpticalSourceKey(
@@ -295,6 +288,7 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
     sourceOrigin: Offset?,
     field: NativeGlassFilterField?,
     completion: NativeGlassCompletion?,
+    pairedMenu: NativeGlassCompletionTopology?,
 ): Boolean {
     val storage = this as? BackdropEffectScopeImpl ?: return false
     // Store managed mip intermediates as working-space colors. Native-gamma channel
@@ -390,18 +384,25 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
         val vertArea = maxOf(vertRect.right, targetOutW).toLong() * maxOf(vertRect.bottom, targetOutH)
         val optRect = if (horizArea <= vertArea) horizRect else vertRect
         val packedSize = IntSize(maxOf(origRect.right, optRect.right), maxOf(origRect.bottom, optRect.bottom))
-        val stageASources = storage.cachedResource("Glasmio.NativeAtlas.twoRateOptical.sources") {
-            mutableMapOf<NativeAtlasTwoRateOpticalSourceKey, String>()
+        val stageBTopology = resolvedCompletion.programTopology()
+        val sharedProgram = field == null && stageBTopology.supportsRetainedMaterial() &&
+            atlas.hasRegularMipLayout && storage.supportsNativeGlassHardwareLinearSampling
+        val stageAShader = if (sharedProgram) {
+            retainedMaterialShader(atlas.colorManaged)
+        } else {
+            val stageASources = storage.cachedResource("Glasmio.NativeAtlas.twoRateOptical.sources") {
+                mutableMapOf<NativeAtlasTwoRateOpticalSourceKey, String>()
+            }
+            val stageAProgram = stageASources.getOrPut(NativeAtlasTwoRateOpticalSourceKey(
+                functions, atlas.colorManaged, atlas.nativeGammaStorage, atlas.samplingLayoutKey,
+            )) {
+                functions + atlas.samplingFunctions + NativeAtlasMaterialFunctions + NativeAtlasTwoRateOpticalMain
+            }
+            obtainRuntimeShader(
+                "Glasmio.NativeAtlas.twoRateOptical.${atlas.colorManaged}.${atlas.nativeGammaStorage}.layout=${atlas.samplingLayoutKey}.${functions.hashCode()}",
+                stageAProgram,
+            ).asAndroidRuntimeShader()
         }
-        val stageAProgram = stageASources.getOrPut(NativeAtlasTwoRateOpticalSourceKey(
-            functions, atlas.colorManaged, atlas.nativeGammaStorage, atlas.samplingLayoutKey,
-        )) {
-            functions + atlas.samplingFunctions + NativeAtlasMaterialFunctions + NativeAtlasTwoRateOpticalMain
-        }
-        val stageAShader = obtainRuntimeShader(
-            "Glasmio.NativeAtlas.twoRateOptical.${atlas.colorManaged}.${atlas.nativeGammaStorage}.layout=${atlas.samplingLayoutKey}.${functions.hashCode()}",
-            stageAProgram,
-        ).asAndroidRuntimeShader()
         atlas.configure(stageAShader)
         if (field == null) {
             stageAShader.setFloatUniform("size", size.width, size.height)
@@ -410,7 +411,6 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
         stageAShader.setFloatUniform("captureOrigin", origin.x, origin.y)
         stageAShader.setFloatUniform("pointScale", density)
         stageAShader.setFloatUniform("nativeAtlasRadii", radius, fillRadius)
-        stageAShader.setFloatUniform("nativeAtlasStrength", profile.intensity)
         stageAShader.setFloatUniform("nativeAtlasBlurParameters", profile.mainBlurDistance0, profile.mainBlurAlpha0, profile.mainBlurAlpha1)
         stageAShader.setFloatUniform("nativeAtlasLensParameters",
             if (refractionEnabled && profile.innerHeight > 0f) 1f / (profile.innerHeight * density) else 0f,
@@ -420,8 +420,12 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
         stageAShader.setFloatUniform("nativeAtlasFillWeights", fillWeights.darken,
             fillWeights.lighten, fillWeights.normal)
         stageAShader.setFloatUniform("nativeAtlasOuterOpacity", outerOpacity)
-        stageAShader.setFloatUniform("nativeOpticalOrigin", opticalOrigin.x, opticalOrigin.y)
-        stageAShader.setFloatUniform("nativeOpticalSize", opticalSize.width.toFloat(), opticalSize.height.toFloat())
+        if (sharedProgram) {
+            stageAShader.configureOpticalRegion(opticalOrigin, opticalSize)
+        } else {
+            stageAShader.setFloatUniform("nativeOpticalOrigin", opticalOrigin.x, opticalOrigin.y)
+            stageAShader.setFloatUniform("nativeOpticalSize", opticalSize.width.toFloat(), opticalSize.height.toFloat())
+        }
         val stage = NativeGlassTwoRateOpticalStage(
             effect = RenderEffect.createRuntimeShaderEffect(stageAShader, "content"),
             opticalOrigin = opticalOrigin,
@@ -430,14 +434,30 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
             opticalConsumerRect = optRect,
             packedConsumerInputSize = packedSize,
         )
-        val stageBTopology = resolvedCompletion.programTopology()
+        storage.materializeNativeGlassAtlas(atlas)
+        storage.effectTextureSize = packedSize
+        storage.materializedOpticalStage = stage
+        if (sharedProgram) {
+            val rects = storage.cachedResource("Glasmio.NativeAtlas.twoRateRects") { FloatArray(32 * 4) }
+            rects[2] = w.toFloat()
+            rects[3] = h.toFloat()
+            rects[4] = optRect.left.toFloat()
+            rects[5] = optRect.top.toFloat()
+            rects[6] = w.toFloat()
+            rects[7] = h.toFloat()
+            stageAShader.setFloatUniform("nativeAtlasRects", rects)
+            stageAShader.setFloatUniform("nativeAtlasBaseSize", w.toFloat(), h.toFloat())
+            stageAShader.setFloatUniform("nativeAtlasLastLevel", -1f)
+            configureNativeGlassCompletion(stageAShader, resolvedCompletion, storage, origin - opticalOrigin,
+                reuseAppearanceEndpoints = true, sharedShadow = true)
+            renderEffect = RenderEffect.createRuntimeShaderEffect(stageAShader, "content").asComposeRenderEffect()
+            return true
+        }
         val stageBSources = storage.cachedResource("Glasmio.NativeAtlas.twoRateComplete.sources") {
             mutableMapOf<NativeAtlasTwoRateCompletionSourceKey, String>()
         }
         val stageBProgram = stageBSources.getOrPut(NativeAtlasTwoRateCompletionSourceKey(functions, atlas.colorManaged, stageBTopology)) {
-            nativeGlassCompletionFieldFunctions(functions) +
-                (if (stageBTopology.hasSourceShadow && stageBTopology.hasShadow &&
-                    !functions.contains("float3 nativeGlassRoundedField(")) NativeGlassSdfFunctions else "") +
+            nativeGlassCompletionFieldFunctions(functions, stageBTopology.needsRoundedField) +
                 nativeGlassAtlasColorFunctions(atlas.colorManaged) +
                 NativeTwoRateCompletionSamplingFunctions +
                 (if (!atlas.colorManaged && stageBTopology.hasPressGlow) GlassColorSpaceShaderFunctions else "") +
@@ -456,45 +476,43 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
             origRect.width.toFloat(), origRect.height.toFloat())
         stageBShader.setFloatUniform("nativeTwoRateOpticalRect", optRect.left.toFloat(), optRect.top.toFloat(),
             optRect.width.toFloat(), optRect.height.toFloat())
-        storage.materializeNativeGlassAtlas(atlas)
-        storage.effectTextureSize = packedSize
-        storage.materializedOpticalStage = stage
-        configureNativeGlassCompletion(stageBShader, resolvedCompletion, storage, origin - opticalOrigin)
+        configureNativeGlassCompletion(stageBShader, resolvedCompletion, storage, origin - opticalOrigin,
+            reuseAppearanceEndpoints = field == null)
         renderEffect = RenderEffect.createRuntimeShaderEffect(stageBShader, "content").asComposeRenderEffect()
         return true
     }
-    val requestedTopology = completion?.programTopology()
+    val completionTopology = completion?.programTopology()
     // A morph can bind its own size and radii to the same default field program.
-    val shareOptics = Build.VERSION.SDK_INT >= 36 && functions == NativeDefaultFieldShader &&
+    val shareOptics = Build.VERSION.SDK_INT >= 36 && functions == NativeDefaultFieldShader && atlas.hasRegularMipLayout &&
         !atlas.nativeGammaStorage &&
         storage.supportsNativeGlassHardwareLinearSampling &&
-        (if (requestedTopology == null) storage.supportsRetainedOpticalStage
-         else requestedTopology == OrdinaryAtlasCompletion && (storage.nativeGlassHardwareRendering ||
-             atlas.hasRegularMipLayout))
-    val completionTopology = if (shareOptics) OrdinaryAtlasCompletion else requestedTopology
-    // Keep the full field source in the key so hash collisions retain source validation.
-    val sources = storage.cachedResource("Glasmio.NativeAtlas.material.sources") {
-        mutableMapOf<NativeAtlasMaterialSourceKey, String>()
+        (completionTopology?.supportsRetainedMaterial() ?: storage.supportsRetainedOpticalStage)
+    val menuTopology = pairedMenu?.takeIf {
+        atlas.hasRegularMipLayout && atlas.textureStages.isNotEmpty() && Build.VERSION.SDK_INT >= 36
     }
-    val program = if (shareOptics && atlas.hasRegularMipLayout) {
-        if (atlas.colorManaged) NativeRetainedCompletionProgramManaged else NativeRetainedCompletionProgram
-    } else sources.getOrPut(NativeAtlasMaterialSourceKey(
-        functions, atlas.colorManaged, atlas.nativeGammaStorage, completionTopology, atlas.samplingLayoutKey, shareOptics,
-    )) {
-        (if (completionTopology != null) nativeGlassCompletionFieldFunctions(functions) else functions) +
-            (if (completionTopology?.hasSourceShadow == true && completionTopology.hasShadow &&
-                !functions.contains("float3 nativeGlassRoundedField(")) NativeGlassSdfFunctions else "") +
-            atlas.samplingFunctions + NativeAtlasMaterialFunctions + if (completionTopology == null) NativeAtlasMaterialMain
-        else (if (!atlas.colorManaged && !atlas.nativeGammaStorage && completionTopology.hasPressGlow)
-            GlassColorSpaceShaderFunctions else "") +
-            nativeGlassCompletionShader(
-                completionTopology,
-                sharedOpticalStage = shareOptics,
-                customShadowDistance = functions.contains("navigationGlassShadowDistance("),
-            )
+    val shader = if (shareOptics) {
+        retainedMaterialShader(atlas.colorManaged)
+    } else if (menuTopology != null) {
+        storage.pairedMenuShader(functions, menuTopology)
+    } else {
+        val sources = storage.cachedResource("Glasmio.NativeAtlas.material.sources") {
+            mutableMapOf<NativeAtlasMaterialSourceKey, String>()
+        }
+        val program = sources.getOrPut(NativeAtlasMaterialSourceKey(
+            functions, atlas.colorManaged, atlas.nativeGammaStorage, completionTopology, atlas.samplingLayoutKey,
+        )) {
+            (if (completionTopology != null) nativeGlassCompletionFieldFunctions(functions, completionTopology.needsRoundedField) else functions) +
+                atlas.samplingFunctions + NativeAtlasMaterialFunctions + if (completionTopology == null) NativeAtlasMaterialMain
+            else (if (!atlas.colorManaged && !atlas.nativeGammaStorage && completionTopology.hasPressGlow)
+                GlassColorSpaceShaderFunctions else "") +
+                nativeGlassCompletionShader(
+                    completionTopology,
+                    customShadowDistance = functions.contains("navigationGlassShadowDistance("),
+                )
+        }
+        obtainRuntimeShader("Glasmio.NativeAtlas.material.${atlas.colorManaged}.${atlas.nativeGammaStorage}.${completion != null}.${completionTopology?.cacheKey ?: 0}.layout=${atlas.samplingLayoutKey}.${functions.hashCode()}",
+            program).asAndroidRuntimeShader()
     }
-    val shader = obtainRuntimeShader("Glasmio.NativeAtlas.material.${atlas.colorManaged}.${atlas.nativeGammaStorage}.${completion != null}.${completionTopology?.cacheKey ?: 0}.layout=${atlas.samplingLayoutKey}.${functions.hashCode()}",
-        program).asAndroidRuntimeShader()
     atlas.configure(shader)
     if (field == null) {
         shader.setFloatUniform("size", size.width, size.height)
@@ -503,7 +521,6 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
     shader.setFloatUniform("captureOrigin", origin.x, origin.y)
     shader.setFloatUniform("pointScale", density)
     shader.setFloatUniform("nativeAtlasRadii", radius, fillRadius)
-    shader.setFloatUniform("nativeAtlasStrength", profile.intensity)
     shader.setFloatUniform("nativeAtlasBlurParameters", profile.mainBlurDistance0, profile.mainBlurAlpha0, profile.mainBlurAlpha1)
     shader.setFloatUniform("nativeAtlasLensParameters",
         if (refractionEnabled && profile.innerHeight > 0f) 1f / (profile.innerHeight * density) else 0f,
@@ -514,10 +531,24 @@ private fun BackdropEffectScope.nativeAtlasNavigationFilter(
         fillWeights.lighten, fillWeights.normal)
     shader.setFloatUniform("nativeAtlasOuterOpacity", outerOpacity)
     storage.materializeNativeGlassAtlas(atlas)
-    if (completion != null) configureNativeGlassCompletion(shader, completion, storage, origin)
-    else if (shareOptics) shader.setFloatUniform("nativeOutputScale", -1f)
+    if (completion != null) configureNativeGlassCompletion(shader, completion, storage, origin,
+        reuseAppearanceEndpoints = field == null, sharedShadow = shareOptics)
+    else if (shareOptics) shader.configureOpticalRegion(Offset.Zero, atlas.baseSize)
+    else if (menuTopology != null) shader.setFloatUniform("nativeOutputScale", -1f)
     renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     return true
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun BackdropEffectScope.retainedMaterialShader(managed: Boolean) =
+    obtainRuntimeShader("Glasmio.NativeAtlas.retained.$managed",
+        if (managed) NativeRetainedCompletionProgramManaged else NativeRetainedCompletionProgram).asAndroidRuntimeShader()
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun android.graphics.RuntimeShader.configureOpticalRegion(origin: Offset, size: IntSize) {
+    setFloatUniform("nativeOutputScale", -1f)
+    setFloatUniform("nativeOutputOrigin", origin.x, origin.y)
+    setFloatUniform("nativeOutputSize", size.width.toFloat(), size.height.toFloat())
 }
 
 /** CPU radius packing and the AIR's piecewise explicit-LOD transform. */
@@ -526,8 +557,8 @@ internal fun nativeNavigationGlassLod(radius: Float): Float {
     return log2(if (packed < 2f) 1f + packed * .5f else packed).coerceAtLeast(0f)
 }
 
-internal const val NativeDefaultFieldShader = GlassSdfShader + """
-float3 navigationGlassField(float2 point) { return glassField(point, 0.0); }
+internal const val NativeDefaultFieldShader = GlassSdfShader + NativeGlassBoundaryField + """
+float3 navigationGlassField(float2 point) { return glassBoundaryField(point); }
 float3 navigationGlassOpticalFieldFromShape(float2 point, float3 rawShapeField) { return rawShapeField; }
 """
 
@@ -589,7 +620,6 @@ internal const val NativeAtlasMaterialFunctions = NativeGlassRefractionFunctions
 uniform float2 captureOrigin;
 uniform float pointScale;
 uniform float2 nativeAtlasRadii;
-uniform float nativeAtlasStrength;
 uniform float3 nativeAtlasBlurParameters;
 uniform float4 nativeAtlasLensParameters;
 uniform float3 nativeAtlasFillWeights;
@@ -607,10 +637,7 @@ float nativeAtlasBlurOpacity(float distance) {
 float3 nativeAtlasRayAddress(float2 coordinate, float3 field, bool outer) {
     float inverseHeight = outer ? nativeAtlasLensParameters.z : nativeAtlasLensParameters.x;
     float amount = outer ? nativeAtlasLensParameters.w : nativeAtlasLensParameters.y;
-    // Shape the shoulder, preserving the AIR endpoint and its zero derivative at the centre.
-    float depth = clamp(-field.x * inverseHeight, 0.0, 1.0);
-    float curve = 1.0 - .38 * nativeAtlasStrength * (1.0 - depth);
-    float displacement = nativeGlassDisplacement(field.x, inverseHeight * curve, amount);
+    float displacement = nativeGlassDisplacement(field.x, inverseHeight, amount);
     float lod = nativeGlassLod(nativeAtlasRadii.x * nativeAtlasBlurOpacity(field.x + displacement));
     return float3(coordinate + field.yz * displacement, lod);
 }
@@ -635,9 +662,7 @@ float4 nativeAtlasFiltered(float2 coordinate, float3 field) {
             address = float3(ray == 1 ? coordinate - offset : coordinate + offset, fillLod);
         }
         float4 sampleValue = nativeAtlasSample(address.xy, address.z);
-        if (ray == 0) {
-            inner = sampleValue;
-        }
+        if (ray == 0) inner = sampleValue;
         else if (ray == 1) fillPair = sampleValue;
         else if (ray == 2) fillPair = (fillPair + sampleValue) * .5;
         else outer = sampleValue;
@@ -651,8 +676,15 @@ float4 nativeAtlasFiltered(float2 coordinate, float3 field) {
     }
     float4 result = float4(color, 1.0);
     if (outerOpacity > 0.0) {
-        outer.rgb = nativeAtlasFlush(outer.rgb);
-        result = mix(result, outer, outerOpacity);
+        // QuartzCore samples the screen framebuffer with clamp_to_edge so outer rays stay opaque.
+        // Android's padded capture leaves transparent black beyond backdrop/screen edges; unpremultiply
+        // partial-alpha mip samples and attenuate by outer alpha so filtered.a stays 1.0 instead of
+        // producing invalid premultiplied RGB > A after the face matrix.
+        float outerAlpha = clamp(outer.a, 0.0, 1.0);
+        if (outerAlpha > .000001) {
+            float3 outerColor = nativeAtlasFlush(outer.rgb / outerAlpha);
+            result.rgb = mix(result.rgb, outerColor, outerOpacity * outerAlpha);
+        }
     }
     return result;
 }
@@ -666,6 +698,11 @@ internal val OrdinaryAtlasCompletion = NativeGlassCompletionTopology(
     hasTargetTintMatrix = false, hasSourceTintMatrix = false, hasShadow = false,
 )
 
+private val RetainedAtlasCompletion = OrdinaryAtlasCompletion.copy(hasShadow = true, hasTargetTintMatrix = true)
+
+private fun NativeGlassCompletionTopology.supportsRetainedMaterial() =
+    this == OrdinaryAtlasCompletion || this == RetainedAtlasCompletion
+
 // A negative last level identifies the retained pair. Each member has a full base grid.
 // Share the hardware-linear sampler across regular mips and stored-pair levels.
 private fun buildRetainedCompletionProgram(samplingFunctions: String): String =
@@ -675,7 +712,7 @@ float4 nativeStoredOrOptical(float2 coordinate, float3 field) {
     if (nativeAtlasLastLevel < 0.0) return nativeAtlasBilinear(coordinate, 1);
     return nativeAtlasFiltered(coordinate, field);
 }
-""" + nativeGlassCompletionShader(OrdinaryAtlasCompletion, retainedPair = true, sharedOpticalStage = true, customShadowDistance = false)
+""" + nativeGlassCompletionShader(RetainedAtlasCompletion, retainedPair = true, customShadowDistance = false)
 
 internal val NativeRetainedCompletionProgram: String by lazy {
     buildRetainedCompletionProgram(nativeRegularHardwareSdrSampling)
@@ -695,7 +732,7 @@ private const val NativeAtlasMaterialMain = """
 half4 main(float2 coordinate) {
 """ + NativeAtlasMaterialOutput + "}\n"
 
-private const val NativeAtlasOpticalStage = """    if (nativeOutputScale < 0.0) {
+internal const val NativeAtlasOpticalStage = """    if (nativeOutputScale < 0.0) {
 """ + NativeAtlasMaterialOutput + "    }\n"
 
 private const val NativeAtlasTwoRateOpticalMain = """

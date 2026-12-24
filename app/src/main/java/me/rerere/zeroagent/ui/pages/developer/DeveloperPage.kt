@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.developer
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -77,7 +81,10 @@ private fun DeveloperSections(openShowcase: () -> Unit) {
         }
     }
     ZeroAgentScaffold(topBar = {
-        TopAppBar(title = { Text(stringResource(R.string.accessibility_developer_options)) }, navigationIcon = { BackButton() })
+        GlasmioTopBar(
+            title = stringResource(R.string.accessibility_developer_options),
+            navigation = { BackButton() },
+        )
     }) { insets ->
         if (settings.developerMode) LazyColumn(
             modifier = Modifier.fillMaxSize().imePadding(),
@@ -104,7 +111,7 @@ private fun DeveloperSections(openShowcase: () -> Unit) {
                                     when (section) {
                                         Section.Optics -> {
                                             OpticsPanel()
-                                            TextButton(openShowcase) { Text(stringResource(R.string.zero_v6_showcase)) }
+                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = openShowcase) { Text(stringResource(R.string.zero_v6_showcase)) }
                                         }
                                         Section.Network -> {
                                             DeveloperToggle(stringResource(R.string.developer_record_requests), settings.aiLogLevel != AiLogLevel.OFF) { on ->
@@ -114,16 +121,16 @@ private fun DeveloperSections(openShowcase: () -> Unit) {
                                             }
                                             ApiPanel()
                                             GenerationPanel(settings, diagnostics) { update -> save(update = update) }
-                                            TextButton({ nav.navigate(Screen.Log) }) { Text(stringResource(R.string.setting_page_request_logs)) }
+                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Log) }) { Text(stringResource(R.string.setting_page_request_logs)) }
                                         }
                                         Section.Tools -> ToolInspector()
                                         Section.Logs -> {
                                             LogsPanel()
-                                            TextButton({ nav.navigate(Screen.SettingDoctor) }) { Text(stringResource(R.string.setting_page_doctor)) }
+                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.SettingDoctor) }) { Text(stringResource(R.string.setting_page_doctor)) }
                                         }
                                         Section.Reset -> {
                                             ResetPanel { nav.navigate(Screen.GettingStarted) }
-                                            TextButton({
+                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                                                 try { context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                                     Uri.fromParts("package", context.packageName, null))) }
                                                 catch (_: ActivityNotFoundException) { TopNotice.post(app.getString(R.string.developer_settings_unavailable)) }
@@ -169,5 +176,5 @@ private fun GenerationPanel(settings: Settings, diagnostics: AILoggingManager, s
         Text(if (options.showRequestTime) "$details · ${timeFormat.format(Date(request.timestampMillis))}" else details,
             style = MaterialTheme.typography.bodySmall)
     }
-    if (requests.isNotEmpty()) TextButton(diagnostics::clearLogs) { Text(stringResource(R.string.developer_clear_requests)) }
+    if (requests.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = diagnostics::clearLogs) { Text(stringResource(R.string.developer_clear_requests)) }
 }

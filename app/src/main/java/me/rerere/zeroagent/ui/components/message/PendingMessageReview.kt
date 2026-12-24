@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 import android.content.Context
 import androidx.compose.foundation.layout.Column
@@ -7,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,13 +52,13 @@ internal fun PendingMessageReviewButton(nodes: List<MessageNode>, onJump: (Uuid)
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
                 if (marked.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_pending_messages))
                 marked.forEach { node ->
-                    TextButton(onClick = { show = false; onJump(node.id) }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { show = false; onJump(node.id) }) {
                         Text(node.currentMessage.toText().trim().take(150).ifBlank { "附件或工具訊息" },
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { show = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { show = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

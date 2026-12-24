@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -172,8 +173,8 @@ fun TagsInput(
                 }
             }
         }, confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = {
                     if (tagName.isNotBlank()) {
                         val trimmedName = tagName.trim()
                         // 检查是否已存在同名标签
@@ -196,8 +197,8 @@ fun TagsInput(
                 Text(stringResource(R.string.confirm))
             }
         }, dismissButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = {
                     showAddDialog = false
                     tagName = ""
                     showError = false

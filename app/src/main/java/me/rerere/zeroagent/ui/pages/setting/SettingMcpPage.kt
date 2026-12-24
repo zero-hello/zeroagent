@@ -3,10 +3,14 @@
 
 package me.rerere.zeroagent.ui.pages.setting
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 import me.rerere.zeroagent.ui.motion.contentReveal
 
 
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import androidx.compose.foundation.clickable
@@ -35,7 +39,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
@@ -48,19 +51,11 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -273,8 +268,8 @@ private fun McpServerItem(
                 }
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         context.writeClipboardText(fullText)
                         errorDetail = null
                     }
@@ -283,7 +278,7 @@ private fun McpServerItem(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { errorDetail = null }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { errorDetail = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -399,10 +394,9 @@ private fun McpServerItem(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        Button(
-                            shapes = ButtonDefaults.shapes(), onClick = { mcpManager.startAuthorization(item, context) },
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                        ) {
+                        GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                            onClick = { mcpManager.startAuthorization(item, context) },
+                            ) {
                             Text(stringResource(R.string.zeroagent6_mcp_connect))
                         }
                     }
@@ -411,10 +405,9 @@ private fun McpServerItem(
                             text = stringResource(R.string.zeroagent6_mcp_browser),
                             style = MaterialTheme.typography.labelSmall,
                         )
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = { mcpManager.cancelAuthorization(item) },
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                        ) {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = { mcpManager.cancelAuthorization(item) },
+                            ) {
                             Text(stringResource(R.string.zeroagent6_mcp_cancel))
                         }
                     }
@@ -444,7 +437,7 @@ private fun McpServerConfigModal(state: EditState<McpServerConfig>) {
             onDismissRequest = {
                 state.dismiss()
             },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
         ) {
             Column(
                 modifier = Modifier
@@ -453,33 +446,15 @@ private fun McpServerConfigModal(state: EditState<McpServerConfig>) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SecondaryTabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    containerColor = Color.Transparent
-                ) {
-                    Tab(
-                        selected = pagerState.currentPage == 0,
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(0)
-                            }
-                        },
-                        text = {
-                            Text(stringResource(R.string.setting_mcp_page_basic_settings))
-                        }
-                    )
-                    Tab(
-                        selected = pagerState.currentPage == 1,
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(1)
-                            }
-                        },
-                        text = {
-                            Text(stringResource(R.string.setting_mcp_page_tools))
-                        }
-                    )
-                }
+                GlasmioSegmentedControl(
+                    items = listOf(
+                        0 to stringResource(R.string.setting_mcp_page_basic_settings),
+                        1 to stringResource(R.string.setting_mcp_page_tools),
+                    ),
+                    selected = pagerState.currentPage,
+                    onSelected = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
@@ -506,8 +481,8 @@ private fun McpServerConfigModal(state: EditState<McpServerConfig>) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = {
                             if (config.commonOptions.name.isNotBlank() && isValidMcpName(config.commonOptions.name)) {
                                 state.confirm()
                             }
@@ -626,13 +601,10 @@ private fun McpCommonOptionsConfigure(
                 is McpServerConfig.SseTransportServer -> 1
             }
 
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                transportTypes.forEachIndexed { index, type ->
-                    SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(index, transportTypes.size),
-                        onClick = {
+            GlasmioSegmentedControl(
+                items = transportTypes.mapIndexed { index, label -> index to label },
+                selected = currentTypeIndex,
+                onSelected = { index ->
                             if (index != currentTypeIndex) {
                                 val newConfig = when (index) {
                                     0 -> McpServerConfig.StreamableHTTPServer(
@@ -658,12 +630,8 @@ private fun McpCommonOptionsConfigure(
                                 update(newConfig)
                             }
                         },
-                        selected = index == currentTypeIndex
-                    ) {
-                        Text(type)
-                    }
-                }
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         HorizontalDivider()
@@ -813,8 +781,8 @@ private fun McpCommonOptionsConfigure(
                     }
                 }
 
-                Button(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                    onClick = {
                         val updatedHeaders = config.commonOptions.headers.toMutableList()
                         updatedHeaders.add("" to "")
                         update(
@@ -1040,7 +1008,7 @@ private fun McpImportModal(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
     ) {
         Column(
             modifier = Modifier
@@ -1073,11 +1041,11 @@ private fun McpImportModal(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                     Text(stringResource(R.string.cancel))
                 }
-                Button(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                    onClick = {
                         try {
                             val configs = parseMcpServersFromJson(jsonText.trim())
                             if (configs.isEmpty()) {

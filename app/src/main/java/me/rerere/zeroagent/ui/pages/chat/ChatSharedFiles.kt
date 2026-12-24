@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -72,10 +75,7 @@ private fun attachmentName(url: String, fallback: String): String =
 internal fun ChatSharedFilesSheet(conversation: Conversation, onDismiss: () -> Unit) {
     ZeroAgentModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
     ) {
         ChatSharedFilesContent(conversation)
     }
@@ -97,7 +97,12 @@ internal fun ChatSharedFilesContent(conversation: Conversation) {
         item(key = "filters") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("全部", "圖片", "文件").forEachIndexed { index, label ->
-                    FilterChip(selected == index, { selected = index }, label = { Text(label) })
+                    GlasmioButton(
+                        onClick = { selected = index },
+                        modifier = Modifier.semantics { this.selected = selected == index },
+                        emphasis = if (selected == index) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                        size = GlasmioButtonSize.Small,
+                    ) { Text(label) }
                 }
             }
         }

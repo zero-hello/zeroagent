@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.workflow.ui
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -96,7 +97,7 @@ fun WorkflowSecretsCard(vm: WorkflowsViewModel) {
                         name,
                         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     )
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { scope.launch { vm.deleteSecret(name) } }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { scope.launch { vm.deleteSecret(name) } }) {
                         Text(
                             stringResource(R.string.setting_page_workflow_detail_secret_delete),
                             color = MaterialTheme.colorScheme.error,
@@ -106,10 +107,9 @@ fun WorkflowSecretsCard(vm: WorkflowsViewModel) {
                 }
             }
         }
-        TextButton(
-            shapes = ButtonDefaults.shapes(), onClick = { showAdd = true },
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-        ) {
+        GlasmioButton(size = GlasmioButtonSize.Small,
+            onClick = { showAdd = true },
+            ) {
             Text(
                 stringResource(R.string.setting_page_workflow_detail_secret_add),
                 style = MaterialTheme.typography.bodySmall,
@@ -169,15 +169,15 @@ private fun AddSecretDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = { onSave(name, value) },
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = { onSave(name, value) },
                 enabled = nameOk && value.isNotEmpty(),
             ) {
                 Text(stringResource(R.string.setting_page_workflow_detail_secret_save))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(R.string.setting_page_workflow_detail_secret_cancel))
             }
         },

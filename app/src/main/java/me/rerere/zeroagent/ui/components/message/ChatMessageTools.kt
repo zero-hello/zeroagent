@@ -1,6 +1,11 @@
 package me.rerere.zeroagent.ui.components.message
 
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -20,17 +25,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.data.ai.tools.local.isShoppingPlatformChoice
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -276,10 +276,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
 
     if (showResult) {
         ModalBottomSheet(
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-            ),
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
             onDismissRequest = { showResult = false },
             content = {
                 Column {
@@ -334,13 +331,13 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                                 title = { Text(stringResource(R.string.confirm_tool_rerun_title)) },
                                 text = { Text(stringResource(R.string.confirm_tool_rerun_body, tool.toolName)) },
                                 confirmButton = {
-                                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                                         showRerunConfirmation = false
                                         rerun()
                                     }) { Text(stringResource(R.string.imggen_page_confirm)) }
                                 },
                                 dismissButton = {
-                                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                                         showRerunConfirmation = false
                                     }) { Text(stringResource(R.string.imggen_page_cancel)) }
                                 },
@@ -365,8 +362,8 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.End,
                             ) {
-                                TextButton(
-                                    shapes = ButtonDefaults.shapes(), onClick = {
+                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                    onClick = {
                                         showRerunConfirmation = true
                                     },
                                     enabled = !rerunInFlight,
@@ -494,12 +491,7 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                                 ) {
                                     q.options.forEach { option ->
                                         val selectedOptions = multiAnswers[q.id] ?: emptySet()
-                                        FilterChip(
-                                            selected = if (q.selectionType == "multi") {
-                                                option in selectedOptions
-                                            } else {
-                                                answers[q.id] == option
-                                            },
+                                        GlasmioButton(
                                             onClick = {
                                                 if (q.selectionType == "multi") {
                                                     multiAnswers[q.id] = if (option in selectedOptions) {
@@ -511,13 +503,23 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                                                     answers[q.id] = option
                                                 }
                                             },
-                                            label = {
+                                            modifier = Modifier.semantics { this.selected = if (q.selectionType == "multi") {
+                                                option in selectedOptions
+                                            } else {
+                                                answers[q.id] == option
+                                            } },
+                                            emphasis = if (if (q.selectionType == "multi") {
+                                                option in selectedOptions
+                                            } else {
+                                                answers[q.id] == option
+                                            }) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                                            size = GlasmioButtonSize.Small,
+                                        ) {
                                                 Text(
                                                     text = option,
                                                     style = MaterialTheme.typography.labelSmall,
                                                 )
-                                            },
-                                        )
+                                            }
                                     }
                                 }
                             }
@@ -553,8 +555,8 @@ private fun ChainOfThoughtScope.AskUserToolStep(
 
                 // Submit button
                 if (isPending && onToolAnswer != null) {
-                    FilledTonalButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                        onClick = {
                             val answerPayload = buildJsonObject {
                                 put("answers", buildJsonObject {
                                     questions.forEach { q ->

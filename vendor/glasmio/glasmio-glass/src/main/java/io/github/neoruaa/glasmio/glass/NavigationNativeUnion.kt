@@ -12,18 +12,24 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+internal val LiquidContactCapsule.cornerRadii: Offset
+    get() {
+        val radius = size.minDimension * .5f
+        return Offset(radius * bounds.width / size.width, radius * bounds.height / size.height)
+    }
+
 /** Native CASDF capsule elements, with the host's smoothness and no ovalization or Gaussian radius. */
 internal class NavigationNativeUnion private constructor(
     val first: LiquidContactCapsule,
     val second: LiquidContactCapsule?,
     val smoothness: Float,
+    val opticalDimension: Float,
     additional: List<LiquidContactCapsule> = emptyList(),
+    private val offAxis: Boolean = false,
 ) {
     private class Element(val capsule: LiquidContactCapsule) {
         val bounds = capsule.bounds
-        private val radius = capsule.size.minDimension * .5f
-        val radii = Offset(radius * bounds.width / capsule.size.width,
-            radius * bounds.height / capsule.size.height)
+        val radii = capsule.cornerRadii
         val field = RoundedMenuField(bounds, radii, normalMix = 0f)
 
         fun hasBoundedNormal(localCoordinateBound: Float): Boolean {
@@ -124,7 +130,11 @@ internal class NavigationNativeUnion private constructor(
         val other = b ?: return centerY
         val firstY = a.bounds.center.y
         val secondY = other.bounds.center.y
-        if (multipleElements.isNotEmpty() || abs(firstY - secondY) <= 1f || distance(x, centerY) <= 0f) return centerY
+        if (multipleElements.isNotEmpty()) {
+            if (!offAxis || distance(x, centerY) <= 0f) return centerY
+            return multipleElements.minBy { it.field.distance(x, it.bounds.center.y) }.bounds.center.y
+        }
+        if (abs(firstY - secondY) <= 1f || distance(x, centerY) <= 0f) return centerY
         return if (a.field.distance(x, firstY) <= other.field.distance(x, secondY)) firstY else secondY
     }
 
@@ -208,12 +218,12 @@ internal class NavigationNativeUnion private constructor(
             // Search the complete folded field. A third element may move the gap's
             // maximum away from the two original capsule edges' midpoint.
             var gap = ((before.bounds.right + after.bounds.left) * .5f).coerceIn(lo, hi)
-            var maximum = distance(gap, centerY)
+            var maximum = distance(gap, rayCenterY(gap))
             repeat(28) {
                 val x0 = lo + (hi - lo) / 3f
                 val x1 = hi - (hi - lo) / 3f
-                val d0 = distance(x0, centerY)
-                val d1 = distance(x1, centerY)
+                val d0 = distance(x0, rayCenterY(x0))
+                val d1 = distance(x1, rayCenterY(x1))
                 if (d0 > maximum) { maximum = d0; gap = x0 }
                 if (d1 > maximum) { maximum = d1; gap = x1 }
                 if (d0 < d1) lo = x0 else hi = x1
@@ -301,24 +311,26 @@ internal class NavigationNativeUnion private constructor(
     }
 
     companion object {
-        // ZeroAgent adopts LiquidGlass GlassUniforms.MAX_SHAPES for the packed field.
-        private const val MaximumUnionElements = 8
+        private const val MaximumUnionElements = 16
 
-        fun create(capsules: List<LiquidContactCapsule>, smoothness: Float): NavigationNativeUnion? {
+        fun create(capsules: List<LiquidContactCapsule>, smoothness: Float, allowOffAxisDrag: Boolean = false): NavigationNativeUnion? {
             if (capsules.isEmpty() || capsules.size > MaximumUnionElements) return null
-            if (capsules.size <= 2) return create(capsules.first(), capsules.getOrNull(1), smoothness)
+            if (capsules.size <= 2) return create(capsules.first(), capsules.getOrNull(1), smoothness, allowOffAxisDrag)
             if (!smoothness.isFinite() || smoothness <= 0f || capsules.any { c ->
                 c.size.width <= 0f || c.size.height <= 0f || c.bounds.width <= 0f || c.bounds.height <= 0f ||
                     !c.size.width.isFinite() || !c.size.height.isFinite() || !c.bounds.width.isFinite() ||
                     !c.bounds.height.isFinite() || !c.bounds.left.isFinite() || !c.bounds.top.isFinite() ||
                     !c.bounds.right.isFinite() || !c.bounds.bottom.isFinite()
             }) return null
-            if (capsules.maxOf { it.bounds.center.y } - capsules.minOf { it.bounds.center.y } > 1f) return null
+            val centerSpread = capsules.maxOf { it.bounds.center.y } - capsules.minOf { it.bounds.center.y }
+            val limit = if (allowOffAxisDrag) capsules.minOf { it.bounds.height } * .5f else 1f
+            if (centerSpread > limit) return null
             // CASDF folding follows physical order, regardless of the host's RTL order.
             val ordered = capsules.sortedWith(compareBy<LiquidContactCapsule> { it.bounds.center.x }
                 .thenBy { it.bounds.left }.thenBy { it.bounds.top }.thenBy { it.bounds.right }
                 .thenBy { it.bounds.bottom }.thenBy { it.size.width }.thenBy { it.size.height })
-            return NavigationNativeUnion(ordered[0], ordered[1], smoothness, ordered.drop(2))
+            return NavigationNativeUnion(ordered[0], ordered[1], smoothness, capsules.first().size.minDimension,
+                ordered.drop(2), offAxis = centerSpread > 1f)
         }
 
         fun create(
@@ -341,14 +353,14 @@ internal class NavigationNativeUnion private constructor(
             }
             val left = if (second == null || first.bounds.center.x <= second.bounds.center.x) first else second
             val right = if (second == null) null else if (left === first) second else first
-            return NavigationNativeUnion(left, right, smoothness)
+            return NavigationNativeUnion(left, right, smoothness, first.size.minDimension)
         }
     }
 }
 
 private const val NavigationNativeUnionShader = NativeGlassUnionSdfFunctions + """
-uniform float4 unionElements[8];
-uniform float2 unionRadii[8];
+uniform float4 unionElements[16];
+uniform float2 unionRadii[16];
 uniform float unionCount;
 uniform float unionSmoothness;
 uniform float2 unionScale;
@@ -356,8 +368,8 @@ uniform float2 unionTranslation;
 float3 navigationGlassShapeField(float2 point) {
     point = (point - unionTranslation) / unionScale;
     float3 a = float3(100000.0, 0.0, -1.0);
-    // Single SDF call site with dynamic early exit keeps the driver from unrolling all eight supercircle copies.
-    for (int i = 0; i < 8; ++i) {
+    // Single SDF call site with dynamic early exit keeps the driver from unrolling 16 supercircle copies.
+    for (int i = 0; i < 16; ++i) {
         if (float(i) >= unionCount) break;
         float4 element = unionElements[i];
         float3 b = nativeGlassUnionBoundaryField(point - element.xy, element.zw, unionRadii[i]);
@@ -375,4 +387,11 @@ float3 navigationGlassShapeField(float2 point) {
 }
 float3 navigationGlassField(float2 point) { return navigationGlassShapeField(point); }
 float3 navigationGlassOpticalFieldFromShape(float2 point, float3 rawShapeField) { return rawShapeField; }
+float navigationGlassHighlightStrength(float2 gradient) {
+    if (unionCount <= 1.0) return 1.0;
+    // Undo the shared affine transform so stretching the whole surface does not dim it.
+    // Opposing lobe normals cancel at the neck and must not regain full strength.
+    float2 mixedNormal = gradient * (unionScale / min(unionScale.x, unionScale.y));
+    return min(length(mixedNormal), 1.0);
+}
 """

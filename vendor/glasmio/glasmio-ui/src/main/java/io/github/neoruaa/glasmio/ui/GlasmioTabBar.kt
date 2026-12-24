@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntSize
-import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassAppearance
@@ -59,7 +58,6 @@ import io.github.neoruaa.glasmio.glass.rememberNavigationInnerShadows
 import io.github.neoruaa.glasmio.glass.render.Backdrop
 import io.github.neoruaa.glasmio.glass.render.rememberGlassMaterialContext
 import io.github.neoruaa.glasmio.glass.nativeControlLens
-import io.github.neoruaa.glasmio.glass.warmupNativeSheetGlass
 import io.github.neoruaa.glasmio.glass.render.backdrops.emptyBackdrop
 import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
 import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCombinedBackdrop
@@ -118,10 +116,13 @@ private fun <T> tabBarNaturalWidths(items: List<GlasmioTabItem<T>>): List<Dp> {
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = IosTypography.body
     return remember(items, density, textMeasurer, labelStyle) {
+        val regular = labelStyle.copy(fontWeight = FontWeight.SemiBold)
+        val selected = labelStyle.copy(fontWeight = FontWeight.Bold)
         items.map { item ->
+            val label = AnnotatedString(item.label)
             val width = maxOf(
-                textMeasurer.measure(AnnotatedString(item.label), labelStyle.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width,
-                textMeasurer.measure(AnnotatedString(item.label), labelStyle.copy(fontWeight = FontWeight.Bold), maxLines = 1).size.width,
+                textMeasurer.measure(label, regular, maxLines = 1).size.width,
+                textMeasurer.measure(label, selected, maxLines = 1).size.width,
             )
             with(density) { width.toDp() } + 32.dp
         } + GlasmioTabBarDefaults.ActionWidth
@@ -241,12 +242,17 @@ fun <T> GlasmioTabBar(
         val actionCount = if (onSidebarToggle != null) 2 else 1
         val actionWidthPx = minOf(with(density) { GlasmioTabBarDefaults.ActionWidth.toPx() }, totalWidthPx / actionCount)
         val sidebarWidthPx = if (onSidebarToggle != null) actionWidthPx else 0f
-        val labelWidthsPx = naturalWidths.dropLast(1).map { with(density) { it.toPx() } }
         val labelSpace = (totalWidthPx - actionWidthPx * actionCount).coerceAtLeast(.001f)
-        val labelRatio = labelSpace / labelWidthsPx.sum().coerceAtLeast(1f)
-        val widthsPx = labelWidthsPx.map { (it * labelRatio).coerceAtLeast(.001f) } + actionWidthPx
-        val lefts = widthsPx.runningFold(sidebarWidthPx, Float::plus).dropLast(1)
-        val centers = widthsPx.indices.map { lefts[it] + widthsPx[it] / 2f }
+        val (widthsPx, lefts, centers) = remember(naturalWidths, density, labelSpace, actionWidthPx, sidebarWidthPx) {
+            val labels = FloatArray(naturalWidths.lastIndex) { with(density) { naturalWidths[it].toPx() } }
+            val ratio = labelSpace / labels.sum().coerceAtLeast(1f)
+            val widths = List(naturalWidths.size) { index ->
+                if (index == labels.size) actionWidthPx else (labels[index] * ratio).coerceAtLeast(.001f)
+            }
+            var start = sidebarWidthPx
+            val offsets = List(widths.size) { index -> start.also { start += widths[index] } }
+            Triple(widths, offsets, List(widths.size) { offsets[it] + widths[it] / 2f })
+        }
         val currentWidths by rememberUpdatedState(widthsPx)
         val currentCenters by rememberUpdatedState(centers)
         val currentLefts by rememberUpdatedState(lefts)
@@ -373,7 +379,7 @@ fun <T> GlasmioTabBar(
         @Composable
         fun RowScope.Labels(interactive: Boolean) {
             if (onSidebarToggle != null) Box(
-                Modifier.weight(sidebarWidthPx).fillMaxHeight().clip(Capsule())
+                Modifier.weight(sidebarWidthPx).fillMaxHeight().clip(ConvexCapsule)
                     .then(if (interactive && isInteractive) Modifier
                         .semantics { contentDescription = sidebarToggleLabel }
                         .clickable(interactionSource = null, indication = null, role = Role.Button,
@@ -387,7 +393,7 @@ fun <T> GlasmioTabBar(
             tabs.forEachIndexed { index, item ->
                 val selected = index == selectedIndex
                 Box(
-                    Modifier.weight(widthsPx[index]).fillMaxHeight().clip(Capsule())
+                    Modifier.weight(widthsPx[index]).fillMaxHeight().clip(ConvexCapsule)
                         .then(if (interactive) Modifier else Modifier.graphicsLayer {
                             val scale = 1f + .16f * animation.pressProgress
                             scaleX = scale
@@ -397,29 +403,38 @@ fun <T> GlasmioTabBar(
                             .onGloballyPositioned { onSearchBoundsChanged(it.boundsInWindow()) } else Modifier)
                         .then(if (interactive && isInteractive) Modifier
                             .semantics { contentDescription = item.contentDescription }
+                            .glasmioBadgeSemantics(item.badge)
                             .selectable(selected, interactionSource = null, indication = null, role = Role.Tab,
                                 onClick = { onUserSelected(item.key) }) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (item.key == searchKey) SfIcon(SfSymbol.Search, null, size = 17.dp,
-                        inkHeight = 17.dp, weight = FontWeight.SemiBold, fitGlyphToBounds = false,
-                        tint = if (!interactive) colors.accent else if (selected)
-                            androidx.compose.ui.graphics.lerp(colors.accent, colors.content, animation.pressProgress)
-                            else colors.content)
-                    else BasicText(item.label,
-                        style = if (interactive) labelStyle else labelStyle.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        color = {
-                            if (!interactive) colors.accent else if (selected)
+                    if (item.key == searchKey) {
+                        SfIcon(SfSymbol.Search, null, size = 17.dp,
+                            inkHeight = 17.dp, weight = FontWeight.SemiBold, fitGlyphToBounds = false,
+                            tint = if (!interactive) colors.accent else if (selected)
                                 androidx.compose.ui.graphics.lerp(colors.accent, colors.content, animation.pressProgress)
-                            else colors.content
-                        })
+                                else colors.content)
+                    } else {
+                        BasicText(item.label,
+                            style = if (interactive) labelStyle else labelStyle.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                            color = {
+                                if (!interactive) colors.accent else if (selected)
+                                    androidx.compose.ui.graphics.lerp(colors.accent, colors.content, animation.pressProgress)
+                                else colors.content
+                            })
+                    }
+                    // A badge is an overlay, so notification changes leave the cell and lens fixed.
+                    item.badge?.let { badge ->
+                        GlasmioBadge(badge, Modifier.align(Alignment.TopEnd).padding(end = 8.dp)
+                            .clearAndSetSemantics { })
+                    }
                 }
             }
         }
         Row(Modifier.fillMaxSize()
-            .padding(GlasmioTabBarDefaults.ContentPadding).clip(Capsule())
+            .padding(GlasmioTabBarDefaults.ContentPadding).clip(ConvexCapsule)
             .then(panelTransform)) { Labels(interactive = true) }
 
         if (selectedIndex >= 0 && appearance.usesRefraction) Row(
@@ -429,44 +444,46 @@ fun <T> GlasmioTabBar(
                 }.then(panelTransform).padding(GlasmioTabBarDefaults.ContentPadding),
         ) { Labels(interactive = false) }
 
-        if (selectedIndex >= 0) Box(
-            Modifier.align(AbsoluteAlignment.TopLeft).graphicsLayer {
-                val center = if (isLtr) paddingPx + animation.centerPx else surfaceWidthPx - paddingPx - animation.centerPx
-                val panelCenter = surfaceWidthPx / 2f
-                translationX = panelCenter + (center - panelCenter) * panelScale() + panelOffset() - size.width / 2f
-                translationY = GlasmioTabBarDefaults.ContentPadding.toPx()
-            }.height(GlasmioTabBarDefaults.IndicatorHeight).clearAndSetSemantics { }
-                .layout { measurable, constraints ->
-                    val width = indicatorWidthPx
-                    val child = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                    layout(child.width, child.height) { child.place(0, 0) }
-                }.testTag("LandscapeNavigationIndicator"),
-        ) {
-            Box(Modifier.fillMaxSize().layout { measurable, constraints ->
-                val progress = if (appearance.usesRefraction) animation.pressProgress else 0f
-                val width = (constraints.maxWidth + 16.dp.toPx() * progress).roundToInt().coerceAtLeast(1)
-                val height = (constraints.maxHeight + 16.dp.toPx() * progress).roundToInt().coerceAtLeast(1)
-                val child = measurable.measure(Constraints.fixed(width, height))
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    child.place((constraints.maxWidth - width) / 2, (constraints.maxHeight - height) / 2)
-                }
-            }.testTag("LandscapeNavigationLiftedLens")
-                .drawPlainBackdrop(
-                    backdrop = if (appearance.usesRefraction) indicatorBackdrop else emptyBackdrop(),
-                    shape = { Capsule() }, effects = {
-                        if (appearance.usesRefraction) nativeControlLens(
-                            style = NativeControlLensStyle.TabBarIndicator,
-                            liftProgress = animation.pressProgress,
-                            isDark = colors.isDark, liftedContent = labelsBackdrop,
-                        )
-                    }, layerBlock = {
-                        scaleX = panelScale() * animation.scaleX
-                        scaleY = panelScale() * animation.scaleY
-                        translationX = animation.flexOffsetPx * if (isLtr) 1f else -1f
-                    }, onDrawSurface = {
-                        if (!appearance.usesRefraction) drawRect(colors.content.copy(alpha = .1f))
-                    },
-                ))
+        if (selectedIndex >= 0) {
+            Box(
+                Modifier.align(AbsoluteAlignment.TopLeft).graphicsLayer {
+                    val center = if (isLtr) paddingPx + animation.centerPx else surfaceWidthPx - paddingPx - animation.centerPx
+                    val panelCenter = surfaceWidthPx / 2f
+                    translationX = panelCenter + (center - panelCenter) * panelScale() + panelOffset() - size.width / 2f
+                    translationY = GlasmioTabBarDefaults.ContentPadding.toPx()
+                }.height(GlasmioTabBarDefaults.IndicatorHeight).clearAndSetSemantics { }
+                    .layout { measurable, constraints ->
+                        val width = indicatorWidthPx
+                        val child = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                        layout(child.width, child.height) { child.place(0, 0) }
+                    }.testTag("LandscapeNavigationIndicator"),
+            ) {
+                Box(Modifier.fillMaxSize().layout { measurable, constraints ->
+                    val progress = if (appearance.usesRefraction) animation.pressProgress else 0f
+                    val width = (constraints.maxWidth + 16.dp.toPx() * progress).roundToInt().coerceAtLeast(1)
+                    val height = (constraints.maxHeight + 16.dp.toPx() * progress).roundToInt().coerceAtLeast(1)
+                    val child = measurable.measure(Constraints.fixed(width, height))
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        child.place((constraints.maxWidth - width) / 2, (constraints.maxHeight - height) / 2)
+                    }
+                }.testTag("LandscapeNavigationLiftedLens")
+                    .drawPlainBackdrop(
+                        backdrop = if (appearance.usesRefraction) indicatorBackdrop else emptyBackdrop(),
+                        shape = { Capsule() }, effects = {
+                            if (appearance.usesRefraction) nativeControlLens(
+                                style = NativeControlLensStyle.TabBarIndicator,
+                                liftProgress = animation.pressProgress,
+                                isDark = colors.isDark, liftedContent = labelsBackdrop,
+                            )
+                        }, layerBlock = {
+                            scaleX = panelScale() * animation.scaleX
+                            scaleY = panelScale() * animation.scaleY
+                            translationX = animation.flexOffsetPx * if (isLtr) 1f else -1f
+                        }, onDrawSurface = {
+                            if (!appearance.usesRefraction) drawRect(colors.content.copy(alpha = .1f))
+                        },
+                    ))
+            }
         }
         if (isInteractive) Box(
             Modifier.fillMaxSize()
@@ -477,43 +494,7 @@ fun <T> GlasmioTabBar(
                 .then(animation.gestureModifier(highlight)),
         )
         if (selectedIndex >= 0 && appearance.usesRefraction && isRuntimeShaderSupported()) {
-            var warmed by remember { mutableStateOf(false) }
-            if (!warmed) {
-                LaunchedEffect(Unit) {
-                    withFrameNanos { }
-                    withFrameNanos { warmed = true }
-                }
-                Box(
-                    Modifier
-                        .size(8.dp, 8.dp)
-                        .clearAndSetSemantics { }
-                        .graphicsLayer { alpha = 0.004f }
-                        .drawPlainBackdrop(
-                            backdrop = emptyBackdrop(),
-                            shape = { Capsule() },
-                            effects = {
-                                nativeControlLens(
-                                    style = NativeControlLensStyle.TabBarIndicator,
-                                    liftProgress = 0.5f,
-                                    isDark = colors.isDark,
-                                    liftedContent = emptyBackdrop(),
-                                )
-                            },
-                        ),
-                )
-                Box(
-                    Modifier
-                        .size(24.dp, 24.dp)
-                        .clearAndSetSemantics { }
-                        .graphicsLayer { alpha = 0.004f }
-                        .drawPlainBackdrop(
-                            backdrop = emptyBackdrop(),
-                            shape = { ContinuousRoundedRectangle(8.dp) },
-                            samplingScale = { _, _ -> 0.5f },
-                            effects = { warmupNativeSheetGlass(colors.isDark, appearance.resolvedGlassDiffusion) },
-                        ),
-                )
-            }
+            NavigationIndicatorLensWarmup(isDark = colors.isDark)
         }
     }
 }

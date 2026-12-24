@@ -1,5 +1,13 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -12,10 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -77,27 +82,33 @@ internal fun ChatModelSetupCard(
                 Text(stringResource(R.string.chat_setup_body), style = MaterialTheme.typography.bodyMedium)
                 var choosingProvider by remember { mutableStateOf(false) }
                 Box {
-                    Button(
-                        onClick = { if (providers.isEmpty()) onAllProvidersClick() else choosingProvider = true },
-                    ) { Text(stringResource(R.string.chat_setup_provider)) }
-                    me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
-                        expanded = choosingProvider,
-                        onDismissRequest = { choosingProvider = false },
-                        containerColor = ZeroTheme.colors.surfaceElevated,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 4.dp,
-                        border = BorderStroke(1.dp, ZeroTheme.colors.borderSubtle),
-                    ) {
+                    GlasmioMenu(
+                        expanded = choosingProvider, onExpandedChange = { choosingProvider = it },
+                        itemCount = providers.size + 1,
+                        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+                        keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                        anchor = { toggle ->
+                            Button(
+                                onClick = { if (providers.isEmpty()) onAllProvidersClick() else toggle() },
+                            ) { Text(stringResource(R.string.chat_setup_provider)) }
+                        },
+                    ) { _, _ ->
                         providers.forEach { provider ->
-                            DropdownMenuItem(text = { Text(provider.name) }, onClick = {
+                            GlasmioMenuItem(
+                                title = provider.name,
+                                onClick = {
                                 choosingProvider = false
                                 onProviderClick(provider)
-                            })
+                            },
+                            )
                         }
-                        DropdownMenuItem(text = { Text(stringResource(R.string.chat_setup_all_providers)) }, onClick = {
+                        GlasmioMenuItem(
+                            title = stringResource(R.string.chat_setup_all_providers),
+                            onClick = {
                             choosingProvider = false
                             onAllProvidersClick()
-                        })
+                        },
+                        )
                     }
                 }
                 if (canOfferLocal) StarterGgufDownload()
@@ -125,7 +136,7 @@ private fun StarterGgufDownload() {
         return
     }
     if (starter.file !in installedModels) {
-        OutlinedButton(
+        GlasmioButton(
             onClick = { vm.startManualDownload(starter.resolveUrl()) },
             enabled = progress == null && !paused && capabilities?.cpuAvailable == true,
         ) {

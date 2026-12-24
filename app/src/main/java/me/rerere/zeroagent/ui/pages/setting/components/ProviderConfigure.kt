@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -28,15 +31,10 @@ import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -239,17 +237,12 @@ private fun OpenRouterRoutingSection(
     // Sort
     val sortOptions = listOf(null, "price", "throughput", "latency")
     val sortLabels = listOf("Auto", "Price", "Throughput", "Latency")
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        sortOptions.forEachIndexed { index, option ->
-            SegmentedButton(
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = sortOptions.size),
-                selected = routing.sort == option,
-                onClick = { onChange(routing.copy(sort = option)) },
-                label = {
-                    // Equal-width segments are ~1/4 of the row, so the longest label
-                    // ("Throughput") would wrap to two lines and break the pill on
-                    // narrow screens. Keep it single-line and shrink to fit instead.
-                    Text(
+    GlasmioSegmentedControl(
+        items = sortLabels.mapIndexed { index, label -> index to label },
+        selected = sortOptions.indexOf(routing.sort),
+        onSelected = { index -> onChange(routing.copy(sort = sortOptions[index])) },
+        modifier = Modifier.fillMaxWidth(),
+        itemContent = { index, _ -> Text(
                         sortLabels[index],
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
@@ -258,11 +251,8 @@ private fun OpenRouterRoutingSection(
                             maxFontSize = 14.sp,
                             stepSize = 1.sp,
                         ),
-                    )
-                },
-            )
-        }
-    }
+                    ) },
+    )
 
     OutlinedTextField(
         value = listToText(routing.order),
@@ -419,26 +409,15 @@ private fun ProviderConfigureClaude(
 
     if (provider.promptCaching) {
         Text(stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl))
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            ClaudePromptCacheTtl.entries.forEachIndexed { index, ttl ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = ClaudePromptCacheTtl.entries.size
-                    ),
-                    label = {
-                        Text(
-                            when (ttl) {
+        GlasmioSegmentedControl(
+            items = ClaudePromptCacheTtl.entries.map { ttl -> ttl to when (ttl) {
                                 ClaudePromptCacheTtl.FIVE_MINUTES -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_5m)
                                 ClaudePromptCacheTtl.ONE_HOUR -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_1h)
-                            }
-                        )
-                    },
-                    selected = provider.promptCacheTtl == ttl,
-                    onClick = { onEdit(provider.copy(promptCacheTtl = ttl)) }
-                )
-            }
-        }
+                            } },
+            selected = provider.promptCacheTtl,
+            onSelected = { ttl -> onEdit(provider.copy(promptCacheTtl = ttl)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -546,8 +525,8 @@ internal fun ProviderVertexSettings(
     }
 
     if (provider.vertexAI && provider.useServiceAccount) {
-        OutlinedButton(
-            shapes = ButtonDefaults.shapes(), onClick = { serviceAccountJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+        GlasmioButton(
+            onClick = { serviceAccountJsonLauncher.launch(arrayOf("application/json", "*/*")) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.setting_provider_page_import_service_account_json))
@@ -629,17 +608,11 @@ private fun ColumnScope.ProviderConfigureAICore(
     // docs/superpowers/specs/2026-05-04-aicore-provider-design.md.
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.setting_provider_aicore_release_stage), modifier = Modifier.weight(1f))
-        SingleChoiceSegmentedButtonRow {
-            val stages = me.rerere.ai.provider.AICoreReleaseStage.entries
-            stages.forEachIndexed { index, stage ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = stages.size),
-                    label = { Text(stage.name) },
-                    selected = provider.releaseStage == stage,
-                    onClick = { onEdit(provider.copy(releaseStage = stage)) },
-                )
-            }
-        }
+        GlasmioSegmentedControl(
+            items = me.rerere.ai.provider.AICoreReleaseStage.entries.map { it to it.name },
+            selected = provider.releaseStage,
+            onSelected = { onEdit(provider.copy(releaseStage = it)) },
+        )
     }
 
     Text(
@@ -783,8 +756,8 @@ private fun ColumnScope.ProviderConfigureLiteRT(
                 modifier = Modifier.weight(1f),
                 singleLine = true,
             )
-            OutlinedButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(
+                onClick = {
                     maxTokensInput = ""
                     vm.setMaxNumTokensOverride(null)
                 },
@@ -817,7 +790,7 @@ private fun ColumnScope.ProviderConfigureLiteRT(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 provider.models.forEach { model ->
-                    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { vm.deleteModel(model.modelId) }) {
+                    GlasmioButton(onClick = { vm.deleteModel(model.modelId) }) {
                         Text(
                             text = stringResource(R.string.local_llm_delete_model) +
                                 if (provider.models.size > 1) " ${model.modelId}" else "",
@@ -876,8 +849,8 @@ private fun ColumnScope.ProviderConfigureLlamaCpp(
     )
 
     // Install a GGUF the user already has on-device, via the storage file picker.
-    OutlinedButton(
-        shapes = ButtonDefaults.shapes(), onClick = { filePicker.launch(arrayOf("application/octet-stream")) },
+    GlasmioButton(
+        onClick = { filePicker.launch(arrayOf("application/octet-stream")) },
         enabled = downloadProgress == null,
     ) {
         Text(stringResource(R.string.local_llm_llamacpp_import_action))
@@ -1202,7 +1175,7 @@ private fun InstalledModelRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { renaming = false }) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { renaming = false }) {
                 Text(stringResource(R.string.cancel))
             }
             Spacer(Modifier.weight(1f))
@@ -1240,10 +1213,9 @@ private fun InstalledModelRow(
                             color = MaterialTheme.colorScheme.error,
                         )
                         if (allowVisionRetry) {
-                            TextButton(
-                                shapes = ButtonDefaults.shapes(), onClick = onRetryVision,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            ) {
+                            GlasmioButton(size = GlasmioButtonSize.Small,
+                                onClick = onRetryVision,
+                                ) {
                                 Text(
                                     stringResource(R.string.local_llm_vision_retry),
                                     style = MaterialTheme.typography.labelSmall,
@@ -1281,7 +1253,7 @@ private fun InstalledModelRow(
             title = { Text(stringResource(R.string.local_llm_delete_confirm_title)) },
             text = { Text(stringResource(R.string.local_llm_delete_confirm_message, model.displayName)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     confirmDelete = false
                     onDelete()
                 }) {
@@ -1289,7 +1261,7 @@ private fun InstalledModelRow(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmDelete = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -1329,8 +1301,8 @@ fun ColumnScope.LocalModelDownloadContent(provider: ProviderSetting) {
         ) {
             Text(stringResource(R.string.local_llm_install_url_action))
         }
-        OutlinedButton(
-            shapes = ButtonDefaults.shapes(), onClick = { vm.startDefaultDownload() },
+        GlasmioButton(
+            onClick = { vm.startDefaultDownload() },
             enabled = downloadProgress == null,
         ) {
             Text(stringResource(R.string.local_llm_download_default))
@@ -1458,7 +1430,7 @@ fun ColumnScope.LocalModelDownloadContent(provider: ProviderSetting) {
                 }
             }
             if (hfSearchHasMore) {
-                OutlinedButton(
+                GlasmioButton(
                     onClick = vm::loadMoreHuggingFace,
                     enabled = !hfSearchInProgress,
                     modifier = Modifier.fillMaxWidth(),
@@ -1467,7 +1439,7 @@ fun ColumnScope.LocalModelDownloadContent(provider: ProviderSetting) {
                 }
             }
         } else {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { vm.clearHuggingFaceSelection() }) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { vm.clearHuggingFaceSelection() }) {
                 Text(stringResource(R.string.local_llm_hf_back_to_results))
             }
             when (val filesResult = hfSelectedRepoFiles) {

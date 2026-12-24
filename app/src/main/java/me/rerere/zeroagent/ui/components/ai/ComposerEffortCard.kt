@@ -87,29 +87,9 @@ internal fun ComposerEffortCard(
             enabled = enabled && positions.size > 1,
             valueRange = 0f..positions.lastIndex.coerceAtLeast(1).toFloat(),
             backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-            activeTrack = Modifier.effortBand(),
+            trackConfiguration = androidx.compose.runtime.remember(positions.size) {
+                io.github.neoruaa.glasmio.ui.GlasmioSliderTrackConfiguration(numberOfTicks = positions.size.coerceAtLeast(2))
+            },
         )
-    }
-}
-
-@Composable
-private fun Modifier.effortBand(): Modifier {
-    val phase = if (rememberMotionEnabled()) {
-        rememberInfiniteTransition(label = "effort").animateFloat(
-            initialValue = 0f, targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing)), label = "effort colors",
-        )
-    } else null
-    return clip(CircleShape).drawWithCache {
-        val blue = Color(0xFF2881FF)
-        val purple = Color(0xFFA258FF)
-        val width = size.width.coerceAtLeast(1f)
-        val band = Brush.horizontalGradient(listOf(blue, purple, blue), endX = 2f * width,
-            tileMode = androidx.compose.ui.graphics.TileMode.Repeated)
-        onDrawBehind {
-            translate(left = -2f * width * (phase?.value ?: 0f)) {
-                drawRect(band, size = size.copy(width = 3f * width))
-            }
-        }
     }
 }

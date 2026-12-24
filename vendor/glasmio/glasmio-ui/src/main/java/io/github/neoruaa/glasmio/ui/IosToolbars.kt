@@ -7,6 +7,7 @@ import io.github.neoruaa.glasmio.icons.*
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader
 import android.os.Build
+import androidx.annotation.RestrictTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -37,9 +38,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -70,6 +74,9 @@ import io.github.neoruaa.glasmio.glass.render.Backdrop
 import io.github.neoruaa.glasmio.glass.render.effects.blur
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.flow.first
+
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+val LocalGlasmioToolbarHorizontalPadding = staticCompositionLocalOf { IosPageHorizontalPadding }
 
 /** Shared vertical allocation for page and primary-sidebar toolbars. */
 object GlasmioToolbarDefaults {
@@ -200,21 +207,28 @@ fun GlasmioTopBar(
     actionsSeparationProgress: Float? = null,
 ) {
     val progressProvider = collapseProgressProvider ?: { collapseProgress }
+    val horizontalPadding = LocalGlasmioToolbarHorizontalPadding.current
+    val navigationContent: @Composable RowScope.() -> Unit = {
+        CompositionLocalProvider(LocalGlasmioTopBarAnchorSide provides Alignment.Start) { navigation?.invoke() }
+    }
+    val actionContent: @Composable RowScope.() -> Unit = {
+        CompositionLocalProvider(LocalGlasmioTopBarAnchorSide provides Alignment.End) { actions() }
+    }
     CompositionLocalProvider(
         LocalGlassSurfaceBrightness provides 1f,
         LocalGlassSurfaceStyle provides GlassSurfaceStyle.Navigation,
         LocalContentColor provides LocalGlassColors.current.content,
     ) {
         when (style) {
-            GlasmioTopBarStyle.LargeTitle -> Column(modifier.padding(horizontal = IosPageHorizontalPadding, vertical = 10.dp)) {
+            GlasmioTopBarStyle.LargeTitle -> Column(modifier.padding(horizontal = horizontalPadding, vertical = 10.dp)) {
                 Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        GlasmioToolbarActionGroup(style = navigationStyle) { navigation?.invoke() }
+                        GlasmioToolbarActionGroup(style = navigationStyle, content = navigationContent)
                     }
                     GlasmioToolbarActionGroup(
                         style = actionsStyle,
                         separationProgress = actionsSeparationProgress,
-                        content = actions,
+                        content = actionContent,
                     )
                 }
                 Column(Modifier.offset(y = (-10).dp)) {
@@ -223,7 +237,7 @@ fun GlasmioTopBar(
                 }
             }
             GlasmioTopBarStyle.CompactLargeTitle -> Row(
-                modifier.fillMaxWidth().height(54.dp).padding(horizontal = IosPageHorizontalPadding),
+                modifier.fillMaxWidth().height(54.dp).padding(horizontal = horizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 GlasmioToolbarTitle(
@@ -235,7 +249,7 @@ fun GlasmioTopBar(
                 GlasmioToolbarActionGroup(
                     style = actionsStyle,
                     separationProgress = actionsSeparationProgress,
-                    content = actions,
+                    content = actionContent,
                 )
             }
             else -> {
@@ -261,7 +275,7 @@ fun GlasmioTopBar(
                         textMeasurer.measure(AnnotatedString(it), subtitleStyle, maxLines = 1, softWrap = false).size.width
                     }
                 }
-                BoxWithConstraints(modifier.fillMaxWidth().height(54.dp).padding(horizontal = IosPageHorizontalPadding)) {
+                BoxWithConstraints(modifier.fillMaxWidth().height(54.dp).padding(horizontal = horizontalPadding)) {
                     val availableWidth = with(density) { maxWidth.toPx() }
                     val safeStart = with(density) { leadingTitlePadding.toPx() }
                     val safeEnd = availableWidth - with(density) { trailingTitlePadding.toPx() }
@@ -279,7 +293,8 @@ fun GlasmioTopBar(
                     GlasmioToolbarActionGroup(
                         Modifier.align(Alignment.CenterStart).onSizeChanged { leadingWidth = it.width },
                         style = navigationStyle,
-                    ) { navigation?.invoke() }
+                        content = navigationContent,
+                    )
                     Column(
                         Modifier
                             .align(if (startsAtLeading) Alignment.CenterStart else Alignment.Center)
@@ -335,7 +350,7 @@ fun GlasmioTopBar(
                         Modifier.align(Alignment.CenterEnd).onSizeChanged { trailingWidth = it.width },
                         style = actionsStyle,
                         separationProgress = actionsSeparationProgress,
-                        content = actions,
+                        content = actionContent,
                     )
                 }
             }
@@ -404,7 +419,7 @@ fun GlasmioBottomToolbar(
     content: @Composable RowScope.() -> Unit,
 ) {
     GlassSurface(
-        modifier = modifier.height(if (style == GlasmioBottomToolbarStyle.Search) 64.dp else 56.dp),
+        modifier = modifier.height(if (style == GlasmioBottomToolbarStyle.Search) LocalGlassDimensions.current.iconButtonSize else 56.dp),
         backdrop = backdrop,
         shape = Capsule(),
     ) {
@@ -417,6 +432,27 @@ fun GlasmioBottomToolbar(
     }
 }
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+val LocalGlasmioFloatingSearchToolbar = staticCompositionLocalOf { false }
+
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+val GlasmioFloatingSearchFieldPadding = 10.dp
+
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+@Composable
+fun GlasmioFloatingSearchFieldIcon(tint: Color) {
+    SfIcon(
+        "magnifyingglass",
+        null,
+        modifier = Modifier.width(20.dp),
+        size = 16.dp,
+        tint = tint,
+        weight = FontWeight.Medium,
+    )
+    Spacer(Modifier.width(4.dp))
+}
+
+/** The field and revealed close button share a glass contact surface when [glassFusion] is enabled. */
 @Composable
 fun GlasmioSearchToolbar(
     query: TextFieldValue,
@@ -432,69 +468,94 @@ fun GlasmioSearchToolbar(
     morphProgress: Float = 1f,
     collapsedContent: (@Composable BoxScope.() -> Unit)? = null,
     enabled: Boolean = true,
+    glassFusion: Boolean = true,
 ) {
     val colors = LocalGlassColors.current
     val backdrop = LocalGlassBackdrop.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val floating = LocalGlasmioFloatingSearchToolbar.current
+    val controlHeight = LocalGlassDimensions.current.iconButtonSize
     val progress = morphProgress.coerceIn(0f, 1f)
     val contentReveal = ((progress - 0.25f) / 0.45f).coerceIn(0f, 1f)
     val cancelReveal = ((progress - 0.35f) / 0.45f).coerceIn(0f, 1f)
-    Row(
-        modifier.height(48.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val fieldContent by rememberUpdatedState<@Composable BoxScope.() -> Unit> {
+        Row(
+            Modifier.fillMaxSize()
+                .padding(horizontal = if (floating) GlasmioFloatingSearchFieldPadding else 12.dp)
+                .graphicsLayer {
+                    alpha = if (collapsedContent == null) 1f else ((progress - 0.1f) / 0.35f).coerceIn(0f, 1f)
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (floating) {
+                GlasmioFloatingSearchFieldIcon(LocalGlassContentColor.current ?: colors.content)
+            } else {
+                SfIcon(
+                    "magnifyingglass",
+                    null,
+                    size = 17.dp,
+                    fontSize = IosTypography.body.fontSize,
+                    weight = FontWeight.Normal,
+                    fontFeatureSettings = "'ss16' 0",
+                    fitGlyphToBounds = false,
+                    tint = colors.secondaryContent,
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            Box(Modifier.weight(1f).graphicsLayer { alpha = contentReveal }) {
+                GlasmioEditableTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    singleLine = true,
+                    textStyle = IosTypography.body.copy(color = colors.content),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch(query.text) }),
+                    decorationBox = { inner ->
+                        if (query.text.isEmpty()) {
+                            Text(placeholder, style = IosTypography.body, color = colors.tertiaryContent)
+                        }
+                        inner()
+                    },
+                )
+            }
+            if (query.text.isNotEmpty()) {
+                Box(
+                    Modifier.size(32.dp).graphicsLayer { alpha = contentReveal }
+                        .clickable(enabled = enabled) { onQueryChange(TextFieldValue()) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SfIcon("xmark.circle", null, size = 18.dp, tint = colors.secondaryContent)
+                }
+            }
+        }
+        if (collapsedContent != null && progress < 0.3f) {
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                alpha = (1f - progress / 0.3f).coerceIn(0f, 1f)
+            }.clearAndSetSemantics {}, content = collapsedContent)
+        }
+    }
+    // Material ownership can change without replacing the editor or its IME connection.
+    val field = remember { movableContentOf<BoxScope> { scope -> fieldContent(scope) } }
+    GlasmioToolbarContactRow(
+        modifier = modifier.height(controlHeight),
+        backdrop = backdrop,
+        enabled = glassFusion,
+        horizontalArrangement = Arrangement.Start,
     ) {
         GlassSurface(
-            modifier = Modifier.weight(1f).height(48.dp).testTag("GlasmioSearchFieldSurface"),
+            modifier = Modifier.weight(1f).height(controlHeight).testTag("GlasmioSearchFieldSurface"),
             backdrop = backdrop,
             shape = Capsule(),
             style = style,
         ) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = 12.dp).graphicsLayer {
-                    alpha = if (collapsedContent == null) 1f else ((progress - 0.1f) / 0.35f).coerceIn(0f, 1f)
-                },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SfIcon("magnifyingglass", null, size = 21.dp, tint = colors.secondaryContent)
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.weight(1f).graphicsLayer { alpha = contentReveal }) {
-                    GlasmioEditableTextField(
-                        value = query,
-                        onValueChange = onQueryChange,
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                        singleLine = true,
-                        textStyle = IosTypography.body.copy(color = colors.content),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { onSearch(query.text) }),
-                        decorationBox = { inner ->
-                            if (query.text.isEmpty()) {
-                                Text(placeholder, style = IosTypography.body, color = colors.tertiaryContent)
-                            }
-                            inner()
-                        },
-                    )
-                }
-                if (query.text.isNotEmpty()) {
-                    Box(
-                        Modifier.size(32.dp).graphicsLayer { alpha = contentReveal }
-                            .clickable(interactionSource = null, indication = null, enabled = enabled) { onQueryChange(TextFieldValue()) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        SfIcon("xmark.circle", null, size = 18.dp, tint = colors.secondaryContent)
-                    }
-                }
-            }
-            if (collapsedContent != null && progress < 0.3f) {
-                Box(Modifier.fillMaxSize().graphicsLayer {
-                    alpha = (1f - progress / 0.3f).coerceIn(0f, 1f)
-                }.clearAndSetSemantics {}, content = collapsedContent)
-            }
+            field(this)
         }
-        Spacer(Modifier.width(8.dp * cancelReveal))
+        Spacer(Modifier.width((if (floating) 10.dp else 11.dp) * cancelReveal))
         Box(
-            Modifier.width(48.dp * cancelReveal).height(48.dp)
+            Modifier.width(controlHeight * cancelReveal).height(controlHeight)
                 .graphicsLayer {
                     alpha = cancelReveal
                     val scale = 0.85f + 0.15f * cancelReveal
@@ -503,14 +564,31 @@ fun GlasmioSearchToolbar(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            GlasmioIconButton(
-                onClick = onCancel,
-                backdrop = backdrop,
-                style = style,
-                modifier = Modifier.size(48.dp).testTag("GlasmioSearchCancelSurface"),
-                enabled = enabled && cancelReveal > 0.5f,
-            ) {
-                SfIcon("xmark", cancelLabel, size = 20.dp, tint = colors.content)
+            // Let the close button finish its own reveal before it joins the shared outline.
+            val contact = LocalBottomControlContact.current.takeIf { cancelReveal >= 1f }
+            CompositionLocalProvider(LocalBottomControlContact provides contact) {
+                GlasmioIconButton(
+                    onClick = onCancel,
+                    backdrop = backdrop,
+                    style = style,
+                    modifier = Modifier.testTag("GlasmioSearchCancelSurface"),
+                    size = controlHeight,
+                    enabled = enabled && cancelReveal > 0.5f,
+                ) {
+                    if (floating) {
+                        SfIcon("xmark", cancelLabel, size = 20.dp, tint = colors.content)
+                    } else {
+                        SfIcon(
+                            "xmark",
+                            cancelLabel,
+                            size = 20.dp,
+                            fontSize = IosTypography.body.fontSize,
+                            weight = FontWeight.SemiBold,
+                            fitGlyphToBounds = false,
+                            tint = colors.content,
+                        )
+                    }
+                }
             }
         }
     }

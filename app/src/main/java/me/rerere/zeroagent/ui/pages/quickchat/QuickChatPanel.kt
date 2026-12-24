@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.quickchat
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
 
-import androidx.compose.material3.ButtonDefaults
+
 
 import android.content.Context
 import android.content.Intent
@@ -42,7 +44,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
@@ -736,7 +737,7 @@ private fun QuickActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onClick, modifier = modifier) {
+    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = onClick, modifier = modifier) {
         Icon(icon, null)
         Text(
             text = text,

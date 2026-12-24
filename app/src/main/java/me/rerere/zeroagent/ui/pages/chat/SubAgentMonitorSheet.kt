@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,9 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,7 +98,7 @@ private fun SubAgentMonitorRow(run: SubAgentRun, now: Long, onCancel: (String) -
                     Text(stringResource(R.string.chat_subagent_monitor_active_tool, tool.toolName))
                 }
             }
-            OutlinedButton(onClick = { onCancel(run.id) }, shapes = ButtonDefaults.shapes()) {
+            GlasmioButton(onClick = { onCancel(run.id) }, ) {
                 Text(stringResource(R.string.chat_subagent_monitor_cancel))
             }
         }

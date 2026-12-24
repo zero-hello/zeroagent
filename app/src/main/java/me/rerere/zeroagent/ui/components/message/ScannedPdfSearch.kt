@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -18,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +100,7 @@ private suspend fun searchPdf(file: File, query: String, progress: suspend (Int,
 internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
     val context = LocalContext.current
     var open by remember(document.url) { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_for_scanned_text)) }
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_for_scanned_text)) }
     if (!open) return
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -128,7 +130,7 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
                     if (matches.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_matching_text_was_found_it_can))
                     if (matches.size == 200) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_show_only_the_first_200_results_with))
                     matches.forEach { hit ->
-                        TextButton(enabled = job == null, onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small, enabled = job == null, onClick = {
                             job = scope.launch {
                                 try {
                                     val page = withContext(Dispatchers.IO) {
@@ -147,8 +149,8 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
             }
         },
         confirmButton = {
-            TextButton(enabled = job != null || query.isNotBlank(), onClick = {
-                if (job != null) { job?.cancel(); return@TextButton }
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = job != null || query.isNotBlank(), onClick = {
+                if (job != null) { job?.cancel(); return@GlasmioButton }
                 val keyword = query.trim()
                 result = null
                 preview = null
@@ -165,7 +167,7 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
                 }
             }) { Text(if (job == null) "搜尋" else "停止") }
         },
-        dismissButton = { TextButton(onClick = close) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = close) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
     preview?.let { (hit, bitmap) ->
         ZeroAgentAlertDialog(
@@ -183,7 +185,7 @@ internal fun ScannedPdfSearchButton(document: UIMessagePart.Document) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { preview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { preview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
 }

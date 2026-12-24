@@ -1,5 +1,12 @@
 package me.rerere.zeroagent.ui.pages.lab
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 import android.graphics.Bitmap
 import android.webkit.ConsoleMessage
 import android.webkit.GeolocationPermissions
@@ -98,15 +105,15 @@ internal fun PreviewWorkspace() {
     WorkspaceField(sources, { sources = it }, "公開圖片網址（選填，每行一個）", 2, cap = 4000)
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_up_to_three_png_jpeg_or_webp), style = MaterialTheme.typography.bodySmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = downloading == null && (html.isNotBlank() || css.isNotBlank() || js.isNotBlank()),
+        GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = downloading == null && (html.isNotBlank() || css.isNotBlank() || js.isNotBlank()),
             onClick = ::tryPreview) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_run_preview)) }
-        TextButton(enabled = document != null || downloading != null, onClick = {
+        GlasmioButton(size = GlasmioButtonSize.Small, enabled = document != null || downloading != null, onClick = {
             downloading?.cancel()
             document = null
             console.clear()
             notice = "已停止。"
         }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop)) }
-        TextButton(enabled = document != null, onClick = { exporter.launch("zeroagent-preview.html") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_html)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, enabled = document != null, onClick = { exporter.launch("zeroagent-preview.html") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_html)) }
     }
     pendingRun?.let { run ->
         AlertDialog(
@@ -119,8 +126,8 @@ internal fun PreviewWorkspace() {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (pendingRun !== run || downloading != null) return@TextButton
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                    if (pendingRun !== run || downloading != null) return@GlasmioButton
                     pendingRun = null
                     downloading = scope.launch {
                         try {
@@ -137,15 +144,25 @@ internal fun PreviewWorkspace() {
                     }
                 }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_agree_to_download_and_execute)) }
             },
-            dismissButton = { TextButton(onClick = { pendingRun = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingRun = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
     if (notice.isNotBlank()) Text(notice)
     val snapshot = document
     if (snapshot != null) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(widthMode == "full", { widthMode = "full" }, { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_available_width)) })
-            FilterChip(widthMode == "phone", { widthMode = "phone" }, { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_narrow_phone)) })
+            GlasmioButton(
+                onClick = { widthMode = "full" },
+                modifier = Modifier.semantics { this.selected = widthMode == "full" },
+                emphasis = if (widthMode == "full") GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                size = GlasmioButtonSize.Small,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_available_width)) }
+            GlasmioButton(
+                onClick = { widthMode = "phone" },
+                modifier = Modifier.semantics { this.selected = widthMode == "phone" },
+                emphasis = if (widthMode == "phone") GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                size = GlasmioButtonSize.Small,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_narrow_phone)) }
         }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.TopCenter) {
@@ -261,7 +278,7 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_every_line_of_demand_only_read_the))
     WorkspaceField(requirements, { requirements = it }, "新增多項需求，每行一項", 3, cap = 10_000)
     val lines = requirements.lines().map(String::trim).filter(String::isNotBlank)
-    Button(enabled = lines.isNotEmpty() && rows.size + lines.size <= 120, onClick = {
+    GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = lines.isNotEmpty() && rows.size + lines.size <= 120, onClick = {
         save(rows + lines.map { AcceptanceRow(requirement = it) }); requirements = ""
     }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_add_to_checklist)) }
     if (lines.size + rows.size > 120) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_up_to_120_checklist_items), color = MaterialTheme.colorScheme.error)
@@ -270,19 +287,19 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
         val tested = rows.count { it.effectiveStatus(currentDigest) == "實測通過" }
         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reviewed_tested_unverified, known, tested, rows.size - known - tested))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(enabled = checkedRows.isNotEmpty(), onClick = { pending = "reset" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_the_acceptance_status_of_the_check)) }
-            TextButton(onClick = { pending = "delete" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_checklist)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = checkedRows.isNotEmpty(), onClick = { pending = "reset" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_the_acceptance_status_of_the_check)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pending = "delete" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_checklist)) }
         }
     }
     rows.forEach { row ->
-        ListItem(
-            headlineContent = { Text(row.requirement) },
-            supportingContent = {
+        GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+            titleContent = { Text(row.requirement) },
+            subtitleContent = {
                 Text(row.effectiveStatus(currentDigest))
                 if (row.needsArtifactReview(currentDigest)) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_finished_version_has_been_changed_or))
             },
-            leadingContent = { Checkbox(row.id in checkedRows, { checkedRows = ArrayList(if (it) checkedRows + row.id else checkedRows - row.id) }) },
-            trailingContent = { TextButton(onClick = {
+            leading = { Checkbox(row.id in checkedRows, { checkedRows = ArrayList(if (it) checkedRows + row.id else checkedRows - row.id) }) },
+            trailing = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                 selected = if (selected == row.id) null else row.id
                 evidence = row.evidence
                 status = row.effectiveStatus(currentDigest)
@@ -294,7 +311,12 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
         )
         if (selected == row.id) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("尚未驗證", "內容已核對", "實測通過").forEach { item -> FilterChip(status == item, { status = item }, { Text(item) }) }
+                listOf("尚未驗證", "內容已核對", "實測通過").forEach { item -> GlasmioButton(
+                    onClick = { status = item },
+                    modifier = Modifier.semantics { this.selected = status == item },
+                    emphasis = if (status == item) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                    size = GlasmioButtonSize.Small,
+                ) { Text(item) } }
             }
             WorkspaceField(evidence, { evidence = it }, "對應修改、驗證環境和結果", 3, cap = 2500)
             WorkspaceField(sourceUrl, { sourceUrl = it; sourceNotice = "" }, "檢查結果或修改的 HTTPS 連結（選填）", cap = 2000)
@@ -306,20 +328,20 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_can_be_viewed_from_the_finished))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (isAcceptanceUrl(sourceUrl)) TextButton(onClick = {
+                if (isAcceptanceUrl(sourceUrl)) GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     runCatching { uriHandler.openUri(sourceUrl.trim()) }
                         .onFailure { sourceNotice = "裝置目前無法開啟這個連結。" }
                 }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_link)) }
                 if (linksArtifact) {
-                    TextButton(enabled = artifactAvailable == "true", onClick = openArtifact) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_current_result)) }
+                    GlasmioButton(size = GlasmioButtonSize.Small, enabled = artifactAvailable == "true", onClick = openArtifact) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_current_result)) }
                     row.artifactDigest?.let { digest ->
-                        TextButton(onClick = { evidenceVersion = digest }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_the_version_at_the_time_of)) }
+                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { evidenceVersion = digest }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_the_version_at_the_time_of)) }
                     }
                 }
             }
             if (linksArtifact && artifactAvailable != "true") Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_please_activate_the_finished_work_area_at))
             if (sourceNotice.isNotEmpty()) Text(sourceNotice, color = MaterialTheme.colorScheme.error)
-            FilledTonalButton(enabled = (status == "尚未驗證" || evidence.isNotBlank()) &&
+            GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = (status == "尚未驗證" || evidence.isNotBlank()) &&
                 (sourceUrl.isBlank() || isAcceptanceUrl(sourceUrl)) &&
                 (!linksArtifact || status == "尚未驗證" || (reviewedDigest != null && reviewedDigest == currentDigest)), onClick = {
                 save(rows.map {
@@ -340,17 +362,17 @@ internal fun AcceptanceWorkspace(openArtifact: () -> Unit) {
                     Text(artifactVersions[digest] ?: "這個版本已不在成品歷史中。")
                 }
             },
-            confirmButton = { TextButton(onClick = { evidenceVersion = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { evidenceVersion = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
     pending?.let { change ->
         AlertDialog(onDismissRequest = { pending = null }, title = { Text(if (change == "reset") "重新驗收勾選的項目？" else "刪除全部驗收紀錄？") },
             text = { Text(if (change == "reset") "舊證據會保留為歷史文字，狀態改為尚未驗證。" else "需求、狀態與驗收證據將永久清除。") },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                 if (change == "reset") save(rows.map { if (it.id in checkedRows) it.copy(status = "尚未驗證", evidence = it.evidence.takeIf(String::isNotBlank)?.let { prior -> "上次紀錄：\n$prior" }.orEmpty().take(2500)) else it })
                 else LabPreferences.remove(context, "acceptance_data")
                 checkedRows = arrayListOf(); pending = null; selected = null
-            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed)) } }, dismissButton = { TextButton(onClick = { pending = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
+            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed)) } }, dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pending = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
     }
 }
 
@@ -361,7 +383,7 @@ internal fun PrivateWorkspace() {
     val model = settings.findModelById(settings.chatModelId)?.takeIf { it.findProvider(settings.providers)?.enabled == true }
     var open by remember { mutableStateOf(false) }
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_conversation_only_stays_in_this_picture))
-    Button(enabled = model != null, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_temporary_chat)) }
+    GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = model != null, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_temporary_chat)) }
     if (model == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_first_set_the_available_default_text_model))
     if (open) TemporaryChatDialog(settings, model) { open = false }
 }

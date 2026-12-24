@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import android.content.Intent
 import android.net.Uri
@@ -30,7 +32,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.designsystem.ZeroSlider as Slider
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -204,7 +205,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                         },
                         trailingContent = {
                             if (!overlayGranted) {
-                                TextButton(shapes = ButtonDefaults.shapes(), onClick = { context.startActivity(overlaySettingsIntent()) }) {
+                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { context.startActivity(overlaySettingsIntent()) }) {
                                     Text(stringResource(R.string.setting_floating_ball_overlay_grant))
                                 }
                             }
@@ -255,8 +256,8 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                             )
                         },
                         trailingContent = {
-                            TextButton(
-                                shapes = ButtonDefaults.shapes(), onClick = {
+                            GlasmioButton(size = GlasmioButtonSize.Small,
+                                onClick = {
                                     colorDraft = settings.floatingBallColor
                                     showColorDialog = true
                                 }
@@ -308,7 +309,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                             Text(stringResource(R.string.setting_floating_ball_idle_desc))
                         },
                         trailingContent = {
-                            TextButton(shapes = ButtonDefaults.shapes(), onClick = { showIdleDialog = true }) {
+                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showIdleDialog = true }) {
                                 Text(idleSecondsLabel(settings.floatingBallIdleSeconds))
                             }
                         },
@@ -384,7 +385,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showIconDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showIconDialog = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
@@ -430,8 +431,8 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         val value = colorDraft
                         vm.updateSettings { it.copy(floatingBallColor = value) }
                         showColorDialog = false
@@ -441,7 +442,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showColorDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showColorDialog = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
@@ -481,7 +482,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showIdleDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showIdleDialog = false }) {
                     Text(stringResource(android.R.string.ok))
                 }
             },

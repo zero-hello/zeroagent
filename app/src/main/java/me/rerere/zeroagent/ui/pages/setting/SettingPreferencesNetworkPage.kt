@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +24,6 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -237,8 +238,8 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                     )
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = ::resetProxy,
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = ::resetProxy,
                         modifier = Modifier.align(Alignment.End),
                         enabled = proxyUrlDraft.isNotEmpty() ||
                             proxyUsernameDraft.isNotEmpty() ||
@@ -249,8 +250,8 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         saveProxy()
                         proxyDialogVisible = false
                     },
@@ -373,8 +374,8 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                                     },
                                     singleLine = true,
                                 )
-                                TextButton(
-                                    shapes = ButtonDefaults.shapes(), onClick = { updateUserAgent("") },
+                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                    onClick = { updateUserAgent("") },
                                     enabled = userAgent.isNotEmpty(),
                                 ) {
                                     Text(stringResource(R.string.setting_model_page_reset_to_default))
@@ -422,8 +423,8 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                             Text(stringResource(R.string.setting_provider_page_test_connection))
                         },
                         trailingContent = {
-                            TextButton(
-                                shapes = ButtonDefaults.shapes(), onClick = ::testProxy,
+                            GlasmioButton(size = GlasmioButtonSize.Small,
+                                onClick = ::testProxy,
                                 enabled = proxyUrl.toProxyOrNull() != null && !proxyTesting,
                             ) {
                                 if (proxyTesting) {

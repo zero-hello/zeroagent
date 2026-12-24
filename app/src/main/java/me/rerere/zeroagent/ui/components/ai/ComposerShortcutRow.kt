@@ -1,12 +1,17 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,11 +33,12 @@ internal fun ComposerShortcutRow(state: ChatInputState, hasWorkspace: Boolean, o
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        FilterChip(
-            selected = expanded,
+        GlasmioButton(
             onClick = { expanded = !expanded },
-            label = { Text(stringResource(R.string.chat_composer_shortcuts)) },
-        )
+            modifier = Modifier.semantics { this.selected = expanded },
+            emphasis = if (expanded) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+            size = GlasmioButtonSize.Small,
+        ) { Text(stringResource(R.string.chat_composer_shortcuts)) }
         if (expanded) {
             for (command in listOf(ChatSlashCommand.PLAN, ChatSlashCommand.GOAL, ChatSlashCommand.COMPACT, ChatSlashCommand.HELP)) {
                 AssistChip(

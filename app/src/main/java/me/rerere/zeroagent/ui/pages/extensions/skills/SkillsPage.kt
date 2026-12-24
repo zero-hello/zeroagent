@@ -1,6 +1,17 @@
 package me.rerere.zeroagent.ui.pages.extensions.skills
 
-import androidx.compose.material3.ButtonDefaults
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,21 +31,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -304,7 +310,7 @@ private fun FeaturedCatalogSheet(
     onInstall: (CatalogEntry, onResult: () -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
     var installing by remember { mutableStateOf<Set<String>>(emptySet()) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -389,8 +395,8 @@ private fun CatalogRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
             )
-            FilledTonalButton(
-                shapes = ButtonDefaults.shapes(), onClick = onInstall,
+            GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                onClick = onInstall,
                 enabled = !installed && !installing,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -458,29 +464,34 @@ private fun SkillCard(
                 }
             }
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(
-                        imageVector = ZeroIcons.More,
-                        contentDescription = stringResource(R.string.skills_page_more_actions),
-                    )
-                }
-                me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = {
+                GlasmioMenu(
+                    expanded = menuExpanded, onExpandedChange = { menuExpanded = it },
+                    itemCount = 1,
+                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                    anchor = { toggle ->
+                        IconButton(onClick = { toggle() }) {
+                            Icon(
+                                imageVector = ZeroIcons.More,
+                                contentDescription = stringResource(R.string.skills_page_more_actions),
+                            )
+                        }
+                    },
+                ) { _, _ ->
+                    GlasmioMenuItem(
+                        title = stringResource(R.string.delete),
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                        icon = {
                             Icon(
                                 imageVector = ZeroIcons.Trash,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )
                         },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
+                        destructive = true,
                     )
                 }
             }
@@ -530,15 +541,15 @@ private fun AddSkillDialog(
             )
         },
         confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = { onConfirm(name, content) },
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = { onConfirm(name, content) },
                 enabled = name.isNotBlank() && !nameError,
             ) {
                 Text(stringResource(R.string.skills_page_save))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -577,8 +588,8 @@ private fun ImportSkillDialog(
                 // Phase 19C — secondary action that defers to the screen-level file
                 // launcher. The dialog passes through; SkillsPage handles the SAF
                 // OpenDocument result and routes to the VM.
-                OutlinedButton(
-                    shapes = ButtonDefaults.shapes(), onClick = onPickFile,
+                GlasmioButton(
+                    onClick = onPickFile,
                     enabled = !loading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -586,8 +597,8 @@ private fun ImportSkillDialog(
                 }
                 // Batch entry point: the picker allows selecting several bundles at once and
                 // the VM reports back how many landed / failed.
-                OutlinedButton(
-                    shapes = ButtonDefaults.shapes(), onClick = onPickMultipleFiles,
+                GlasmioButton(
+                    onClick = onPickMultipleFiles,
                     enabled = !loading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -608,8 +619,8 @@ private fun ImportSkillDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = {
                     loading = true
                     onConfirm(url)
                 },
@@ -619,7 +630,7 @@ private fun ImportSkillDialog(
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss, enabled = !loading) { Text(stringResource(R.string.cancel)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss, enabled = !loading) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

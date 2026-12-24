@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.voice
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+
 
 import me.rerere.zeroagent.R
 import androidx.compose.ui.res.stringResource
@@ -79,9 +83,9 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                                 if (answer.isNotBlank()) Text(answer.take(revealed), Modifier.heightIn(max = 236.dp).verticalScroll(scroll), color = colors.textPrimary)
                                 if (turn.hint.isNotBlank()) Text(turn.hint, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                    if (turn.speaking || turn.busy) TextButton(onClick = turn::mute) { Text(stringResource(R.string.ui_stop_reading)) }
-                                    TextButton(onClick = { focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_ask_a_follow_up)) }
-                                    IconButton(onClick = onHide) { Icon(ZeroIcons.Down, stringResource(R.string.chrome_hide), tint = colors.textPrimary) }
+                                    if (turn.speaking || turn.busy) GlasmioButton(size = GlasmioButtonSize.Small, onClick = turn::mute) { Text(stringResource(R.string.ui_stop_reading)) }
+                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_ask_a_follow_up)) }
+                                    GlasmioIconButton(onClick = onHide) { Icon(ZeroIcons.Down, stringResource(R.string.chrome_hide), tint = colors.textPrimary) }
                                 }
                             }
                         }
@@ -99,7 +103,7 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                         }
                         if (turn == null) Text(stringResource(R.string.ui_unlock_your_device_and_zeroagent_first), Modifier.padding(16.dp), color = colors.textPrimary)
                         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = camera) { Icon(ZeroIcons.Camera, stringResource(R.string.chrome_visual), tint = colors.textPrimary) }
+                            GlasmioIconButton(onClick = camera) { Icon(ZeroIcons.Camera, stringResource(R.string.chrome_visual), tint = colors.textPrimary) }
                             BasicTextField(turn.draft, { turn.edit(); turn.draft = it },
                                 modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) turn.edit() },
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary), maxLines = 4,
@@ -120,13 +124,13 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                                         }
                                     }
                                 })
-                            FilledTonalIconButton(onClick = { expanded = !expanded }) { Icon(ZeroIcons.Add, "更多語音操作") }
+                            GlasmioIconButton(onClick = { expanded = !expanded }) { Icon(ZeroIcons.Add, "更多語音操作") }
                         }
                         if (turn != null) AnimatedVisibility(expanded || (turn.draft.isNotBlank() && !turn.listening)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { expanded = false; focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_listen_again)) }
-                                TextButton(onClick = { expanded = false; focus.clearFocus(); turn.send() }, enabled = turn.draft.isNotBlank() && !turn.busy) { Text(stringResource(R.string.ui_send)) }
-                                TextButton(onClick = onHide) { Text(stringResource(R.string.ui_close)) }
+                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { expanded = false; focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_listen_again)) }
+                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { expanded = false; focus.clearFocus(); turn.send() }, enabled = turn.draft.isNotBlank() && !turn.busy) { Text(stringResource(R.string.ui_send)) }
+                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onHide) { Text(stringResource(R.string.ui_close)) }
                             }
                         }
                     }

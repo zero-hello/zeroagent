@@ -207,22 +207,24 @@ private class LayerBackdropNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (coordinates.isAttached) {
             backdrop.layerCoordinates = coordinates
-            backdrop.notifySourceRecorded()
+            backdrop.notifySourcePositionChanged()
         }
     }
 
     override fun onDetach() {
+        val graphics = requireGraphicsContext()
         contentLayer?.let {
-            requireGraphicsContext().releaseGraphicsLayer(it)
+            graphics.releaseGraphicsLayer(it)
             contentLayer = null
         }
+        backdrop.releaseSharedMipCache(graphics)
         unregisterCapture()
         backdrop.clearRecordingCoordinates()
     }
 }
 
 /** A plain display-list boundary neither isolates blending nor clips overflow. */
-private fun GraphicsLayer.preservesContent(): Boolean =
+internal fun GraphicsLayer.preservesContent(): Boolean =
     compositingStrategy == CompositingStrategy.Auto && !clip &&
         renderEffect == null && colorFilter == null && blendMode == BlendMode.SrcOver &&
         alpha == 1f && shadowElevation == 0f && topLeft == IntOffset.Zero &&

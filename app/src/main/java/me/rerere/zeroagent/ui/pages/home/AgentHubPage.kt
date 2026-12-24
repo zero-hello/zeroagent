@@ -1,5 +1,16 @@
 package me.rerere.zeroagent.ui.pages.home
 
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
+import io.github.neoruaa.glasmio.icons.SfSymbol
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
@@ -185,6 +196,7 @@ internal fun AgentHubContent(
     val scheduleRepository: ScheduledJobRepository = koinInject()
     val schedules by remember(scheduleRepository) { scheduleRepository.observeAll() }.collectAsStateWithLifecycle(emptyList())
     val enabledSchedules = remember(schedules) { schedules.filter { it.enabled }.groupingBy { it.assistantId }.eachCount() }
+    val tabState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val chatsScroll = rememberLazyListState()
     val teamScroll = rememberLazyListState()
     val settingsScroll = rememberLazyListState()
@@ -220,16 +232,11 @@ internal fun AgentHubContent(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
-                androidx.compose.runtime.key(tab) {
+                tabState.SaveableStateProvider(tab.name) {
                     val visibleTab = tab
                     LazyColumn(
                         Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize().then(arrive),
-                        userScrollEnabled = visibleTab == tab,
-                        state = when (visibleTab) {
-                            HubTab.Chats -> chatsScroll
-                            HubTab.Team -> teamScroll
-                            HubTab.Me -> settingsScroll
-                        },
+                        state = listState,
                         contentPadding = PaddingValues(
                             start = 20.dp, end = 20.dp,
                             top = insets.calculateTopPadding() + 76.dp,
@@ -400,9 +407,9 @@ internal fun AgentHubContent(
                 val profileLabel = stringResource(R.string.agent_hub_me)
                 val tabs = remember(chatLabel, teamLabel, profileLabel) {
                     listOf(
-                        ZeroLiquidNavItem(chatLabel, ZeroIcons.Chat),
-                        ZeroLiquidNavItem(teamLabel, ZeroIcons.Puzzle),
-                        ZeroLiquidNavItem(profileLabel, ZeroIcons.User),
+                        ZeroLiquidNavItem(chatLabel, SfSymbol.House),
+                        ZeroLiquidNavItem(teamLabel, SfSymbol.Layers),
+                        ZeroLiquidNavItem(profileLabel, SfSymbol.PersonFilled),
                     )
                 }
                 ZeroLiquidBottomBar(
@@ -419,9 +426,9 @@ internal fun AgentHubContent(
         else settings.assistants.any { it.id == target.agent && it.isHubPinned(latest[it.id]) }
         ZeroAgentAlertDialog(onDismissRequest = { menu = null }, modifier = Modifier.widthIn(max = 320.dp)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(if (pinned) R.string.unpin_chat else R.string.pin_chat)) },
-                    leadingIcon = { Icon(if (pinned) ZeroIcons.PinOff else ZeroIcons.Pin, null) },
+                GlasmioMenuItem(
+                    title = stringResource(if (pinned) R.string.unpin_chat else R.string.pin_chat),
+                    icon = { Icon(if (pinned) ZeroIcons.PinOff else ZeroIcons.Pin, null) },
                     onClick = {
                         menu = null
                         scope.launch {
@@ -445,9 +452,9 @@ internal fun AgentHubContent(
                         }
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.delete), color = colors.error) },
-                    leadingIcon = { Icon(ZeroIcons.Trash, null, tint = colors.error) },
+                GlasmioMenuItem(
+                    title = stringResource(R.string.delete), destructive = true,
+                    icon = { Icon(ZeroIcons.Trash, null, tint = colors.error) },
                     onClick = { menu = null; deleting = target },
                 )
             }
@@ -458,8 +465,8 @@ internal fun AgentHubContent(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.hub_delete_chat_title)) },
             text = { Text(stringResource(if (target.agent == null) R.string.hub_delete_group_detail else R.string.hub_delete_chat_detail)) },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
-            confirmButton = { TextButton(onClick = {
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                 deleting = null
                 if (!saving) {
                     saving = true
@@ -621,12 +628,11 @@ private fun HubRow(
     titleOverride: String? = null,
     onClick: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = { Text(titleOverride ?: stringResource(title)) },
-        leadingContent = leading ?: { SettingsGlyph(icon) },
-        supportingContent = detail?.takeIf(String::isNotBlank)?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-        trailingContent = { Icon(ZeroIcons.Next, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+        titleContent = { Text(titleOverride ?: stringResource(title)) },
+        leading = leading ?: { SettingsGlyph(icon) },
+        subtitleContent = detail?.takeIf(String::isNotBlank)?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
+        trailing = { Icon(ZeroIcons.Next, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         modifier = Modifier.clickable(onClick = onClick).heightIn(min = 56.dp),
     )
 }
@@ -731,17 +737,22 @@ private fun CreateAgentPage(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val names = ExpertPreset.entries.associateWith { stringResource(it.titleResource) }
                 ExpertPreset.entries.forEach { preset ->
-                    FilterChip(specialty == preset, onClick = {
+                    GlasmioButton(
+                        onClick = {
                         val next = preset.takeUnless { specialty == it }
                         if (name.isBlank() || name == specialty?.let(names::get)) name = next?.let(names::get).orEmpty()
                         specialty = next
-                    }, label = { Text(names.getValue(preset)) }, leadingIcon = {
+                    },
+                        modifier = Modifier.semantics { this.selected = specialty == preset },
+                        emphasis = if (specialty == preset) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                        size = GlasmioButtonSize.Small,
+                    ) {
                         GlossyBadge(when (preset) {
                             ExpertPreset.Ops -> ZeroIcons.Terminal
                             ExpertPreset.Personal -> ZeroIcons.CheckCircle
                             ExpertPreset.Debug -> ZeroIcons.Code
                         }, 24.dp)
-                    })
+                      Text(names.getValue(preset)) }
                 }
             }
             specialty?.let { Text(it.role, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
@@ -777,6 +788,6 @@ private fun EditAgentProfile(initialName: String, onDismiss: () -> Unit, onSave:
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.agent_hub_name)) }, singleLine = true)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        confirmButton = { Button(enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text(stringResource(R.string.agent_hub_save)) } })
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text(stringResource(R.string.agent_hub_save)) } })
 }

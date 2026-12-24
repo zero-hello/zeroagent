@@ -1,14 +1,21 @@
 package io.github.neoruaa.glasmio.glass
 
-import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
-import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Shape
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sqrt
+
+internal val Shape.navigationOpticalDimension: Float?
+    get() = when (this) {
+        is LiquidContactShape -> nativeUnion?.opticalDimension ?: first.size.minDimension
+        is NavigationGlassUnionShape -> minimumDimension
+        else -> null
+    }
 
 /** Native control/panel measurements expressed in points before host-density conversion. */
 internal data class NavigationGlassGeometryProfile(
@@ -21,15 +28,7 @@ internal data class NavigationGlassGeometryProfile(
     val mainBlurDistance0: Float,
     val mainBlurAlpha0: Float,
     val mainBlurAlpha1: Float,
-    val textCoverage: Float = 0f,
-    val intensity: Float = 0f,
 )
-
-/** Heights, including animated overrides, stay inside 38.5% of the local radius. */
-internal fun glassWallLimit(shortSide: Float): Float = shortSide.coerceAtLeast(0f) * .1925f
-
-internal fun glassWallScale(strength: Float): Float = .46f + .54f * strength
-internal fun glassTravelScale(strength: Float): Float = .18f + .82f * strength
 
 /**
  * Bounded interpolation through the measured 50, 150 and 200 pt UIKit/SwiftUI specimens.
@@ -38,41 +37,21 @@ internal fun glassTravelScale(strength: Float): Float = .18f + .82f * strength
 internal fun navigationGlassGeometryProfile(
     minimumDimension: Float,
     material: NavigationGlassMaterial? = null,
-    intensity: Float = DefaultGlassIntensity,
 ): NavigationGlassGeometryProfile {
     val extent = minimumDimension.takeIf { it.isFinite() && it > 0f } ?: 50f
     val scale = navigationGlassCaptureScale(extent)
-    // All native and transitioning materials share the same wall limit.
-    // A Regular panel can sit across two bubbles. Bound the optical travel by
-    // its bevel so the same line cannot reappear as a second strip at the rim.
-    val wallLimit = glassWallLimit(extent)
     return if (material == NavigationGlassMaterial.Clear) {
         // Native refraction opacity gates only the second outer ray. Clear's inner ray
         // remains active at opacity zero, matching its observed magnified edge.
-        val strength = normalizeGlassIntensity(intensity)
-        // Keep rays within the opposite edge, even on a compact 28 pt circle.
-        // Depth and travel are in points. The capture node applies density once.
-        val depth = min(wallLimit, 24f) * glassWallScale(strength)
-        val travel = min(extent * .92f, 51f) * glassTravelScale(strength)
-        NavigationGlassGeometryProfile(.75f, depth, travel, min(depth, 6.75f),
-            min(extent * .3f, 10.75f), scale, -extent * .5f, 1f, .5f, intensity = strength)
+        NavigationGlassGeometryProfile(.75f, 18f, 32.5f, 6.25f, 10f, scale, -extent * .5f, 1f, .5f)
     } else {
         // The bounded 64..160 calibration matches all measured 50/150/200 pt specimens;
         // it is shared with the native shadow profile, not a recovered CPU chooser.
         val sizeProgress = navigationGlassSizeProgress(extent)
-        // The native size gate reaches zero below 64 pt. A label inside a 28 pt
-        // name plate or 48 pt input must not sample the unfiltered source there.
-        // Use Glasmio's existing AIR distance weights: a Regular centre, with a
-        // narrow transition to the Clear optical radius at the inner rim.
-        val text = material == NavigationGlassMaterial.RegularSmall ||
-            material == NavigationGlassMaterial.RegularMedium
         NavigationGlassGeometryProfile(
-            5f, min(wallLimit, 20f), min(wallLimit, 16f),
-            min(wallLimit, 16f), min(wallLimit, 10f), scale,
-            mainBlurDistance0 = if (text) -min(6f, extent * .5f) else -extent * .5f,
-            mainBlurAlpha0 = if (text) 1f else .8f * sizeProgress,
-            mainBlurAlpha1 = if (text) .75f / 5f else .4f * sizeProgress,
-            textCoverage = if (text) 1f else 0f,
+            5f, min(extent * .25f, 20f), min(extent * .5f, 60f),
+            max(16f, extent * .2f), max(16f, extent * .25f), scale,
+            -extent * .5f, .8f * sizeProgress, .4f * sizeProgress,
         )
     }
 }
@@ -97,15 +76,23 @@ internal fun navigationGlassMorphProfile(
     return NavigationGlassGeometryProfile(mix(from.blurRadius, to.blurRadius), mix(from.innerHeight, to.innerHeight),
         mix(from.innerAmount, to.innerAmount), mix(from.outerHeight, to.outerHeight), mix(from.outerAmount, to.outerAmount),
         mix(from.captureScale, to.captureScale), mix(from.mainBlurDistance0, to.mainBlurDistance0),
-        mix(from.mainBlurAlpha0, to.mainBlurAlpha0), mix(from.mainBlurAlpha1, to.mainBlurAlpha1),
-        mix(from.textCoverage, to.textCoverage))
+        mix(from.mainBlurAlpha0, to.mainBlurAlpha0), mix(from.mainBlurAlpha1, to.mainBlurAlpha1))
 }
 
 /** Scalar policy used by the capture node without allocating a profile on each frame. */
 internal fun navigationGlassCaptureScale(minimumDimension: Float): Float =
     if (minimumDimension.isFinite() && minimumDimension > 0f) (50f / minimumDimension).coerceIn(.25f, .5f) else .5f
 
-internal fun navigationGlassMipSupport(maximumLod: Float): Float = 4.5f * (2f.pow(ceil(maximumLod)) - 1f)
+/**
+ * Continuous Gaussian support of the Compute13Tap pyramid (3.5σ covers >99.95% of energy,
+ * <0.12/255 tail error) bounded by the exact discrete box support at small integer LODs.
+ */
+internal fun navigationGlassMipSupport(maximumLod: Float): Float {
+    val lod = maximumLod.takeIf { it.isFinite() && it > 0f } ?: return 0f
+    val exactBox = 4.5f * (2f.pow(ceil(lod)) - 1f)
+    val gaussianSupport = 3.5f * sqrt(1.2526f * (4f.pow(lod) - 1f)) + 4f
+    return min(exactBox, gaussianSupport)
+}
 
 /** Expand the capture without changing the phase of the anchor's native mip pyramid. */
 internal fun alignNavigationGlassCapture(

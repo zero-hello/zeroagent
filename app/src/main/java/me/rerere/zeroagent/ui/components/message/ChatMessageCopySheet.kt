@@ -1,8 +1,10 @@
 package me.rerere.zeroagent.ui.components.message
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.os.Build
 import androidx.compose.foundation.background
-import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,9 +23,6 @@ import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -72,8 +71,7 @@ fun ChatMessageCopySheet(
     )
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        sheetGesturesEnabled = false,
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = false),
         dragHandle = null,
     ) {
         Column(
@@ -101,8 +99,8 @@ fun ChatMessageCopySheet(
                     style = MaterialTheme.typography.headlineSmall,
                 )
 
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         context.copyMessageToClipboard(message)
                         onDismissRequest()
                     }

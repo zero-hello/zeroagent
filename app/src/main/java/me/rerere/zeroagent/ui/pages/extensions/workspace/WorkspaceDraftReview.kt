@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,10 +75,10 @@ internal fun WorkspaceDraftReview(
             }
         },
         confirmButton = {
-            TextButton(enabled = selected.isNotEmpty(), onClick = { onApply(edits.filterIndexed { index, _ -> index in selected }) }) {
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = selected.isNotEmpty(), onClick = { onApply(edits.filterIndexed { index, _ -> index in selected }) }) {
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_apply_the_selected_changes))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }

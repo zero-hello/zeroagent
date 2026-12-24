@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -106,7 +108,7 @@ internal fun SkillWebviewCardOrNull(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledTonalButton(onClick = {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
                     // Routes through the in-app browser so the persistent profile, tool
                     // toggles, and HARDLINE all apply uniformly. Falls back to about:blank
                     // if the URL was somehow lost between metadata write + render.

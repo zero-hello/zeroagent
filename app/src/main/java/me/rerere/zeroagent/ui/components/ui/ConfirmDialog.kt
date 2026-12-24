@@ -1,10 +1,11 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 
 @Composable
@@ -26,12 +27,12 @@ fun RikkaConfirmDialog(
         title = { Text(title) },
         text = text,
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onConfirm) {
                 Text(confirmText)
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(dismissText)
             }
         }

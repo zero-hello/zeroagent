@@ -1,5 +1,10 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -121,7 +126,10 @@ fun VisualAssistPage() {
     val bitmap = remember(capture.frame?.timestamp) {
         capture.frame?.jpeg?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_camera_and_screen_assistance)) }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { GlasmioTopBar(
+        title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_camera_and_screen_assistance),
+        navigation = { BackButton() },
+    ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_camera_and_screen_will_preview_locally))
@@ -134,19 +142,19 @@ fun VisualAssistPage() {
                     Text("${provider.name} · ${model.displayName.ifBlank { model.modelId }}", Modifier.weight(1f).padding(top = 12.dp))
                 }
             }
-            OutlinedButton(onClick = {
+            GlasmioButton(onClick = {
                 if (cameraEnabled) cameraEnabled = false
                 else if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) cameraEnabled = true
                 else cameraPermission.launch(Manifest.permission.CAMERA)
             }) { Text(if (cameraEnabled) "關閉相機" else "開啟即時相機預覽") }
             if (cameraEnabled) AndroidView(factory = { PreviewView(it).apply { this.controller = controller } },
                 modifier = Modifier.fillMaxWidth().height(280.dp))
-            OutlinedButton(enabled = !capture.active, onClick = {
+            GlasmioButton(enabled = !capture.active, onClick = {
                 cameraEnabled = false; error = null
                 val projectionManager = context.getSystemService(MediaProjectionManager::class.java)
                 consent.launch(projectionManager.createScreenCaptureIntent())
             }) { Text(if (capture.active) "螢幕擷取中 · 每秒更新" else "開始螢幕分享") }
-            if (capture.active) TextButton(onClick = {
+            if (capture.active) GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                 context.startService(Intent(context, VisualCaptureService::class.java).setAction(VisualCaptureService.STOP))
             }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_keep_the_current_picture_and_stop)) }
             bitmap?.let { Image(it, contentDescription = "目前擷取畫面", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) }
@@ -154,12 +162,12 @@ fun VisualAssistPage() {
             capture.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             OutlinedTextField(question, { question = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_want_to_ask_what_s_on_the)) },
                 enabled = !busy, minLines = 2, modifier = Modifier.fillMaxWidth())
-            Button(enabled = chosen != null && question.isNotBlank() && !busy && (cameraEnabled || capture.frame != null), onClick = {
+            GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = chosen != null && question.isNotBlank() && !busy && (cameraEnabled || capture.frame != null), onClick = {
                 if (cameraEnabled) {
                     busy = true
                     val generation = cameraRequest.incrementAndGet()
                     val file = try { File.createTempFile("camera-assist-", ".jpg", context.cacheDir) }
-                        catch (_: Exception) { busy = false; error = "儲存空間不足，無法拍攝。"; return@Button }
+                        catch (_: Exception) { busy = false; error = "儲存空間不足，無法拍攝。"; return@GlasmioButton }
                     try {
                         controller.takePicture(ImageCapture.OutputFileOptions.Builder(file).build(), ContextCompat.getMainExecutor(context),
                             object : ImageCapture.OnImageSavedCallback {
@@ -187,7 +195,7 @@ fun VisualAssistPage() {
             }) { Text(if (busy) "分析中…" else "詢問目前畫面") }
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                TextButton(onClick = { cameraRequest.incrementAndGet(); request?.cancel(); busy = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_the_analysis)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { cameraRequest.incrementAndGet(); request?.cancel(); busy = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_the_analysis)) }
             }
             if (answer.isNotBlank()) SelectionContainer { Text(answer) }
         }

@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,7 +49,10 @@ fun AutoModelPage() {
         if (localOnly) 0.0 else (model.pricePromptPerToken?.plus(model.priceCompletionPerToken ?: Double.POSITIVE_INFINITY)
             ?: Double.POSITIVE_INFINITY)
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_a_model_by_task)) }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { GlasmioTopBar(
+        title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_a_model_by_task),
+        navigation = { BackButton() },
+    ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_based_on_your_specified_abilities_and))
@@ -58,7 +65,7 @@ fun AutoModelPage() {
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_recommended, recommended.first.name, recommended.second.displayName.ifBlank { recommended.second.modelId }),
                     style = MaterialTheme.typography.titleLarge)
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_opening_you_can_still_manually_change))
-                Button(enabled = !busy, onClick = {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !busy, onClick = {
                     busy = true
                     scope.launch {
                         try {

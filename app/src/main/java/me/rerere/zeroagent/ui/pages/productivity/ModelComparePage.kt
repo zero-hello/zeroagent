@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -42,7 +48,10 @@ fun ModelComparePage() {
     var running by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
-    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_multi_model_comparison)) }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { GlasmioTopBar(
+        title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_multi_model_comparison),
+        navigation = { BackButton() },
+    ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_give_the_same_question_to_2_to))
@@ -61,7 +70,7 @@ fun ModelComparePage() {
             OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_question)) },
                 enabled = !running, minLines = 3, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(enabled = !running && availableSelected.map { it.second.id }.distinct().size in 2..4 && prompt.isNotBlank(), onClick = {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !running && availableSelected.map { it.second.id }.distinct().size in 2..4 && prompt.isNotBlank(), onClick = {
                     val snapshot = availableSelected.associateBy { it.second.id.toString() }
                     val question = prompt.trim()
                     answers.clear(); errors.clear(); running = true
@@ -90,13 +99,13 @@ fun ModelComparePage() {
                         } finally { running = false }
                     }
                 }) { Text(if (running) "比較中…" else "開始比較") }
-                if (running) TextButton(onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_all)) }
+                if (running) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_all)) }
             }
             // Horizontal scrolling preserves readable columns on narrow devices and large fonts.
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 choices.filter { it.second.id.toString() in selected }.forEach { (provider, model) ->
                     val id = model.id.toString()
-                    Card(Modifier.width(320.dp)) {
+                    ZeroAgentCard(Modifier.width(320.dp)) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(model.displayName.ifBlank { model.modelId }, style = MaterialTheme.typography.titleLarge)
                             Text(provider.name, style = MaterialTheme.typography.labelMedium)

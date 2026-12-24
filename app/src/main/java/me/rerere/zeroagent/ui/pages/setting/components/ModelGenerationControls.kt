@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -118,7 +121,7 @@ fun GeminiSafetyControls(value: GeminiSafetySettings, onChange: (GeminiSafetySet
         }
     }
     var showThresholds by remember { mutableStateOf(false) }
-    TextButton(onClick = { showThresholds = !showThresholds }) {
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showThresholds = !showThresholds }) {
         Text(stringResource(if (showThresholds) R.string.gemini_safety_hide_help else R.string.gemini_safety_show_help))
     }
     if (showThresholds) Text(stringResource(R.string.gemini_safety_threshold_help), style = MaterialTheme.typography.bodySmall)

@@ -33,30 +33,6 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 
-// Keep the producer and reference sampler on the same plane layout. At Clear, Glasmio
-// reads the unblurred base plane during the entire lift, including rest and release.
-private fun BackdropEffectScopeImpl.controlBlur(small: Boolean, tab: Boolean, lift: Float): Float {
-    val diffusion = controlLensDiffusion
-    if (diffusion <= 0f) return 0f
-    return when {
-        small && lift > 0f -> 6.dp.toPx() * (1f - lift).coerceIn(0f, 1f) * diffusion
-        tab -> 2.dp.toPx() * diffusion
-        else -> 0f
-    }
-}
-
-// ZeroAgent's rail is smaller than its raised lens. Bend the below-plane
-// inwards by the overshoot instead of pulling the surrounding card into
-// the thumb. Keep atlas extraction and direct sampling on the same curve.
-private fun NativeControlLensStyle.railDisplacement(lift: Float): Float = when (this) {
-    // At the 6 dp rail edge the native 36 pt displacement profile is ~0.18.
-    // A 2 pt inward ray therefore widens each side by ~0.36 dp at full lift.
-    NativeControlLensStyle.SliderThumb -> -2f
-    NativeControlLensStyle.SwitchThumb -> -4f
-    NativeControlLensStyle.TabBarIndicator -> -5f
-    NativeControlLensStyle.SegmentedIndicator -> 9f
-} * lift.coerceIn(0f, 1f)
-
 /**
  * UIKit's control lens uses distinct backdrop, portal, background and foreground transfers.
  * [liftedContent] is the actual transparent source view tree, including its own item transforms.
@@ -87,10 +63,12 @@ fun BackdropEffectScope.nativeControlLens(
     val blurScale = if (tab) .25f else 1f
     val tabPlaneOnlyBlur = tab && scope.supportsNativeControlLensConsumerSharing
     val planeOnlyBlur = small || tabPlaneOnlyBlur
-    val strength = scope.controlLensIntensity
-    val travel = .45f + .92f * strength
-    val belowAmount = style.railDisplacement(lift) * density * travel
-    // Preserve upstream source padding for every SmallVariant transition,
+    val belowAmount = when (style) {
+        NativeControlLensStyle.SliderThumb -> 0f
+        NativeControlLensStyle.SwitchThumb -> 50f + (9f - 50f) * lift
+        else -> 9f * lift
+    } * density
+    // Source support covers the measured SmallVariant's unlift displacement (50 pt),
     // portal warp (17.5 pt) and Gaussian support. The output guard is independent.
     // Non-small indicators (TabBarIndicator, SegmentedIndicator) use a much smaller 9 pt below
     // warp and ~11 pt portal warp, so keeping a tight constant margin halves every plane FBO.
@@ -103,7 +81,11 @@ fun BackdropEffectScope.nativeControlLens(
     scope.auxiliaryBackdrop = liftedContent
     val base = IntSize(ceil(size.width + 2f * padding).toInt().coerceAtLeast(1),
         ceil(size.height + 2f * padding).toInt().coerceAtLeast(1))
-    val blur = scope.controlBlur(small, tab, lift)
+    val blur = when {
+        small && !fullyResting -> 6.dp.toPx() * rest
+        tab -> 2.dp.toPx()
+        else -> 0f
+    }
     // Only held/overshooting private Tab bodies have zero idle-backdrop opacity.
     val heldTab = tab && !fullyResting && rest == 0f &&
         scope.supportsNativeControlLensPlaneStages && scope.supportsNativeControlLensConsumerSharing
@@ -118,7 +100,7 @@ fun BackdropEffectScope.nativeControlLens(
     val fusedExtract = stagedBlur && tab && !small &&
         scope.nativeGlassHardwareRendering && scope.supportsNativeControlLensConsumerSharing &&
         scope.supportsNativeControlLensPlaneStages && scope.supportsNativeGlassHardwareLinearSampling
-    val producerStages = mutableListOf<RenderEffect>()
+    val stages = ArrayList<RenderEffect>(4)
     val producer = if (stagedBlur) {
         val colorFunctions = if (managed) NativeControlProducerManagedColor else NativeControlProducerIdentityColor
         if (!fusedExtract) {
@@ -136,7 +118,7 @@ fun BackdropEffectScope.nativeControlLens(
             atlasExtract.setFloatUniform("extractScale", blurScale)
             atlasExtract.setFloatUniform("extractWarp", if (small) 1f else 0f, belowAmount, 36.dp.toPx())
             atlasExtract.setFloatUniform("blurredSize", blurredSize.width.toFloat(), blurredSize.height.toFloat())
-            producerStages += RenderEffect.createRuntimeShaderEffect(atlasExtract, "content")
+            stages += RenderEffect.createRuntimeShaderEffect(atlasExtract, "content")
         }
         val weights = scope.cachedResource("Glasmio.ControlLens.GaussianWeights") { NativeControlGaussianWeights() }
         weights.update(blur * blurScale)
@@ -156,14 +138,13 @@ fun BackdropEffectScope.nativeControlLens(
             pass.setFloatUniform("gaussianTotal", weights.total)
             pass.setFloatUniform("gaussianSize", blurredSize.width.toFloat(), blurredSize.height.toFloat())
             if (fusedExtract) {
-                // H reads the original source at the quarter-grid sample positions; V
-                // consumes the materialized H plane at the unchanged quarter texel pitch.
-                val inputSize = if (axis == 0) base else blurredSize
-                pass.setFloatUniform("gaussianInputScale", if (axis == 0) blurScale else 1f)
-                pass.setFloatUniform("gaussianInputSize", inputSize.width.toFloat(), inputSize.height.toFloat())
+                // Stage 0 pre-scales the raw plane by blurScale (0.25x) into the quarter-sized FBO
+                // before Gaussian H runs, avoiding a 16x oversized FBO and fragment invocation count.
+                pass.setFloatUniform("gaussianInputScale", 1f)
+                pass.setFloatUniform("gaussianInputSize", blurredSize.width.toFloat(), blurredSize.height.toFloat())
             }
             if (!planeOnlyBlur) pass.setFloatUniform("planeSize", base.width.toFloat(), base.height.toFloat())
-            producerStages += RenderEffect.createRuntimeShaderEffect(pass, "content")
+            stages += RenderEffect.createRuntimeShaderEffect(pass, "content")
         }
         null
     } else if (producesBlur) nativeControlLensReferenceProducer(style, liftProgress) else null
@@ -175,11 +156,14 @@ fun BackdropEffectScope.nativeControlLens(
     val sceneTop = base.height * 2 + blurPlaneHeight
     val sceneSize = IntSize(ceil(base.width / scope.samplingScale).toInt(),
         ceil(base.height / scope.samplingScale).toInt())
-    val rects = if (knownRestingThumb) listOf(IntRect(0, 0, base.width, base.height)) else listOf(
-        IntRect(0, 0, base.width, base.height), IntRect(0, base.height, base.width, base.height * 2),
-        IntRect(0, base.height * 2, if (producesBlur) blurredSize.width else 0, sceneTop)) +
-        if (precomposedScene) listOf(IntRect(0, sceneTop, sceneSize.width, sceneTop + sceneSize.height)) else emptyList()
-    val stages = (producerStages.takeIf { it.isNotEmpty() } ?: listOfNotNull(producer)).toMutableList()
+    val rects = ArrayList<IntRect>(if (knownRestingThumb) 1 else 4)
+    rects += IntRect(0, 0, base.width, base.height)
+    if (!knownRestingThumb) {
+        rects += IntRect(0, base.height, base.width, base.height * 2)
+        rects += IntRect(0, base.height * 2, if (producesBlur) blurredSize.width else 0, sceneTop)
+        if (precomposedScene) rects += IntRect(0, sceneTop, sceneSize.width, sceneTop + sceneSize.height)
+    }
+    if (producer != null) stages += producer
     val storageSize = if (knownRestingThumb) base else IntSize(
         if (precomposedScene) max(base.width, sceneSize.width) else base.width,
         sceneTop + if (precomposedScene) sceneSize.height else 0)
@@ -249,19 +233,18 @@ fun BackdropEffectScope.nativeControlLens(
         shader.setFloatUniform("lensMaterialProgress", opticalProgress)
         shader.setFloatUniform("lensMaterialOpacity", materialOpacity)
         shader.setFloatUniform("lensFullyResting", if (fullyResting) 1f else 0f)
-        shader.setFloatUniform("lensHighlight", lift.coerceAtLeast(0f) * (.6f + .5f * strength))
+        shader.setFloatUniform("lensHighlight", lift.coerceAtLeast(0f))
         shader.setFloatUniform("lensHasContent", if (liftedContent != null) 1f else 0f)
         shader.setFloatUniform("lensHasBlur", if (blur > 0f) 1f else 0f)
         shader.setFloatUniform("lensBelowAmount", belowAmount)
-        val wall = minOf(glassWallLimit(size.minDimension), (if (small) .19f else .15f) * height * (.54f + .46f * strength) * opticalProgress)
-        shader.setFloatUniform("lensInner", wall,
-            (if (small) -.3f * height else -.15f * height) * opticalProgress * travel)
-        shader.setFloatUniform("lensPortal", if (small) 0f else minOf(glassWallLimit(size.minDimension), .16f * height * opticalProgress),
-            if (small) 0f else -.2f * height * opticalProgress * travel)
-        shader.setFloatUniform("lensAberration", 0f, height / 1.8f)
+        shader.setFloatUniform("lensInner", (if (small) .18f * height else .1f * height) * opticalProgress,
+            (if (small) -.3f * height else -.15f * height) * opticalProgress)
+        shader.setFloatUniform("lensPortal", if (small) 0f else .16f * height * opticalProgress,
+            if (small) 0f else -.2f * height * opticalProgress)
+        shader.setFloatUniform("lensAberration", if (small) 0f else height / 19f * opticalProgress, height / 1.8f)
         val headroom = ((scope.nativeGlassHeadroom - 1f) / .2f).coerceIn(0f, 1f)
         shader.setFloatUniform("lensKeyThreshold", cos((2f * Math.PI / 3f + (Math.PI / 2f - 2f * Math.PI / 3f) * headroom).toFloat()))
-        shader.setFloatUniform("lensRingOpacity", (if (small) if (isDark) .14f else .1f else .1f) * materialOpacity)
+        shader.setFloatUniform("lensRingOpacity", (if (small) if (isDark) .4f else .15f else .1f) * materialOpacity)
         shader.setFloatUniform("lensShadowOpacity", (if (small) .0018f else .001f) * materialOpacity)
         shader.setFloatUniform("lensSliderShadow", if (style == NativeControlLensStyle.SliderThumb) .14f * rest else 0f)
         val body = if (restingColor.isSpecified) restingColor else Color.White
@@ -271,7 +254,7 @@ fun BackdropEffectScope.nativeControlLens(
         }.resolve(if (tint.isSpecified) tint else Color.Black) else NativeControlLensBlackShadow
         shader.setFloatUniform("lensShadowColor", shadowColor)
         val idleRows = if (isDark) NativeTabIdleDarkRows else NativeTabIdleLightRows
-        for (row in 0..2) shader.setFloatUniform("lensIdleRow$row", idleRows[row])
+        for (row in 0..2) shader.setFloatUniform(NativeTabIdleRowNames[row], idleRows[row])
         if (highlight) NativeVibrantColorMatrix.RegularHighlight.configure(shader::setFloatUniform)
     }
     if (precomposedScene) {
@@ -299,8 +282,9 @@ fun BackdropEffectScope.nativeControlLens(
         scope.materialOutputOrigin = Offset(guard, guard)
         scope.materialOutputSize = IntSize(ceil(scope.fullSize.width + guard * 2f).toInt(), ceil(scope.fullSize.height + guard * 2f).toInt())
         scope.nativeMaterialCompleted = true
-        shader.setFloatUniform("lensOutputOrigin", guard, guard)
-        shader.setFloatUniform("lensOutputSize", scope.fullSize.width, scope.fullSize.height)
+        val origin = guard + scope.outputInset
+        shader.setFloatUniform("lensOutputOrigin", origin, origin)
+        shader.setFloatUniform("lensOutputSize", scope.fullSize.width - scope.outputInset, scope.fullSize.height - scope.outputInset)
         return RenderEffect.createRuntimeShaderEffect(shader, "content")
     }
     val consumer = if (scope.supportsNativeControlLensConsumerSharing) {
@@ -342,7 +326,11 @@ internal fun BackdropEffectScope.nativeControlLensReferenceProducer(
     val small = style == NativeControlLensStyle.SwitchThumb || style == NativeControlLensStyle.SliderThumb
     val tab = style == NativeControlLensStyle.TabBarIndicator
     val lift = liftProgress.takeIf { it.isFinite() } ?: 0f
-    val blur = scope.controlBlur(small, tab, lift)
+    val blur = when {
+        small && lift > 0f -> 6.dp.toPx() * (1f - lift).coerceIn(0f, 1f)
+        tab -> 2.dp.toPx()
+        else -> 0f
+    }
     if (blur <= 0f) return null
     val blurScale = if (tab) .25f else 1f
     val base = IntSize(ceil(size.width + 2f * padding).toInt().coerceAtLeast(1),
@@ -361,9 +349,11 @@ internal fun BackdropEffectScope.nativeControlLensReferenceProducer(
     extract.setFloatUniform("cornerRadii", glassCornerRadii(shape, size, layoutDirection, this))
     extract.setFloatUniform("extractOrigin", padding, padding)
     extract.setFloatUniform("extractScale", blurScale)
-    val strength = scope.controlLensIntensity
-    val travel = .45f + .92f * strength
-    val belowAmount = style.railDisplacement(lift) * density * travel
+    val belowAmount = when (style) {
+        NativeControlLensStyle.SliderThumb -> 0f
+        NativeControlLensStyle.SwitchThumb -> 50f + (9f - 50f) * lift
+        else -> 9f * lift
+    } * density
     extract.setFloatUniform("extractWarp", if (small) 1f else 0f, belowAmount, 36.dp.toPx())
     val clipped = RenderEffect.createRuntimeShaderEffect(extract, "content")
     val sigma = blur * blurScale
@@ -468,7 +458,7 @@ private fun nativeBuiltInControlLensProgram(
     if (sampledSceneConsumer) {
         return nativeControlLensGeometryFunctions(samplingFunctions, uniformRoundedTab) + NativeGlassEdgeFunctions + NativeCasdfHighlightMaskFunctions +
             NativeVibrantColorMatrixFunctions + NativeControlSampledSceneFunctions + NativeControlPrecomposedSource +
-            NativeControlTabForegroundFunctions + NativeControlSampledSceneMain
+            NativeControlForegroundFunctions + NativeControlSampledSceneMain
     }
     val scene = NativeGlassRefractionFunctions + NativeGlassEdgeFunctions + NativeCasdfHighlightMaskFunctions +
         NativeVibrantColorMatrixFunctions + NativeControlDisplacementFunctions +
@@ -535,6 +525,7 @@ internal fun nativeControlLensShadowFill(
     return output
 }
 
+private val NativeTabIdleRowNames = arrayOf("lensIdleRow0", "lensIdleRow1", "lensIdleRow2")
 private val NativeTabIdleLightRows = arrayOf(
     floatArrayOf(1.1850999594f, -.0502000004f, -.0049999999f, -.1999999881f),
     floatArrayOf(-.0148999998f, 1.1498999596f, -.0050999997f, -.1999999881f),
@@ -1092,7 +1083,7 @@ private const val NativeControlLensMainSuffix = """
     float4 result = float4(actual.rgb - source.rgb * (1.0 - alpha), alpha);
     float3 fieldFull = float3(f.x / lensScale, f.yz);
     float mask = nativeCasdfHighlightCoverage(fieldFull.x, fieldFull.yz,
-        min(lensDensity / lensScale, 1.5), 0.0, .82) * lensHighlight;
+        lensDensity / lensScale, 0.0, .75) * lensHighlight;
     if (mask > 0.0) result = nativeControlOver(nativeVibrantColorMatrix(float4(0.0, 0.0, 0.0, mask), actual), result);
     if (lensSliderShadow > 0.0) {
         float d = glassDistance(p - float2(0.0, lensDensity));
@@ -1145,9 +1136,7 @@ private const val NativeControlLensMain = NativeControlLensMainPrefix + NativeCo
 private const val NativeControlSmallLensMain = NativeControlLensMainPrefix + NativeControlSmallForegroundMain + NativeControlLensMainSuffix
 private const val NativeControlBuiltInLensMain = NativeControlBuiltInLensMainPrefix + NativeControlFullForegroundMain + NativeControlLensMainSuffix
 private const val NativeControlBuiltInSmallLensMain = NativeControlBuiltInLensMainPrefix + NativeControlSmallForegroundMain + NativeControlLensMainSuffix
-private val NativeControlSampledSceneMain = NativeControlSampledSceneMainPrefix + """
-    float4 foreground = nativeControlTabForeground(p, f, actual, size.y, lensAberration.x, lensScale);
-""" +
+private val NativeControlSampledSceneMain = NativeControlSampledSceneMainPrefix + NativeControlFullForegroundMain +
     NativeControlLensMainSuffix.replace("max(background.a, coverage)", "max(backgroundAlpha, coverage)")
 
 /** SmallVariant's zero refraction/aberration reads the already reconstructed scene once. */

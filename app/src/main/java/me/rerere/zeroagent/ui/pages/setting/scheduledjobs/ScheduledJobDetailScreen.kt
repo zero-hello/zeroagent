@@ -1,10 +1,12 @@
 package me.rerere.zeroagent.ui.pages.setting.scheduledjobs
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
-import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +23,8 @@ import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -117,7 +117,7 @@ fun ScheduledJobDetailScreen(
                 })
             },
             confirmButton = {
-                TextButton(onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     showRunConfirm = false
                     requestingRun = true
                     scope.launch {
@@ -137,7 +137,7 @@ fun ScheduledJobDetailScreen(
                     }
                 }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_run_now_366)) }
             },
-            dismissButton = { TextButton(onClick = { showRunConfirm = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showRunConfirm = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
 
@@ -147,7 +147,7 @@ fun ScheduledJobDetailScreen(
             title = { Text(stringResource(R.string.setting_page_scheduled_jobs_delete_confirm_title)) },
             text = { Text(stringResource(R.string.setting_page_scheduled_jobs_delete_confirm_body)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     showDeleteConfirm = false
                     vm.delete(current.id) { nav.popBackStack() }
                 }) {
@@ -158,7 +158,7 @@ fun ScheduledJobDetailScreen(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirm = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = false }) {
                     Text(stringResource(R.string.setting_page_scheduled_jobs_delete_confirm_no))
                 }
             },
@@ -184,7 +184,7 @@ fun ScheduledJobDetailScreen(
                     Button(enabled = !requestingRun, onClick = { showRunConfirm = true }) {
                         Text(stringResource(R.string.setting_page_scheduled_jobs_run_now))
                     }
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                         nav.navigate(
                             Screen.Chat(
                                 id = kotlin.uuid.Uuid.random().toString(),
@@ -197,7 +197,7 @@ fun ScheduledJobDetailScreen(
                     }) {
                         Text(stringResource(R.string.setting_page_scheduled_jobs_edit))
                     }
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirm = true }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = true }) {
                         Text(
                             stringResource(R.string.setting_page_scheduled_jobs_delete),
                             color = MaterialTheme.colorScheme.error,
@@ -360,9 +360,8 @@ private fun ActionRow(index: Int, action: ParsedAction) {
         }
         if (action.argsBlock.isNotBlank() && action.argsBlock != "{}") {
             val expandActionLabel = if (expanded) stringResource(R.string.code_block_collapse) else stringResource(R.string.code_block_expand)
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = { expanded = !expanded },
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = { expanded = !expanded },
                 modifier = Modifier.semantics {
                     contentDescription = "$index. ${action.tool} ($expandActionLabel)"
                 }

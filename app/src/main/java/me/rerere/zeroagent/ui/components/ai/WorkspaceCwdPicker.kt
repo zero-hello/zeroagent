@@ -1,6 +1,10 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,17 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -147,15 +147,15 @@ fun WorkspaceCwdPickerSheet(
             ) {
                 val dirs = entries.filter { it.isDirectory }
                 items(dirs, key = { it.path }) { entry ->
-                    ListItem(
-                        headlineContent = {
+                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                        titleContent = {
                             Text(
                                 text = entry.name,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        leadingContent = {
+                        leading = {
                             Icon(
                                 imageVector = ZeroIcons.Folder,
                                 contentDescription = null,
@@ -163,7 +163,6 @@ fun WorkspaceCwdPickerSheet(
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable {
                             browsePath = entry.path
                         },
@@ -190,14 +189,14 @@ fun WorkspaceCwdPickerSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (currentCwd != null) {
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                         onSelectCwd(null)
                         onDismiss()
                     }) {
                         Text(stringResource(R.string.workspace_cwd_reset))
                     }
                 }
-                FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
                     onSelectCwd(toAbsolutePath(browsePath))
                     onDismiss()
                 }) {
@@ -233,7 +232,7 @@ fun WorkspaceCwdPickerSheet(
                 }
             },
             confirmButton = {
-                TextButton(
+                GlasmioButton(size = GlasmioButtonSize.Small,
                     enabled = newFolderName.isNotBlank(),
                     onClick = {
                         val name = newFolderName.trim()
@@ -241,7 +240,7 @@ fun WorkspaceCwdPickerSheet(
                             name.contains('/') || name.contains('\\')
                         ) {
                             newFolderError = invalidNameMessage
-                            return@TextButton
+                            return@GlasmioButton
                         }
                         val target = if (browsePath.isBlank()) name else "$browsePath/$name"
                         scope.launch {
@@ -266,7 +265,7 @@ fun WorkspaceCwdPickerSheet(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showNewFolder = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showNewFolder = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

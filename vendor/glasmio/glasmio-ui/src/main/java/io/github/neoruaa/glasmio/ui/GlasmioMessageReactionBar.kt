@@ -255,22 +255,37 @@ private fun reactionGeometry(width: Float, height: Float, x: Float, right: Boole
     )
 }
 
+private inline fun ReactionGeometry.forEachLobe(density: Density, draw: (Rect) -> Unit) {
+    reactionLobeBounds(emoji, emojiRadius, density)?.let(draw)
+    reactionLobeBounds(medium, mediumRadius, density)?.let(draw)
+    reactionLobeBounds(small, smallRadius, density)?.let(draw)
+}
+
+/** A positive animated radius can still round to an empty pixel box far from the origin. */
+internal fun reactionLobeBounds(center: Offset, radius: Float, density: Density): Rect? = with(density) {
+    if (radius <= 0f) return null
+    Rect(
+        (center.x - radius).dp.toPx(), (center.y - radius).dp.toPx(),
+        (center.x + radius).dp.toPx(), (center.y + radius).dp.toPx(),
+    ).takeIf { it.width > 0f && it.height > 0f }
+}
+
 private fun reactionMaterialShape(geometry: ReactionGeometry, bridges: ReactionBridgeBuilder, density: Density, pillHeight: Float): Shape = with(density) {
     fun Rect.pixels() = Rect(left.dp.toPx(), top.dp.toPx(), right.dp.toPx(), bottom.dp.toPx())
     val capsules = buildList {
         val pill = geometry.pill.pixels()
         if (pill.width > 0f && pill.height > 0f) add(LiquidContactCapsule(pill.size, pill))
-        for ((center, radius) in listOf(geometry.emoji to geometry.emojiRadius, geometry.medium to geometry.mediumRadius, geometry.small to geometry.smallRadius)) {
-            if (radius <= 0f) continue
-            val bounds = Rect((center.x - radius).dp.toPx(), (center.y - radius).dp.toPx(), (center.x + radius).dp.toPx(), (center.y + radius).dp.toPx())
-            add(LiquidContactCapsule(bounds.size, bounds))
-        }
+        geometry.forEachLobe(density) { bounds -> add(LiquidContactCapsule(bounds.size, bounds)) }
     }
     NavigationGlassUnionShape(ReactionBalloonShape(geometry, bridges), capsules,
         geometry.smoothness.dp.toPx().coerceAtLeast(0f), pillHeight.dp.toPx())
 }
 
 private val ReactionPillShape = ContinuousRoundedRectangle(50)
+
+// Skia can reject a union even for nonempty animated contours. In-place op
+// preserves the previous outline on failure, including all completed lobes.
+internal fun Path.unionReactionContour(contour: Path): Boolean = op(this, contour, PathOperation.Union)
 
 private data class ReactionBalloonShape(val geometry: ReactionGeometry, val bridges: ReactionBridgeBuilder) : Shape {
     private var cachedDensity = Float.NaN
@@ -281,7 +296,7 @@ private data class ReactionBalloonShape(val geometry: ReactionGeometry, val brid
         val pill = geometry.pill.pixels()
         val elements = ArrayList<Rect>(4)
         if (pill.width > 0f && pill.height > 0f) elements.add(pill)
-        var path = Path().apply {
+        val path = Path().apply {
             if (pill.width > 0f && pill.height > 0f) {
                 when (val outline = ReactionPillShape.createOutline(pill.size, layoutDirection, Density(1f))) {
                     is Outline.Generic -> addPath(outline.path, pill.topLeft)
@@ -290,17 +305,14 @@ private data class ReactionBalloonShape(val geometry: ReactionGeometry, val brid
                 }
             }
         }
-        for ((center, radius) in listOf(geometry.emoji to geometry.emojiRadius, geometry.medium to geometry.mediumRadius, geometry.small to geometry.smallRadius)) {
-            if (radius <= 0f) continue
-            val bounds = Rect((center.x - radius).dp.toPx(), (center.y - radius).dp.toPx(), (center.x + radius).dp.toPx(), (center.y + radius).dp.toPx())
-            elements.add(bounds)
+        geometry.forEachLobe(density) { bounds ->
             val circle = Path().apply { addOval(bounds) }
-            path = Path.combine(PathOperation.Union, path, circle)
+            if (path.unionReactionContour(circle)) elements.add(bounds)
         }
         val smoothness = geometry.smoothness.dp.toPx().coerceAtLeast(0f)
         for (i in elements.indices) for (j in i + 1 until elements.size) {
-            bridges.patch(elements[i], elements[j], smoothness)?.let {
-                path = Path.combine(PathOperation.Union, path, it)
+            bridges.patch(elements[i], elements[j], smoothness)?.let { patch ->
+                path.unionReactionContour(patch)
             }
         }
         Outline.Generic(path).also { cachedDensity = density.density; cachedOutline = it }

@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -26,7 +29,7 @@ internal fun ReasoningLevelSettings(model: Model, provider: ProviderSetting?, on
     val generation = model.generation
     val default = generation.reasoningLevel.takeIf { it in levels } ?: ReasoningLevel.AUTO
     var choosing by remember(model.id) { mutableStateOf(false) }
-    OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
+    GlasmioButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reasoning_effort), style = MaterialTheme.typography.labelLarge)
             Text(levels.joinToString("、") { it.effortName() }.ifBlank { "未設定" },
@@ -60,8 +63,8 @@ internal fun ReasoningLevelSettings(model: Model, provider: ProviderSetting?, on
                 }
             }
         }
-    }, dismissButton = { TextButton(onClick = { choosing = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } }, confirmButton = {
-        TextButton(onClick = {
+    }, dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { choosing = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } }, confirmButton = {
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
             val abilities = if (draft.isEmpty()) model.abilities - ModelAbility.REASONING
                 else (model.abilities + ModelAbility.REASONING).distinct()
             onChange(model.copy(abilities = abilities, generation = generation.copy(

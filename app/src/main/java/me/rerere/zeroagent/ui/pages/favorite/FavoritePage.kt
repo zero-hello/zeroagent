@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.favorite
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.background
@@ -20,13 +22,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -90,7 +90,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
             ) {
                 EmptyState(
                     title = stringResource(R.string.favorite_page_no_favorites), icon = ZeroIcons.Heart,
-                    action = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { navigateToChatPage(navController) }) { Text(stringResource(R.string.chat_page_new_chat)) } },
+                    action = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { navigateToChatPage(navController) }) { Text(stringResource(R.string.chat_page_new_chat)) } },
                 )
             }
             return@Scaffold

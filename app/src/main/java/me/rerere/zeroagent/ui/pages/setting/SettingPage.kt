@@ -84,9 +84,10 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { if (!atTop) Text(stringResource(R.string.settings)) },
-                navigationIcon = {
+            io.github.neoruaa.glasmio.ui.GlasmioTopBar(
+                title = if (atTop) "" else stringResource(R.string.settings),
+                modifier = Modifier.statusBarsPadding(),
+                navigation = {
                     if (showBackButton) {
                         BackButton()
                     }
@@ -96,7 +97,6 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                         Icon(ZeroIcons.Search, stringResource(R.string.accessibility_search))
                     }
                 },
-                colors = CustomColors.topBarColors,
             )
         },
     ) { insets ->

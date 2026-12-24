@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +20,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -124,10 +127,10 @@ internal fun GroupEditorSheet(
                 }
             }
             if (onSharedFiles != null) item(key = "shared") {
-                androidx.compose.material3.TextButton(onClick = onSharedFiles) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_files)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onSharedFiles) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_files)) }
             }
             item(key = "save") {
-                Button(
+                GlasmioButton(emphasis = GlassEmphasis.Prominent,
                     onClick = {
                         val title = name.trim().ifBlank { members.joinToString("、", transform = Assistant::name).take(80) }
                         onSave(title, members.map(Assistant::id))

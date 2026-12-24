@@ -456,7 +456,7 @@ class ZeroFlowSettingsScreenshotTest {
             }
         }
         compose.waitUntil(10_000) { !store.settingsFlow.value.init }
-        if (tab != null) compose.onNodeWithText(compose.activity.getString(tab)).performClick()
+        if (tab != null) compose.onNodeWithContentDescription(compose.activity.getString(tab)).performClick()
         open?.invoke()
         val label = expected()
         val nodes = compose.onAllNodesWithText(label)

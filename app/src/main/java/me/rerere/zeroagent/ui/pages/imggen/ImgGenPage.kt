@@ -1,8 +1,14 @@
 package me.rerere.zeroagent.ui.pages.imggen
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import me.rerere.zeroagent.data.ai.tools.local.resolveImageModel
 import me.rerere.zeroagent.data.ai.tools.local.imageProvidersFor
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import androidx.activity.compose.BackHandler
@@ -43,26 +49,17 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -139,12 +136,9 @@ fun ImageGenPage(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,
-                title = {
-                    Text(stringResource(R.string.imggen_page_title))
-                },
-                navigationIcon = {
+            GlasmioTopBar(
+                title = stringResource(R.string.imggen_page_title),
+                navigation = {
                     BackButton()
                 },
                 actions = {
@@ -154,7 +148,7 @@ fun ImageGenPage(
                             contentDescription = stringResource(R.string.accessibility_new_session)
                         )
                     }
-                }
+                },
             )
         },
         bottomBar = {
@@ -184,12 +178,12 @@ private fun CancelDialog(
         title = { Text(stringResource(R.string.imggen_page_cancel_generation_title)) },
         text = { Text(stringResource(R.string.imggen_page_cancel_generation_message)) },
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onConfirm) {
                 Text(stringResource(R.string.imggen_page_confirm))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(R.string.imggen_page_cancel))
             }
         }
@@ -202,8 +196,8 @@ private fun BottomBar(
     scope: CoroutineScope
 ) {
     me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-        stringResource(R.string.imggen_page_title) to ZeroIcons.Palette,
-        stringResource(R.string.imggen_page_gallery) to ZeroIcons.Image,
+        stringResource(R.string.imggen_page_title) to io.github.neoruaa.glasmio.icons.SfSymbol.Sparkles,
+        stringResource(R.string.imggen_page_gallery) to io.github.neoruaa.glasmio.icons.SfSymbol.SquareStack,
     )
 }
 
@@ -223,7 +217,7 @@ private fun ImageGenScreen(
     val errorContext = androidx.compose.ui.platform.LocalContext.current
     val toaster = LocalToaster.current
     var showSettingsSheet by remember { mutableStateOf(false) }
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
 
     LaunchedEffect(error) {
         error?.let { errorMessage ->
@@ -326,7 +320,7 @@ private fun InputBar(
                 Text(stringResource(R.string.imggen_confirm_billable_body, selectedProvider?.name.orEmpty()))
             },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     confirmGeneration = false
                     if (prompt.isNotBlank() && canGenerate && !isGenerating) {
                         if (referenceImages.isEmpty()) vm.generateImage()
@@ -335,7 +329,7 @@ private fun InputBar(
                 }) { Text(stringResource(R.string.imggen_page_confirm)) }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmGeneration = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmGeneration = false }) {
                     Text(stringResource(R.string.imggen_page_cancel))
                 }
             },
@@ -566,7 +560,7 @@ private fun ImageGalleryScreen(
             title = { Text(stringResource(R.string.imggen_page_delete_images_title)) },
             text = { Text(stringResource(R.string.imggen_page_delete_images_message, selectedImages.size)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     showDeleteDialog = false
                     isDeleting = true
                     val images = selectedImages.values.toList()
@@ -591,7 +585,7 @@ private fun ImageGalleryScreen(
                 }) { Text(stringResource(R.string.imggen_page_delete)) }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.imggen_page_cancel)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.imggen_page_cancel)) }
             }
         )
     }
@@ -603,15 +597,15 @@ private fun ImageGalleryScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { clearSelection() }, enabled = !isDeleting) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { clearSelection() }, enabled = !isDeleting) {
                     Text(stringResource(R.string.imggen_page_cancel))
                 }
                 Text(
                     if (isDeleting) stringResource(R.string.imggen_page_deleting)
                     else stringResource(R.string.imggen_page_selected_count, selectedImages.size)
                 )
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = { showDeleteDialog = true },
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = { showDeleteDialog = true },
                     enabled = selectedImages.isNotEmpty() && !isDeleting
                 ) { Text(stringResource(R.string.imggen_page_delete)) }
             }
@@ -811,7 +805,7 @@ private fun SettingsBottomSheet(
     numberOfImages: Int,
     aspectRatio: ImageAspectRatio,
     scope: CoroutineScope,
-    sheetState: SheetState,
+    sheetState: io.github.neoruaa.glasmio.ui.GlasmioSheetState,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -871,10 +865,12 @@ private fun SettingsBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     ImageAspectRatio.entries.forEach { ratio ->
-                        FilterChip(
-                            selected = aspectRatio == ratio,
+                        GlasmioButton(
                             onClick = { vm.updateAspectRatio(ratio) },
-                            label = {
+                            modifier = Modifier.semantics { this.selected = aspectRatio == ratio },
+                            emphasis = if (aspectRatio == ratio) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                            size = GlasmioButtonSize.Small,
+                        ) {
                                 Text(
                                     stringResource(
                                         when (ratio) {
@@ -885,7 +881,6 @@ private fun SettingsBottomSheet(
                                     )
                                 )
                             }
-                        )
                     }
                 }
             }

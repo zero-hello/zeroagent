@@ -69,7 +69,7 @@ fun ZeroGlassCustomizer(
 ) {
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val displayValue = io.github.neoruaa.glasmio.core.normalizeGlassIntensity(value)
+    val displayValue = io.github.neoruaa.glasmio.core.normalizeGlassDiffusion(value)
     // Track the last delivered sample. A tap can change and finish before recomposition.
     var pending by remember { mutableStateOf<Float?>(null) }
     val displayed by rememberUpdatedState(displayValue)
@@ -90,7 +90,7 @@ fun ZeroGlassCustomizer(
         derivedStateOf { outerList == null || (outerList.firstVisibleItemIndex == 0 && outerList.firstVisibleItemScrollOffset <= limit) }
     }
     val previewSettings = LocalZeroGlassSettings.current.copy(amount = displayValue)
-    val intensityLabel = stringResource(R.string.zero_glass_strength, io.github.neoruaa.glasmio.core.glassIntensityPercent(displayValue))
+    val intensityLabel = stringResource(R.string.zero_glass_strength, glassIntensityPercent(displayValue))
     CompositionLocalProvider(LocalZeroGlassSettings provides previewSettings) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PreviewWindow(
@@ -127,12 +127,7 @@ fun ZeroGlassCustomizer(
                 overlayContent = {
                     if (!showActions) return@PreviewWindow
                     val glassEnabled = previewSettings.enabled && view.isHardwareAccelerated
-                    val labelStyle = MaterialTheme.typography.labelLarge.copy(
-                        shadow = if (glassEnabled) Shadow(
-                            color = Color(0x66F2F4F8), offset = Offset.Zero,
-                            blurRadius = with(density) { 0.9.dp.toPx() },
-                        ) else null,
-                    )
+                    val labelStyle = MaterialTheme.typography.labelLarge
                     Row(
                         Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -177,7 +172,7 @@ fun ZeroGlassCustomizer(
                             true
                         }.focusable(),
                     onValueChange = { next ->
-                        val step = io.github.neoruaa.glasmio.core.glassIntensityPercent(next) / 100f
+                        val step = glassIntensityPercent(next) / 100f
                         pending = step
                         preview(step)
                     },
@@ -204,21 +199,7 @@ private fun PreviewWindow(
     sampledContent: @Composable BoxScope.() -> Unit,
     overlayContent: @Composable BoxScope.() -> Unit,
 ) {
-    if (LocalZeroStripHost.current != null) {
-        // The settings scaffold already owns the capture. ZeroGlassSurface promotes
-        // these controls to its foreground while their touch targets stay in this Box.
-        Box(modifier) {
-            sampledContent()
-            overlayContent()
-        }
-    } else {
-        ZeroGlassHost(
-            modifier = modifier,
-            sampledContentClipped = true,
-            sampledContent = sampledContent,
-            overlayContent = overlayContent,
-        )
-    }
+    ZeroGlassHost(modifier, sampledContentClipped = true, sampledContent, overlayContent)
 }
 
 @Composable

@@ -155,7 +155,7 @@ class ZeroFlowBackupScreenshotTest {
 
     private fun selectBackupTab(label: Int) {
         val tab = backupTab(label)
-        tab.performScrollTo().assertIsDisplayed().performClick()
+        tab.assertIsDisplayed().performClick()
         compose.waitForIdle()
         tab.assertIsSelected()
     }

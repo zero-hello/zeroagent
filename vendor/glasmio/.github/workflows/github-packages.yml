@@ -1,0 +1,56 @@
+name: Mirror Maven to GitHub Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published Glasmio version (for example, 0.1.7)
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  packages: write
+
+concurrency:
+  group: glasmio-github-packages
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.repository == 'NEORUAA/Glasmio' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Find the signed bundle for the public release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$RELEASE_VERSION"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+            --jq 'select(.tag_name == ("v" + env.RELEASE_VERSION) and (.draft or .prerelease | not)) | .tag_name' \
+            | grep -Fx "$tag"
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --branch "$tag" \
+            --commit "$commit" --status success --event push --limit 1 --json databaseId \
+            --jq 'first | .databaseId // empty')
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          name: maven-central-bundle
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.release.outputs.run-id }}
+          path: ${{ runner.temp }}/glasmio-central
+      - name: Mirror and verify the six Maven modules
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python3 scripts/mirror_github_packages.py "$RELEASE_VERSION" "$RUNNER_TEMP/glasmio-central/glasmio-central.zip"

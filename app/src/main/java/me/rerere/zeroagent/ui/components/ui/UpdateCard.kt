@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,8 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -152,10 +153,9 @@ fun UpdateCard(updateChecker: UpdateChecker) {
             }
             ModalBottomSheet(
                 onDismissRequest = { if (!downloading) showDetail = false },
-                sheetGesturesEnabled = !downloading,
                 properties = androidx.compose.material3.ModalBottomSheetProperties(
                     shouldDismissOnBackPress = !downloading, shouldDismissOnClickOutside = !downloading),
-                sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+                sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = !downloading),
             ) {
                 Column(
                     modifier = Modifier
@@ -175,7 +175,7 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                     }
                     transfer?.let { active ->
                         UpdateDownloadProgress(active)
-                        androidx.compose.material3.TextButton(onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                             downloads.firstOrNull()?.let { asset ->
                                 context.getSharedPreferences("version_notice", android.content.Context.MODE_PRIVATE)
                                     .edit().putString("hidden_update", asset.name).apply()

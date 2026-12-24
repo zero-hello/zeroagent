@@ -1,13 +1,14 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
@@ -73,7 +74,7 @@ fun ConversationSizeWarningDialog(
             Text(text = stringResource(R.string.chat_size_dialog_content, sizeInfo.nodeCount))
         },
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(R.string.confirm))
             }
         }

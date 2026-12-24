@@ -8,6 +8,7 @@ package io.github.neoruaa.glasmio.glass
 import androidx.annotation.RequiresApi
 import io.github.neoruaa.glasmio.glass.render.isRuntimeShaderSupported
 import io.github.neoruaa.glasmio.glass.render.internal.withFullHardwareBacking
+import io.github.neoruaa.glasmio.glass.render.internal.FilterOutputInset
 import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.icons.*
 import io.github.neoruaa.glasmio.glass.render.optics.NativeGlassSdfFunctions
@@ -15,8 +16,13 @@ import io.github.neoruaa.glasmio.glass.render.optics.NativeGlassRefractionFuncti
 import io.github.neoruaa.glasmio.glass.render.optics.NativeGlassSpectralFunctions
 import io.github.neoruaa.glasmio.glass.render.optics.CustomGlassChromaticFunctions
 import io.github.neoruaa.glasmio.glass.render.BackdropEffectScopeImpl
+import io.github.neoruaa.glasmio.glass.render.GlassDynamicRangeEvent
+import io.github.neoruaa.glasmio.glass.render.NativeGlassLayerHeadroomTracker
 import io.github.neoruaa.glasmio.glass.render.nativeGlassNeedsColorManagement
 import io.github.neoruaa.glasmio.glass.render.nativeGlassDisplayHeadroom
+import io.github.neoruaa.glasmio.glass.render.nativeGlassOpticalHeadroom
+import io.github.neoruaa.glasmio.glass.render.nativeGlassRawDisplayHeadroom
+import io.github.neoruaa.glasmio.glass.render.observeGlassDynamicRangeChanges
 import io.github.neoruaa.glasmio.glass.render.highlight.NativeCasdfHighlightMaskFunctions
 import io.github.neoruaa.glasmio.glass.render.highlight.NativeGlassEdgeFunctions
 import io.github.neoruaa.glasmio.glass.render.highlight.NativeVibrantColorMatrixBlender
@@ -55,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -112,8 +119,46 @@ fun rememberGlassMorphRenderer(
     }
     val colorManagement = remember(view) { { nativeGlassNeedsColorManagement(view) } }
     val headroom = remember(view) { { nativeGlassDisplayHeadroom(view) } }
+    val dynamicRangeRevision = remember(view) { androidx.compose.runtime.mutableIntStateOf(0) }
     renderer.presentationDarkFraction = darkFraction.coerceIn(0f, 1f)
+    renderer.dynamicRangeVersion = dynamicRangeRevision
     renderer.configureAtlasLayers(atlasProducer, atlasBacking, colorManagement, headroom, graphicsContext)
+    DisposableEffect(view, renderer, dynamicRangeRevision) {
+        val layerHeadroomTracker = NativeGlassLayerHeadroomTracker()
+        var lastManaged = nativeGlassNeedsColorManagement(view)
+        val initialRawHeadroom = nativeGlassRawDisplayHeadroom(view)
+        var lastHeadroom = nativeGlassOpticalHeadroom(initialRawHeadroom)
+        layerHeadroomTracker.onLayersAllocated(lastManaged, initialRawHeadroom)
+        val stop = observeGlassDynamicRangeChanges(view) { event ->
+            if (event == GlassDynamicRangeEvent.WindowResumed) {
+                layerHeadroomTracker.markWindowResumed()
+            }
+            val nextManaged = nativeGlassNeedsColorManagement(view)
+            val nextRawHeadroom = nativeGlassRawDisplayHeadroom(view)
+            val nextHeadroom = nativeGlassOpticalHeadroom(nextRawHeadroom)
+            val recreate = (event == GlassDynamicRangeEvent.ForceLayerRecreate && nextManaged) ||
+                layerHeadroomTracker.needsLayerRecreation(
+                    nextManaged,
+                    nextRawHeadroom,
+                    settled = event == GlassDynamicRangeEvent.Settled,
+                )
+            if (recreate) {
+                renderer.recreateEffectLayers()
+                layerHeadroomTracker.onLayersAllocated(nextManaged, nextRawHeadroom)
+                lastManaged = nextManaged
+                lastHeadroom = nextHeadroom
+                dynamicRangeRevision.intValue++
+                view.invalidate()
+            } else if (nextManaged != lastManaged || nextHeadroom != lastHeadroom) {
+                lastManaged = nextManaged
+                lastHeadroom = nextHeadroom
+                renderer.invalidateRecording()
+                dynamicRangeRevision.intValue++
+                view.invalidate()
+            }
+        }
+        onDispose(stop)
+    }
     DisposableEffect(renderer, active) {
         // Keep shaders/layers across endpoints, but never reuse an old capture when a new
         // transition starts after scrolling, changing pages, or updating the backdrop.
@@ -130,8 +175,8 @@ fun rememberGlassMorphRenderer(
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 class LiquidMenuShaderPrograms {
     init { LiquidMenuNativeField.warmUp() }
-    val refraction = RuntimeShader(TransitionRefractionShader)
-    val highlight = RuntimeShader(TransitionHighlightShader)
+    val refraction by lazy { RuntimeShader(TransitionRefractionShader) }
+    val highlight by lazy { RuntimeShader(TransitionHighlightShader) }
     val portal = RuntimeShader(LiquidMenuPortalShader)
 }
 
@@ -142,8 +187,8 @@ class GlassMorphRenderer(
     blurRadius: Dp,
     private val renderScale: Float,
     private val source: GraphicsLayer,
-    private val refracted: GraphicsLayer,
-    private val material: GraphicsLayer,
+    private var refracted: GraphicsLayer,
+    private var material: GraphicsLayer,
     private val appearance: GlassAppearance,
     programs: LiquidMenuShaderPrograms? = null,
     private val materialPreset: NavigationGlassMaterial? = null,
@@ -151,7 +196,6 @@ class GlassMorphRenderer(
 ) {
     // Hosts remember this renderer while inactive; most never morph. Compile each program on its
     // first use. Shared menu programs already exist and keep their original release binding.
-    private val sharedPrograms = programs
     private val shaderDelegate = lazy(LazyThreadSafetyMode.NONE) {
         if (isRuntimeShaderSupported() && appearance.usesRefraction) programs?.refraction ?: RuntimeShader(TransitionRefractionShader) else null
     }
@@ -169,6 +213,7 @@ class GlassMorphRenderer(
     private val innerShadows by innerShadowsDelegate
     private var nativeRecipe: NavigationMaterialRecipe? = null
     internal var presentationDarkFraction: Float = if (materialDark) 1f else 0f
+    internal var dynamicRangeVersion: androidx.compose.runtime.IntState? = null
     private var nativeRecipeDarkFraction = Float.NaN
     private var nativeRecipeDark = materialDark
     private var nativeRecipeTint: Color? = null
@@ -217,6 +262,10 @@ class GlassMorphRenderer(
     private var atlasPasses: NativeGlassAtlasPasses? = null
     private var atlasProducer: GraphicsLayer? = null
     private var atlasBacking: GraphicsLayer? = null
+    private var ownedGraphicsContext: GraphicsContext? = null
+    private val ownedEffectLayers = ArrayList<GraphicsLayer>(4)
+    private val refractedBacking = RetainedBackingSize()
+    private val completedBacking = RetainedBackingSize()
     private var atlasInputActive = false
     private data class PackedMaterialRecording(
         val target: GraphicsLayer,
@@ -226,6 +275,7 @@ class GlassMorphRenderer(
         val opticalOutput: Rect,
         val cropOrigin: Offset,
         val optRect: IntRect,
+        val menuInset: Int,
         val density: Float,
         val fontScale: Float,
         val direction: LayoutDirection,
@@ -236,11 +286,34 @@ class GlassMorphRenderer(
 
     internal fun configureAtlasLayers(producer: GraphicsLayer, backing: GraphicsLayer, colorManagement: () -> Boolean,
         headroom: () -> Float, graphicsContext: GraphicsContext) {
+        ownedGraphicsContext = graphicsContext
         if (atlasPasses == null) atlasPasses = NativeGlassAtlasPasses(graphicsContext)
-        atlasProducer = producer
-        atlasBacking = backing
+        if (ownedEffectLayers.isEmpty()) {
+            atlasProducer = producer
+            atlasBacking = backing
+        }
         atlasColorManagement = colorManagement
         atlasHeadroom = headroom
+    }
+
+    internal fun recreateEffectLayers() {
+        val graphicsContext = ownedGraphicsContext ?: return
+        releaseOwnedEffectLayers()
+        refracted = graphicsContext.createGraphicsLayer().also(ownedEffectLayers::add)
+        material = graphicsContext.createGraphicsLayer().also(ownedEffectLayers::add)
+        atlasProducer = graphicsContext.createGraphicsLayer().also(ownedEffectLayers::add)
+        atlasBacking = graphicsContext.createGraphicsLayer().also(ownedEffectLayers::add)
+        atlasPasses?.release()
+        atlasPasses = NativeGlassAtlasPasses(graphicsContext)
+        refractedBacking.reset()
+        completedBacking.reset()
+        invalidateRecording()
+    }
+
+    private fun releaseOwnedEffectLayers() {
+        val graphicsContext = ownedGraphicsContext ?: return
+        ownedEffectLayers.forEach(graphicsContext::releaseGraphicsLayer)
+        ownedEffectLayers.clear()
     }
 
     private fun createSourceEffect(blurRadius: Dp): androidx.compose.ui.graphics.RenderEffect? {
@@ -306,8 +379,8 @@ class GlassMorphRenderer(
     }
 
     fun release() {
-        if (isRuntimeShaderSupported() && (shaderDelegate.isInitialized() || sharedPrograms != null)) shader?.let { bindLiquidMenuField(it, null) }
-        if (isRuntimeShaderSupported() && (highlightDelegate.isInitialized() || sharedPrograms != null)) {
+        if (isRuntimeShaderSupported() && shaderDelegate.isInitialized()) shader?.let { bindLiquidMenuField(it, null) }
+        if (isRuntimeShaderSupported() && highlightDelegate.isInitialized()) {
             highlight?.let { bindLiquidMenuField(it, null) }
         }
         if (innerShadowsDelegate.isInitialized()) innerShadows.release()
@@ -316,6 +389,9 @@ class GlassMorphRenderer(
         nativeFilterScope.reset()
         atlasPasses?.release()
         atlasPasses = null
+        releaseOwnedEffectLayers()
+        refractedBacking.reset()
+        completedBacking.reset()
         packedMaterialRecording = null
     }
 
@@ -378,6 +454,7 @@ class GlassMorphRenderer(
         anchorBackdrop: Backdrop? = null,
     ) = with(scope) {
         if (bounds.isEmpty || viewport.isEmpty) return@with
+        dynamicRangeVersion?.intValue
         val customOptics = refractionHeight.value.isFinite() || refractionAmount.value.isFinite()
         val nativeBackgroundFilter = isRuntimeShaderSupported() && navigationMaterial && appearance.usesBackdrop
         val usesNativeMaterial = navigationMaterial || materialEffect != null
@@ -443,6 +520,9 @@ class GlassMorphRenderer(
         }
         val filterField = if (isRuntimeShaderSupported() && contourField)
             fieldAdapter(effectScale, effectOffset, effectOrigin, anchorOptics = true) else null
+        val fuseTransitionRefraction = completeNativeMaterial && (customOptics || additionalOptics) &&
+            appearance.usesRefraction && menuField != null && cornerRadii != null && filterField != null &&
+            drawContext.canvas.nativeCanvas.isHardwareAccelerated
         val edgeField = if (isRuntimeShaderSupported() && contourField) fieldAdapter(Offset(1f, 1f), Offset.Zero, bounds.topLeft) else null
         // The analytic shadow field is sampled over a larger region. Its interior
         // is not the visible outline when the menu contour is rounded or smoothed.
@@ -553,24 +633,16 @@ class GlassMorphRenderer(
             recordedAnchorBackdrop = anchorSample
             recordedBackdropProgress = backdropProgress
         }
-        val lowFrost = appearance.resolvedGlassDiffusion <= .25f
-        val clearFraction = if (lowFrost) 1f else if (sourceFilterProgress == null) {
+        val clearFraction = if (sourceFilterProgress == null) {
             if (materialPreset == NavigationGlassMaterial.Clear) 1f else 0f
         } else if (sourceFilterMaterial == NavigationGlassMaterial.Clear) 1f - sourceFilterProgress else 0f
         val extent = bounds.size.minDimension / scope.density
         val anchorExtent = sourceNativeMaterial?.minimumDimension?.takeIf(Float::isFinite) ?: extent
         val opticalExtent = anchorExtent + (extent - anchorExtent) * menuStyle
-        val geometry = if (lowFrost) navigationGlassGeometryProfile(opticalExtent, NavigationGlassMaterial.Clear, appearance.resolvedGlassIntensity)
-        else if (sourceFilterProgress == null) navigationGlassGeometryProfile(extent, materialPreset)
+        val geometry = if (sourceFilterProgress == null) navigationGlassGeometryProfile(extent, materialPreset)
         else navigationGlassMorphProfile(opticalExtent, sourceFilterMaterial, materialPreset, sourceFilterProgress)
-        val strength = appearance.resolvedGlassIntensity
-        val wallLimit = glassWallLimit(minOf(opticalExtent, extent) * scope.density)
-        val lensHeight = if (refractionHeight.value.isFinite()) {
-            minOf(with(scope) { refractionHeight.toPx() }, wallLimit) * glassWallScale(strength)
-        } else minOf(geometry.innerHeight * scope.density, wallLimit)
-        val lensAmount = if (refractionAmount.value.isFinite()) {
-            with(scope) { refractionAmount.toPx() } * glassTravelScale(strength)
-        } else geometry.innerAmount * scope.density
+        val lensHeight = if (refractionHeight.value.isFinite()) with(scope) { refractionHeight.toPx() } else geometry.innerHeight * scope.density
+        val lensAmount = if (refractionAmount.value.isFinite()) with(scope) { refractionAmount.toPx() } else geometry.innerAmount * scope.density
         val nativeBackgroundEffect = if (nativeBackgroundFilter) {
             val transformScale = minOf(sampleScale.x, sampleScale.y)
             nativeFilterScope.configure(this, shape,
@@ -585,9 +657,9 @@ class GlassMorphRenderer(
                     profile = geometry,
                     isDark = isDark,
                     darkFraction = opticalDarkFraction,
-                    blurRadiusOverridePx = if (lowFrost) null else sourceEffectRadius.value * density,
+                    blurRadius = with(scope) { sourceEffectRadius.toPx() } * transformScale * renderScale,
                     refractionEnabled = appearance.usesRefraction && (!customOptics || additionalOptics),
-                    clear = lowFrost || sourceFilterProgress == null && materialPreset == NavigationGlassMaterial.Clear,
+                    clear = sourceFilterProgress == null && materialPreset == NavigationGlassMaterial.Clear,
                     sourceOrigin = effectOrigin,
                     sourceSize = Size(viewport.width * renderScale, viewport.height * renderScale),
                     useAtlas = DefaultNativeGlassAtlas && atlasProducer != null && (!NativeGlassAtlasBackingCopy || atlasBacking != null),
@@ -597,6 +669,10 @@ class GlassMorphRenderer(
                     outerOpacityMultiplier = if (sourceFilterProgress != null && sourceFilterMaterial == NavigationGlassMaterial.Clear)
                         sourceFilterProgress else 1f,
                     glassDiffusion = appearance.resolvedGlassDiffusion,
+                    // Split Stage A (mip optical sampling) and Stage B (7-ray aberration + dual completion)
+                    // into two compact programs: QGLC compile time scales superlinearly with IR size, so
+                    // fusing both stages into pairedMenuShader caused 160-217ms single-frame stalls.
+                    pairedMenu = null,
                 )
             }
             nativeFilterScope.renderEffect?.asAndroidRenderEffect()
@@ -605,6 +681,8 @@ class GlassMorphRenderer(
         val atlasEffects = nativeFilterScope.materializedInputEffects.takeIf { nativeBackgroundFilter }.orEmpty()
         val passes = atlasPasses
         val backing = atlasBacking
+        val pairedMenu = false
+        val menuInset = 0
         if ((mipAtlas != null || atlasEffects.isNotEmpty()) && passes != null && (!NativeGlassAtlasBackingCopy || backing != null)) {
             val atlasSize = requireNotNull(nativeFilterScope.effectTextureSize)
             val producer = if (mipAtlas != null) passes.recordPyramid(mipAtlas,
@@ -633,10 +711,11 @@ class GlassMorphRenderer(
             } else {
                 // The plain SDR optical pass reads only its own mip rectangles, also when its
                 // private backing extends past the logical atlas. Keep subsequent draw clips.
-                val opticalInput = if (Build.VERSION.SDK_INT >= 36 && filterField == null &&
-                    !customOptics && mipAtlas != null &&
+                val opticalInput = if (Build.VERSION.SDK_INT >= 36 &&
+                    (fuseTransitionRefraction || (filterField == null && !customOptics)) && mipAtlas != null &&
                     completeNativeMaterial && drawContext.canvas.nativeCanvas.isHardwareAccelerated)
-                    atlasSize.withFullHardwareBacking() else atlasSize
+                    refractedBacking.resolve(atlasSize, alignTo64 = true, inset = menuInset)
+                else atlasSize
                 refracted.record(density = this@GlassMorphRenderer.density,
                     layoutDirection = recordedLayoutDirection, size = opticalInput) { drawLayer(producer) }
             }
@@ -651,9 +730,6 @@ class GlassMorphRenderer(
         }
         // Keep the A texture barrier; eligible menus evaluate B in final completion.
         // Capability stays present at zero amount, without initializing the unused B builder.
-        val fuseTransitionRefraction = completeNativeMaterial && nativeBackgroundFilter && customOptics &&
-            appearance.usesRefraction && menuField != null && cornerRadii != null && filterField != null &&
-            drawContext.canvas.nativeCanvas.isHardwareAccelerated
         val shader: RuntimeShader? = if (!fuseTransitionRefraction && (!nativeBackgroundFilter || customOptics))
             this@GlassMorphRenderer.shader else null
         val refractionEffect = if (isRuntimeShaderSupported() && shader != null) {
@@ -737,7 +813,7 @@ class GlassMorphRenderer(
             }
             drawPath(path, Color(0xFF6E6E6E).copy(alpha = GlassBoxShadowAlpha), style = Stroke(0.65.dp.toPx()))
         }
-        val highlight = this@GlassMorphRenderer.highlight
+        val highlight = if (completeNativeMaterial) null else this@GlassMorphRenderer.highlight
         if (isRuntimeShaderSupported() && highlight != null) {
             val opticalHighlightBounds = lensBounds ?: bounds
             highlight.setFloatUniform("center", opticalHighlightBounds.center.x, opticalHighlightBounds.center.y)
@@ -776,7 +852,7 @@ class GlassMorphRenderer(
                 material.record(this@GlassMorphRenderer.density, recordedLayoutDirection, base) { drawLayer(refracted) }
                 material
             }
-            val transitionRefraction = if (fuseTransitionRefraction) {
+            val transitionRefraction = if (fuseTransitionRefraction && customOptics) {
                 val opticalBounds = lensBounds ?: bounds
                 val sampleBounds = Rect(
                     sourceOffset.x + opticalBounds.left * sampleScale.x,
@@ -810,7 +886,6 @@ class GlassMorphRenderer(
             } else null
             val resolvedTargetRecipe = requireNotNull(targetRecipe)
             val completion = NativeGlassCompletion(resolvedTargetRecipe, isDark, clearFraction, darkFraction = opticalDarkFraction,
-                intensity = appearance.resolvedGlassIntensity,
                 materialAlpha = if (sourceRecipe != null) progress else 1f,
                 edgeAlpha = innerShadowProgress,
                 shadow = if (decoupleCompleteShadow) null else navigationNativeShadowProfile(bounds.size.minDimension / scope.density, materialPreset),
@@ -868,9 +943,10 @@ class GlassMorphRenderer(
                     center = it.center - cropOrigin,
                 )
             }
-            val completedEffect = if (shiftedTransitionRefraction != null) {
+            val completedEffect = if (fuseTransitionRefraction) {
                 nativeFilterScope.completeNativeMenuFilteredGlass(cropBase, shiftedOrigin, requireNotNull(filterField),
-                    completion, shiftedTransitionRefraction, opticalRect = optRect, storageSize = storageSize)
+                    completion, shiftedTransitionRefraction, opticalRect = optRect, storageSize = storageSize,
+                    pairedMenu = pairedMenu)
             } else nativeFilterScope.completeNativeFilteredGlass(cropBase, null, isDark,
                 materialPreset, 1f, origin = shiftedOrigin, field = filterField, completion = completion,
                 filteredIsNativeRaw = true, opticalRect = optRect, storageSize = storageSize)
@@ -891,12 +967,12 @@ class GlassMorphRenderer(
             // This private packing layer records two live RenderNode references. Its effect and
             // both source layers still update independently when their content or uniforms change.
             val recording = if (drawContext.canvas.nativeCanvas.isHardwareAccelerated) PackedMaterialRecording(
-                completed, packedOptical, cropBase, packedSize, opticalOutput, cropOrigin, optRect,
+                completed, packedOptical, cropBase, packedSize, opticalOutput, cropOrigin, optRect, menuInset,
                 this@GlassMorphRenderer.density.density, this@GlassMorphRenderer.density.fontScale, recordedLayoutDirection,
             ) else null
             if (recording == null || recording != packedMaterialRecording) {
                 val finalInputSize = if (recording != null && Build.VERSION.SDK_INT >= 36) {
-                    packedSize.withFullHardwareBacking()
+                    completedBacking.resolve(packedSize, alignTo64 = true, inset = menuInset)
                 } else packedSize
                 completed.record(this@GlassMorphRenderer.density, recordedLayoutDirection, finalInputSize) {
                     clipRect(0f, 0f, cw.toFloat(), ch.toFloat()) {
@@ -912,7 +988,7 @@ class GlassMorphRenderer(
                         val b = minOf(ch.toFloat(), localClip.bottom)
                         if (r > l && b > t) {
                             clipRect(l, t, r, b) {
-                                withTransform({ translate(-cropOrigin.x, -cropOrigin.y) }) {
+                                withTransform({ translate(-cropOrigin.x - menuInset, -cropOrigin.y - menuInset) }) {
                                     drawLayer(packedOptical)
                                 }
                             }
@@ -925,7 +1001,9 @@ class GlassMorphRenderer(
                 translate(bounds.left - outputOrigin.x / sampleScale.x, bounds.top - outputOrigin.y / sampleScale.y)
                 scale(1f / sampleScale.x, 1f / sampleScale.y, Offset.Zero)
             }) {
-                clipRect(0f, 0f, packedSize.width.toFloat(), packedSize.height.toFloat()) { drawLayer(completed) }
+                clipRect(0f, 0f, packedSize.width.toFloat(), packedSize.height.toFloat()) {
+                    translate(-menuInset.toFloat(), -menuInset.toFloat()) { drawLayer(completed) }
+                }
             }
             if (Build.VERSION.SDK_INT >= 36 && glow != null) {
                 clipGlassShape(bounds, radius, shape, path) {
@@ -1123,8 +1201,7 @@ fun rememberMorphingNavigationGlass(
     darkFraction: Float = if (isDark) 1f else 0f,
 ): Modifier {
     val surfaceMaterial = material.takeUnless { lensSource }
-    val diffusion = LocalGlassAppearance.current.resolvedGlassDiffusion
-    val surfaceFrost = if (lensSource) 8.dp * diffusion else frostRadius ?: navigationGlassFrostPoints(diffusion).dp
+    val surfaceFrost = if (lensSource) 8.dp else frostRadius ?: surfaceMaterial?.frostRadius ?: 5.dp
     val renderer = rememberGlassMorphRenderer(
         backdrop, active, surfaceFrost,
         materialPreset = surfaceMaterial, isDark = isDark, darkFraction = darkFraction,
@@ -1154,7 +1231,7 @@ fun rememberMorphingNavigationGlass(
                 val profile = navigationGlassGeometryProfile(size.minDimension / density, surfaceMaterial)
                 val fillRatio = if (surfaceMaterial == NavigationGlassMaterial.Clear) 1f else 8f / 5f
                 val mipLod = nativeNavigationGlassLod(surfaceFrost.toPx() * opticalScale * DefaultGlassRenderScale * fillRatio)
-                val mipSupport = 4.5f * (2f.pow(ceil(mipLod)) - 1f) / DefaultGlassRenderScale
+                val mipSupport = navigationGlassMipSupport(mipLod) / DefaultGlassRenderScale
                 val customOptics = lensSource || refractionHeight.value.isFinite() || refractionAmount.value.isFinite()
                 val raySupport = if (customOptics) {
                     val amount = if (lensSource) 28.dp.toPx()
@@ -1194,7 +1271,7 @@ fun rememberMorphingNavigationGlass(
                     tint = tint,
                     highlightAlpha = if (lensSource) press else 1f,
                     tintMultiplier = tintMultiplier,
-                    refractionHeight = if (lensSource) minOf(24.dp, glassWallLimit(size.minDimension).toDp()) * press else refractionHeight,
+                    refractionHeight = if (lensSource) 24.dp * press else refractionHeight,
                     refractionAmount = if (lensSource) 28.dp * press else refractionAmount,
                     navigationOutline = !lensSource,
                     navigationMaterial = navigationMaterial,
@@ -1207,7 +1284,7 @@ fun rememberMorphingNavigationGlass(
             drawContent()
         }
         // Match drawBackdrop's descendant clip. The renderer's exterior shadow stays outside it.
-        .clip(shape)
+        .clip(SkiaConvexShape(shape))
 }
 
 private class MorphCaptureBand {
@@ -1229,12 +1306,15 @@ uniform float2 fieldExtent;
 float3 liquidAnalyticFieldGradient(float2 point, float normalMix) {
     float3 a = float3(0.0);
     float3 b = float3(0.0);
-    // Keep one supercircle SDF call site for both lobes.
+    bool anchorOnly = normalMix < -0.5;
+    // Keep one supercircle SDF call site for both lobes and anchor fallback.
     for (int lobe = 0; lobe < 2; ++lobe) {
-        float2 c = lobe == 0 ? center : secondaryCenter;
-        float2 hs = lobe == 0 ? halfSize : secondaryHalfSize;
-        float2 cr = lobe == 0 ? cornerRadii : secondaryRadii;
-        float3 f = nativeGlassRoundedField(point - c, hs, cr, normalMix);
+        int idx = anchorOnly ? 1 : lobe;
+        float2 c = idx == 0 ? center : secondaryCenter;
+        float2 hs = idx == 0 ? halfSize : secondaryHalfSize;
+        float2 cr = idx == 0 ? cornerRadii : secondaryRadii;
+        float3 f = nativeGlassRoundedField(point - c, hs, cr, anchorOnly ? 0.0 : normalMix);
+        if (anchorOnly) return f;
         if (lobe == 0) {
             a = f;
             if (secondaryEnabled < 0.5) return a;
@@ -1271,7 +1351,7 @@ float3 liquidFieldGradient(float2 point) {
 
 """
 
-private const val MorphGlassFieldShader = """
+internal const val MorphGlassFieldShader = """
 uniform float2 nativeFieldOrigin;
 uniform float shapeNormalMix;
 uniform float anchorOpticsMix;
@@ -1284,14 +1364,19 @@ uniform float2 secondaryHalfSize;
 uniform float2 secondaryRadii;
 uniform float smoothing;
 $LiquidMorphFieldShader
-float3 navigationGlassField(float2 point) {
+float3 morphGlassField(float2 point, float normalMix) {
     float2 p = point + nativeFieldOrigin;
-    if (anchorOpticsMix >= 1.0) return nativeGlassRoundedField(p - secondaryCenter, secondaryHalfSize, secondaryRadii, 0.0);
-    float3 contour = liquidFieldGradient(p, shapeNormalMix);
+    float3 anchor = float3(0.0);
+    if (anchorOpticsMix > 0.0) anchor = liquidAnalyticFieldGradient(p, -1.0);
+    if (anchorOpticsMix >= 1.0) return anchor;
+    float3 contour = liquidFieldGradient(p, normalMix);
     if (anchorOpticsMix <= 0.0) return contour;
-    float3 anchor = nativeGlassRoundedField(p - secondaryCenter, secondaryHalfSize, secondaryRadii, 0.0);
     return mix(contour, anchor, anchorOpticsMix);
 }
+// Keep true boundary normals (normalMix = 0) for CASDF highlights, coverage and stroke key/fill,
+// while preserving ovalized normals (shapeNormalMix) for interior/outer refraction optics.
+float3 navigationGlassShapeField(float2 point) { return morphGlassField(point, 0.0); }
+float3 navigationGlassField(float2 point) { return morphGlassField(point, shapeNormalMix); }
 float navigationGlassShadowDistance(float2 point) { return liquidAnalyticFieldGradient(point + nativeFieldOrigin).x; }
 """
 
@@ -1370,7 +1455,12 @@ half4 main(float2 coord) {
     if (outerHeight > 0.0 && outerAmount != 0.0 && refractionOpacity > 0.0) {
         float outerDistance = nativeGlassDisplacement(sd, 1.0 / outerHeight, outerAmount);
         half4 outer = sampleContent(coord + outerDistance * grad);
-        result = mix(result, outer, half(nativeGlassRefractionWeight(sd, -refractionEdgeWidth, 0.0, refractionOpacity)));
+        half outerAlpha = clamp(outer.a, half(0.0), half(1.0));
+        if (outerAlpha > half(0.000001)) {
+            half3 outerRgb = outer.rgb / outerAlpha;
+            half w = half(nativeGlassRefractionWeight(sd, -refractionEdgeWidth, 0.0, refractionOpacity)) * outerAlpha;
+            result.rgb = mix(result.rgb, outerRgb * result.a, w);
+        }
     }
     return result;
 }
@@ -1395,7 +1485,7 @@ uniform float height;
 $LiquidMorphFieldShader
 """ + NativeGlassEdgeFunctions + NativeCasdfHighlightMaskFunctions + """
 half4 main(float2 coord) {
-    float3 field = ellipticalCorners > .5 ? liquidFieldGradient(coord)
+    float3 field = ellipticalCorners > .5 ? liquidFieldGradient(coord, 0.0)
         : nativeGlassRoundedField(coord - center, halfSize, float2(radius), 0.0);
     float mask = nativeCasdfHighlightCoverage(field.x, field.yz, height, angle, curvature) * opacity;
     return half4(0.0, 0.0, 0.0, mask);

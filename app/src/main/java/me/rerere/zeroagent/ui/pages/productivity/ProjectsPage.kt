@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard
+
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +42,10 @@ fun ProjectsPage(currentConversationId: String? = null) {
     val context = LocalContext.current
     val loaded = remember { runCatching { ProjectStore.get(context) } }
     if (loaded.isFailure) {
-        Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_space)) }, navigationIcon = { BackButton() }) }) {
+        Scaffold(topBar = { GlasmioTopBar(
+            title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_space),
+            navigation = { BackButton() },
+        ) }) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_data_cannot_be_read_the_original), Modifier.padding(it).padding(24.dp))
         }
         return
@@ -77,7 +86,10 @@ fun ProjectsPage(currentConversationId: String? = null) {
             }
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(selected?.name ?: "專案空間") }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { GlasmioTopBar(
+        title = selected?.name ?: "專案空間",
+        navigation = { BackButton() },
+    ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_project_saves_its_own_instructions_conversations))
@@ -87,7 +99,7 @@ fun ProjectsPage(currentConversationId: String? = null) {
                 OutlinedTextField(name, { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_name_of_the_new_project)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(instructions, { instructions = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_common_instructions_and_targets)) },
                     minLines = 3, modifier = Modifier.fillMaxWidth())
-                Button(enabled = name.isNotBlank() && !busy, onClick = { perform {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = name.isNotBlank() && !busy, onClick = { perform {
                     val project = ChatProject(name = name.trim(), instructions = instructions.trim())
                     settingsStore.update { settings ->
                         val profile = settings.getCurrentAssistant().copy(id = Uuid.parse(project.id), name = project.name,
@@ -100,7 +112,7 @@ fun ProjectsPage(currentConversationId: String? = null) {
                 } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_new_project)) }
                 if (projects.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_currently_no_projects_you_can))
                 projects.forEach { project ->
-                    Card(onClick = { selectedId = project.id; instructions = project.instructions; decisions = project.decisions; name = project.name },
+                    ZeroAgentCard(onClick = { selectedId = project.id; instructions = project.instructions; decisions = project.decisions; name = project.name },
                         modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(project.name, style = MaterialTheme.typography.titleLarge)
@@ -109,35 +121,35 @@ fun ProjectsPage(currentConversationId: String? = null) {
                     }
                 }
             } else {
-                TextButton(onClick = { selectedId = null; name = ""; instructions = ""; decisions = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_projects)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selectedId = null; name = ""; instructions = ""; decisions = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_projects)) }
                 OutlinedTextField(name.ifBlank { selected.name }, { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_name)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(instructions, { instructions = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_common_instructions_and_targets)) }, minLines = 3,
                     modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(decisions, { if (it.length <= 6_000) decisions = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed_decision)) },
                     minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth())
-                Button(enabled = !busy, onClick = { perform {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !busy, onClick = { perform {
                     withContext(Dispatchers.IO) { store.save(selected.copy(name = name.trim().ifBlank { selected.name }, instructions = instructions, decisions = decisions.trim())) }
                 } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save_goals_and_decisions)) }
-                Button(enabled = !busy, onClick = { perform {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !busy, onClick = { perform {
                     val conversation = Conversation.ofId(Uuid.random(), assistantId = Uuid.parse(selected.id))
                     repository.insertConversation(conversation)
                     withContext(Dispatchers.IO) { store.save(selected.copy(conversationIds = selected.conversationIds + conversation.id.toString())) }
                     nav.navigate(Screen.Chat(conversation.id.toString()))
                 } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_a_project_chat)) }
                 if (currentConversationId != null && store.forConversation(currentConversationId) == null) {
-                    OutlinedButton(enabled = !busy, onClick = { perform {
+                    GlasmioButton(enabled = !busy, onClick = { perform {
                         withContext(Dispatchers.IO) { store.save(selected.copy(conversationIds = selected.conversationIds + currentConversationId)) }
                     } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_join_the_current_conversation_in_this_project)) }
                 }
-                TextButton(onClick = { nav.navigate(Screen.AssistantMemory(selected.id)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_edit_and_delete_project_memories)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.AssistantMemory(selected.id)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_view_edit_and_delete_project_memories)) }
                 HorizontalDivider()
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_documents_and_knowledge_base), style = MaterialTheme.typography.titleLarge)
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_supports_pdf_docx_pptx_epub_txt_markdown))
-                OutlinedButton(enabled = !busy, onClick = { importer.launch(arrayOf("application/pdf", "application/epub+zip",
+                GlasmioButton(enabled = !busy, onClick = { importer.launch(arrayOf("application/pdf", "application/epub+zip",
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     "application/vnd.openxmlformats-officedocument.presentationml.presentation", "text/*", "application/json")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_imported_documents)) }
                 selected.documents.forEach { doc ->
-                    Card(Modifier.fillMaxWidth()) {
+                    ZeroAgentCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(doc.name, style = MaterialTheme.typography.titleMedium)
                             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_characters_local_index, doc.text.length))
@@ -149,7 +161,7 @@ fun ProjectsPage(currentConversationId: String? = null) {
                                 } })
                                 Text(if (doc.included) "允許用於專案回答" else "已排除此文件")
                             }
-                            TextButton(enabled = !busy, onClick = { perform {
+                            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { perform {
                                 withContext(Dispatchers.IO) { store.save(selected.copy(documents = selected.documents.filterNot { it.id == doc.id })) }
                             } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_file)) }
                         }
@@ -157,18 +169,18 @@ fun ProjectsPage(currentConversationId: String? = null) {
                 }
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_chats), style = MaterialTheme.typography.titleLarge)
                 conversations.filter { it.id.toString() in selected.conversationIds }.forEach { conversation ->
-                    OutlinedButton(onClick = { nav.navigate(Screen.Chat(conversation.id.toString())) }) {
+                    GlasmioButton(onClick = { nav.navigate(Screen.Chat(conversation.id.toString())) }) {
                         Text(conversation.title.ifBlank { "新對話" })
                     }
                 }
-                TextButton(enabled = !busy, onClick = { deleteConfirm = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_project)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { deleteConfirm = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_project)) }
             }
         }
     }
     if (deleteConfirm && selected != null) AlertDialog(onDismissRequest = { deleteConfirm = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_this_project)) },
         text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_project_instructions_and_document_indexes_will_be)) },
-        confirmButton = { TextButton(onClick = { deleteConfirm = false; perform {
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { deleteConfirm = false; perform {
             withContext(Dispatchers.IO) { store.delete(selected.id) }; selectedId = null; name = ""; instructions = ""; decisions = ""
-        } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) } }, dismissButton = { TextButton(onClick = { deleteConfirm = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
+        } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) } }, dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { deleteConfirm = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
 }

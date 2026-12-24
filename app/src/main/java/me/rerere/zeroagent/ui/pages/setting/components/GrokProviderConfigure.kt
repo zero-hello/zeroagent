@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,10 +18,8 @@ import androidx.compose.material3.CardDefaults
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -151,7 +151,7 @@ fun GrokProviderConfigure(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = oauthManager::cancel) {
+                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = oauthManager::cancel) {
                             Text(stringResource(R.string.cancel))
                         }
                     }
@@ -197,8 +197,8 @@ fun GrokProviderConfigure(
                 text = stringResource(R.string.grok_accounts_count, accounts.size),
                 style = MaterialTheme.typography.titleMedium,
             )
-            OutlinedButton(
-                shapes = ButtonDefaults.shapes(), onClick = { scope.launch { repository.refreshAll() } },
+            GlasmioButton(
+                onClick = { scope.launch { repository.refreshAll() } },
                 enabled = accounts.isNotEmpty(),
             ) {
                 Text(stringResource(R.string.grok_check_status))
@@ -286,8 +286,8 @@ private fun GrokAccountCard(
             title = { Text(stringResource(R.string.grok_remove_account_title)) },
             text = { Text(stringResource(R.string.grok_remove_account_message)) },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showDeleteConfirmation = false
                         onDelete()
                     }
@@ -299,7 +299,7 @@ private fun GrokAccountCard(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirmation = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirmation = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -377,13 +377,13 @@ private fun GrokAccountCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onRefresh) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onRefresh) {
                     Text(stringResource(R.string.grok_refresh))
                 }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onReauthenticate) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onReauthenticate) {
                     Text(stringResource(R.string.grok_reauthenticate))
                 }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirmation = true }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirmation = true }) {
                     Text(
                         stringResource(R.string.delete),
                         color = MaterialTheme.colorScheme.error,

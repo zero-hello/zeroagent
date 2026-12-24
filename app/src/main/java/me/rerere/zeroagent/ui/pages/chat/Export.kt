@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.ButtonDefaults
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -27,7 +28,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
@@ -35,8 +35,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -130,7 +128,7 @@ fun ChatExportSheet(
     if (visible) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
         ) {
             Column(
                 modifier = Modifier
@@ -170,14 +168,14 @@ fun ChatExportSheet(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    ListItem(
-                        headlineContent = {
+                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                        titleContent = {
                             Text(stringResource(id = R.string.chat_page_export_markdown))
                         },
-                        supportingContent = {
+                        subtitleContent = {
                             Text(stringResource(id = R.string.chat_page_export_markdown_desc))
                         },
-                        leadingContent = {
+                        leading = {
                             Icon(ZeroIcons.File, contentDescription = null)
                         }
                     )
@@ -190,23 +188,23 @@ fun ChatExportSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
-                        ListItem(
-                            headlineContent = {
+                        GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                            titleContent = {
                                 Text(stringResource(id = R.string.chat_page_export_image))
                             },
-                            supportingContent = {
+                            subtitleContent = {
                                 Text(stringResource(id = R.string.chat_page_export_image_desc))
                             },
-                            leadingContent = {
+                            leading = {
                                 Icon(ZeroIcons.Image, contentDescription = null)
                             }
                         )
 
                         HorizontalDivider()
 
-                        ListItem(
-                            headlineContent = { Text(stringResource(R.string.chat_page_export_image_expand_reasoning)) },
-                            trailingContent = {
+                        GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                            titleContent = { Text(stringResource(R.string.chat_page_export_image_expand_reasoning)) },
+                            trailing = {
                                 Switch(
                                     checked = imageExportOptions.expandReasoning,
                                     onCheckedChange = {

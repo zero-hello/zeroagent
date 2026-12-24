@@ -9,7 +9,6 @@
 
 package io.github.neoruaa.glasmio.glass.render
 
-import io.github.neoruaa.glasmio.core.DefaultGlassDiffusion
 import io.github.neoruaa.glasmio.glass.NativeGlassMipAtlas
 import io.github.neoruaa.glasmio.glass.NativeGlassTwoRateOpticalStage
 import android.content.pm.ActivityInfo
@@ -43,13 +42,12 @@ interface BackdropEffectScope : Density, RuntimeShaderCache {
 internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeShaderCache {
 
     /** Only a library-owned draw node can opt into fully configured consumer snapshots. */
-    internal open val controlLensDiffusion: Float get() = DefaultGlassDiffusion
-    internal open val controlLensIntensity: Float get() = io.github.neoruaa.glasmio.core.DefaultGlassIntensity
     internal open val supportsRetainedOpticalStage: Boolean get() = false
     // Keep this getter unmangled for renderer subclasses in consuming modules.
     open val supportsTwoRateNativeOpticalStage: Boolean get() = false
     internal open val supportsNativeControlLensConsumerSharing: Boolean get() = false
     internal open val supportsNativeControlLensPlaneStages: Boolean get() = false
+    internal open val outputInset: Int get() = 0
     // Keep this getter unmangled for renderer subclasses in consuming modules.
     open val supportsNativeGlassHardwareLinearSampling: Boolean get() = false
 
@@ -86,11 +84,16 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
     }
 
     private val runtimeShaderCache = RuntimeShaderCacheImpl()
+    internal val runtimeShaderRevision: Int get() = runtimeShaderCache.revision
     private val resources = mutableMapOf<String, Any>()
 
     @Suppress("UNCHECKED_CAST")
     internal fun <T : Any> cachedResource(key: String, create: () -> T): T =
         resources.getOrPut(key, create) as T
+
+    internal fun removeCachedResource(key: String) {
+        resources.remove(key)
+    }
 
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader {
         return runtimeShaderCache.obtainRuntimeShader(key, string)
@@ -177,15 +180,19 @@ internal fun nativeGlassNeedsColorManagement(view: View): Boolean {
     return mode == ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT || mode == ActivityInfo.COLOR_MODE_HDR
 }
 
-/** The recovered optical chooser saturates at 1.2; public output state retains the raw ratio. */
-internal fun nativeGlassDisplayHeadroom(view: View): Float {
+/** Raw display HDR/SDR luminance ratio for active HDR windows, or 1 when SDR/unavailable. */
+internal fun nativeGlassRawDisplayHeadroom(view: View): Float {
     val mode = (view.rootView.layoutParams as? WindowManager.LayoutParams)?.colorMode
     val display = view.display
     return if (mode == ActivityInfo.COLOR_MODE_HDR && Build.VERSION.SDK_INT >= 34 &&
         display != null && display.isHdrSdrRatioAvailable) {
-        nativeGlassOpticalHeadroom(display.hdrSdrRatio)
+        display.hdrSdrRatio.takeIf { it.isFinite() && it >= 1f } ?: 1f
     } else 1f
 }
+
+/** The recovered optical chooser saturates at 1.2; public output state retains the raw ratio. */
+internal fun nativeGlassDisplayHeadroom(view: View): Float =
+    nativeGlassOpticalHeadroom(nativeGlassRawDisplayHeadroom(view))
 
 /** Ignore display-ratio motion above the native key/fill chooser's final control point. */
 internal fun nativeGlassOpticalHeadroom(ratio: Float): Float =

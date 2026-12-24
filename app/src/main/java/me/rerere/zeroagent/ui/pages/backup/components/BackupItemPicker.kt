@@ -1,9 +1,14 @@
 package me.rerere.zeroagent.ui.pages.backup.components
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,11 +34,12 @@ fun BackupItemPicker(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         BackupItem.selectable.forEach { item ->
-            FilterChip(
-                selected = item in selected,
+            GlasmioButton(
                 onClick = { onToggle(item) },
-                label = { Text(stringResource(backupItemLabelRes(item))) },
-            )
+                modifier = Modifier.semantics { this.selected = item in selected },
+                emphasis = if (item in selected) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                size = GlasmioButtonSize.Small,
+            ) { Text(stringResource(backupItemLabelRes(item))) }
         }
     }
 }

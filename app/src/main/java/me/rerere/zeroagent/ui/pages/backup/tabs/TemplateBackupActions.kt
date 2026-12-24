@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -8,9 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -243,7 +244,7 @@ internal fun TemplateBackupActions(vm: BackupVM) {
 
 @Composable
 private fun TemplateTextButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TextButton(shapes = ButtonDefaults.shapes(), onClick = onClick, enabled = enabled) { Text(label) }
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClick, enabled = enabled) { Text(label) }
 }
 
 private fun PortableTemplate.Kind.label(): Int = when (this) {

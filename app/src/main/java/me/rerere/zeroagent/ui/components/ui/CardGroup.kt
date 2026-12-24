@@ -1,8 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import io.github.neoruaa.glasmio.ui.glasmioGroupedListRowBackground
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import me.rerere.zeroagent.ui.motion.pressScale
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -39,8 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import me.rerere.zeroagent.ui.theme.CustomColors
 
-private val CardGroupCorner = 28.dp
-private val CardGroupInnerCorner = 0.dp
 
 private data class CardGroupItem(
     val onClick: (() -> Unit)?,
@@ -111,50 +110,19 @@ private fun CardGroupListItem(
     val isFirst = index == 0
     val isLast = index == count - 1
 
-    val interactionSource = remember { MutableInteractionSource() }
-
-    val topCorner by animateDpAsState(
-        targetValue = if (count == 1 || isFirst) CardGroupCorner else CardGroupInnerCorner,
-        animationSpec = me.rerere.zeroagent.ui.designsystem.ZeroMotion.snappy(),
-    )
-    val bottomCorner by animateDpAsState(
-        targetValue = if (count == 1 || isLast) CardGroupCorner else CardGroupInnerCorner,
-        animationSpec = me.rerere.zeroagent.ui.designsystem.ZeroMotion.snappy(),
-    )
-
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = item.stackTrailing && stackCardGroupControls(maxWidth.value, LocalDensity.current.fontScale)
-
-        val colors = item.colors ?: CustomColors.listItemColors
-        ListItem(
-            headlineContent = item.headlineContent,
-            modifier = item.modifier
-                .pressScale(interactionSource, item.onClick != null)
-                .fillMaxWidth()
-                .clip(
-                    RoundedCornerShape(
-                        topStart = safeCornerSize(topCorner.value).dp,
-                        topEnd = safeCornerSize(topCorner.value).dp,
-                        bottomStart = safeCornerSize(bottomCorner.value).dp,
-                        bottomEnd = safeCornerSize(bottomCorner.value).dp,
-                    )
-                )
-                .then(
-                    if (item.onClick != null) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = LocalIndication.current,
-                            onClick = item.onClick,
-                        )
-                    } else Modifier
-                ),
-            overlineContent = item.overlineContent,
-            supportingContent = if (stacked && item.trailingContent != null) {
-                { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { item.supportingContent?.invoke(); item.trailingContent.invoke() } }
-            } else item.supportingContent,
-            leadingContent = item.leadingContent,
-            trailingContent = if (stacked) null else item.trailingContent,
-            colors = colors,
+        val details = item.supportingContent
+        val trailing = item.trailingContent
+        val title = item.headlineContent
+        io.github.neoruaa.glasmio.preference.GlasmioPreferenceEntry(
+            modifier = item.modifier.glasmioGroupedListRowBackground(first = isFirst, last = isLast),
+            title = if (item.overlineContent == null) title else ({ Column { item.overlineContent.invoke(); title() } }),
+            content = if (stacked && trailing != null) ({
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { details?.invoke(); trailing() }
+            }) else details,
+            icon = item.leadingContent, trailingContent = if (stacked) null else trailing,
+            onClick = item.onClick, showTopSeparator = !isFirst,
         )
     }
 }
@@ -189,9 +157,6 @@ fun CardGroup(
             val count = scope.items.size
             scope.items.fastForEachIndexed { index, item ->
                 CardGroupListItem(item = item, count = count, index = index)
-                if (index != count - 1) {
-                    androidx.compose.material3.HorizontalDivider(color = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.borderSubtle)
-                }
             }
         }
     }

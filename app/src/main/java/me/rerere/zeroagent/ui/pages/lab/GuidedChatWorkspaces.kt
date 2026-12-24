@@ -1,10 +1,15 @@
 package me.rerere.zeroagent.ui.pages.lab
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +32,12 @@ internal fun PracticeWorkspace() {
     var feedback by remember { mutableStateOf("") }
     WorkspaceField(topic, { topic = it; feedback = "" }, "想練習的內容", minLines = 2, cap = 3_000)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        modes.forEach { item -> FilterChip(item == mode, onClick = { mode = item }, label = { Text(item) }) }
+        modes.forEach { item -> GlasmioButton(
+            onClick = { mode = item },
+            modifier = Modifier.semantics { this.selected = item == mode },
+            emphasis = if (item == mode) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+            size = GlasmioButtonSize.Small,
+        ) { Text(item) } }
     }
     WorkspaceField(attempt, { attempt = it }, "目前的想法或作法（可留空）", minLines = 2, cap = 4_000)
     ConfirmModelAction("取得練習回覆", "會傳送練習主題、選擇的模式和你填寫的作法。",
@@ -92,12 +102,12 @@ internal fun RequirementsWorkspace() {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_suggested_assumption, question.suggestedAssumption))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(enabled = identified.indices.all { !answers[it].isNullOrBlank() }, onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_task_draft)) }
-            if (identified.isNotEmpty()) TextButton(onClick = { preview = buildDraft(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_do_it_as_recommended_first)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = identified.indices.all { !answers[it].isNullOrBlank() }, onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_task_draft)) }
+            if (identified.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { preview = buildDraft(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_do_it_as_recommended_first)) }
         }
-    } else TextButton(enabled = task.isNotBlank(), onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_draft_directly)) }
+    } else GlasmioButton(size = GlasmioButtonSize.Small, enabled = task.isNotBlank(), onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_draft_directly)) }
     if (preview.isNotBlank()) {
         WorkspaceField(preview, { preview = it }, "任務草稿", minLines = 3, cap = 16_000)
-        TextButton(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_bringing_to_a_new_conversation)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_bringing_to_a_new_conversation)) }
     }
 }

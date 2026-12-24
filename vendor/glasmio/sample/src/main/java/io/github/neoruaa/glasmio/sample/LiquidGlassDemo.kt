@@ -1,0 +1,638 @@
+package io.github.neoruaa.glasmio.sample
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.keyframesWithSpline
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import com.kyant.capsule.ContinuousRoundedRectangle
+import com.kyant.shapes.Capsule
+import io.github.neoruaa.glasmio.core.*
+import io.github.neoruaa.glasmio.glass.*
+import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.scaffold.*
+import io.github.neoruaa.glasmio.ui.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.cbrt
+import kotlin.math.roundToInt
+
+private const val OakRidgeSecret = "Moof!"
+private const val OakRidgeLetterStaggerMillis = 67
+private const val OakRidgeLetterBounceMillis = 680
+private const val OakRidgeLetterLiftDp = 10f
+private val AppleParkSectionSpacing = 20.dp
+
+private val OakRidgeLetterColors = listOf(
+    Color(0xFF4085FF),
+    Color(0xFF6B3DE6),
+    Color(0xFFB333A6),
+    Color(0xFFE0406B),
+    Color(0xFFFF6B38),
+)
+
+/** Keep the card's unused drag and fling with the same effect that the page uses. */
+private class PreviewOverscroll(
+    private val delegate: OverscrollEffect,
+    private val onEdgeDrag: (Float) -> Unit,
+) : OverscrollEffect by delegate {
+    private var scrollRemainder = Offset.Zero
+    private var flingRemainder = Velocity.Zero
+
+    val boundary = object : NestedScrollConnection {
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            scrollRemainder = Offset(0f, available.y)
+            return scrollRemainder
+        }
+
+        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+            flingRemainder = Velocity(0f, available.y)
+            return flingRemainder
+        }
+    }
+
+    override fun applyToScroll(
+        delta: Offset,
+        source: NestedScrollSource,
+        performScroll: (Offset) -> Offset,
+    ): Offset {
+        var edgeY = 0f
+        val consumed = delegate.applyToScroll(delta, source) { adjusted ->
+            scrollRemainder = Offset.Zero
+            // Compose counts the boundary's consumption. Return the remainder to the local effect.
+            val scrolled = performScroll(adjusted) - scrollRemainder
+            edgeY = delta.y - scrolled.y
+            scrolled
+        }
+        if (source == NestedScrollSource.UserInput) onEdgeDrag(-edgeY)
+        return consumed
+    }
+
+    override suspend fun applyToFling(velocity: Velocity, performFling: suspend (Velocity) -> Velocity) {
+        delegate.applyToFling(velocity) { adjusted ->
+            flingRemainder = Velocity.Zero
+            performFling(adjusted) - flingRemainder
+        }
+    }
+}
+
+internal fun glassDiffusionLabel(value: Float): String {
+    val d = normalizeGlassDiffusion(value)
+    return when {
+        abs(d - DefaultGlassDiffusion) < 0.025f -> "Default"
+        d <= 0.15f -> "Clear"
+        d >= 0.85f -> "Tinted"
+        else -> "${(d * 100f).roundToInt()}%"
+    }
+}
+
+@Composable
+internal fun LiquidGlassDemo(
+    listState: LazyListState,
+    contentPadding: PaddingValues,
+    largeTitle: @Composable () -> Unit,
+    glassDiffusion: Float,
+    onGlassDiffusion: (Float) -> Unit,
+) {
+    val appearance = LocalGlassAppearance.current
+    val enabled = !appearance.reduceTransparency
+    var previewDiffusion by remember(glassDiffusion) { mutableFloatStateOf(glassDiffusion) }
+    LazyColumn(
+        state = listState,
+        flingBehavior = rememberGlasmioFlingBehavior(),
+        modifier = Modifier.fillMaxSize().glasmioHorizontalEdgeToEdge().consumeWindowInsets(contentPadding)
+            .testTag("liquid-glass-settings-content"),
+        contentPadding = glasmioHorizontalContentPadding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        item { largeTitle() }
+        item {
+            CompositionLocalProvider(LocalGlassAppearance provides appearance.copy(glassDiffusion = previewDiffusion)) {
+                LiquidGlassPreviewCard()
+            }
+        }
+        item {
+            GlasmioCard(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+                    val track = remember {
+                        GlasmioSliderTrackConfiguration(numberOfTicks = 3, allowsTickValuesOnly = false)
+                    }
+                    GlasmioSlider(
+                        value = previewDiffusion,
+                        onValueChange = { previewDiffusion = it },
+                        onValueChangeFinished = { onGlassDiffusion(previewDiffusion) },
+                        modifier = Modifier.fillMaxWidth().testTag("liquid-glass-diffusion-slider")
+                            .semantics { contentDescription = "Liquid Glass Diffusion" },
+                        enabled = enabled,
+                        trackConfiguration = track,
+                        minimumValueContent = {
+                            SfIcon("capsule.on.rectangle.liquid.glass", null, size = 22.dp,
+                                tint = LocalGlassColors.current.secondaryContent, weight = FontWeight.Medium)
+                        },
+                        maximumValueContent = {
+                            SfIcon("capsule.on.rectangle.fill", null, size = 22.dp,
+                                tint = LocalGlassColors.current.secondaryContent, weight = FontWeight.Medium)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassPreviewCard() {
+    val colors = LocalGlassColors.current
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val coroutineScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+    val cardBackground = if (colors.isDark) Color(0xFF211F1C) else Color(0xFFE8E4DE)
+    val cardHeight = 360.dp
+    val overlayInset = 20.dp
+    val searchHeight = LocalGlassDimensions.current.iconButtonSize
+    val heroFadeAlpha = remember { Animatable(0f) }
+    var bottomOverscrollPx by remember { mutableFloatStateOf(0f) }
+    var touchPullPx by remember { mutableFloatStateOf(0f) }
+    var isTouchingCard by remember { mutableStateOf(false) }
+    var overscrollGeneration by remember { mutableIntStateOf(0) }
+
+    var userInteracted by remember { mutableStateOf(false) }
+    var ignoreCardGesture by remember { mutableStateOf(false) }
+    var oakRidgeUnlocked by remember { mutableStateOf(false) }
+    var lockedScrollEnd by remember { mutableIntStateOf(0) }
+    var imageReveal by remember { mutableFloatStateOf(0f) }
+    var cursorVisible by remember { mutableStateOf(true) }
+
+    val windowHeight = LocalWindowInfo.current.containerDpSize.height
+    val overscrollExtentPx = with(density) { windowHeight.toPx() }
+    val fullRevealPullPx = with(density) { 240.dp.toPx() }
+    val revealedCharCount by remember(overscrollExtentPx, fullRevealPullPx) {
+        derivedStateOf {
+            if (oakRidgeUnlocked) {
+                OakRidgeSecret.length
+            } else if (bottomOverscrollPx <= 0f || overscrollExtentPx <= 0f) {
+                0
+            } else {
+                // Invert the page effect's drag curve only to map its rebound back to letters.
+                val remaining = (1f - 3f * bottomOverscrollPx / overscrollExtentPx).coerceAtLeast(0f)
+                val pull = overscrollExtentPx * (1f - cbrt(remaining))
+                (pull / fullRevealPullPx * OakRidgeSecret.length).toInt()
+                    .coerceIn(0, OakRidgeSecret.lastIndex)
+            }
+        }
+    }
+
+    val onEdgeDrag by rememberUpdatedState<(Float) -> Unit> { delta ->
+        if (scrollState.canScrollForward) {
+            touchPullPx = 0f
+        } else if (isTouchingCard && !oakRidgeUnlocked && delta != 0f) {
+            val characterDistance = fullRevealPullPx / OakRidgeSecret.length
+            val previousCount = (touchPullPx / characterDistance).toInt()
+            touchPullPx = (touchPullPx + delta).coerceAtLeast(0f)
+            if (touchPullPx >= fullRevealPullPx) {
+                lockedScrollEnd = scrollState.maxValue
+                ignoreCardGesture = true
+                oakRidgeUnlocked = true
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            } else if ((touchPullPx / characterDistance).toInt() > previousCount) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+    val overscrollFactory = LocalPageOverscrollFactory.current ?: LocalOverscrollFactory.current
+    val cardOverscroll = remember(overscrollFactory, overscrollGeneration) {
+        overscrollFactory?.createOverscrollEffect()?.let { PreviewOverscroll(it) { delta -> onEdgeDrag(delta) } }
+    }
+    val demoPeekPx = with(density) { 112.dp.roundToPx() }
+
+    // Subtle initial scroll-peek demo from AppearancePreferencesFramework (0.08s fade, 1.3s peek, settle back).
+    LaunchedEffect(Unit) {
+        delay(80L)
+        heroFadeAlpha.animateTo(1f, tween(durationMillis = 260))
+        delay(1300L)
+        if (!userInteracted) {
+            scrollState.animateScrollTo(
+                demoPeekPx.coerceAtMost(scrollState.maxValue),
+                tween(durationMillis = 720, easing = CubicBezierEasing(0.33f, 0f, 0.2f, 1f)),
+            )
+            delay(850L)
+            if (!userInteracted) {
+                scrollState.animateScrollTo(
+                    0,
+                    tween(durationMillis = 720, easing = CubicBezierEasing(0.33f, 0f, 0.2f, 1f)),
+                )
+            }
+        }
+    }
+
+    // Blinking Apple-Intelligence-style cursor while OakRidge text is visible.
+    LaunchedEffect(revealedCharCount > 0, oakRidgeUnlocked) {
+        if (revealedCharCount == 0 || oakRidgeUnlocked) {
+            cursorVisible = false
+            return@LaunchedEffect
+        }
+        cursorVisible = true
+        delay(500L)
+        while (true) {
+            delay(300L)
+            cursorVisible = !cursorVisible
+        }
+    }
+
+    LaunchedEffect(oakRidgeUnlocked) {
+        if (oakRidgeUnlocked) {
+            snapshotFlow { scrollState.maxValue }.first { it > lockedScrollEnd }
+            scrollState.scroll(MutatePriority.PreventUserInput) {
+                // Transfer the elastic offset to real scroll before moving the image into view.
+                scrollBy(bottomOverscrollPx.roundToInt().toFloat())
+                overscrollGeneration++
+                val remaining = (scrollState.maxValue - scrollState.value).toFloat()
+                var scrolled = 0f
+                animate(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = tween(420, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)),
+                ) { progress, _ ->
+                    scrolled += scrollBy(remaining * progress - scrolled)
+                    imageReveal = progress
+                }
+                scrollBy((scrollState.maxValue - scrollState.value).toFloat())
+            }
+        }
+    }
+
+    GlasmioBackdropHost(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(cardHeight)
+            .clip(ContinuousRoundedRectangle(32.dp))
+            .background(cardBackground)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    userInteracted = true
+                    ignoreCardGesture = oakRidgeUnlocked && imageReveal < 1f
+                    touchPullPx = 0f
+                    isTouchingCard = true
+                    try {
+                        while (currentEvent.changes.any { it.pressed }) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (ignoreCardGesture) {
+                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            }
+                            awaitPointerEvent(PointerEventPass.Final)
+                        }
+                    } finally {
+                        isTouchingCard = false
+                    }
+                }
+            }
+            .then(cardOverscroll?.let { Modifier.nestedScroll(it.boundary) } ?: Modifier)
+            .scrollable(
+                state = scrollState,
+                orientation = Orientation.Vertical,
+                overscrollEffect = cardOverscroll,
+                reverseDirection = true,
+            )
+            .testTag("liquid-glass-preview"),
+        sampledContent = {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(cardBackground)
+                    .overscroll(cardOverscroll)
+                    .onGloballyPositioned { viewport ->
+                        val parent = viewport.parentLayoutCoordinates
+                        if (parent != null) {
+                            bottomOverscrollPx = (-parent.localPositionOf(viewport, Offset.Zero).y).coerceAtLeast(0f)
+                        }
+                    }
+                    .verticalScroll(scrollState, overscrollEffect = null, enabled = false),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.glass_preview_apple_park),
+                    contentDescription = "Apple Park",
+                    alignment = AbsoluteAlignment.CenterRight,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(316.dp)
+                        .alpha(heroFadeAlpha.value),
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Spacer(Modifier.height(AppleParkSectionSpacing))
+                    Text(
+                        text = "Welcome to Apple Park",
+                        style = IosTypography.title1.copy(fontWeight = FontWeight.Bold),
+                        color = colors.content,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "Cupertino, California",
+                        style = IosTypography.title1,
+                        color = colors.secondaryContent,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Learn about the design and history of Apple Park, and discover its unique nature and beauty.",
+                        style = IosTypography.subheadline,
+                        color = colors.content,
+                    )
+
+                    Spacer(Modifier.height(AppleParkSectionSpacing))
+                    AppleParkPreviewSection(
+                        title = "The Architecture",
+                        description = "Apple Park was made for walking and exploring. The innovative design elements emphasize openness and connection to nature.",
+                        imageResId = R.drawable.glass_preview_architecture,
+                        aspectRatio = 1616f / 1080f,
+                        contentColor = colors.content,
+                    )
+
+                    Spacer(Modifier.height(AppleParkSectionSpacing))
+                    AppleParkPreviewSection(
+                        title = "The Pond",
+                        description = "With gently lapping waves and a surrounding of trees, it’s one of the most serene spots on campus.",
+                        imageResId = R.drawable.glass_preview_pond,
+                        aspectRatio = 1620f / 1080f,
+                        contentColor = colors.content,
+                    )
+
+                    Spacer(Modifier.height(AppleParkSectionSpacing))
+                    AppleParkPreviewSection(
+                        title = "The Rainbow",
+                        description = "One of the most iconic features of Apple Park, the Rainbow brings much joy to all who experience it.",
+                        imageResId = R.drawable.glass_preview_rainbow,
+                        aspectRatio = 1614f / 1803f,
+                        contentColor = colors.content,
+                        scaleCropBleed = true,
+                    )
+                }
+
+                if (oakRidgeUnlocked) {
+                    Spacer(Modifier.height(AppleParkSectionSpacing))
+                    Image(
+                        painter = painterResource(R.drawable.glass_preview_clarus),
+                        contentDescription = "Moof!",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(cardHeight).graphicsLayer {
+                            alpha = imageReveal
+                            translationY = 24.dp.toPx() * (1f - imageReveal)
+                        },
+                    )
+                } else {
+                    Spacer(Modifier.height(searchHeight + overlayInset + AppleParkSectionSpacing))
+                }
+            }
+        },
+        overlayContent = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .padding(start = overlayInset, end = overlayInset, bottom = overlayInset),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                GlasmioToolbarActionGroup {
+                    GlasmioIconButton(onClick = {}) {
+                        SfIcon("line.3.horizontal.decrease", "Filter")
+                    }
+                }
+                GlassSurface(
+                    modifier = Modifier.weight(1f).height(searchHeight),
+                    shape = Capsule(),
+                    material = NavigationGlassMaterial.RegularMedium,
+                    contentAlignment = Alignment.CenterStart,
+                    onClick = {
+                        if (oakRidgeUnlocked) {
+                            coroutineScope.launch {
+                                scrollState.animateScrollTo(
+                                    scrollState.maxValue,
+                                    tween(durationMillis = 650),
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    OakRidgeRevealField(
+                        revealedCount = revealedCharCount,
+                        playEntrance = oakRidgeUnlocked,
+                        cursorVisible = cursorVisible,
+                        contentColor = LocalGlassContentColor.current ?: colors.content,
+                        modifier = Modifier.padding(horizontal = GlasmioFloatingSearchFieldPadding),
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun AppleParkPreviewSection(
+    title: String,
+    description: String,
+    imageResId: Int,
+    aspectRatio: Float,
+    contentColor: Color,
+    scaleCropBleed: Boolean = false,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Image(
+            painter = painterResource(imageResId),
+            contentDescription = title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .clip(ContinuousRoundedRectangle(18.dp))
+                .then(
+                    if (scaleCropBleed) Modifier.graphicsLayer { scaleX = 1.03f; scaleY = 1.03f }
+                    else Modifier,
+                ),
+        )
+        Spacer(Modifier.height(AppleParkSectionSpacing))
+        Text(
+            text = title,
+            style = IosTypography.headline.copy(fontWeight = FontWeight.Bold),
+            color = contentColor,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = description,
+            style = IosTypography.subheadline,
+            color = contentColor,
+        )
+    }
+}
+
+@Composable
+private fun OakRidgeRevealField(
+    revealedCount: Int,
+    playEntrance: Boolean,
+    cursorVisible: Boolean,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlasmioFloatingSearchFieldIcon(contentColor)
+        if (revealedCount <= 0) {
+            Text(
+                text = "Search",
+                style = IosTypography.body,
+                color = LocalGlassColors.current.tertiaryContent,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                for (index in 0 until revealedCount.coerceAtMost(OakRidgeSecret.length)) {
+                    OakRidgeLetter(
+                        index = index,
+                        color = contentColor,
+                        playEntrance = playEntrance,
+                    )
+                }
+                OakRidgeCursor(visible = cursorVisible)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OakRidgeLetter(
+    index: Int,
+    color: Color,
+    playEntrance: Boolean,
+) {
+    val colorProgress = remember { Animatable(0f) }
+    val bounceOffsetY = remember { Animatable(0f) }
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(playEntrance) {
+        if (playEntrance) {
+            delay(index * OakRidgeLetterStaggerMillis.toLong())
+            launch {
+                colorProgress.animateTo(
+                    targetValue = 0f,
+                    animationSpec = keyframes {
+                        durationMillis = 820
+                        0f at 35
+                        1f at 150
+                        1f at 630
+                    },
+                )
+            }
+            launch {
+                scale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = keyframesWithSpline {
+                        durationMillis = OakRidgeLetterBounceMillis
+                        1.15f at 165
+                        1.15f at 240
+                        1f at 350
+                        0.94f at 420
+                        1f at 585
+                    },
+                )
+            }
+            bounceOffsetY.animateTo(
+                targetValue = 0f,
+                animationSpec = keyframesWithSpline {
+                    durationMillis = OakRidgeLetterBounceMillis
+                    -2.2f at 50
+                    -9.6f at 150
+                    -OakRidgeLetterLiftDp at 185
+                    -9.6f at 250
+                    0.3f at 350
+                    3f at 450
+                    1.6f at 560
+                },
+            )
+        }
+    }
+    Text(
+        text = OakRidgeSecret[index].toString(),
+        style = IosTypography.body,
+        color = lerp(color, OakRidgeLetterColors[index], colorProgress.value),
+        maxLines = 1,
+        modifier = Modifier.graphicsLayer {
+            translationY = bounceOffsetY.value * density
+            scaleX = scale.value
+            scaleY = scale.value
+        },
+    )
+}
+
+@Composable
+private fun OakRidgeCursor(visible: Boolean) {
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 150),
+        label = "oakRidgeCursorAlpha",
+    )
+    Box(
+        modifier = Modifier
+            .padding(start = 1.dp)
+            .size(width = 2.dp, height = 18.dp)
+            .alpha(alpha)
+            .clip(Capsule())
+            .background(LocalGlassColors.current.accent),
+    )
+}

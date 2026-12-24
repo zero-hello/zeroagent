@@ -391,9 +391,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
         if (savedInstanceState == null) {
             handleIntent(intent)
         }
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            io.github.neoruaa.glasmio.glass.prewarmGlassPrograms()
-        }
         setContent {
             val displaySettings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
             val hdrEnabled = displaySettings.displaySetting.hdrEffectsEnabled
@@ -577,7 +574,12 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
     @Composable
     fun AppRoutes() {
         val motionEnabled = me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled()
-        val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val navDirection = LocalLayoutDirection.current
+        val navDensity = androidx.compose.ui.platform.LocalDensity.current.density
+        val push = io.github.neoruaa.glasmio.scaffold.navigation.iosTransitionSpec<NavKey>(navDirection, navDensity)
+        val pop = io.github.neoruaa.glasmio.scaffold.navigation.iosPopTransitionSpec<NavKey>(navDirection, navDensity)
+        val preview = io.github.neoruaa.glasmio.scaffold.navigation.iosPredictivePopTransitionSpec<NavKey>(navDirection, navDensity)
+        val still = androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
         val paneDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
         val settingsSceneStrategy = rememberListDetailSceneStrategy<NavKey>(
             directive = paneDirective,
@@ -726,16 +728,9 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                         ),
                         modifier = Modifier.fillMaxSize(),
                         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-                        transitionSpec = { routeTransition(forward = true, enabled = motionEnabled, rightToLeft = rightToLeft) },
-                        popTransitionSpec = { routeTransition(forward = false, enabled = motionEnabled, rightToLeft = rightToLeft) },
-                        predictivePopTransitionSpec = {
-                            routeTransition(
-                                forward = false,
-                                enabled = motionEnabled,
-                                rightToLeft = rightToLeft,
-                                predictiveBack = true,
-                            )
-                        },
+                        transitionSpec = { if (motionEnabled) push() else still },
+                        popTransitionSpec = { if (motionEnabled) pop() else still },
+                        predictivePopTransitionSpec = { edge -> if (motionEnabled) preview(edge) else still },
                         entryProvider = entryProvider {
                             entry<Screen.AgentHub>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) {
                                 me.rerere.zeroagent.ui.pages.home.AgentHubPage(selectedHubTab)

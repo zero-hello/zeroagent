@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -38,7 +40,6 @@ import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -256,10 +257,10 @@ private fun AssistantLocalToolContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { setAllEnabled(true) }, modifier = Modifier.weight(1f)) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { setAllEnabled(true) }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.zeroagent6_select_all_tools))
                     }
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { setAllEnabled(false) }, modifier = Modifier.weight(1f)) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { setAllEnabled(false) }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.zeroagent6_clear_all_tools))
                     }
                 }
@@ -362,7 +363,7 @@ private fun AssistantLocalToolContent(
                                 Text(stringResource(R.string.permission_tool_access_detail), Modifier.padding(start = 12.dp))
                             },
                             trailingContent = {
-                                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                                     val settings = when {
                                         requiredPermission == Manifest.permission.MANAGE_EXTERNAL_STORAGE ->
                                             PermissionHelper.allFilesAccessIntent(ctx)

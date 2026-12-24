@@ -1,5 +1,12 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -75,8 +82,8 @@ internal fun ZeroAgentTaskOverview() {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.zeroagent6_workspace), Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleSmall)
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.navigate(Screen.TaskCenter) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.zeroagent6_tasks)) }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.navigate(Screen.WorkspaceTerminal("android-shell")) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.embedded_terminal_title)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.TaskCenter) }, ) { Text(stringResource(R.string.zeroagent6_tasks)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.WorkspaceTerminal("android-shell")) }, ) { Text(stringResource(R.string.embedded_terminal_title)) }
             }
             Text(when {
                 snapshot.loading -> stringResource(R.string.zeroagent6_recent_loading)
@@ -118,18 +125,26 @@ fun ZeroAgentTaskCenterPage() {
         }
         matches && (query.isBlank() || listOf(runTitle(run, context), runKindLabel(run.kind, context), runStatusLabel(run.status, context), run.id, run.domainId).any { it.contains(query, ignoreCase = true) })
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.zeroagent6_tasks)) }, navigationIcon = { me.rerere.zeroagent.ui.components.nav.BackButton() }, colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors) }) { inset ->
+    Scaffold(topBar = { GlasmioTopBar(
+        title = stringResource(R.string.zeroagent6_tasks),
+        navigation = { me.rerere.zeroagent.ui.components.nav.BackButton() },
+    ) }) { inset ->
         LazyColumn(Modifier.padding(inset).fillMaxSize(), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { Text(stringResource(R.string.zeroagent6_recent_activity), style = MaterialTheme.typography.headlineSmall) }
             item { Text(stringResource(R.string.zeroagent6_task_history_hint), style = MaterialTheme.typography.bodyMedium) }
             item { OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text(stringResource(R.string.zeroagent6_task_search)) }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
             item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("All", "Active", "Waiting", "Finished").forEach { name -> FilterChip(selected = filter == name, onClick = { filter = name }, label = { Text(stringResource(when (name) {
+                listOf("All", "Active", "Waiting", "Finished").forEach { name -> GlasmioButton(
+                    onClick = { filter = name },
+                    modifier = Modifier.semantics { this.selected = filter == name },
+                    emphasis = if (filter == name) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                    size = GlasmioButtonSize.Small,
+                ) { Text(stringResource(when (name) {
                     "Active" -> R.string.zeroagent6_filter_active
                     "Waiting" -> R.string.zeroagent6_filter_waiting
                     "Finished" -> R.string.zeroagent6_filter_finished
                     else -> R.string.zeroagent6_filter_all
-                })) }) }
+                })) } }
             } }
             when {
                 snapshot.loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -163,7 +178,7 @@ fun ZeroAgentTaskCenterPage() {
                                 Text(stringResource(R.string.zeroagent6_ledger_hint), style = MaterialTheme.typography.bodySmall)
                             } }
                             if (run.kind != "subagent") {
-                                TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.navigate(when (run.kind) {
+                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(when (run.kind) {
                                     "workflow" -> Screen.WorkflowDetail(run.domainId)
                                     "cron" -> Screen.SettingScheduledJobs
                                     else -> Screen.SettingDoctor

@@ -1,8 +1,11 @@
 package me.rerere.zeroagent.ui.pages.extensions.skills
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -34,9 +36,7 @@ import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -208,7 +208,7 @@ fun SkillDetailPage(skillName: String) {
 @Composable
 private fun SkillTesterSheet(skillName: String, onDismiss: () -> Unit) {
     val runner = koinInject<SkillTestRunner>()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
     var prompt by rememberSaveable { mutableStateOf("") }
     val stateFlow = remember { MutableStateFlow<SkillTestRunner.TestRunState>(SkillTestRunner.TestRunState.Idle) }
     val state by stateFlow.collectAsStateWithLifecycle()
@@ -257,8 +257,8 @@ private fun SkillTesterSheet(skillName: String, onDismiss: () -> Unit) {
                     isEnqueued = false
                 }
             }
-            FilledTonalButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                onClick = {
                     val current = prompt
                     isEnqueued = true
                     scope.launch {
@@ -487,10 +487,10 @@ private fun EditFileDialog(
             )
         },
         confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { onConfirm(content) }) { Text(stringResource(R.string.skill_detail_page_save)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onConfirm(content) }) { Text(stringResource(R.string.skill_detail_page_save)) }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -538,15 +538,15 @@ private fun AddFileDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = { onConfirm(fileName.trim(), content) },
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = { onConfirm(fileName.trim(), content) },
                 enabled = fileName.isNotBlank() && !fileNameError,
             ) {
                 Text(stringResource(R.string.skill_detail_page_create))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

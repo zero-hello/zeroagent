@@ -1,5 +1,13 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -70,13 +78,16 @@ fun ConversationLinksPage(conversationId: String? = null) {
             notice = "連結已複製；持有連結的人可在到期前閱讀。"
         } catch (_: Exception) { notice = "無法複製：請確認連結未到期，且目前 S3 設定對應原儲存位置。" }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chat_sharing_links)) }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { GlasmioTopBar(
+        title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chat_sharing_links),
+        navigation = { BackButton() },
+    ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_message_and_preview_before_uploading))
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_private_storage_buckets_are_required_the_period))
             if (config.isFailure) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_go_to_the_backup_page_to_set), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { nav.navigate(Screen.Backup) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_configure_the_s3_storage_service)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Backup) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_configure_the_s3_storage_service)) }
             if (messages.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_tools_menu_from_a_conversation))
             messages.forEach { message ->
                 Row(Modifier.fillMaxWidth()) {
@@ -87,7 +98,7 @@ fun ConversationLinksPage(conversationId: String? = null) {
                     Text((if (message.role == MessageRole.USER) "你：" else "AI：") + message.toText().take(160), Modifier.weight(1f).padding(top = 12.dp))
                 }
             }
-            OutlinedButton(enabled = !busy && selected.isNotEmpty(), onClick = {
+            GlasmioButton(enabled = !busy && selected.isNotEmpty(), onClick = {
                 preview = messages.filter { it.id.toString() in selected }.joinToString("\n\n") {
                     (if (it.role == MessageRole.USER) "你：\n" else "AI：\n") + it.toText()
                 }
@@ -98,14 +109,20 @@ fun ConversationLinksPage(conversationId: String? = null) {
                 OutlinedTextField(preview, { preview = it }, enabled = !busy, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_content_can_be_posted_first_to_delete)) }, minLines = 6, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(900 to "15 分鐘", 3600 to "1 小時", 86400 to "1 天", 604800 to "7 天").forEach { (seconds, label) ->
-                        FilterChip(expires == seconds, enabled = !busy, onClick = { expires = seconds }, label = { Text(label) })
+                        GlasmioButton(
+                            onClick = { expires = seconds },
+                            modifier = Modifier.semantics { this.selected = expires == seconds },
+                            emphasis = if (expires == seconds) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                            size = GlasmioButtonSize.Small,
+                            enabled = !busy,
+                        ) { Text(label) }
                     }
                 }
                 Row {
                     Checkbox(privateBucket, enabled = !busy, onCheckedChange = { privateBucket = it })
                     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_bucket_has_been_confirmed_to_be), Modifier.weight(1f).padding(top = 12.dp))
                 }
-                Button(enabled = !busy && config.isSuccess && privateBucket && preview.isNotBlank(), onClick = {
+                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !busy && config.isSuccess && privateBucket && preview.isNotBlank(), onClick = {
                     busy = true; notice = null
                     val selectedConfig = config.getOrThrow()
                     val now = Instant.now().epochSecond
@@ -132,15 +149,15 @@ fun ConversationLinksPage(conversationId: String? = null) {
             HorizontalDivider()
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shares_that_have_been_created), style = MaterialTheme.typography.titleLarge)
             records.sortedByDescending { it.createdAt }.forEach { link ->
-                Card(Modifier.fillMaxWidth()) {
+                ZeroAgentCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(link.title, style = MaterialTheme.typography.titleMedium)
                         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_expires, Instant.ofEpochSecond(link.expiresAt)))
                         Text("${link.endpoint} / ${link.bucket}", style = MaterialTheme.typography.bodySmall)
                         val sameLocation = config.getOrNull()?.let { ConversationLinks.matches(it, link) } == true
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(enabled = !busy && sameLocation && link.expiresAt > Instant.now().epochSecond, onClick = { copyUrl(link) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_link)) }
-                            TextButton(enabled = !busy && sameLocation, onClick = {
+                            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy && sameLocation && link.expiresAt > Instant.now().epochSecond, onClick = { copyUrl(link) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_link)) }
+                            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy && sameLocation, onClick = {
                                 busy = true
                                 val current = config.getOrThrow()
                                 scope.launch {

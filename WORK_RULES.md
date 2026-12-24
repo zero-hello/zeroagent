@@ -5,7 +5,7 @@
 
 ## 一、Zero Agent UI 設計規則
 
-1. App 名稱是 ZeroAgent，介面名稱是 ZeroFlow UI。採用 Motion-first Minimalism v6 設計規格。統一使用 Zero Design System 的黑白灰語意色、淡橄欖綠狀態點、細線邊框、共用表單和彈簧過渡。停用 Material 3 Expressive 主題和桌布取色。液態玻璃遵守 `AGENTS.md` 的 `v3.3.2` 永久鎖定規則。
+1. App 名稱是 ZeroAgent，介面名稱是 ZeroFlow UI。採用 Motion-first Minimalism v6 設計規格。統一使用 Zero Design System 的黑白灰語意色、淡橄欖綠狀態點、細線邊框、共用表單和彈簧過渡。停用 Material 3 Expressive 主題和桌布取色。所有介面遵守 `AGENTS.md` 及 `.agents/skills/glasmio-full-system/SKILL.md` 的 NEORUAA/Glasmio 全量原碼規則。
 2. UI 調整維持現有資料流。AI、Realtime、LiteRT、網路、Room、Repository、UseCase、ViewModel 核心流程和工具核准順序沿用原本設計。
 3. Android 選字、桌面捷徑、磁貼和桌面小工具只負責開啟既有對話或語音。外部文字先顯示為引用，按送出後才進入對話流程。
 4. 既有工具存取設定仍保存，授權撤銷、執行前重查和舊設定相容規則仍適用。

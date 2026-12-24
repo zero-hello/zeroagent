@@ -1,6 +1,5 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
-import androidx.compose.ui.draw.clip
 import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 
 import me.rerere.zeroagent.ui.display.hdrHighlightOutput
@@ -10,7 +9,6 @@ import me.rerere.zeroagent.ui.display.supportsWaterHdr
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,16 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousCapsule
-import io.github.neoruaa.glasmio.core.DefaultGlassIntensity
+import io.github.neoruaa.glasmio.core.DefaultGlassDiffusion
 import io.github.neoruaa.glasmio.core.LocalGlassAppearance
-import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
 import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider
-import io.github.neoruaa.glasmio.glass.NavigationGlassMaterial
-import io.github.neoruaa.glasmio.glass.progressiveBlurBackdrop
 import io.github.neoruaa.glasmio.glass.render.Backdrop
 import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 import me.rerere.zeroagent.ui.display.supportsZeroHdr
@@ -66,7 +60,7 @@ internal fun ModalControlPlane(
 ) {
     GlasmioBackdropProvider(face) {
         CompositionLocalProvider(
-            LocalZeroGlassBackdrop provides face, LocalZeroStripHost provides null,
+            LocalZeroGlassBackdrop provides face,
             LocalSlots provides null, InsideGlassSurface provides false,
             LocalZeroMenuHost provides null, content = content,
         )
@@ -75,7 +69,7 @@ internal fun ModalControlPlane(
 
 internal data class ZeroGlassSettings(
     val enabled: Boolean = true,
-    val amount: Float = DefaultGlassIntensity,
+    val amount: Float = DefaultGlassDiffusion,
     val hdrEnabled: Boolean = true,
 )
 
@@ -88,15 +82,6 @@ internal val LocalZeroHdrDisplayOverride = staticCompositionLocalOf<Boolean?> { 
 internal fun zeroGlassHdrActive(): Boolean {
     val hdrDisplay = LocalZeroHdrDisplayOverride.current ?: LocalView.current.display.supportsWaterHdr()
     return LocalZeroGlassSettings.current.hdrEnabled && supportsZeroHdr(Build.VERSION.SDK_INT, hdrDisplay)
-}
-
-/** Fade the top of a scrolling backdrop without recording a second copy of the list. */
-@Composable
-internal fun Modifier.zeroGlassTopBlur(): Modifier {
-    val backdrop = LocalZeroGlassBackdrop.current ?: return this
-    if (!io.github.neoruaa.glasmio.core.supportsLiquidGlassShaders() || !LocalView.current.isHardwareAccelerated) return this
-    // The narrow status-bar protection is independent of lens strength.
-    return progressiveBlurBackdrop(backdrop, progress = 1f, maxRadius = 2.dp)
 }
 
 // Only the overlay receives a Backdrop. Deferred controls keep their list-owned state, but
@@ -126,10 +111,9 @@ fun ZeroGlassHost(
 ) {
     val menus = remember { ZeroMenuHost() }
     val slots = remember { ForegroundSlots() }
-    val inline = remember { ZeroStripHost() }
     val settings = LocalZeroGlassSettings.current
     val appearance = LocalGlassAppearance.current.copy(
-        glassIntensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: settings.amount),
+        glassDiffusion = effectiveDiffusion(settings.amount),
         liquidGlassEnabled = settings.enabled && LocalGlassAppearance.current.liquidGlassEnabled,
         reduceTransparency = !settings.enabled,
     )
@@ -141,18 +125,15 @@ fun ZeroGlassHost(
                 CompositionLocalProvider(
                     LocalZeroGlassBackdrop provides null,
                     LocalSlots provides slots,
-                    LocalZeroStripHost provides inline,
                 ) { sampledContent() }
             },
             overlayContent = { page ->
                 CompositionLocalProvider(
                     LocalZeroGlassBackdrop provides page,
                     LocalSlots provides null,
-                    LocalZeroStripHost provides null,
                 ) {
                     Box(Modifier.matchParentSize()) {
                         LocalZeroToastSources.current?.Register()
-                        inline.Overlay()
                         slots.entries.forEach { entry -> key(entry) { entry.value.invoke(this) } }
                         overlayContent()
                         menus.Overlay()
@@ -170,7 +151,6 @@ fun ZeroGlassSurface(
     shape: Shape = ContinuousCapsule,
     contentAlignment: Alignment = Alignment.Center,
     amountOverride: Float? = null,
-    castShadow: Boolean = false,
     role: GlassRole = GlassRole.Header,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
@@ -178,74 +158,34 @@ fun ZeroGlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val settings = LocalZeroGlassSettings.current
-    val page = LocalZeroGlassBackdrop.current
-    val action = enabled && when (role) {
-        GlassRole.Menu, GlassRole.Card -> false
-        GlassRole.Header -> onClick != null || LocalInlineHighlight.current != null
-        else -> true
-    }
-    // Team cards and their glyphs share one lazy item lifetime. Never leave a deferred
-    // card plane in the next tab, even during a rapid switch before the first layout.
-    val inline = LocalZeroStripHost.current.takeUnless { role == GlassRole.Card }
-    if (settings.enabled && page == null && inline != null && !InsideGlassSurface.current) {
-        // Move only the face and the glyph recording into the foreground, not the touch target.
-        inline.Inline(
-            modifier = modifier,
-            alignment = contentAlignment,
-            enabled = enabled,
-            observeContentPress = action,
-            onClick = onClick,
-            onLongClick = onLongClick,
-            surface = { glyphs ->
-                ZeroGlassSurface(
-                    Modifier.fillMaxSize(), shape, contentAlignment, amountOverride,
-                    castShadow = castShadow, role = role, enabled = enabled, content = glyphs,
-                )
-            },
-            content = content,
-        )
-        return
-    }
     val nested = InsideGlassSurface.current
-    // A detached inline button has no page coordinates. Bind to the local theme surface.
-    val source = page ?: if (!nested && settings.enabled) rememberCanvasBackdrop(ZeroTheme.colors.surface) else null
-    if (nested || source == null || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
-        val background = if (nested || settings.enabled) Modifier else Modifier.background(ZeroTheme.colors.surfaceElevated, shape)
-        Box(modifier.withAction(enabled, onClick, onLongClick).clip(shape).then(background), contentAlignment = contentAlignment, content = content)
+    val source = controlBackdrop()
+    if (nested || !settings.enabled || !LocalView.current.isHardwareAccelerated) {
+        val base = if (nested) modifier else modifier.background(ZeroTheme.colors.surfaceElevated, shape)
+        val target = if (onClick == null) base else base.combinedClickable(
+            enabled = enabled, onClick = onClick, onLongClick = onLongClick,
+        )
+        Box(target, contentAlignment = contentAlignment, content = content)
         return
     }
-    val appearance = LocalGlassAppearance.current
-    val intensity = normalizeGlassIntensity(io.github.neoruaa.glasmio.core.GlassInspection.intensityOverride.value ?: amountOverride ?: settings.amount)
+    val base = LocalGlassAppearance.current
+    val appearance = if (amountOverride == null) base else base.copy(glassDiffusion = effectiveDiffusion(amountOverride))
     GlasmioBackdropProvider(source) {
-        CompositionLocalProvider(
-            LocalGlassAppearance provides appearance.copy(glassIntensity = intensity),
-            InsideGlassSurface provides true,
-        ) {
-            GlassSurface(
-                modifier = modifier.withAction(enabled, onClick.takeUnless { action }, onLongClick).hdrHighlightOutput(),
-                backdrop = source,
-                shape = shape,
-                material = NavigationGlassMaterial.Clear,
-                enabled = enabled,
-                contentAlignment = contentAlignment,
-                observeContentPress = action,
-                contentHighlight = LocalInlineHighlight.current,
-                castExteriorShadow = castShadow,
-                nativeNavigationFlex = action,
-                onClick = onClick.takeIf { action },
-                onLongClick = onLongClick,
-                content = content,
-            )
+        CompositionLocalProvider(LocalGlassAppearance provides appearance, InsideGlassSurface provides true) {
+            if (role == GlassRole.Card && onLongClick == null) {
+                io.github.neoruaa.glasmio.ui.GlasmioCard(modifier, source, onClick.takeIf { enabled }, content)
+            } else {
+                GlassSurface(
+                    modifier = modifier.hdrHighlightOutput(), backdrop = source, shape = shape,
+                    enabled = enabled, contentAlignment = contentAlignment,
+                    onClick = onClick, onLongClick = onLongClick, content = content,
+                )
+            }
         }
     }
 }
 
-internal fun Modifier.withAction(
-    enabled: Boolean,
-    click: (() -> Unit)?,
-    longClick: (() -> Unit)?,
-    interactionSource: MutableInteractionSource? = null,
-): Modifier = if (click == null) this else combinedClickable(
-    enabled = enabled, interactionSource = interactionSource, indication = null,
-    onLongClick = longClick, onClick = click,
-)
+/** A control in sampled content may only sample its own painted container, never its ancestor. */
+@Composable
+internal fun controlBackdrop(): Backdrop = LocalZeroGlassBackdrop.current
+    ?: rememberCanvasBackdrop(ZeroTheme.colors.surface)

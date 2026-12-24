@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.doctor
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
-import androidx.compose.material3.ButtonDefaults
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -25,9 +26,7 @@ import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -206,7 +205,7 @@ private fun SummaryCard(
                     Text(stringResource(R.string.setting_page_doctor_run_again))
                 }
             }
-            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onCopyReport, enabled = !running) {
+            GlasmioButton(onClick = onCopyReport, enabled = !running) {
                 Text(stringResource(R.string.setting_page_doctor_copy_report))
             }
         }
@@ -252,10 +251,9 @@ private fun FixButton(
         is FixAction.OpenIntent -> fix.label to { onOpenIntent(fix.intent) }
         is FixAction.OpenAppRoute -> fix.label to { onOpenAppRoute(fix.routeKey) }
     }
-    OutlinedButton(
-        shapes = ButtonDefaults.shapes(), onClick = click,
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-    ) {
+    GlasmioButton(
+        onClick = click,
+        ) {
         Text(label, style = MaterialTheme.typography.labelSmall)
     }
 }

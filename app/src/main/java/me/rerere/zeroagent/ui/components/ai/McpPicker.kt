@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import androidx.compose.foundation.clickable
@@ -22,15 +24,11 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -114,7 +112,7 @@ fun McpPickerButton(
     if (showMcpPicker) {
         ModalBottomSheet(
             onDismissRequest = { showMcpPicker = false },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
         ) {
             Column(
                 modifier = Modifier.Companion
@@ -173,8 +171,8 @@ fun McpPickerListItem(
         it.commonOptions.enable && assistant.mcpServers.contains(it.id)
     }
 
-    ListItem(
-        leadingContent = {
+    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+        leading = {
             if (loading) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
             } else {
@@ -184,10 +182,10 @@ fun McpPickerListItem(
                 )
             }
         },
-        headlineContent = {
+        titleContent = {
             Text(stringResource(R.string.mcp_picker_title))
         },
-        trailingContent = {
+        trailing = {
             if (enabledServers.isNotEmpty()) {
                 Text(
                     text = enabledServers.size.toString(),
@@ -196,9 +194,6 @@ fun McpPickerListItem(
                 )
             }
         },
-        colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
         modifier = modifier
             .clip(MaterialTheme.shapes.large)
             .clickable {
@@ -227,7 +222,7 @@ internal fun McpPickerSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
     ) {
         Column(
             modifier = Modifier

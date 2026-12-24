@@ -69,9 +69,7 @@ internal fun ComposerActionRow(
                 }
             }
         }
-        val composerHeight = remember { mutableIntStateOf(0) }
         Row(
-            modifier = Modifier.onSizeChanged { composerHeight.intValue = it.height },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -81,10 +79,7 @@ internal fun ComposerActionRow(
                 modifier = Modifier.zIndex(10f),
                 buttonRole = GlassRole.Button,
                 anchorModifier = Modifier.testTag("composer_attach"),
-                // The plus button stays vertically centred as a draft grows to multiple lines.
-                aboveAnchorGap = with(LocalDensity.current) {
-                    12.dp + (composerHeight.intValue.toDp() - 48.dp).coerceAtLeast(0.dp) / 2
-                },
+                bottomAnchor = true,
                 modelControls = modelControls,
                 actions = listOf(
                     ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_photos), ZeroIcons.Image, onClick = onPickPhotos),

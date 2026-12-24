@@ -14,8 +14,7 @@ import androidx.annotation.ChecksSdkIntAtLeast
 import io.github.neoruaa.glasmio.core.supportsLiquidGlassShaders
 
 @ChecksSdkIntAtLeast(Build.VERSION_CODES.S)
-fun isRenderEffectSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-    io.github.neoruaa.glasmio.core.GlassInspection.mode != io.github.neoruaa.glasmio.core.GlassInspection.Mode.Legacy
+fun isRenderEffectSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 @ChecksSdkIntAtLeast(Build.VERSION_CODES.TIRAMISU)
 fun isRuntimeShaderSupported(): Boolean = supportsLiquidGlassShaders()

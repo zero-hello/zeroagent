@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,9 +16,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,10 +41,7 @@ internal fun WorkspaceSelectSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        ),
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
     ) {
         Column(
             modifier = Modifier
@@ -84,21 +81,20 @@ internal fun WorkspaceSelectSheet(
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
             // 管理工作区
-            ListItem(
-                leadingContent = {
+            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                leading = {
                     Icon(ZeroIcons.Code, contentDescription = null)
                 },
-                headlineContent = {
+                titleContent = {
                     Text(stringResource(R.string.workspace_manage))
                 },
-                trailingContent = {
+                trailing = {
                     Icon(
                         imageVector = ZeroIcons.Next,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier
                     .clip(MaterialTheme.shapes.large)
                     .clickable { onManage() },

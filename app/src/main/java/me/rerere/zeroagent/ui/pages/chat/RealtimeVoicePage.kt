@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
@@ -171,16 +175,16 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                     }
                     me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                            androidx.compose.material3.IconButton(onClick = {
+                            GlasmioIconButton(onClick = {
                                 if (state.responding) { session.interrupt(); feedback(ZeroFeedbackEvent.VoiceInterrupt) }
                                 else { session.muteInput(); feedback(ZeroFeedbackEvent.Toggle) }
                             }) {
                                 Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
                             }
-                            androidx.compose.material3.IconButton(onClick = { showText = !showText }) {
+                            GlasmioIconButton(onClick = { showText = !showText }) {
                                 Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_text))
                             }
-                            androidx.compose.material3.IconButton(onClick = ::leaveVoice) {
+                            GlasmioIconButton(onClick = ::leaveVoice) {
                                 Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
                             }
                         }
@@ -214,7 +218,7 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
         }
         val error = if (permissionDenied) "permission" else state.error
         if (error != null) AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.zeroagent_voice_error_title)) },
-            text = { Text(stringResource(voiceErrorResource(error))) }, confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
+            text = { Text(stringResource(voiceErrorResource(error))) }, confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
     }
 }
 

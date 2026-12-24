@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -102,6 +103,8 @@ const val ToolbarDetachProgress = 0.8f
 
 val LocalIosToolbarActionGroup = staticCompositionLocalOf<ToolbarActionGroup?> { null }
 val LocalToolbarActionSeparation = staticCompositionLocalOf<(() -> Float)?> { null }
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+val LocalGlasmioTopBarAnchorSide = staticCompositionLocalOf<Alignment.Horizontal?> { null }
 
 internal val ModifierLocalMenuAnchor = modifierLocalOf<GlasmioMenuAnchorState?> { null }
 
@@ -112,6 +115,7 @@ class GlasmioMenuAnchorState constructor() {
     val dragSelection = GlasmioMenuDragSelection()
 
     private var group: ToolbarActionGroup? = null
+    private var triggerOwner: Any? = null
     private var triggerBounds by mutableStateOf<Rect?>(null)
     private var acquiredBounds by mutableStateOf<Rect?>(null)
     private var acquiredGroup: ToolbarActionGroup? = null
@@ -122,6 +126,7 @@ class GlasmioMenuAnchorState constructor() {
     private var openingPressExpiry: Job? = null
     private var standalonePortal: ToolbarMenuPortal? = null
     private var standaloneSurface by mutableStateOf<MenuSourceSurface?>(null)
+    private var standaloneOwnsSurface = true
     private var standaloneBackdrop: Backdrop? = null
     private var standaloneContentPortal: ToolbarMenuPortal? = null
     private var standaloneMaterial: NavigationGlassMaterial? = null
@@ -177,9 +182,27 @@ class GlasmioMenuAnchorState constructor() {
     var isLiveSourceHidden by mutableStateOf(false)
         private set
 
-    /** Window coordinates, shared by the trigger and the popup position provider. */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    var closesToOriginalCenter by mutableStateOf(false)
+        private set
+
+    /** Finish at the original trigger's center when navigation removes the button. */
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    fun closeToOriginalCenter() {
+        closesToOriginalCenter = true
+    }
+
+    /** The current or acquired glass source in window coordinates. */
     val bounds: Rect?
         get() = acquiredBounds ?: triggerBounds?.let { group?.menuSourceBounds(it) ?: it }
+
+    /** The trigger's window bounds before its press transform. */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    val layoutBounds: Rect? get() = triggerBounds
+
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    var topBarSide: Alignment.Horizontal? = null
+        private set
 
     /** Follow the source's live press transform while the popup keeps its placement frozen. */
     val liveBounds: Rect?
@@ -196,6 +219,20 @@ class GlasmioMenuAnchorState constructor() {
     fun bind(group: ToolbarActionGroup?, bounds: Rect) {
         this.group = group
         triggerBounds = bounds
+    }
+
+    internal fun bindTrigger(owner: Any, group: ToolbarActionGroup?, bounds: Rect, topBarSide: Alignment.Horizontal?) {
+        triggerOwner = owner
+        this.topBarSide = topBarSide
+        bind(group, bounds)
+    }
+
+    internal fun unbindTrigger(owner: Any) {
+        if (triggerOwner !== owner) return
+        triggerOwner = null
+        group = null
+        topBarSide = null
+        triggerBounds = null
     }
 
     internal fun bindStandaloneGeometry(highlight: InteractiveHighlight, bounds: () -> Rect?) {
@@ -255,6 +292,7 @@ class GlasmioMenuAnchorState constructor() {
         materialPaint: DrawScope.(Float) -> Unit,
         usesShadowLift: Boolean,
         usesInnerShadows: Boolean,
+        ownsSurface: Boolean,
         materialEffect: ((Float) -> RenderEffect)? = null,
         sourceNativeMaterial: GlassMaterialSource? = null,
     ) {
@@ -268,6 +306,7 @@ class GlasmioMenuAnchorState constructor() {
         standaloneNativeMaterial = nativeMaterial
         standaloneUsesShadowLift = usesShadowLift
         standaloneUsesInnerShadows = usesInnerShadows
+        standaloneOwnsSurface = ownsSurface
         val retained = standalonePortal
         if (retained == null || retained.layer !== layer || retained.sourceBounds.size != size) {
             standalonePortal = ToolbarMenuPortal(layer, Rect(Offset.Zero, size)).apply {
@@ -329,6 +368,12 @@ class GlasmioMenuAnchorState constructor() {
     }
 
     internal fun bindStandaloneSurface(layer: GraphicsLayer, size: Size) {
+        // A contact row paints the button's glass outside this layer. Let the morph
+        // keep its reconstructed glass instead of replaying a foreground-only frame.
+        if (!standaloneOwnsSurface) {
+            standaloneSurface = null
+            return
+        }
         val position = triggerBounds?.topLeft ?: return
         val bounds = liveBounds?.translate(-position) ?: Rect(Offset.Zero, size)
         if (!bounds.isEmpty) standaloneSurface = MenuSourceSurface(layer, bounds, includesForeground = true)
@@ -408,6 +453,7 @@ class GlasmioMenuAnchorState constructor() {
     fun release() {
         restoreLiveSource()
         releaseOpeningPress()
+        closesToOriginalCenter = false
         acquiredGroup?.clearMenuSurface(acquiredRun)
         acquiredGroup = null
         acquiredRun = emptyList()
@@ -448,12 +494,16 @@ fun Modifier.glasmioMenuAnchor(
     onOpenMenu: (() -> Unit)?,
 ): Modifier {
     val group = LocalIosToolbarActionGroup.current
+    val topBarSide = LocalGlasmioTopBarAnchorSide.current
     val contentLayer = rememberGraphicsLayer()
     DisposableEffect(state, contentLayer) {
-        onDispose { state.clearStandaloneContent(contentLayer) }
+        onDispose {
+            state.unbindTrigger(contentLayer)
+            state.clearStandaloneContent(contentLayer)
+        }
     }
     LaunchedEffect(state) { withContext(Dispatchers.Default) { state.prewarmShaders() } }
-    return onGloballyPositioned { state.bind(group, it.boundsInWindow()) }
+    return onGloballyPositioned { state.bindTrigger(contentLayer, group, it.boundsInWindow(), topBarSide) }
         .then(if (onOpenMenu != null) Modifier.glasmioMenuGesture(state, onOpenMenu) else Modifier)
         .modifierLocalProvider(ModifierLocalMenuAnchor) { state }
         .drawWithContent {
@@ -510,6 +560,7 @@ internal fun rememberMenuAnchorForeground(
     materialPaint: DrawScope.(Float) -> Unit,
     usesShadowLift: Boolean,
     usesInnerShadows: Boolean,
+    ownsSurface: Boolean,
     materialEffect: ((Float) -> RenderEffect)? = null,
     sourceNativeMaterial: GlassMaterialSource? = null,
 ): Modifier {
@@ -521,7 +572,7 @@ internal fun rememberMenuAnchorForeground(
     return if (foreground != null) Modifier.drawWithContent {
         foreground.record { this@drawWithContent.drawContent() }
         anchor?.bindStandaloneForeground(
-            foreground, size, density, backdrop, material, frostRadius, materialPaint, usesShadowLift, usesInnerShadows, materialEffect,
+            foreground, size, density, backdrop, material, frostRadius, materialPaint, usesShadowLift, usesInnerShadows, ownsSurface, materialEffect,
             sourceNativeMaterial,
         )
         drawLayer(foreground)
@@ -552,20 +603,44 @@ fun GlasmioToolbarActionHost(
     content: @Composable () -> Unit,
 ) {
     val appearance = LocalGlassAppearance.current
-    val styleProgress by animateFloatAsState(
+    val styleProgress = animateFloatAsState(
         targetValue = if (style == GlasmioToolbarActionStyle.Separated) 1f else 0f,
         // UIKit's .toolbar transaction override: Spring(duration: .416, bounce: .25).
         animationSpec = spring(dampingRatio = .75f, stiffness = 228.125102f),
         visibilityThreshold = .0005f,
         label = "ToolbarActionSeparation",
     )
-    // Keep the spring's velocity and small geometric overshoot on interrupted retargets.
-    val progress = rememberUpdatedState(separationProgress?.coerceIn(0f, 1f) ?: styleProgress)
+    val explicitProgress = rememberUpdatedState(separationProgress?.coerceIn(0f, 1f))
+    val progress = remember(styleProgress) {
+        object : State<Float> {
+            // Keep the spring's velocity and small geometric overshoot on interrupted retargets.
+            override val value: Float
+                get() = explicitProgress.value ?: styleProgress.value
+        }
+    }
+    val isMerged by remember(progress) { derivedStateOf { progress.value == 0f } }
     val density = LocalDensity.current
     val foregroundLayer = rememberGraphicsLayer()
-    val group = remember(density, foregroundLayer) {
-        ToolbarActionGroup(with(density) { 8.dp.toPx() }, density, progress, foregroundLayer)
+    val group = remember(density, foregroundLayer, progress) {
+        ToolbarActionGroup(
+            gap = with(density) { 8.dp.toPx() },
+            density = density,
+            separationProgress = progress,
+            foregroundLayer = foregroundLayer,
+        )
     }
+    val contactMember = if (LocalBottomControlContact.current != null) {
+        rememberBottomControlContactMember(
+            visualBounds = { group.contactPressBounds() },
+            materialPressProgress = { group.members.maxOfOrNull { it.highlight.pressProgress } ?: 0f },
+            highlight = { group.contactPressHighlight() },
+            sourceSize = { group.contactPressMember()?.bounds?.size ?: Size.Zero },
+        )?.also {
+            it.groupCapsules = group::contactCapsules
+            it.groupPressWashCapsule = group::contactPressWashCapsule
+        }
+    } else null
+    group.contactMember = contactMember
     group.presentationBounds = presentationBounds
     group.presentationTransform = presentationTransform
     val materialContext = rememberGlassMaterialContext()
@@ -573,7 +648,7 @@ fun GlasmioToolbarActionHost(
     group.appearance = appearance
     val backdrop = LocalGlassBackdrop.current
     group.backdrop = backdrop
-    val runs = group.sharedRuns()
+    val runs = if (group.sharesContactSurface) emptyList() else group.sharedRuns()
     val luminance = materialContext.probe
     val materialDark = materialContext.isDark
     val darkFraction = materialContext.darkFraction
@@ -614,8 +689,11 @@ fun GlasmioToolbarActionHost(
             }
         }
     }
-    Box(modifier.onGloballyPositioned(group::updateCoordinates).then(probeModifier)) {
-        runs.forEach { run -> key(if (presentationBounds != null && progress.value == 0f) group else run.first() to run.last()) {
+    Box(modifier.onGloballyPositioned {
+        group.updateCoordinates(it)
+        contactMember?.updateCoordinates(it)
+    }.then(probeModifier)) {
+        runs.forEach { run -> key(if (presentationBounds != null && isMerged) group else run.first() to run.last()) {
             val surfaceLayer = rememberGraphicsLayer()
             DisposableEffect(group, run, surfaceLayer) {
                 onDispose { group.clearMenuSurface(run, surfaceLayer) }
@@ -645,6 +723,7 @@ fun GlasmioToolbarActionHost(
                     pressProgressState = press,
                     pressOverlay = { group.drawPressHighlight(this, run) },
                     sampledPressHighlight = { group.sampledPressHighlight(run) },
+                    fusePressOverlayIntoCompletion = true,
                     layerBlock = {
                         group.applyTransform(this, group.bounds(run), group.pressTransform(run.first()))
                     },
@@ -737,7 +816,7 @@ class ToolbarActionMember(
     }
 
     val sharesSurface: Boolean
-        get() = group.connectedRun(this).size > 1 || group.hasPresentationBounds
+        get() = group.sharesContactSurface || group.connectedRun(this).size > 1 || group.hasPresentationBounds
 
     fun updateCoordinates(value: LayoutCoordinates) {
         coordinates = value
@@ -812,6 +891,8 @@ class ToolbarActionGroup(
     internal var nativeMaterialSource: GlassMaterialSource? = null
     internal var appearance = GlassAppearance()
     internal var backdrop: Backdrop? = null
+    internal var contactMember: BottomControlContactMember? by mutableStateOf(null)
+    internal val sharesContactSurface: Boolean get() = contactMember?.sharesSurface == true
     private val pressScope = GraphicsLayerBlockScope()
     private val pressRenderer = PressHighlightRenderer()
     private val refractionField = NavigationContactField()
@@ -824,6 +905,7 @@ class ToolbarActionGroup(
     private val foregroundOcclusion = Path()
 
     private val layoutRuns = derivedStateOf(structuralEqualityPolicy()) { calculateRuns() }
+    private val fullySeparated = derivedStateOf(structuralEqualityPolicy()) { separationProgress.value == 1f }
     private val connectedRuns = derivedStateOf(structuralEqualityPolicy()) {
         runs().flatMap { run ->
             val result = mutableListOf<MutableList<ToolbarActionMember>>()
@@ -873,7 +955,7 @@ class ToolbarActionGroup(
         if (leftSeparation == 0f && rightSeparation == 0f) {
             // The shared CASDF field can contain several disconnected skins. Retain its
             // owner throughout the spring, then restore independent controls at rest.
-            return if (separationProgress.value == 1f) 0f else 1f
+            return if (fullySeparated.value) 0f else 1f
         }
         return 1f - neckProgress(maxOf(separationProgress.value, leftSeparation, rightSeparation))
     }
@@ -1043,6 +1125,47 @@ class ToolbarActionGroup(
     }
 
     fun sharedRuns(): List<List<ToolbarActionMember>> = sharedRunsState.value
+
+    internal fun contactCapsules(): List<LiquidContactCapsule> = runs().flatMap { run ->
+        if (isMenuSourceHidden(run)) return@flatMap emptyList()
+        val merged = bounds(run)
+        val separation = separationProgress.value
+        if (separation <= 0f) listOf(contactCapsule(merged, run.first()))
+        else run.map { member ->
+            val slot = requireNotNull(member.bounds)
+            contactCapsule(lerp(merged, slot, separation), member)
+        }
+    }
+
+    private fun contactCapsule(bounds: Rect, member: ToolbarActionMember): LiquidContactCapsule {
+        val transform = pressTransform(member)
+        return LiquidContactCapsule(bounds.size, Rect(transform.map(bounds.topLeft), transform.map(bounds.bottomRight)))
+    }
+
+    internal fun contactPressMember(): ToolbarActionMember? = members.asSequence()
+        .filter { it.bounds != null && !isMenuSourceHidden(listOf(it)) }
+        .maxByOrNull { it.highlight.glowProgress }
+
+    internal fun contactPressBounds(): Rect = contactPressMember()?.let {
+        contactCapsule(requireNotNull(it.bounds), it).bounds
+    } ?: Rect.Zero
+
+    internal fun contactPressWashCapsule(): LiquidContactCapsule? {
+        if (separationProgress.value > 0f) return null
+        val active = contactPressMember() ?: return null
+        val run = connectedRun(active)
+        return if (run.size > 1) contactCapsule(bounds(run), active) else null
+    }
+
+    internal fun contactPressHighlight(): GlassPressHighlight {
+        val active = contactPressMember() ?: return GlassPressHighlight()
+        val size = requireNotNull(active.bounds).size
+        val press = active.highlight
+        val position = press.highlightPosition(size)
+        return GlassPressHighlight(press.pressProgress,
+            Offset(position.x / size.width.coerceAtLeast(1f), position.y / size.height.coerceAtLeast(1f)),
+            press.glowProgress, press.dissipationProgress)
+    }
 
     internal fun sampledPressHighlight(run: List<ToolbarActionMember>): SampledPressHighlight? {
         val active = run.maxByOrNull { it.highlight.glowProgress } ?: return null
@@ -1584,13 +1707,7 @@ internal data class ToolbarActionShape(
             val capsules = if (separation <= 0f) {
                 listOf(LiquidContactCapsule(merged.size, merged))
             } else actions.map { action ->
-                val target = action.bounds
-                val rect = Rect(
-                    merged.left + (target.left - merged.left) * separation,
-                    merged.top + (target.top - merged.top) * separation,
-                    merged.right + (target.right - merged.right) * separation,
-                    merged.bottom + (target.bottom - merged.bottom) * separation,
-                )
+                val rect = lerp(merged, action.bounds, separation)
                 LiquidContactCapsule(rect.size, rect)
             }
             NavigationNativeUnion.create(capsules, nativeSmoothness)

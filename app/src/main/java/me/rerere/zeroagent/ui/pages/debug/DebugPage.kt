@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.pages.debug
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,10 +29,7 @@ import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivid
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,14 +68,11 @@ fun DebugPage(vm: DebugVM = koinViewModel()) {
     val context = LocalContext.current
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,
-                title = {
-                    Text("Debug Mode")
-                },
-                navigationIcon = {
+            GlasmioTopBar(
+                title = "Debug Mode",
+                navigation = {
                     BackButton()
-                }
+                },
             )
         }
     ) { contentPadding ->
@@ -85,54 +82,17 @@ fun DebugPage(vm: DebugVM = koinViewModel()) {
                 .fillMaxSize()
                 .padding(contentPadding)
         ) {
-            SecondaryTabRow(
-                selectedTabIndex = state.currentPage,
-            ) {
-                Tab(
-                    selected = state.currentPage == 0,
-                    onClick = {
-                        scope.launch {
-                            state.animateScrollToPage(0)
-                        }
-                    },
-                    text = {
-                        Text("Main")
-                    }
-                )
-                Tab(
-                    selected = state.currentPage == 1,
-                    onClick = {
-                        scope.launch {
-                            state.animateScrollToPage(1)
-                        }
-                    },
-                    text = {
-                        Text("Colors")
-                    }
-                )
-                Tab(
-                    selected = state.currentPage == 2,
-                    onClick = {
-                        scope.launch {
-                            state.animateScrollToPage(2)
-                        }
-                    },
-                    text = {
-                        Text("Logging")
-                    }
-                )
-                Tab(
-                    selected = state.currentPage == 3,
-                    onClick = {
-                        scope.launch {
-                            state.animateScrollToPage(3)
-                        }
-                    },
-                    text = {
-                        Text("Recovery")
-                    }
-                )
-            }
+            GlasmioSegmentedControl(
+                items = listOf(
+                    0 to "Main",
+                    1 to "Colors",
+                    2 to "Logging",
+                    3 to "Recovery",
+                ),
+                selected = state.currentPage,
+                onSelected = { page -> scope.launch { state.animateScrollToPage(page) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
             HorizontalPager(
                 state = state,
                 modifier = Modifier

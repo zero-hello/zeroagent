@@ -1,11 +1,14 @@
 package me.rerere.zeroagent.workflow.ui
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.platform.LocalContext
 import me.rerere.zeroagent.data.ai.tools.local.PermissionHelper
 import me.rerere.zeroagent.data.permissions.PermissionInventory
@@ -23,12 +26,10 @@ import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -100,7 +101,7 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
                 }))
             },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     geofenceRequirement = null
                     if (requirement == GeofenceRequirement.Foreground) {
                         requestLocation.launch(arrayOf(
@@ -119,12 +120,12 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
             dismissButton = {
                 Row {
                     if (requirement == GeofenceRequirement.Foreground) {
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                             geofenceRequirement = null
                             openAppPermissionSettings()
                         }) { Text(stringResource(R.string.settings)) }
                     }
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { geofenceRequirement = null }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { geofenceRequirement = null }) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
@@ -138,7 +139,7 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_page_workflows_how_it_works_dialog_title)) },
             text = { Text(stringResource(R.string.setting_page_workflows_how_it_works_dialog_body)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showHowItWorks = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showHowItWorks = false }) {
                     Text(stringResource(R.string.setting_page_workflows_how_it_works_dialog_dismiss))
                 }
             },
@@ -198,8 +199,8 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
                     )
                 }
                 item {
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = { showHowItWorks = true },
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = { showHowItWorks = true },
                         modifier = Modifier.padding(8.dp),
                     ) {
                         Text(stringResource(R.string.setting_page_workflows_how_it_works))
@@ -238,20 +239,20 @@ private fun WorkflowRow(
         }
     }
 
-    ListItem(
+    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onTap() }
             .padding(horizontal = 8.dp),
-        headlineContent = { Text(loaded.entity.name) },
-        supportingContent = {
+        titleContent = { Text(loaded.entity.name) },
+        subtitleContent = {
             Text(
                 text = "${stringResource(R.string.setting_page_workflows_subtitle_when, triggerSummary)}\n$statusLine",
                 maxLines = 3,
                 style = MaterialTheme.typography.bodySmall,
             )
         },
-        trailingContent = {
+        trailing = {
             Switch(checked = loaded.entity.enabled, onCheckedChange = onToggle)
         },
     )

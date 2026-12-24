@@ -1,5 +1,12 @@
 package me.rerere.zeroagent.voice
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import me.rerere.zeroagent.ui.designsystem.ZeroSlider
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -64,10 +71,10 @@ internal fun VoiceAssistantSettingsPage() {
     SettingsDetail(stringResource(R.string.hey_zero_title)) {
         Section(stringResource(R.string.chrome_role)) {
             Text(if (role) stringResource(R.string.chrome_chosen) else stringResource(R.string.chrome_unchosen))
-            TextButton(onClick = { AssistantRole.open(c) }) { Text(stringResource(R.string.ui_choose_default_assistant)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { AssistantRole.open(c) }) { Text(stringResource(R.string.ui_choose_default_assistant)) }
             if (!permission) Row {
-                TextButton(onClick = { ask.launch(Manifest.permission.RECORD_AUDIO) }) { Text(stringResource(R.string.ui_allow_microphone_access)) }
-                TextButton(onClick = { c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text(stringResource(R.string.ui_permission_settings)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { ask.launch(Manifest.permission.RECORD_AUDIO) }) { Text(stringResource(R.string.ui_allow_microphone_access)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text(stringResource(R.string.ui_permission_settings)) }
             }
         }
         Section(stringResource(R.string.chrome_standby)) {
@@ -86,22 +93,32 @@ internal fun VoiceAssistantSettingsPage() {
             Text(stringResource(R.string.ui_the_wake_word_is_detected_on_your), style = MaterialTheme.typography.bodySmall)
             var threshold by remember(o.threshold) { mutableFloatStateOf(o.threshold.toFloat()) }
             Text(stringResource(R.string.ui_wake_threshold_acoustic_score, threshold.roundToInt(), wakeAcousticThreshold(threshold.roundToInt())))
-            Slider(threshold, { threshold = it }, valueRange = 65f..75f, steps = 9,
+            ZeroSlider(threshold, { threshold = it }, valueRange = 65f..75f, steps = 9,
                 onValueChangeFinished = { prefs.change { copy(threshold = threshold.roundToInt()) } })
             Toggle(stringResource(R.string.chrome_vibrate), o.vibrate) { value -> prefs.change { copy(vibrate = value) } }
         }
         Section(stringResource(R.string.chrome_pause)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                VoiceOptions.pauses.forEach { ms -> FilterChip(o.silenceMs == ms, { prefs.change { copy(silenceMs = ms) } }, { Text((ms / 1000f).toString() + " " + stringResource(R.string.chrome_seconds)) }) }
+                VoiceOptions.pauses.forEach { ms -> GlasmioButton(
+                    onClick = { prefs.change { copy(silenceMs = ms) } },
+                    modifier = Modifier.semantics { this.selected = o.silenceMs == ms },
+                    emphasis = if (o.silenceMs == ms) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                    size = GlasmioButtonSize.Small,
+                ) { Text((ms / 1000f).toString() + " " + stringResource(R.string.chrome_seconds)) } }
             }
         }
         Section(stringResource(R.string.chrome_read_aloud)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false, true).forEach { male -> FilterChip(o.male == male, { prefs.change { copy(male = male) } }, { Text(if (male) stringResource(R.string.chrome_male) else stringResource(R.string.chrome_female)) }) }
+                listOf(false, true).forEach { male -> GlasmioButton(
+                    onClick = { prefs.change { copy(male = male) } },
+                    modifier = Modifier.semantics { this.selected = o.male == male },
+                    emphasis = if (o.male == male) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                    size = GlasmioButtonSize.Small,
+                ) { Text(if (male) stringResource(R.string.chrome_male) else stringResource(R.string.chrome_female)) } }
             }
             Text(stringResource(R.string.chrome_speed) + "  " + (o.rate * 100).roundToInt() + "%")
-            Slider(o.rate, { rate -> prefs.change { copy(rate = rate) } }, valueRange = .75f..1.35f, steps = 11)
-            TextButton(onClick = {
+            ZeroSlider(o.rate, { rate -> prefs.change { copy(rate = rate) } }, valueRange = .75f..1.35f, steps = 11)
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                 if (preview) speech.stop() else scope.launch {
                     VoiceGate.preview.value = true
                     VoiceGate.released.first { it }
@@ -118,12 +135,12 @@ internal fun VoiceAssistantSettingsPage() {
             } else if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             FlowRow {
                 if (model.busy) {
-                    if (model.phase in listOf(WakeModelStore.Phase.Downloading, WakeModelStore.Phase.Importing, WakeModelStore.Phase.Installing)) TextButton(onClick = WakeModelStore::cancel) { Text(stringResource(R.string.cancel)) }
-                } else TextButton(onClick = { WakeModelStore.request(appScope, c, null) }) {
+                    if (model.phase in listOf(WakeModelStore.Phase.Downloading, WakeModelStore.Phase.Importing, WakeModelStore.Phase.Installing)) GlasmioButton(size = GlasmioButtonSize.Small, onClick = WakeModelStore::cancel) { Text(stringResource(R.string.cancel)) }
+                } else GlasmioButton(size = GlasmioButtonSize.Small, onClick = { WakeModelStore.request(appScope, c, null) }) {
                     Text(if (model.ready) "重新下載（17 MB）" else stringResource(R.string.ui_download_17_mb))
                 }
-                TextButton(enabled = !model.busy, onClick = { importer.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ui_import_tar_bz2)) }
-                TextButton(enabled = !model.busy, onClick = { appScope.launch { WakeModelStore.reload(c.applicationContext, true) } }) { Text(stringResource(R.string.ui_reload)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, enabled = !model.busy, onClick = { importer.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ui_import_tar_bz2)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, enabled = !model.busy, onClick = { appScope.launch { WakeModelStore.reload(c.applicationContext, true) } }) { Text(stringResource(R.string.ui_reload)) }
             }
         }
     }

@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.memory
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.*
@@ -57,11 +60,11 @@ fun ContextualMemoryPanel(
         Text(stringResource(R.string.memory12_building), style = MaterialTheme.typography.bodyMedium)
         MemoryTransferProgress(job, state.working && !running)
     } else if (state.enabled && !state.ready) {
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = { act { manager.initialize() } }) { Text(stringResource(R.string.memory12_initialize)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { act { manager.initialize() } }) { Text(stringResource(R.string.memory12_initialize)) }
     }
     if (state.error || failed || job?.state == WorkInfo.State.FAILED) {
         Text(stringResource(R.string.memory12_error), color = MaterialTheme.colorScheme.error)
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = { act { manager.initialize() } }) { Text(stringResource(R.string.memory12_retry)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { act { manager.initialize() } }) { Text(stringResource(R.string.memory12_retry)) }
     }
     if (memories.isNotEmpty()) {
         Text(stringResource(R.string.memory12_graph), style = MaterialTheme.typography.titleMedium)
@@ -69,15 +72,15 @@ fun ContextualMemoryPanel(
         MemoryGraph(memories.take(24), onSelect = onSelectMemory)
         Text(stringResource(R.string.memory12_recent_count, minOf(24, memories.size)), style = MaterialTheme.typography.bodySmall)
     } else Text(stringResource(R.string.memory12_empty), style = MaterialTheme.typography.bodySmall)
-    if (state.records.isNotEmpty() || state.error || failed) TextButton(shapes = ButtonDefaults.shapes(), onClick = { erase = true }) { Text(stringResource(R.string.memory12_erase)) }
+    if (state.records.isNotEmpty() || state.error || failed) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { erase = true }) { Text(stringResource(R.string.memory12_erase)) }
     if (consent) ZeroAgentAlertDialog(onDismissRequest = { consent = false }, title = { Text(stringResource(R.string.memory12_title)) },
         text = { Text(stringResource(R.string.memory_mood_consent)) },
-        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { consent = false; act { manager.setEnabled(true); manager.initialize() } }) { Text(stringResource(R.string.memory12_accept)) } },
-        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { consent = false }) { Text(stringResource(R.string.memory12_cancel)) } })
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { consent = false; act { manager.setEnabled(true); manager.initialize() } }) { Text(stringResource(R.string.memory12_accept)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { consent = false }) { Text(stringResource(R.string.memory12_cancel)) } })
     if (erase) ZeroAgentAlertDialog(onDismissRequest = { erase = false }, title = { Text(stringResource(R.string.memory12_erase)) },
         text = { Text(stringResource(R.string.memory12_erase_hint)) },
-        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { erase = false; act { manager.erase() } }) { Text(stringResource(R.string.memory12_erase)) } },
-        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { erase = false }) { Text(stringResource(R.string.memory12_cancel)) } })
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { erase = false; act { manager.erase() } }) { Text(stringResource(R.string.memory12_erase)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { erase = false }) { Text(stringResource(R.string.memory12_cancel)) } })
 }
 
 @Composable
@@ -176,13 +179,13 @@ fun ContextualMemoryWelcome() {
                 MemoryTransferProgress(activeJob, state.working && activeJob == null)
             }
         } },
-        confirmButton = { if (initializing) TextButton(shapes = ButtonDefaults.shapes(), onClick = ::dismiss) { Text(stringResource(R.string.memory12_close)) }
-            else TextButton(shapes = ButtonDefaults.shapes(), onClick = { scope.launch { try {
+        confirmButton = { if (initializing) GlasmioButton(size = GlasmioButtonSize.Small, onClick = ::dismiss) { Text(stringResource(R.string.memory12_close)) }
+            else GlasmioButton(size = GlasmioButtonSize.Small, onClick = { scope.launch { try {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { manager.setEnabled(true); manager.initialize() }; initializing = true
                 preferences.edit().putBoolean("offered", true).apply(); offered = true
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { failed = true } } }) { Text(stringResource(R.string.memory12_accept)) } },
-        dismissButton = { if (!initializing) TextButton(shapes = ButtonDefaults.shapes(), onClick = ::dismiss) { Text(stringResource(R.string.memory12_cancel)) } })
+        dismissButton = { if (!initializing) GlasmioButton(size = GlasmioButtonSize.Small, onClick = ::dismiss) { Text(stringResource(R.string.memory12_cancel)) } })
     LaunchedEffect(jobs.map { it.state }) { if (initializing && jobs.any { it.state.isFinished }) initializing = false }
 }
 

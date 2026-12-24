@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.share.handler
 
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,12 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,11 +44,8 @@ fun ShareHandlerPage(text: String, image: String?) {
     val navController = LocalNavController.current
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,
-                title = {
-                    Text(stringResource(R.string.share_handler_page_title))
-                }
+            GlasmioTopBar(
+                title = stringResource(R.string.share_handler_page_title),
             )
         }
     ) {
@@ -96,8 +94,8 @@ fun ShareHandlerPage(text: String, image: String?) {
                     tonalElevation = 0.dp,
                     shape = MaterialTheme.shapes.medium
                 ) {
-                    ListItem(
-                        headlineContent = {
+                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                        titleContent = {
                             Text(
                                 text = assistant.name.ifEmpty {
                                     stringResource(R.string.assistant_page_default_assistant)

@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -110,12 +113,12 @@ fun VoiceConversationSettings(
         if (choices.none { it is ProviderSetting.OpenAI } || choices.none { it is ProviderSetting.Google }) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (choices.none { it is ProviderSetting.OpenAI }) {
-                    OutlinedButton(onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.OPENAI) } }) {
+                    GlasmioButton(onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.OPENAI) } }) {
                         Text(stringResource(R.string.zeroagent12_voice_add_provider, "OpenAI"))
                     }
                 }
                 if (choices.none { it is ProviderSetting.Google }) {
-                    OutlinedButton(onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.GEMINI) } }) {
+                    GlasmioButton(onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.GEMINI) } }) {
                         Text(stringResource(R.string.zeroagent12_voice_add_provider, "Gemini"))
                     }
                 }
@@ -168,7 +171,7 @@ fun VoiceConversationSettings(
                 optionToString = { it.name }, label = { Text(stringResource(R.string.zeroagent8_voice_model)) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextButton(enabled = !loading && key.isNotBlank() && validEndpoint, onClick = { refresh++ }) {
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !loading && key.isNotBlank() && validEndpoint, onClick = { refresh++ }) {
                 Text(stringResource(R.string.zeroagent11_detect_models))
             }
             val voices = options.firstOrNull { it.id == config.modelId }?.voices.orEmpty().ifEmpty {

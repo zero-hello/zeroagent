@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -57,8 +59,8 @@ internal fun TemporaryChatDialog(settings: Settings, model: Model?, onDismiss: (
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_leave_temporary_chat)) },
         text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_chat_and_unsent_text_will_disappear)) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_leave_chat)) } },
-        dismissButton = { TextButton(onClick = { confirmExit = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_continue_chatting)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_leave_chat)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmExit = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_continue_chatting)) } },
     )
     val provider = model?.findProvider(settings.providers)?.takeIf { it.enabled }
     ZeroAgentAlertDialog(
@@ -78,10 +80,10 @@ internal fun TemporaryChatDialog(settings: Settings, model: Model?, onDismiss: (
                     label = { Text(stringResource(R.string.chat_input_hint_1)) }, maxLines = 4)
             }
         },
-        dismissButton = { TextButton(onClick = requestExit) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = requestExit) { Text(stringResource(R.string.cancel)) } },
         confirmButton = {
-            TextButton(enabled = !sending && input.isNotBlank() && model != null && provider != null, onClick = {
-                if (model == null || provider == null) return@TextButton
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !sending && input.isNotBlank() && model != null && provider != null, onClick = {
+                if (model == null || provider == null) return@GlasmioButton
                 val user = UIMessage.user(input.trim())
                 val messages = history.takeLast(20) + user
                 sending = true

@@ -15,30 +15,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontFamily
 
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
-fun supportsLiquidGlassShaders(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-    GlassInspection.mode == GlassInspection.Mode.Liquid
+fun supportsLiquidGlassShaders(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-/** Session only. Never raise the platform's native capability. */
-object GlassInspection {
-    enum class Mode { Liquid, Standard, Legacy }
-    private val selected = androidx.compose.runtime.mutableStateOf(Mode.Liquid)
-    var mode: Mode
-        get() = selected.value
-        set(value) { selected.value = value }
-    val bounds = androidx.compose.runtime.mutableStateOf(false)
-    /** Transient comparison. Never persisted as the user’s intensity. */
-    val intensityOverride = androidx.compose.runtime.mutableStateOf<Float?>(null)
-}
-
-const val DefaultGlassIntensity: Float = .85f
-fun normalizeGlassIntensity(value: Float): Float =
-    value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DefaultGlassIntensity
-
-fun glassIntensityPercent(value: Float): Int =
-    kotlin.math.round(normalizeGlassIntensity(value) * 100f).toInt()
-
-// Diffusion and optical strength are independent. The optical slider never raises blur.
-const val DefaultGlassDiffusion: Float = 0f
+const val DefaultGlassDiffusion: Float = 0.5f
 
 fun normalizeGlassDiffusion(value: Float): Float =
     value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DefaultGlassDiffusion
@@ -51,7 +30,6 @@ data class GlassAppearance(
     val adaptiveColorScheme: Boolean = false,
     /** Normalized Clear-to-Tinted diffusion amount in 0f..1f (0.5f = native default). */
     val glassDiffusion: Float = DefaultGlassDiffusion,
-    val glassIntensity: Float = DefaultGlassIntensity,
 ) {
     val usesRefraction: Boolean
         get() = liquidGlassEnabled && !reduceTransparency && supportsLiquidGlassShaders()
@@ -59,18 +37,15 @@ data class GlassAppearance(
     val usesBackdrop: Boolean
         get() = !reduceTransparency
 
-    val resolvedGlassIntensity: Float
-        get() = normalizeGlassIntensity(GlassInspection.intensityOverride.value ?: glassIntensity)
-
     val resolvedGlassDiffusion: Float
         get() = normalizeGlassDiffusion(glassDiffusion)
 }
 
-// ZeroAgent adjusts diffusion live. Invalidate only material readers during a drag.
-val LocalGlassAppearance = compositionLocalOf { GlassAppearance() }
+val LocalGlassAppearance = staticCompositionLocalOf { GlassAppearance() }
 
 /** Shared outer edge for top-toolbar buttons and aligned page content. */
 val IosPageHorizontalPadding = 16.dp
+val IosCardGroupSpacing = 20.dp
 
 @Immutable
 data class GlassColors(
@@ -175,7 +150,7 @@ val LocalGlassColors = compositionLocalOf {
         container = Color.White,
         prominentContainer = Color(0xFFFF3B30).copy(alpha = 0.82f),
         subtleStroke = Color.White.copy(alpha = 0.55f),
-        groupedBackground = Color(0xFFF2F2F7),
+        groupedBackground = Color(0xFFF2F2F6),
         elevatedBackground = Color.White,
         separator = Color(0xFFE6E6E6),
         tertiaryContent = Color(0x4D3C3C43),
@@ -217,7 +192,7 @@ fun defaultGlassColors(
         } else {
             Color.White.copy(alpha = 0.64f)
         },
-        groupedBackground = if (isDark) Color.Black else Color(0xFFF2F2F7),
+        groupedBackground = if (isDark) Color.Black else Color(0xFFF2F2F6),
         elevatedBackground = if (isDark) Color(0xFF1C1C1E) else Color.White,
         separator = if (isDark) Color(0x2BFFFFFF) else Color(0xFFE6E6E6),
         tertiaryContent = if (isDark) Color(0x4DEBEBF5) else Color(0x4D3C3C43),

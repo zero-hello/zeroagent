@@ -4,7 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 
 object ZeroMotion {
-    fun <T> snappy(): FiniteAnimationSpec<T> = spring(dampingRatio = .84f, stiffness = 520f)
-    fun <T> bouncy(): FiniteAnimationSpec<T> = spring(dampingRatio = .71f, stiffness = 440f)
-    fun <T> fluid(): FiniteAnimationSpec<T> = spring(dampingRatio = .91f, stiffness = 280f)
+    fun <T> snappy(): FiniteAnimationSpec<T> = io.github.neoruaa.glasmio.core.GlasmioMotion.spring()
+    fun <T> bouncy(): FiniteAnimationSpec<T> = io.github.neoruaa.glasmio.core.GlasmioMotion.spring()
+    fun <T> fluid(): FiniteAnimationSpec<T> = io.github.neoruaa.glasmio.core.GlasmioMotion.spring()
 }

@@ -1,6 +1,16 @@
 package me.rerere.zeroagent.ui.pages.extensions
 
-import androidx.compose.material3.ButtonDefaults
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -23,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -205,42 +213,47 @@ private fun QuickMessageCard(
                 )
             }
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(
-                        imageVector = ZeroIcons.More,
-                        contentDescription = stringResource(R.string.skills_page_more_actions),
-                    )
-                }
-                me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.edit)) },
-                        leadingIcon = {
+                GlasmioMenu(
+                    expanded = menuExpanded, onExpandedChange = { menuExpanded = it },
+                    itemCount = 2,
+                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                    anchor = { toggle ->
+                        IconButton(onClick = { toggle() }) {
+                            Icon(
+                                imageVector = ZeroIcons.More,
+                                contentDescription = stringResource(R.string.skills_page_more_actions),
+                            )
+                        }
+                    },
+                ) { _, _ ->
+                    GlasmioMenuItem(
+                        title = stringResource(R.string.edit),
+                        onClick = {
+                            menuExpanded = false
+                            onEdit()
+                        },
+                        icon = {
                             Icon(
                                 imageVector = ZeroIcons.Edit,
                                 contentDescription = null,
                             )
                         },
+                    )
+                    GlasmioMenuItem(
+                        title = stringResource(R.string.delete),
                         onClick = {
                             menuExpanded = false
-                            onEdit()
+                            onDelete()
                         },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = {
+                        icon = {
                             Icon(
                                 imageVector = ZeroIcons.Trash,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )
                         },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
+                        destructive = true,
                     )
                 }
             }
@@ -285,15 +298,15 @@ private fun EditQuickMessageDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = { onConfirm(quickMessageTitle.trim(), quickMessageContent.trim()) },
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = { onConfirm(quickMessageTitle.trim(), quickMessageContent.trim()) },
                 enabled = quickMessageTitle.isNotBlank() && quickMessageContent.isNotBlank(),
             ) {
                 Text(stringResource(R.string.assistant_page_save))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(R.string.cancel))
             }
         },

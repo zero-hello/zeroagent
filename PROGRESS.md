@@ -1,3 +1,10 @@
+## v3.4.4（86）
+
+- 備份分支 backup/pre-glasmio-full-migration 與標籤 pre-glasmio-full-migration 均指向 04458ddfb8670f03f73f42302f97862f64df7e47。Glasmio 07832192ffc83ca268d17aa97f5efbde59a4ae33 全部 331 檔逐檔核對，Git 樹 c90f4179ed44a6004014800da5c9722257c84d6f 相符。六個函式庫由專案建置設定接入，適配不寫入上游樹。
+- 掛載原生 Backdrop、滑桿、開關、按鈕、清單、頁籤、頂底欄、彈窗與選單。獨立介面有預設 CanvasBackdrop。首頁保存分頁狀態，模型設定保留三頁，供應商清單按操作列高度留位。保留特殊 Scaffold 插槽、複雜輸入、多選與終端工作階段的相容實作。Hey Zero 只更動 VoicePanel 和 VoiceAssistantSettingsPage 的控制項接入。服務、KWS、TTS、啟動資產及 llama.cpp 既有差異已核對。
+- 完整 testDebugUnitTest 共 4,138 項，4,134 通過，4 略過，失敗與錯誤均為 0。arm64-v8a 和 x86_64 Release 均完成。兩包各 28 個原生庫含 Sherpa JNI，逐庫 ZIP／ELF 16 KB 對齊，無除錯段及靜態符號表。resources.arsc 未壓縮且 4-byte 對齊，使用原憑證 v2／v3 及外部簽署。沿用略過 Release lint、停用 Release 最佳化的流程。
+- 本輪只使用文字證據。實機幀耗時、觸控手感、深淺色遮擋、三星手勢與真人喚醒仍待實機確認。驗收目錄為 deliverables/v3.4.4，含 MIGRATION.md、逐檔比對、測試和封裝紀錄。
+
 ## v3.4.3（85）
 
 - 先從 4180e75f 檢出七個鎖定檔，核對磁碟原始位元組及 Git 索引後，七檔差異為空。以 Glasmio 611819ef 的 Git 樹逐檔查核 22 份原始碼後接入按壓、滑桿、開關、分段選擇和導覽手勢。移除 TetheredControl 及額外滑塊填色，保留設定更新率、回覆狀態、Hey Zero 與既有資料流程。

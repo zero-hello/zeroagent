@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.ui.permission
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +39,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * )
  *
  * // 请求权限
- * Button(onClick = { permissionState.requestPermissions() }) {
+ * GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { permissionState.requestPermissions() }) {
  *     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_request_permissions))
  * }
  *

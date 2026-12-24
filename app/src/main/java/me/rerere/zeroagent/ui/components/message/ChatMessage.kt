@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.motion.ReplyWaitingDots
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -12,7 +15,6 @@ import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import me.rerere.zeroagent.ui.motion.contentReveal
 
-import androidx.compose.material3.ButtonDefaults
 
 import android.content.Intent
 import android.widget.Toast
@@ -45,7 +47,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import me.rerere.zeroagent.ui.motion.rememberBufferedReply
@@ -844,8 +845,8 @@ private fun MessagePartsBlock(
                     }
                 }
             }
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = {
                     expand = !expand
                 }
             ) {

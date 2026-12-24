@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.motion.MotionContent as AnimatedContent
 
 import androidx.compose.animation.animateColorAsState
@@ -28,18 +31,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -145,10 +144,7 @@ internal fun SearchPickerSheet(
     if (!visible) return
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        )
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
     ) {
         var selectingProvider by remember { mutableStateOf(false) }
         AnimatedContent(
@@ -371,7 +367,7 @@ private fun SearchPicker(
             ) {
                 if (isLocalSearchSelected) {
                     val currentService = settings.searchServices.getOrNull(settings.searchServiceSelected)
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onSelectProvider) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = onSelectProvider) {
                         Text(
                             text = buildString {
                                 append(stringResource(R.string.search_picker_select_provider))
@@ -389,11 +385,9 @@ private fun SearchPicker(
                         )
                     }
                 }
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = { onUpdateSearchMode(SearchMode.OFF) },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = { onUpdateSearchMode(SearchMode.OFF) },
+
                 ) {
                     Icon(
                         imageVector = ZeroIcons.Close,

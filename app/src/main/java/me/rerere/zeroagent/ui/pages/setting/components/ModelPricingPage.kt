@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -214,8 +215,8 @@ fun ModelPricingPage(
             )
         }
 
-        TextButton(
-            shapes = ButtonDefaults.shapes(), onClick = {
+        GlasmioButton(size = GlasmioButtonSize.Small,
+            onClick = {
                 draft = RateDraft.of(null)
                 windowsText = ""
                 commit(null)

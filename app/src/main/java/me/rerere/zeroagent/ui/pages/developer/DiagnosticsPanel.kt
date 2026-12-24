@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.developer
 
+import androidx.compose.ui.semantics.selected
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import me.rerere.zeroagent.ui.designsystem.ZeroSlider
+
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.ClipData
@@ -33,7 +39,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import me.rerere.zeroagent.diagnostics.DeviceResources
-import io.github.neoruaa.glasmio.core.glassIntensityPercent
+import me.rerere.zeroagent.ui.designsystem.glass.glassIntensityPercent
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -41,7 +47,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.neoruaa.glasmio.core.GlassInspection
+import me.rerere.zeroagent.ui.designsystem.glass.GlassInspection
 import kotlinx.coroutines.*
 import me.rerere.common.android.LogEntry
 import me.rerere.common.android.Logging
@@ -189,14 +195,20 @@ internal fun OpticsPanel() {
             val available = mode != GlassInspection.Mode.Liquid || Build.VERSION.SDK_INT >= 33
             val selected = if (Build.VERSION.SDK_INT < 33 && GlassInspection.mode == GlassInspection.Mode.Liquid)
                 GlassInspection.Mode.Standard else GlassInspection.mode
-            FilterChip(selected == mode, { GlassInspection.mode = mode }, { Text(modeNames[mode.ordinal], fontSize = 12.sp) }, enabled = available)
+            GlasmioButton(
+                onClick = { GlassInspection.mode = mode },
+                modifier = Modifier.semantics { this.selected = selected == mode },
+                emphasis = if (selected == mode) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                size = GlasmioButtonSize.Small,
+                enabled = available,
+            ) { Text(modeNames[mode.ordinal], fontSize = 12.sp) }
         }
     }
     DeveloperToggle("覆寫液態玻璃強度 · ${glassIntensityPercent(strength)}%", override != null) { on ->
         override = if (on) glass.amount else null
     }
     if (override != null) {
-        Slider(value = strength, onValueChange = { override = glassIntensityPercent(it) / 100f }, modifier = Modifier.fillMaxWidth())
+        ZeroSlider(value = strength, onValueChange = { override = glassIntensityPercent(it) / 100f }, modifier = Modifier.fillMaxWidth())
         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_only_this_execution_is_valid_restore_the), style = MaterialTheme.typography.bodySmall)
     }
     if (!glass.enabled) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_glass_is_currently_off), style = MaterialTheme.typography.bodySmall)
@@ -228,9 +240,9 @@ internal fun ReportView(text: String, name: String, clear: (() -> Unit)? = null)
     }
     Text(text, Modifier.fillMaxWidth().heightIn(max = 270.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
     FlowRow {
-        TextButton({ context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy)) }
-        TextButton({ pending = text; export.launch("ZeroAgent-$name.txt") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_text_file)) }
-        if (clear != null) TextButton(clear) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_history)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pending = text; export.launch("ZeroAgent-$name.txt") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_text_file)) }
+        if (clear != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = clear) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_history)) }
     }
 }
 
@@ -307,7 +319,12 @@ Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${
     }
     OutlinedTextField(query, { query = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_logs_or_stack_traces)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf("全部", "V", "D", "I", "W", "E").forEach { key -> FilterChip(level == key, { level = key }, { Text(key) }) }
+        listOf("全部", "V", "D", "I", "W", "E").forEach { key -> GlasmioButton(
+            onClick = { level = key },
+            modifier = Modifier.semantics { this.selected = level == key },
+            emphasis = if (level == key) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+            size = GlasmioButtonSize.Small,
+        ) { Text(key) } }
     }
     ReportView(text, "logs")
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_device_and_environment), style = MaterialTheme.typography.titleMedium)
@@ -318,17 +335,17 @@ Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${
 internal fun ResetPanel(reset: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    TextButton({
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
         context.writeBooleanPreference(ONBOARDING_COMPLETED_KEY, false)
         context.writeBooleanPreference(GETTING_STARTED_SEEN_KEY, false)
         context.writeStringPreference(ONBOARDING_STEP_KEY, OnboardingStep.Welcome.name)
         reset()
     }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_and_open_the_boot)) }
-    TextButton({
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
         me.rerere.zeroagent.data.local.LocalModelGuard.resetGlassReminder(context)
         TopNotice.post("已恢復本機模型玻璃提醒")
     }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_the_machine_model_glass_reminder)) }
-    TextButton({ scope.launch {
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { scope.launch {
         val count = withContext(Dispatchers.IO) {
             context.cacheDir.listFiles().orEmpty().count { file ->
                 file.name !in setOf("photos", "recordings", "verified_updates") &&

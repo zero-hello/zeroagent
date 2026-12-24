@@ -1,18 +1,19 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -66,32 +67,17 @@ fun AssistantExtensionsPage(id: String) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            SecondaryScrollableTabRow(
-                selectedTabIndex = pagerState.currentPage,
-                containerColor = Color.Transparent,
-                edgePadding = 4.dp,
-            ) {
-                Tab(
-                    selected = pagerState.currentPage == 0,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    text = { Text(stringResource(R.string.assistant_extensions_page_tab_quick_messages)) }
-                )
-                Tab(
-                    selected = pagerState.currentPage == 1,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                    text = { Text(stringResource(R.string.assistant_extensions_page_tab_mode_injections)) }
-                )
-                Tab(
-                    selected = pagerState.currentPage == 2,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(2) } },
-                    text = { Text(stringResource(R.string.assistant_extensions_page_tab_lorebooks)) }
-                )
-                Tab(
-                    selected = pagerState.currentPage == 3,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(3) } },
-                    text = { Text(stringResource(R.string.assistant_extensions_page_tab_skills)) }
-                )
-            }
+            GlasmioSegmentedControl(
+                items = listOf(
+                    0 to stringResource(R.string.assistant_extensions_page_tab_quick_messages),
+                    1 to stringResource(R.string.assistant_extensions_page_tab_mode_injections),
+                    2 to stringResource(R.string.assistant_extensions_page_tab_lorebooks),
+                    3 to stringResource(R.string.assistant_extensions_page_tab_skills),
+                ),
+                selected = pagerState.currentPage,
+                onSelected = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             HorizontalPager(
                 state = pagerState,
@@ -119,8 +105,8 @@ fun AssistantExtensionsPage(id: String) {
                                         vm.update(assistant.copy(quickMessageIds = newIds))
                                     },
                                 )
-                                TextButton(
-                                    shapes = ButtonDefaults.shapes(), onClick = { navController.navigate(Screen.QuickMessages) },
+                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                    onClick = { navController.navigate(Screen.QuickMessages) },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(stringResource(R.string.assistant_extensions_page_goto_extensions))
@@ -148,8 +134,8 @@ fun AssistantExtensionsPage(id: String) {
                                         vm.update(assistant.copy(modeInjectionIds = newIds))
                                     },
                                 )
-                                TextButton(
-                                    shapes = ButtonDefaults.shapes(), onClick = { navController.navigate(Screen.Prompts) },
+                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                    onClick = { navController.navigate(Screen.Prompts) },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(stringResource(R.string.assistant_extensions_page_goto_prompts))
@@ -177,8 +163,8 @@ fun AssistantExtensionsPage(id: String) {
                                         vm.update(assistant.copy(lorebookIds = newIds))
                                     },
                                 )
-                                TextButton(
-                                    shapes = ButtonDefaults.shapes(), onClick = { navController.navigate(Screen.Prompts) },
+                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                    onClick = { navController.navigate(Screen.Prompts) },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(stringResource(R.string.assistant_extensions_page_goto_prompts))
@@ -206,8 +192,8 @@ fun AssistantExtensionsPage(id: String) {
                                         vm.update(assistant.copy(enabledSkills = newSkills))
                                     },
                                 )
-                                TextButton(
-                                    shapes = ButtonDefaults.shapes(), onClick = { navController.navigate(Screen.Skills) },
+                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                    onClick = { navController.navigate(Screen.Skills) },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(stringResource(R.string.assistant_extensions_page_goto_extensions))

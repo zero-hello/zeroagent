@@ -1,6 +1,16 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +30,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.BottomSheetDefaults
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -31,9 +40,7 @@ import androidx.compose.material3.RadioButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -168,7 +175,7 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
 
     // Edit TTS Provider Bottom Sheet
     editingProvider?.let { provider ->
-        val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val bottomSheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
         var currentProvider by remember(provider) { mutableStateOf(provider) }
 
         ModalBottomSheet(
@@ -204,8 +211,8 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = {
                             editingProvider = null
                         },
                         modifier = Modifier.weight(1f)
@@ -213,8 +220,8 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
                         Text(stringResource(R.string.cancel))
                     }
 
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = {
                             val newProviders = settings.ttsProviders.map {
                                 if (it.id == provider.id) currentProvider else it
                             }
@@ -246,7 +253,7 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
     }
 
     if (showBottomSheet) {
-        val bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val bottomSheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
         ModalBottomSheet(
             onDismissRequest = {
                 showBottomSheet = false
@@ -280,8 +287,8 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = {
                             showBottomSheet = false
                         },
                         modifier = Modifier.weight(1f)
@@ -289,8 +296,8 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
                         Text(stringResource(R.string.cancel))
                     }
 
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = {
                             onAdd(currentProvider)
                             showBottomSheet = false
                         },
@@ -416,40 +423,45 @@ private fun TTSProviderItem(
                     }
                 }
 
-                IconButton(
-                    onClick = { showDropdownMenu = true }
-                ) {
-                    Icon(
-                        imageVector = ZeroIcons.Tools,
-                        contentDescription = stringResource(R.string.setting_tts_page_more_options_content_description)
-                    )
-                    me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
-                        expanded = showDropdownMenu,
-                        onDismissRequest = { showDropdownMenu = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.edit)) },
+                GlasmioMenu(
+                    expanded = showDropdownMenu, onExpandedChange = { showDropdownMenu = it },
+                    itemCount = 2,
+                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                    anchor = { toggle ->
+                        IconButton(
+                            onClick = { toggle() }
+                        ) {
+                            Icon(
+                                imageVector = ZeroIcons.Tools,
+                                contentDescription = stringResource(R.string.setting_tts_page_more_options_content_description)
+                            )
+                        }
+                    },
+                ) { _, _ ->
+                        GlasmioMenuItem(
+                            title = stringResource(R.string.edit),
                             onClick = {
                                 showDropdownMenu = false
                                 onEdit()
                             },
-                            leadingIcon = {
+                            icon = {
                                 Icon(ZeroIcons.Edit, contentDescription = null)
-                            }
+                            },
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.delete)) },
+                        GlasmioMenuItem(
+                            title = stringResource(R.string.delete),
                             onClick = {
                                 showDropdownMenu = false
                                 onDelete()
                             },
-                            leadingIcon = {
+                            icon = {
                                 Icon(ZeroIcons.Trash, contentDescription = null)
                             },
-                            enabled = provider.id != DEFAULT_SYSTEM_TTS_ID
+                            enabled = provider.id != DEFAULT_SYSTEM_TTS_ID,
+                            destructive = true,
                         )
                     }
-                }
             }
         }
     }

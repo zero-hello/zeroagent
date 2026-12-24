@@ -40,7 +40,6 @@ internal data class NativeGlassCompletion(
     val pressGlow: NativeGlassPressGlow? = null,
     val specializeMenuTint: Boolean = false,
     val outputAlpha: Float = 1f,
-    val intensity: Float = io.github.neoruaa.glasmio.core.DefaultGlassIntensity,
 )
 
 /** A present capability keeps its shader topology even when no member is pressed. */
@@ -59,6 +58,9 @@ internal data class NativeGlassCompletionTopology(
     val hasSourceTintMatrix: Boolean = true,
     val hasShadow: Boolean = true,
 ) {
+    val needsRoundedField: Boolean
+        get() = hasPressGlow || (hasSourceShadow && hasShadow)
+
     val cacheKey: Int
         get() = (if (hasSourceRecipe) 4 else 0) or (if (hasTargetAppearance) 2 else 0) or
             (if (hasSourceAppearance) 1 else 0) or (if (hasSourceShadow) 8 else 0) or
@@ -91,6 +93,8 @@ internal data class NativeGlassSourceShadow(
     val alpha: Float,
 )
 
+private const val AppearanceUniformCache = "Glasmio.NativeCompletion.Appearance"
+
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal fun configureNativeGlassCompletion(
     shader: RuntimeShader,
@@ -98,6 +102,8 @@ internal fun configureNativeGlassCompletion(
     scope: BackdropEffectScopeImpl,
     textureOrigin: Offset,
     setOutputAlpha: Boolean = false,
+    reuseAppearanceEndpoints: Boolean = false,
+    sharedShadow: Boolean = false,
 ) {
     val scale = completion.textureScale ?: scope.samplingScale
     val density = completion.outputDensity ?: scope.sourceDensity.density
@@ -123,17 +129,14 @@ internal fun configureNativeGlassCompletion(
     shader.setFloatUniform("nativeClearFraction", clear)
     shader.setFloatUniform("nativeEdgeAlpha", completion.edgeAlpha.coerceIn(0f, 1f))
     if (setOutputAlpha) shader.setFloatUniform("nativeOutputAlpha", completion.outputAlpha.coerceIn(0f, 1f))
-    // Sharpen the two directional lobes in output pixels, never widen the rim with density.
-    val strength = completion.intensity
-    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha * (.55f + .62f * strength),
-        completion.highlightAngle, minOf(density, 1.5f), .50f + .45f * strength)
+    shader.setFloatUniform("nativeTopHighlight", completion.highlightAlpha, completion.highlightAngle)
     val highlightClear = if (completion.recipe.tint != null) 0f else if (completion.sourceRecipe?.tint != null)
         clear * (1f - completion.sourceAlpha.coerceIn(0f, 1f)) else clear
     scope.cachedResource("Glasmio.NativeCompletion.Highlight") { NativeVibrantColorMatrix.HighlightInterpolation() }
         .configure(highlightClear, shader::setFloatUniform)
     shader.setFloatUniform("nativeKeyThreshold", navigationGlassKeyThreshold(completion.darkFraction, clear, scope.nativeGlassHeadroom))
     val sourceShadow = completion.sourceShadow
-    if (shadow != null || sourceShadow != null) {
+    if (sharedShadow || shadow != null || sourceShadow != null) {
         shader.setFloatUniform("nativeShadow", shadow?.radius?.times(density) ?: 0f,
             (shadow?.opacity ?: 0f) * completion.shadowAlpha.coerceIn(0f, 1f), 8f * density, .3f)
         if (sourceShadow != null) {
@@ -150,15 +153,21 @@ internal fun configureNativeGlassCompletion(
     color("nativeOverlayColor", completion.overlayColor)
     val minimumDimension = output.minDimension / density
     // Each retained program has a fixed recipe topology. Upload only endpoints it can read.
-    fun setRecipe(recipe: NavigationMaterialRecipe, alpha: Float, set: (String, FloatArray) -> Unit) {
-        if (recipe.appearanceAlternate != null) updateNavigationMaterialUniforms(recipe, alpha, set)
-        else updateNavigationMaterialEndpointUniforms(recipe, alpha, set)
-    }
-    setRecipe(completion.recipe.forMinimumDimension(minimumDimension), completion.materialAlpha) { name, value ->
-        shader.setFloatUniform(name, value)
+    val recipe = completion.recipe.forMinimumDimension(minimumDimension)
+    if (reuseAppearanceEndpoints && completion.sourceRecipe == null &&
+        !recipe.hasFillLayers() && !recipe.hasTintMatrix()
+    ) {
+        scope.cachedResource(AppearanceUniformCache, ::NativeAppearanceUniforms).update(
+            shader, scope.runtimeShaderRevision, recipe, completion.materialAlpha,
+            set = shader::setFloatUniform,
+            setScalar = shader::setFloatUniform,
+        )
+    } else {
+        scope.removeCachedResource(AppearanceUniformCache)
+        updateCompletionUniforms(recipe, completion.materialAlpha, shader::setFloatUniform)
     }
     completion.sourceRecipe?.let { source ->
-        setRecipe(source, completion.sourceAlpha) { name, value -> shader.setFloatUniform("source_$name", value) }
+        updateCompletionUniforms(source, completion.sourceAlpha) { name, value -> shader.setFloatUniform("source_$name", value) }
     }
     completion.pressGlow?.let { glow ->
         val sample = glow.sample
@@ -169,12 +178,62 @@ internal fun configureNativeGlassCompletion(
             progress = if (bounds.isEmpty) 0f else press?.glowProgress ?: 0f,
             position = bounds.topLeft + Offset(bounds.width * position.x, bounds.height * position.y),
             bounds = bounds, density = density, clampPosition = true, horizontalRadius = null,
-            isDark = completion.isDark, tint = completion.recipe.tint, clear = clear > .5f,
+            isDark = completion.isDark, tint = null, clear = false,
             dissipationProgress = press?.dissipationProgress ?: 0f,
             boundsHighlight = sample?.boundsHighlight ?: false,
             roundBounds = sample?.roundBounds == true,
+            washCapsule = sample?.washCapsule,
         )
     }
+}
+
+private fun updateCompletionUniforms(
+    recipe: NavigationMaterialRecipe,
+    opacity: Float,
+    set: (String, FloatArray) -> Unit,
+) {
+    if (recipe.appearanceAlternate == null) updateNavigationMaterialEndpointUniforms(recipe, opacity, set)
+    else updateNavigationMaterialUniforms(recipe, opacity, set)
+}
+
+internal class NativeAppearanceUniforms {
+    private var shader: Any? = null
+    private var revision = 0
+    private var primary: NavigationMaterialRecipe? = null
+    private var secondary: NavigationMaterialRecipe? = null
+
+    fun update(
+        shader: Any,
+        revision: Int,
+        recipe: NavigationMaterialRecipe,
+        opacity: Float,
+        set: (String, FloatArray) -> Unit,
+        setScalar: (String, Float) -> Unit,
+    ) {
+        val alternate = recipe.appearanceAlternate
+        if (this.shader === shader && this.revision == revision && recipe.matchesPlainUniforms(primary) &&
+            (alternate?.matchesPlainUniforms(secondary) ?: (secondary == null))
+        ) {
+            val alpha = opacity.coerceIn(0f, 1f)
+            setScalar("materialOpacity", alpha)
+            if (alternate != null) {
+                setScalar("materialAppearanceMix", recipe.darkFraction)
+                setScalar("appearance_materialOpacity", alpha)
+            }
+            return
+        }
+        updateCompletionUniforms(recipe, opacity, set)
+        this.shader = shader
+        this.revision = revision
+        primary = recipe
+        secondary = alternate
+    }
+
+    private fun NavigationMaterialRecipe.matchesPlainUniforms(other: NavigationMaterialRecipe?): Boolean =
+        other != null && nativeFace == other.nativeFace && saturation.toRawBits() == other.saturation.toRawBits() &&
+            black.toRawBits() == other.black.toRawBits() && white.toRawBits() == other.white.toRawBits() &&
+            faceFill == other.faceFill && luminanceRollOff.toRawBits() == other.luminanceRollOff.toRawBits() &&
+            overlay == other.overlay
 }
 
 /** CPU uniform builder interpolates the angle before cos; its default maximum headroom is 1.2. */
@@ -201,26 +260,7 @@ internal fun navigationGlassKeyThreshold(darkFraction: Float, clear: Float, head
  * AIR glass_background_all_lpf coverage, stroke_mode, ring and backdrop-relative completion.
  * Geometry is evaluated on the final device raster; only texture addresses use capture scale.
  */
-// ZeroAgent, adapted from Abdullajon1881/LiquidGlass LiquidGlassShaders.kt (Apache-2.0).
-// Apply the upstream dither once on the output lattice. Preserve zero-alpha and HDR headroom.
-private const val LiquidGlassFinish = """
-float4 liquidGlassFinish(float4 color, float2 p) {
-    float noise = fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
-    color.rgb += float3(noise * color.a * (1.0 / 255.0));
-    return color;
-}
-"""
-
-// The touch center is in finished-surface pixels; displace the optical plane only.
-private const val LiquidGlassGelPress = """
-    if (coverage > 0.0 && max(pressOpacity.x, pressOpacity.y) > 0.001) {
-        float2 toPress = p - pressCenter;
-        float falloff = exp(-dot(toPress, toPress) / (8000.0 * nativeOutputDensity * nativeOutputDensity));
-        samplePoint -= (toPress * nativeOutputScale) * (max(pressOpacity.x, pressOpacity.y) * 0.08 * falloff);
-    }
-"""
-
-private val NativeGlassCompletionShaderPrefix = LiquidGlassFinish + NativeGlassEdgeFunctions + NativeCasdfHighlightMaskFunctions +
+private val NativeGlassCompletionShaderPrefix = NativeGlassEdgeFunctions + NativeCasdfHighlightMaskFunctions +
     NativeVibrantColorMatrixFunctions + """
 uniform float2 nativeOutputOrigin;
 uniform float2 nativeOutputSize;
@@ -230,9 +270,14 @@ uniform float2 nativeTextureOrigin;
 uniform float nativeClearFraction;
 uniform float nativeEdgeAlpha;
 uniform float nativeKeyThreshold;
-uniform float4 nativeTopHighlight;
+uniform float2 nativeTopHighlight;
 uniform float4 nativeIdleColor;
 uniform float4 nativeOverlayColor;
+float nativeCompletionHighlightMask(float3 field) {
+    if (nativeTopHighlight.x <= 0.0 || -field.x >= 8.0 * nativeOutputDensity + 1.0) return 0.0;
+    return nativeCasdfHighlightCoverage(field.x, field.yz, nativeOutputDensity, nativeTopHighlight.y,
+        .75, navigationGlassHighlightStrength(field.yz)) * nativeTopHighlight.x;
+}
 """
 
 private const val NativeGlassCompletionShadowUniforms = """
@@ -425,8 +470,9 @@ private const val NativeGlassCompletionShapeWithoutShadow = """    if (coordinat
 
 private const val NativeGlassCompletionSharedOpticalMainPrefix = """    bool opticalOnly = nativeOutputScale < 0.0;
     if (opticalOnly) {
-        if (coordinate.x < 0.0 || coordinate.y < 0.0 || coordinate.x >= nativeAtlasBaseSize.x
-            || coordinate.y >= nativeAtlasBaseSize.y) return half4(0.0);
+        if (coordinate.x < 0.0 || coordinate.y < 0.0 || coordinate.x >= nativeOutputSize.x
+            || coordinate.y >= nativeOutputSize.y) return half4(0.0);
+        coordinate += nativeOutputOrigin;
     } else if (coordinate.x < 0.0 || coordinate.y < 0.0 ||
         coordinate.x >= nativeOutputSize.x + nativeOutputOrigin.x * 2.0 ||
         coordinate.y >= nativeOutputSize.y + nativeOutputOrigin.y * 2.0) return half4(0.0);
@@ -435,7 +481,9 @@ private const val NativeGlassCompletionSharedOpticalMainPrefix = """    bool opt
     float3 field = float3(0.0);
     float coverage = 0.0;
     float key = 0.0;
-    float ring = 0.0;
+    float ring = 0.0, shadow = 0.0;
+    bool needsRing = false;
+    bool needsShadow = nativeShadow.x > 0.0 && nativeShadow.y > 0.0;
     // Single navigationGlassShapeField call site shared by optical-only and completion modes.
     for (int sp = 0; sp < 2; ++sp) {
         float2 query = opticalOnly ? (coordinate - captureOrigin)
@@ -448,14 +496,16 @@ private const val NativeGlassCompletionSharedOpticalMainPrefix = """    bool opt
             coverage = nativeGlassShapeCoverage(field, 1.0);
             key = coverage < 1.0 && nativeEdgeAlpha > 0.0
                 ? nativeGlassStrokeKeyFill(field, nativeOutputDensity, 1.0, nativeKeyThreshold) * nativeEdgeAlpha : 0.0;
-            bool needsRing = coverage > 0.0 && nativeClearFraction < 1.0 && nativeEdgeAlpha > 0.0 &&
+            needsRing = coverage > 0.0 && nativeClearFraction < 1.0 && nativeEdgeAlpha > 0.0 &&
                 field.x >= -36.0 * nativeOutputDensity;
-            if (!needsRing) break;
+            if (!needsRing && !needsShadow) break;
         } else {
-            ring = nativeGlassRingCoverage(sampled.x / nativeOutputScale, coverage, nativeOutputDensity, nativeClearFraction) * nativeEdgeAlpha;
+            float dist = sampled.x / nativeOutputScale;
+            if (needsRing) ring = nativeGlassRingCoverage(dist, coverage, nativeOutputDensity, nativeClearFraction) * nativeEdgeAlpha;
+            if (needsShadow) shadow = nativeGaussianTail(dist / nativeShadow.x) * nativeShadow.y;
         }
     }
-    if (!opticalOnly && coverage <= 0.0 && key <= .000001 && ring <= .000001) return half4(0.0);
+    if (!opticalOnly && coverage <= 0.0 && key <= .000001 && shadow <= .000001 && ring <= .000001) return half4(0.0);
     float2 samplePoint = opticalOnly ? coordinate : nativeTextureOrigin + p * nativeOutputScale;
     float4 filtered = float4(0.0);
     if (opticalOnly || coverage > 0.0) filtered = """
@@ -465,20 +515,17 @@ private const val NativeGlassCompletionSharedOpticalArguments = """(samplePoint,
     float4 originalRaw = float4(0.0);
     float4 completed = filtered;
     if (!opticalOnly) {
-        float tintMask = 0.0;
-        float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
-            ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
-                nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
+        float tintMask = hasTint > .5 && coverage < 1.0 ? nativeCompletionTintMask(field) : 1.0;
+        float highlightMask = nativeCompletionHighlightMask(field);
         float3 original = float3(0.0);
-        if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {
+        if (coverage != 1.0 || filtered.a != 1.0 || shadow != 0.0 || highlightMask > 0.0 || key > .000001) {
             originalRaw = nativeAtlasBilinear(samplePoint, 0);
-            original = nativeAtlasFlush(originalRaw.rgb / max(originalRaw.a, .000001));
-        }
-        if (coverage <= 0.0) filtered = float4(original, 1.0);
-        completed = nativeCompletionAppearance(filtered, original,
+"""
+private const val NativeGlassCompletionSharedOpticalResult = """
+        completed = nativeCompletionAppearance(filtered, original, shadowResult,
             coverage, key, ring, tintMask, highlightMask, false, false);
     }
-    return half4(liquidGlassFinish(nativeAtlasEncodeRelative(completed, originalRaw), p));
+    return half4(nativeAtlasEncodeRelative(completed, originalRaw));
 }
 """
 
@@ -494,21 +541,21 @@ private const val NativeGlassCompletionSourceShadowBlock = """
 private const val NativeGlassCompletionShaderBodySuffixWithShadow = """
     if (coverage <= 0.0 && key <= .000001 && shadow <= .000001 && ring <= .000001) return half4(0.0);
     float2 samplePoint = nativeTextureOrigin + p * nativeOutputScale;
-"""
+    float4 filtered = float4(0.0);
+    if (coverage > 0.0) filtered = """
 
 private const val NativeGlassCompletionShaderBodySuffixWithoutShadow = """
     if (coverage <= 0.0 && key <= .000001 && ring <= .000001) return half4(0.0);
     float2 samplePoint = nativeTextureOrigin + p * nativeOutputScale;
-"""
+    float4 filtered = float4(0.0);
+    if (coverage > 0.0) filtered = """
 
 private const val NativeGlassCompletionFilteredArguments = """(samplePoint,
         navigationGlassOpticalFieldFromShape(p * nativeOutputScale, rawShapeField));
 """
 
 private const val NativeGlassCompletionAfterTintMask = """
-    float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
-        ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
-            nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
+    float highlightMask = nativeCompletionHighlightMask(field);
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     // With a live shadow, even mix(shadowResult, faceResult, 1) can round against its RGB.
@@ -516,15 +563,13 @@ private const val NativeGlassCompletionAfterTintMask = """
         originalRaw = """
 
 private const val NativeGlassCompletionAfterTintMaskWithoutShadow = """
-    float highlightMask = nativeTopHighlight.x > 0.0 && -field.x < 8.0 * nativeOutputDensity + 1.0
-        ? nativeCasdfHighlightCoverage(field.x, field.yz, nativeTopHighlight.z,
-            nativeTopHighlight.y, nativeTopHighlight.w) * nativeTopHighlight.x : 0.0;
+    float highlightMask = nativeCompletionHighlightMask(field);
     float4 originalRaw = float4(0.0);
     float3 original = float3(0.0);
     if (coverage != 1.0 || filtered.a != 1.0 || highlightMask > 0.0 || key > .000001) {
         originalRaw = """
 
-private const val NativeGlassCompletionOriginalSuffixWithShadow = """;
+private const val NativeGlassCompletionOriginalWithShadow = """
         original = nativeAtlasFlush(originalRaw.rgb / max(originalRaw.a, .000001));
     }
     if (coverage <= 0.0) filtered = float4(original, 1.0);
@@ -538,6 +583,7 @@ private const val NativeGlassCompletionOriginalSuffixWithShadow = """;
             (nativeShadow.w + (1.0 - nativeShadow.w) * capturedAlpha) * shadow);
     }
 """
+private const val NativeGlassCompletionOriginalSuffixWithShadow = ";" + NativeGlassCompletionOriginalWithShadow
 
 private const val NativeGlassCompletionOriginalSuffixWithoutShadow = """;
         original = nativeAtlasFlush(originalRaw.rgb / max(originalRaw.a, .000001));
@@ -546,12 +592,12 @@ private const val NativeGlassCompletionOriginalSuffixWithoutShadow = """;
 """
 
 private const val NativeGlassCompletionShaderSuffix = """
-    return half4(liquidGlassFinish(nativeAtlasEncodeRelative(completed, originalRaw), p));
+    return half4(nativeAtlasEncodeRelative(completed, originalRaw));
 }
 """
 
 private const val NativeGlassCompletionShaderSuffixWithAlpha = """
-    return half4(liquidGlassFinish(nativeAtlasEncodeRelative(completed, originalRaw), p)) * half(nativeOutputAlpha);
+    return half4(nativeAtlasEncodeRelative(completed, originalRaw)) * half(nativeOutputAlpha);
 }
 """
 
@@ -567,7 +613,7 @@ private const val NativeGlassCompletionPressGlowSuffix = """
             encoded += coverage * (working - encoded);
         }
     }
-    return half4(liquidGlassFinish(encoded, p));
+    return half4(encoded);
 }
 """
 
@@ -582,7 +628,7 @@ private const val NativeGlassCompletionPressGlowSuffixWithAlpha = """
             encoded += coverage * (working - encoded);
         }
     }
-    return half4(liquidGlassFinish(encoded, p)) * half(nativeOutputAlpha);
+    return half4(encoded) * half(nativeOutputAlpha);
 }
 """
 
@@ -601,9 +647,8 @@ internal fun nativeGlassCompletionShader(topology: NativeGlassCompletionTopology
     opticalStage: String = "",
     retainedPair: Boolean = false,
     twoRateSample: Boolean = false,
-    sharedOpticalStage: Boolean = false,
     customShadowDistance: Boolean = true,
-    hasOutputAlpha: Boolean = false,
+    menuTransition: Boolean = false,
 ): String {
     val sourceFace = if (topology.hasSourceRecipe) {
         val face = if (topology.hasSourceAppearance) "source_navigationMaterialFaceRawForAppearance(sampled, sourceAlternate)"
@@ -636,7 +681,7 @@ internal fun nativeGlassCompletionShader(topology: NativeGlassCompletionTopology
         hasAppearance = topology.hasTargetAppearance,
         hasTint = topology.hasTargetTintMatrix,
     ) + sourceFunctions + NativeGlassCompletionShaderPrefix +
-        (if (hasOutputAlpha) "uniform float nativeOutputAlpha;\n" else "") +
+        (if (menuTransition) "uniform float nativeOutputAlpha;\n" else "") +
         (if (hasShadow) NativeGlassCompletionShadowUniforms else "") +
         (if (hasShadow && topology.hasSourceShadow) NativeGlassCompletionSourceShadowUniforms else "") +
         (if (topology.hasPressGlow) NativePressGlowApplyFunctions + NativePressGlowMaskFunctions else "") + """
@@ -656,12 +701,10 @@ float4 nativeCompletionTint(float4 destination, float3 original, float mask, flo
 }
 """ + (if (needsTintMask) NativeGlassCompletionTintMask else "") +
         (if (hasShadow) NativeGlassCompletionShaderBodyPrefix else NativeGlassCompletionShaderBodyPrefixWithoutShadow)
-    if (sharedOpticalStage && !hasShadow && !needsTintMask && !topology.hasPressGlow &&
-        !topology.hasTargetAppearance && !topology.hasSourceRecipe
-    ) {
-        return header + NativeGlassCompletionSharedOpticalMainPrefix +
-            (if (retainedPair) "nativeStoredOrOptical" else "nativeAtlasFiltered") +
-            NativeGlassCompletionSharedOpticalArguments
+    if (retainedPair) {
+        return header + NativeGlassCompletionSharedOpticalMainPrefix + "nativeStoredOrOptical" +
+            NativeGlassCompletionSharedOpticalArguments + NativeGlassCompletionOriginalWithShadow +
+            NativeGlassCompletionSharedOpticalResult
     }
     val shapeWithShadow = if (customShadowDistance) NativeGlassCompletionShapeWithShadow
         else NativeGlassCompletionShapeWithShadowUnified
@@ -670,10 +713,8 @@ float4 nativeCompletionTint(float4 destination, float3 original, float mask, flo
         (if (hasShadow) shapeWithShadow else NativeGlassCompletionShapeWithoutShadow) +
         (if (hasShadow && topology.hasSourceShadow) NativeGlassCompletionSourceShadowBlock else "") +
         (if (hasShadow) NativeGlassCompletionShaderBodySuffixWithShadow else NativeGlassCompletionShaderBodySuffixWithoutShadow) +
-        (if (topology.hasPressGlow) LiquidGlassGelPress else "") +
-        "    float4 filtered = float4(0.0);\n    if (coverage > 0.0) filtered = " +
         (if (twoRateSample) "nativeTwoRateFiltered(samplePoint);\n"
-         else (if (retainedPair) "nativeStoredOrOptical" else "nativeAtlasFiltered") +
+         else (if (menuTransition) "nativeMenuFiltered" else "nativeAtlasFiltered") +
             NativeGlassCompletionFilteredArguments) + (if (needsTintMask)
             "    float tintMask = coverage == 1.0 ? 1.0 : nativeCompletionTintMask(field);\n"
         else "    float tintMask = 0.0;\n") +
@@ -733,9 +774,9 @@ float4 nativeCompletionTint(float4 destination, float3 original, float mask, flo
 """)
         }
     } + if (topology.hasPressGlow) {
-        if (hasOutputAlpha) NativeGlassCompletionPressGlowSuffixWithAlpha else NativeGlassCompletionPressGlowSuffix
+        if (menuTransition) NativeGlassCompletionPressGlowSuffixWithAlpha else NativeGlassCompletionPressGlowSuffix
     } else {
-        if (hasOutputAlpha) NativeGlassCompletionShaderSuffixWithAlpha else NativeGlassCompletionShaderSuffix
+        if (menuTransition) NativeGlassCompletionShaderSuffixWithAlpha else NativeGlassCompletionShaderSuffix
     }
 }
 

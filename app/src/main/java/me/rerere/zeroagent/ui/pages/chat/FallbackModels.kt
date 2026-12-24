@@ -1,13 +1,15 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +46,7 @@ internal fun canSuggestFallback(error: Throwable): Boolean = generateSequence(er
 @Composable
 internal fun FallbackSettings(model: Model, settings: Settings, onUpdate: (Set<String>) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models, model.generation.fallbackModelIds.size)) }
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models, model.generation.fallbackModelIds.size)) }
     if (!open) return
     val candidates = remember(model, settings.providers) { fallbackCandidates(model, settings) }
     var selected by remember(model.id) { mutableStateOf(model.generation.fallbackModelIds) }
@@ -57,18 +59,18 @@ internal fun FallbackSettings(model: Model, settings: Settings, onUpdate: (Set<S
                 if (candidates.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_other_chat_models_are_enabled))
                 candidates.forEach { item ->
                     val id = item.model.id.toString()
-                    ListItem(
-                        headlineContent = { Text(item.model.displayName.ifBlank { item.model.modelId }) },
-                        supportingContent = { Text(item.provider.name) },
-                        trailingContent = { Checkbox(checked = id in selected, onCheckedChange = {
+                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                        titleContent = { Text(item.model.displayName.ifBlank { item.model.modelId }) },
+                        subtitleContent = { Text(item.provider.name) },
+                        trailing = { Checkbox(checked = id in selected, onCheckedChange = {
                             selected = if (it) selected + id else selected - id
                         }) },
                     )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onUpdate(selected.intersect(candidates.map { it.model.id.toString() }.toSet())); open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save)) } },
-        dismissButton = { TextButton(onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onUpdate(selected.intersect(candidates.map { it.model.id.toString() }.toSet())); open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }
 
@@ -80,20 +82,20 @@ internal fun FallbackModelButton(current: Model, settings: Settings, hasAttachme
     if (candidates.isEmpty()) return
     var open by remember(current.id) { mutableStateOf(false) }
     var selection by remember(current.id) { mutableStateOf<FallbackModel?>(null) }
-    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models_37)) }
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models_37)) }
     if (open) ZeroAgentAlertDialog(
         onDismissRequest = { open = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_backup_model)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
                 candidates.forEach { item ->
-                    TextButton(onClick = { open = false; selection = item }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false; selection = item }) {
                         Text("${item.model.displayName.ifBlank { item.model.modelId }} · ${item.provider.name}")
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
     selection?.let { item ->
         ZeroAgentAlertDialog(
@@ -103,11 +105,11 @@ internal fun FallbackModelButton(current: Model, settings: Settings, hasAttachme
                 val data = if (hasAttachments) "對話、適用的背景資料和附件" else "對話和適用的背景資料"
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_when_you_continue_will_be_sent_to, data, item.provider.name))
             },
-            confirmButton = { TextButton(onClick = { selection = null; onSwitch(item.model, true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_and_continue)) } },
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selection = null; onSwitch(item.model, true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_and_continue)) } },
             dismissButton = {
                 androidx.compose.foundation.layout.Row {
-                    TextButton(onClick = { selection = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
-                    TextButton(onClick = { selection = null; onSwitch(item.model, false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_only)) }
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selection = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selection = null; onSwitch(item.model, false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_only)) }
                 }
             },
         )

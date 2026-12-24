@@ -392,6 +392,7 @@ class ZeroGlassHardwareTest {
     }
 
     @Test fun liftedTabKeepsTheSelectedGlyphSharpAndCentred() {
+        val bounds = mutableMapOf<Int, androidx.compose.ui.geometry.Rect>()
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(3f)) {
                 ZeroTheme.Provide(isDark = true) {
@@ -399,10 +400,10 @@ class ZeroGlassHardwareTest {
                         Box(Modifier.fillMaxSize().background(Color(0xff1c324c)))
                     }, overlayContent = {
                         ZeroLiquidBottomBar(
-                            items = listOf(ZeroLiquidNavItem("Chat", ZeroIcons.Chat),
-                                ZeroLiquidNavItem("Team", ZeroIcons.Puzzle), ZeroLiquidNavItem("Me", ZeroIcons.User)),
+                            items = listOf(ZeroLiquidNavItem("Chat", io.github.neoruaa.glasmio.icons.SfSymbol.House),
+                                ZeroLiquidNavItem("Team", io.github.neoruaa.glasmio.icons.SfSymbol.Layers), ZeroLiquidNavItem("Me", io.github.neoruaa.glasmio.icons.SfSymbol.PersonFilled)),
                             selectedIndex = 1, onSelect = { error("Unexpected selection during a hold") },
-                            searching = false, query = "", onQueryChange = {}, onSearchToggle = {},
+                            onItemBounds = { index, rect -> bounds[index] = rect },
                             modifier = Modifier.align(Alignment.Center),
                         )
                     })
@@ -411,16 +412,15 @@ class ZeroGlassHardwareTest {
         }
         compose.runOnIdle { check(compose.activity.window.decorView.isHardwareAccelerated) }
         val tab = compose.onNodeWithContentDescription("Team")
-        val lens = compose.onNodeWithTag(ZeroDockLensTag)
-        val rest = lens.fetchSemanticsNode().boundsInRoot
+        val rest = bounds.getValue(1)
         tab.performTouchInput { down(center) }
         try {
             compose.mainClock.advanceTimeBy(500)
             compose.waitForIdle()
-            val raised = lens.fetchSemanticsNode().boundsInRoot
+            val raised = bounds.getValue(1)
             val target = tab.fetchSemanticsNode().boundsInRoot.center
-            val errorPx = abs(target.x - raised.center.x)
-            check(errorPx <= 1f) { "Tab lens centre error: $errorPx px" }
+            val errorPx = abs(tab.fetchSemanticsNode().boundsInWindow.center.x - raised.center.x)
+            check(errorPx <= 1f) { "Tab hit centre error: $errorPx px" }
             val pixels = compose.onNodeWithTag("scene").captureToImage().toPixelMap()
             val origin = compose.onNodeWithTag("scene").fetchSemanticsNode().boundsInRoot.topLeft
             val x = (target.x - origin.x).toInt()

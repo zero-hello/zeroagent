@@ -6,10 +6,17 @@ import io.github.neoruaa.glasmio.icons.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,7 +48,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.kyant.shapes.Capsule
 import kotlinx.coroutines.flow.first
 
 
@@ -95,8 +101,8 @@ fun GlasmioTextField(
         modifier
             .fillMaxWidth()
             .height(52.dp)
-            .glasmioGroupedListSeparator(colors.separator, horizontalInset = 16.dp)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 20.dp)
+            .glasmioGroupedListSeparator(colors.separator),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlasmioEditableTextField(
@@ -144,14 +150,18 @@ fun GlasmioStepper(
     enabled: Boolean = true,
     decreaseContentDescription: String = "Decrease",
     increaseContentDescription: String = "Increase",
+    step: Int = 1,
+    wraps: Boolean = false,
+    autorepeat: Boolean = true,
 ) {
     val colors = LocalGlassColors.current
+    require(step > 0 && !range.isEmpty())
     val fill = if (colors.isDark) Color.White.copy(alpha = 0.12f) else Color(0x14747480)
     Row(
-        modifier
+        Modifier.offset(x = if (LocalOptionTrailing.current) 2.dp else 0.dp).then(modifier)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .height(32.dp)
-            .clip(Capsule())
+            .clip(ConvexCapsule)
             .background(fill)
             .drawWithContent {
                 drawContent()
@@ -165,21 +175,56 @@ fun GlasmioStepper(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(width = 46.dp, height = 32.dp)
-                .semantics { contentDescription = decreaseContentDescription }
-                .clickable(enabled = enabled && value > range.first, role = Role.Button) { onValueChange(value - 1) },
-            contentAlignment = Alignment.Center,
-        ) {
-            SfIcon("minus", null, size = 17.dp, tint = colors.content)
-        }
-        Box(
-            Modifier.size(width = 46.dp, height = 32.dp)
-                .semantics { contentDescription = increaseContentDescription }
-                .clickable(enabled = enabled && value < range.last, role = Role.Button) { onValueChange(value + 1) },
-            contentAlignment = Alignment.Center,
-        ) {
-            SfIcon("plus", null, size = 17.dp, tint = colors.content)
+        for (increase in listOf(false, true)) {
+            val active = enabled && range.first < range.last &&
+                (wraps || if (increase) value < range.last else value > range.first)
+            val source = remember { MutableInteractionSource() }
+            var repeated by remember { mutableStateOf(false) }
+            val change by rememberUpdatedState {
+                val next = value.toLong() + if (increase) step.toLong() else -step.toLong()
+                val target = when {
+                    wraps && next > range.last -> range.first
+                    wraps && next < range.first -> range.last
+                    else -> next.coerceIn(range.first.toLong(), range.last.toLong()).toInt()
+                }
+                if (active && target != value) onValueChange(target)
+            }
+            LaunchedEffect(source, active, autorepeat, range, step, wraps) {
+                repeated = false
+                if (active && autorepeat) source.interactions.collectLatest { event ->
+                    if (event is PressInteraction.Cancel) repeated = false
+                    if (event is PressInteraction.Press) {
+                        repeated = false
+                        var count = 0
+                        delay(500)
+                        while (true) {
+                            repeated = true
+                            change()
+                            delay(when {
+                                count > 18 -> 50L
+                                count > 3 -> 100L
+                                else -> 500L
+                            })
+                            count++
+                        }
+                    }
+                }
+            }
+            Box(
+                Modifier.size(width = 46.dp, height = 32.dp)
+                    .semantics { contentDescription = if (increase) increaseContentDescription else decreaseContentDescription }
+                    .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current,
+                        enabled = active, role = Role.Button) {
+                        if (!repeated) change()
+                        repeated = false
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                CompositionLocalProvider(LocalOptionTrailingIconInset provides 0.dp) {
+                    SfIcon(if (increase) "plus" else "minus", null, size = 17.dp,
+                        tint = if (active || !enabled) colors.content else colors.tertiaryContent)
+                }
+            }
         }
     }
 }

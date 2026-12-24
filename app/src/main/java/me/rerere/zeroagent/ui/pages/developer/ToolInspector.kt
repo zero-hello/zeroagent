@@ -1,5 +1,16 @@
 package me.rerere.zeroagent.ui.pages.developer
 
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,11 +54,24 @@ internal fun ToolInspector() {
         singleLine = true, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_for_name_codename_or_function)) })
     var menu by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({ menu = true }) { Text("${category ?: "全部分類"} · ${visible.size}") }
-        me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem({ Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_categories, entries.size)) }, { category = null; menu = false; selected = null })
+        GlasmioMenu(
+            expanded = menu, onExpandedChange = { menu = it },
+            itemCount = categories.size + 1,
+            backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+            keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+            anchor = { toggle ->
+                GlasmioButton(onClick = { toggle() }) { Text("${category ?: "全部分類"} · ${visible.size}") }
+            },
+        ) { _, _ ->
+            GlasmioMenuItem(
+                title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_categories, entries.size),
+                onClick = { category = null; menu = false; selected = null },
+            )
             categories.forEach { (name, count) ->
-                DropdownMenuItem({ Text("$name · $count") }, { category = name; menu = false; selected = null })
+                GlasmioMenuItem(
+                    title = "$name · $count",
+                    onClick = { category = name; menu = false; selected = null },
+                )
             }
         }
     }
@@ -84,7 +108,7 @@ private fun InspectTool(tool: RegistryTool) {
     }
     OutlinedTextField(arguments, { arguments = it; result = "" }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_json_parameters)) }, modifier = Modifier.fillMaxWidth(),
         maxLines = 5, enabled = !running)
-    Button(enabled = !running, onClick = {
+    GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !running, onClick = {
         running = true
         scope.launch {
             try {

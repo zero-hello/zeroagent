@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +28,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBo
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -255,7 +256,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_ssh_page_delete_confirm_title)) },
             text = { Text(stringResource(R.string.setting_ssh_page_delete_confirm_message, host.name)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     vm.delete(host)
                     pendingDelete = null
                     scope.launch { toaster.show(deletedMessage, type = ToastType.Success) }
@@ -264,7 +265,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { pendingDelete = null }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingDelete = null }) {
                     Text(stringResource(R.string.setting_ssh_page_cancel))
                 }
             },
@@ -277,7 +278,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_ssh_page_forget_key_confirm_title)) },
             text = { Text(stringResource(R.string.setting_ssh_page_forget_key_confirm_message, entry.pattern)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     vm.forgetKey(entry)
                     pendingForget = null
                     scope.launch { toaster.show(forgottenMessage, type = ToastType.Success) }
@@ -286,7 +287,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { pendingForget = null }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingForget = null }) {
                     Text(stringResource(R.string.setting_ssh_page_cancel))
                 }
             },
@@ -470,7 +471,7 @@ private fun SshHostEditorSheet(
                     .padding(bottom = 24.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                     Text(stringResource(R.string.setting_ssh_page_cancel))
                 }
                 Button(

@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -25,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -151,7 +151,7 @@ private fun AssistantMemoryContent(
                 )
             },
             confirmButton = {
-                TextButton(
+                GlasmioButton(size = GlasmioButtonSize.Small,
                     enabled = interval != null,
                     onClick = {
                         interval?.let {
@@ -164,7 +164,7 @@ private fun AssistantMemoryContent(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showTimeReminderIntervalDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showTimeReminderIntervalDialog = false }) {
                     Text(stringResource(R.string.assistant_page_cancel))
                 }
             },
@@ -194,8 +194,8 @@ private fun AssistantMemoryContent(
                 )
             },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         memoryDialogState.confirm()
                     }
                 ) {
@@ -203,8 +203,8 @@ private fun AssistantMemoryContent(
                 }
             },
             dismissButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         memoryDialogState.dismiss()
                     }
                 ) {

@@ -1,12 +1,14 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,25 +96,25 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
                     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_app_cache, Formatter.formatFileSize(context, breakdown.cache)))
 
                 }
-                TextButton(onClick = { confirmClear = true }, enabled = !clearing) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmClear = true }, enabled = !clearing) {
                     Text(if (clearing) "正在清理…" else "清除圖片快取")
                 }
-                TextButton(onClick = { confirmPartial = true }, enabled = !clearing && (breakdown?.partial ?: 0L) > 0) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmPartial = true }, enabled = !clearing && (breakdown?.partial ?: 0L) > 0) {
                     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_partial_model_downloads))
                 }
                 result?.let { Text(it) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
-        dismissButton = { TextButton(onClick = onManageModels) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_manage_models)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onManageModels) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_manage_models)) } },
     )
     if (confirmPartial) ZeroAgentAlertDialog(
         onDismissRequest = { confirmPartial = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_partial_model_downloads)) },
         text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_clearing_the_model_that_has_not)) },
-        dismissButton = { TextButton(onClick = { confirmPartial = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmPartial = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         confirmButton = {
-            TextButton(onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                 confirmPartial = false
                 clearing = true
                 result = null
@@ -141,9 +143,9 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
             onDismissRequest = { confirmClear = false },
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_image_cache)) },
             text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clears_a_temporary_copy_of_a_network)) },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmClear = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
             confirmButton = {
-                TextButton(onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     confirmClear = false
                     clearing = true
                     result = null

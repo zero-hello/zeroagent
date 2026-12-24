@@ -1,14 +1,15 @@
 package me.rerere.zeroagent.ui.designsystem.glass
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,8 +23,8 @@ import me.rerere.zeroagent.ui.display.zeroHaptic
 
 // Use the same tab geometry as the home bar. No item is a trailing action.
 @Composable
-internal fun PageDock(selected: Int, onSelect: (Int) -> Unit, vararg labels: Pair<String, ImageVector>) {
-    val items = labels.mapIndexed { index, (label, icon) -> GlasmioTabItem(index, label, SfSymbol.House, vector = icon) }
+internal fun PageDock(selected: Int, onSelect: (Int) -> Unit, vararg labels: Pair<String, SfSymbol>) {
+    val items = labels.mapIndexed { index, (label, icon) -> GlasmioTabItem(index, label, icon) }
     val view = LocalView.current
     val source = LocalZeroGlassBackdrop.current
     val expanded = remember { mutableFloatStateOf(0f) }
@@ -38,7 +39,7 @@ internal fun PageDock(selected: Int, onSelect: (Int) -> Unit, vararg labels: Pai
         } else {
             ZeroGlassSurface(Modifier.fillMaxWidth()) {
                 Row { labels.forEachIndexed { index, label ->
-                    TextButton({ onSelect(index) }, Modifier.weight(1f)) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onSelect(index) }, modifier = Modifier.weight(1f)) {
                         Text(label.first, fontWeight = if (index == selected) FontWeight.Bold else null)
                     }
                 } }

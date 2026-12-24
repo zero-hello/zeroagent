@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import me.rerere.zeroagent.ui.motion.contentReveal
 
 import androidx.compose.foundation.background
@@ -23,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -432,11 +433,8 @@ private fun ChainOfThoughtPreview() {
     MaterialTheme {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,
-                    title = {
-                        Text("Chain of thought")
-                    }
+                GlasmioTopBar(
+                    title = "Chain of thought",
                 )
             }
         ) { innerPadding ->

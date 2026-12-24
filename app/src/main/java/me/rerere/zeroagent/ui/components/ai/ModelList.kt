@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
@@ -35,10 +37,7 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBo
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -209,8 +208,8 @@ internal fun ModelSelectorButton(
         Row(
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = {
                     state.open()
                 },
                 modifier = if (field) modifier.weight(1f) else modifier
@@ -274,10 +273,7 @@ fun ModelListSheet(
     if (!state.visible) return
 
     val coroutineScope = rememberCoroutineScope()
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
 
     fun dismiss() {
         coroutineScope.launch {
@@ -490,7 +486,7 @@ private fun ColumnScope.ModelList(
                     color = MaterialTheme.extendColors.gray6,
                     modifier = Modifier.padding(8.dp)
                 )
-                androidx.compose.material3.TextButton(onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     onDismiss()
                     navigation.navigate(Screen.SettingProvider)
                 }) { Text(stringResource(R.string.agent_hub_providers)) }

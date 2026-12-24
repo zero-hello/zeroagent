@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
 import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassDialogContent
@@ -140,7 +143,7 @@ internal fun AgentAppViewer(
             bottomBar = {
                 Column {
                     me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
-                        androidx.compose.material3.TextButton(
+                        GlasmioButton(size = GlasmioButtonSize.Small,
                             onClick = { AgentAppDisplay.manual(owner, !preview.manual) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {

@@ -1,9 +1,12 @@
 package me.rerere.zeroagent.workflow.ui
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
-import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,14 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -103,7 +103,7 @@ fun WorkflowDetailScreen(
             title = { Text(stringResource(R.string.setting_page_workflow_detail_delete_confirm_title)) },
             text = { Text(stringResource(R.string.setting_page_workflow_detail_delete_confirm_body)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     showDeleteConfirm = false
                     vm.delete(currentLoaded.entity.id) {
                         nav.popBackStack()
@@ -116,7 +116,7 @@ fun WorkflowDetailScreen(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirm = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = false }) {
                     Text(stringResource(R.string.setting_page_workflow_detail_delete_confirm_no))
                 }
             },
@@ -139,7 +139,7 @@ fun WorkflowDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 ) {
-                    Button(shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
                         scope.launch {
                             val outcome = vm.runNow(currentLoaded.entity.id)
                             history = vm.history(currentLoaded.entity.id)
@@ -151,7 +151,7 @@ fun WorkflowDetailScreen(
                     }) {
                         Text(stringResource(R.string.setting_page_workflow_detail_run_now))
                     }
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                         nav.navigate(Screen.Chat(
                             id = kotlin.uuid.Uuid.random().toString(),
                             text = localizedResources.getString(
@@ -162,7 +162,7 @@ fun WorkflowDetailScreen(
                     }) {
                         Text(stringResource(R.string.setting_page_workflow_detail_edit))
                     }
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirm = true }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = true }) {
                         Text(
                             stringResource(R.string.setting_page_workflow_detail_delete),
                             color = MaterialTheme.colorScheme.error,
@@ -296,8 +296,8 @@ private fun ActionRow(index: Int, action: WorkflowAction) {
                 modifier = Modifier.padding(start = 4.dp))
         }
         if (action.args.isNotEmpty()) {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { expanded = !expanded },
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { expanded = !expanded },
+                ) {
                 Text(if (expanded) "hide args" else "show args",
                     style = MaterialTheme.typography.bodySmall)
             }

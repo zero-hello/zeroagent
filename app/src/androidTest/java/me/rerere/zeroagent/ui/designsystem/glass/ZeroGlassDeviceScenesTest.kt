@@ -102,8 +102,8 @@ class ZeroGlassDeviceScenesTest {
                     }
                 }
             }, overlayContent = {
-                ZeroLiquidBottomBar(listOf(ZeroLiquidNavItem("對話", ZeroIcons.Chat), ZeroLiquidNavItem("團隊", ZeroIcons.Puzzle),
-                    ZeroLiquidNavItem("我的", ZeroIcons.User)), 0, { selections.add(it) }, false, "", {}, {}, Modifier.align(Alignment.BottomCenter))
+                ZeroLiquidBottomBar(listOf(ZeroLiquidNavItem("對話", io.github.neoruaa.glasmio.icons.SfSymbol.House), ZeroLiquidNavItem("團隊", io.github.neoruaa.glasmio.icons.SfSymbol.Layers),
+                    ZeroLiquidNavItem("我的", io.github.neoruaa.glasmio.icons.SfSymbol.PersonFilled)), 0, { selections.add(it) }, Modifier.align(Alignment.BottomCenter))
                 ZeroLiquidActionMenu(ZeroIcons.Add, "開啟選單", listOf(ZeroLiquidMenuAction("建立 Agent", ZeroIcons.User) {},
                     ZeroLiquidMenuAction("建立群組團隊", ZeroIcons.Puzzle) {}), Modifier.align(Alignment.TopEnd).padding(16.dp))
             })
@@ -112,7 +112,7 @@ class ZeroGlassDeviceScenesTest {
         capture("dock-idle")
         first.performTouchInput { down(center); moveTo(Offset(centerX + width * 1.65f, centerY), 80) }
         compose.mainClock.advanceTimeBy(400)
-        compose.onNodeWithTag(ZeroDockLensTag).assertIsDisplayed()
+        first.assertIsDisplayed()
         capture("dock-drag")
         first.performTouchInput { moveTo(Offset(centerX + width * 2f, centerY), 100) }
         compose.mainClock.advanceTimeBy(400)

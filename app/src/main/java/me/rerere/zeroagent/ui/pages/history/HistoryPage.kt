@@ -1,8 +1,12 @@
 package me.rerere.zeroagent.ui.pages.history;
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.background
@@ -20,10 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -32,8 +34,6 @@ import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,12 +81,9 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,
-                title = {
-                    Text(stringResource(R.string.history_page_title))
-                },
-                navigationIcon = {
+            GlasmioTopBar(
+                title = stringResource(R.string.history_page_title),
+                navigation = {
                     BackButton()
                 },
                 actions = {
@@ -108,7 +105,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                     ) {
                         Icon(ZeroIcons.Trash, contentDescription = stringResource(R.string.history_page_delete_all))
                     }
-                }
+                },
             )
         },
         snackbarHost = {
@@ -158,8 +155,8 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
             title = { Text(stringResource(R.string.history_page_delete_all_conversations)) },
             text = { Text(stringResource(R.string.history_page_delete_all_confirmation)) },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         vm.deleteAllConversations()
                         showDeleteAllDialog = false
                     }
@@ -168,8 +165,8 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                 }
             },
             dismissButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = { showDeleteAllDialog = false }
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = { showDeleteAllDialog = false }
                 ) {
                     Text(stringResource(R.string.history_page_cancel))
                 }
@@ -248,8 +245,8 @@ private fun ConversationItem(
         shape = RoundedCornerShape(25),
         modifier = modifier
     ) {
-        ListItem(
-            headlineContent = {
+        GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+            titleContent = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -271,10 +268,10 @@ private fun ConversationItem(
                     )
                 }
             },
-            supportingContent = {
+            subtitleContent = {
                 Text(conversation.createAt.toLocalDateTime())
             },
-            trailingContent = {
+            trailing = {
                 IconButton(
                     onClick = onTogglePin
                 ) {

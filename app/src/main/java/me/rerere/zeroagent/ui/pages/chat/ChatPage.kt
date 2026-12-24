@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.components.ai.ModelListSheet
 import me.rerere.zeroagent.ui.components.ai.rememberModelListState
 import me.rerere.ai.provider.ModelType
@@ -12,11 +15,9 @@ import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
 import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
 
 import me.rerere.zeroagent.ui.motion.*
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.data.datastore.getCompactionContextLength
 import me.rerere.zeroagent.data.datastore.getContextCompactionTargetTokens
-import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -48,14 +49,11 @@ import androidx.compose.ui.graphics.Brush
 import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import me.rerere.zeroagent.data.lab.LabPreferences
@@ -413,7 +411,7 @@ private fun ChatPageContent(
     if (slashHelp) AlertDialog(onDismissRequest = { slashHelp = false },
         title = { Text(stringResource(R.string.zeroagent8_commands)) },
         text = { Column { ChatSlashCommand.entries.forEach { Text("/" + it.command + " — " + stringResource(it.description)) } } },
-        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { slashHelp = false }) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { slashHelp = false }) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
     val completionProviders = remember(context, assistant.workspaceId, conversation.workspaceCwd, workspaceRepository) {
         listOf(SlashCommandCompletionProvider(context)) + (assistant.workspaceId?.let { workspaceId ->
             listOf(
@@ -486,7 +484,7 @@ private fun ChatPageContent(
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_regenerate_from_this_message)) },
             text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_zeroagent_will_start_a_new_branch_here)) },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     regenerateInBranch = null
                     scope.launch {
                         try {
@@ -501,7 +499,7 @@ private fun ChatPageContent(
                 }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_branch_and_generate)) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { regenerateInBranch = null }) { Text(stringResource(R.string.cancel)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { regenerateInBranch = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -692,7 +690,7 @@ private fun ChatPageContent(
                             val canContinue = me.rerere.zeroagent.data.ai.canContinueFromPartial(last)
                             val originalModel = last.modelId?.let { setting.findModelById(it) } ?: currentChatModel.takeIf { last.modelId == null }
                             if (canContinue && originalModel?.findProvider(setting.providers)?.enabled == true) {
-                                androidx.compose.material3.TextButton(onClick = { vm.continueInterruptedReply(last.id) }) {
+                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { vm.continueInterruptedReply(last.id) }) {
                                     Text(stringResource(R.string.chat_resume_interrupted_reply))
                                 }
                             }
@@ -781,7 +779,7 @@ private fun ChatPageContent(
                         me.rerere.zeroagent.ui.designsystem.ZeroToast(
                             modifier = Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding() + 8.dp)
                                 .padding(horizontal = 12.dp).zIndex(3f),
-                            action = { androidx.compose.material3.TextButton(onClick = vm::undoDeleteMessage) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_undo)) } },
+                            action = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::undoDeleteMessage) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_undo)) } },
                         ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_message_will_be_deleted)) }
                     }
                 },
@@ -806,7 +804,7 @@ private fun ChatPageContent(
                 title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_group)) },
                 text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_group_and_its_conversation_will_be)) },
                 confirmButton = {
-                    androidx.compose.material3.TextButton(enabled = !savingGroup, onClick = { changeGroup {
+                    GlasmioButton(size = GlasmioButtonSize.Small, enabled = !savingGroup, onClick = { changeGroup {
                         chatService.stopGeneration(group.id)
                         conversationRepository.deleteConversation(conversation)
                         groupStore.remove(group.id)
@@ -814,7 +812,7 @@ private fun ChatPageContent(
                         exitRoom()
                     } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { androidx.compose.material3.TextButton(enabled = !savingGroup, onClick = { showDeleteGroup = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+                dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !savingGroup, onClick = { showDeleteGroup = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
             )
         }
         if (showSharedFiles) ChatSharedFilesSheet(conversation) { showSharedFiles = false }

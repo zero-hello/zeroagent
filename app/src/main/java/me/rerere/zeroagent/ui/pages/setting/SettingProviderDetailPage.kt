@@ -1,11 +1,16 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 import androidx.compose.ui.layout.onSizeChanged
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.ai.provider.withCatalogCapabilities
 
@@ -53,25 +58,18 @@ import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVertica
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroFloatingActionStrip
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import me.rerere.zeroagent.ui.components.ui.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -233,21 +231,11 @@ fun SettingProviderDetailPage(
     Scaffold(
         containerColor = CustomColors.topBarColors.containerColor,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    BackButton(onBack = onClose)
-                },
-                colors = CustomColors.topBarColors,
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AutoAIIcon(provider.name, modifier = Modifier.size(22.dp))
-                        Text(text = provider.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                },
+            GlasmioTopBar(
+                title = provider.name,
+                navigation = { BackButton(onBack = onClose) },
                 actions = {
+                    AutoAIIcon(provider.name, modifier = Modifier.size(22.dp))
                     Button(
                         enabled = !verifying && !saving && provider.name.isNotBlank(),
                         onClick = ::save,
@@ -263,18 +251,12 @@ fun SettingProviderDetailPage(
                 add(R.string.setting_provider_page_advanced_settings)
                 if (isLocal) add(R.string.zeroagent8_download_models)
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                tabs.forEachIndexed { index, label ->
-                    SegmentedButton(
-                        selected = pager.currentPage == index,
-                        onClick = { scope.launch { pager.animateScrollToPage(index) } },
-                        shape = SegmentedButtonDefaults.itemShape(index, tabs.size),
-                        icon = {},
-                    ) {
-                        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
+            GlasmioSegmentedControl(
+                items = tabs.mapIndexed { index, label -> index to stringResource(label) },
+                selected = pager.currentPage,
+                onSelected = { index -> scope.launch { pager.animateScrollToPage(index) } },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
             ProviderReplyStatus(verifying, progress, draft.reply)
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
                 when (page) {
@@ -304,8 +286,12 @@ fun SettingProviderDetailPage(
                                     Text(stringResource(R.string.zero_provider_select_after_probe), Modifier.padding(vertical = 8.dp))
                                 }
                                 provider.models.filter { ProviderReplyVerifier.canReply(it) }.forEach { model ->
-                                    FilterChip(selected = explicitModel?.id == model.id, onClick = { explicitModel = model },
-                                        label = { Text(model.displayName) })
+                                    GlasmioButton(
+                                        onClick = { explicitModel = model },
+                                        modifier = Modifier.semantics { this.selected = explicitModel?.id == model.id },
+                                        emphasis = if (explicitModel?.id == model.id) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                                        size = GlasmioButtonSize.Small,
+                                    ) { Text(model.displayName) }
                                 }
                             }
                             Box(Modifier.weight(1f)) {
@@ -373,7 +359,7 @@ internal fun ProviderReplyStatus(
             Column(Modifier.fillMaxWidth().heightIn(max = 192.dp).verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)) {
                 me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(message = report, error = true)
-                TextButton(onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     context.getSystemService(ClipboardManager::class.java)
                         .setPrimaryClip(ClipData.newPlainText("ZeroAgent", report))
                 }) { Text(stringResource(R.string.provider_reply_copy)) }
@@ -463,12 +449,11 @@ private fun ModelList(
     val safeBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost(modifier = Modifier.fillMaxSize(), sampledContent = {
         LazyColumn(
-            // Reserve the dock's measured bounds outside the scroll viewport. The last
-            // item still gets its own scrollable gutter above the system navigation area.
-            modifier = Modifier.fillMaxSize().padding(bottom = clearance),
+            // Reserve the measured dock once, including any system inset already inside it.
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp, top = 16.dp,
-                bottom = safeBottom + 32.dp,
+                bottom = maxOf(clearance, safeBottom) + 32.dp,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -482,7 +467,7 @@ private fun ModelList(
                             modifier = Modifier.fillMaxWidth(),
                             error = true,
                         )
-                        TextButton(onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                             context.getSystemService(ClipboardManager::class.java)
                                 .setPrimaryClip(ClipData.newPlainText("ZeroAgent", error))
                         }) { Text(stringResource(R.string.provider_reply_copy)) }
@@ -589,7 +574,7 @@ private fun DeleteProviderModelsDialog(
         text = {
             Column {
                 Text(stringResource(R.string.batch_delete_models_description))
-                TextButton(onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     selection = if (selected.size == models.size) arrayListOf()
                     else ArrayList(models.map { it.id.toString() })
                 }) {
@@ -614,11 +599,11 @@ private fun DeleteProviderModelsDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = selected.isNotEmpty(), onClick = { onDelete(selected) }) {
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = selected.isNotEmpty(), onClick = { onDelete(selected) }) {
                 Text(stringResource(R.string.batch_delete_models_count, selected.size))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -648,47 +633,17 @@ private fun ModelSettingsForm(
     }
 
     Column {
-        SecondaryTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            containerColor = Color.Transparent,
-        ) {
-            Tab(
-                selected = pagerState.currentPage == 0,
-                onClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(0)
-                    }
-                },
-                text = { Text(stringResource(R.string.setting_provider_page_basic_settings)) }
-            )
-            Tab(
-                selected = pagerState.currentPage == 1,
-                onClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(1)
-                    }
-                },
-                text = { Text(stringResource(R.string.setting_provider_page_advanced_settings)) }
-            )
-            Tab(
-                selected = pagerState.currentPage == 2,
-                onClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(2)
-                    }
-                },
-                text = { Text(stringResource(R.string.setting_page_built_in_tools)) }
-            )
-            Tab(
-                selected = pagerState.currentPage == 3,
-                onClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(3)
-                    }
-                },
-                text = { Text(stringResource(R.string.setting_provider_page_pricing)) }
-            )
-        }
+        GlasmioSegmentedControl(
+            items = listOf(
+                0 to stringResource(R.string.setting_provider_page_basic_settings),
+                1 to stringResource(R.string.setting_provider_page_advanced_settings),
+                2 to stringResource(R.string.setting_page_built_in_tools),
+                3 to stringResource(R.string.setting_provider_page_pricing),
+            ),
+            selected = pagerState.currentPage,
+            onSelected = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         HorizontalPager(
             state = pagerState,
@@ -903,13 +858,12 @@ private fun AddModelButton(
 
     if (dialogState.isEditing) {
         dialogState.currentState?.let { modelState ->
-            val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+            val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = false)
             ModalBottomSheet(
                 onDismissRequest = {
                     dialogState.dismiss()
                 },
                 sheetState = sheetState,
-                sheetGesturesEnabled = false,
                 dragHandle = {
                     IconButton(
                         onClick = {
@@ -953,15 +907,15 @@ private fun AddModelButton(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 dialogState.dismiss()
                             },
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 if (modelState.modelId.isNotBlank() && modelState.displayName.isNotBlank()) {
                                     dialogState.confirm()
                                 }
@@ -1005,7 +959,7 @@ internal fun ModelPicker(
     if (showModal) {
         ModalBottomSheet(
             onDismissRequest = { showModal = false },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
         ) {
             var filterText by remember { mutableStateOf("") }
             val filterKeywords = filterText.split(" ").filter { it.isNotBlank() }
@@ -1045,8 +999,8 @@ internal fun ModelPicker(
                         selectedModels.none { it.modelId == model.modelId }
                     }
 
-                    if (filteredModels.isNotEmpty()) TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    if (filteredModels.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = {
                             if (unselectedCount > 0) {
                                 onAllModelSelected(filteredModels)
                             } else {
@@ -1091,7 +1045,7 @@ internal fun ModelPicker(
                                     } else null,
                                 ) {
                                     if (models.isEmpty()) {
-                                        TextButton(onClick = onReload) {
+                                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = onReload) {
                                             Text(stringResource(R.string.provider_catalog_reload))
                                         }
                                     }
@@ -1204,29 +1158,19 @@ private fun ModelTypeSelector(
         stringResource(R.string.setting_provider_page_model_type),
         style = MaterialTheme.typography.titleSmall
     )
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        ModelType.entries.forEachIndexed { index, type ->
-            SegmentedButton(
-                shape = SegmentedButtonDefaults.itemShape(index, ModelType.entries.size),
-                label = {
-                    Text(
-                        text = stringResource(
+    GlasmioSegmentedControl(
+        items = ModelType.entries.map { type -> type to stringResource(
                             when (type) {
                                 ModelType.CHAT -> R.string.setting_provider_page_chat_model
                                 ModelType.EMBEDDING -> R.string.setting_provider_page_embedding_model
                                 ModelType.IMAGE -> R.string.setting_provider_page_image_model
                                 ModelType.VIDEO -> R.string.setting_provider_page_video_model
                             }
-                        )
-                    )
-                },
-                selected = selectedType == type,
-                onClick = { onTypeSelected(type) }
-            )
-        }
-    }
+                        ) },
+        selected = selectedType,
+        onSelected = { type -> onTypeSelected(type) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -1369,7 +1313,7 @@ fun ModalAbilitySelector(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { onUpdateAbilities(abilities + ModelAbility.TOOL) }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onUpdateAbilities(abilities + ModelAbility.TOOL) }) {
                     Text(stringResource(R.string.setting_provider_page_abilities_assume_tool))
                 }
             }
@@ -1403,13 +1347,13 @@ internal fun ModelCard(
             title = { Text(stringResource(R.string.local_llm_delete_confirm_title)) },
             text = { Text(model.displayName) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     confirmDelete = false
                     onDelete()
                 }) { Text(stringResource(R.string.confirm_delete)) }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmDelete = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -1418,13 +1362,12 @@ internal fun ModelCard(
 
     if (dialogState.isEditing) {
         dialogState.currentState?.let { editingModel ->
-            val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+            val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = false)
             ModalBottomSheet(
                 onDismissRequest = {
                     dialogState.dismiss()
                 },
                 sheetState = sheetState,
-                sheetGesturesEnabled = false,
                 dragHandle = null,
             ) {
                 Column(
@@ -1473,15 +1416,15 @@ internal fun ModelCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 dialogState.dismiss()
                             },
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 if (editingModel.displayName.isNotBlank()) {
                                     dialogState.confirm()
                                 }
@@ -1726,7 +1669,7 @@ private fun ProviderOverrideSettings(
                     showProviderConfig = false
                     editingProvider = null
                 },
-                sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+                sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
             ) {
                 var internalProvider by remember(currentEditingProvider) { mutableStateOf(currentEditingProvider) }
 
@@ -1758,16 +1701,16 @@ private fun ProviderOverrideSettings(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 showProviderConfig = false
                                 editingProvider = null
                             },
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 onUpdateProviderOverride(internalProvider.copyProvider(name = internalProvider.name.trim()))
                                 showProviderConfig = false
                                 editingProvider = null

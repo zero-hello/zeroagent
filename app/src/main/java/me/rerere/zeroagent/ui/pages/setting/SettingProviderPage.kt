@@ -1,10 +1,15 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material3.ButtonDefaults
 
 import android.net.Uri
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -37,7 +42,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
@@ -49,15 +53,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentFloatingToolSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -185,7 +185,12 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                 style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(R.string.zeroagent_cloud, R.string.zeroagent_on_device, R.string.zeroagent_connections).forEachIndexed { index, label ->
-                    FilterChip(selected = category == index, onClick = { category = index }, label = { Text(stringResource(label)) })
+                    GlasmioButton(
+                        onClick = { category = index },
+                        modifier = Modifier.semantics { this.selected = category == index },
+                        emphasis = if (category == index) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                        size = GlasmioButtonSize.Small,
+                    ) { Text(stringResource(label)) }
                 }
             }
             // Search bar
@@ -239,7 +244,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     Text(stringResource(R.string.setting_provider_delete_body, target.name))
                 },
                 confirmButton = {
-                    TextButton(
+                    GlasmioButton(size = GlasmioButtonSize.Small,
                         onClick = {
                             vm.updateSettings(
                                 settings.copy(
@@ -263,7 +268,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     }
                 },
                 dismissButton = {
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { providerToDelete = null }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { providerToDelete = null }) {
                         Text(stringResource(R.string.setting_provider_delete_cancel))
                     }
                 },
@@ -290,10 +295,7 @@ private fun RecommendProviderButton(
     if (showSheet) {
         ZeroAgentFloatingToolSheet(
             onDismissRequest = { showSheet = false },
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
 
         ) {
             Text(
@@ -399,14 +401,14 @@ private fun ImportProviderButton(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                     onAdd(provider.copyProvider(enabled = false))
                     pendingProvider = null
                     toaster.show(resources.getString(R.string.setting_provider_page_import_success), type = ToastType.Success)
                 }) { Text(stringResource(R.string.template_confirm_import)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingProvider = null }) { Text(stringResource(R.string.cancel)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingProvider = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -483,7 +485,7 @@ private fun ImportProviderButton(
                         }
 
                         // 次要操作：从相册选择
-                        OutlinedButton(
+                        GlasmioButton(
                             onClick = {
                                 showImportDialog = false
                                 pickImageLauncher.launch(
@@ -518,9 +520,9 @@ private fun ImportProviderButton(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(
+                GlasmioButton(size = GlasmioButtonSize.Small,
                     onClick = { showImportDialog = false },
-                    shape = MaterialTheme.shapes.large
+
                 ) {
                     Text(
                         text = stringResource(R.string.cancel),

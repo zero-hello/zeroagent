@@ -34,15 +34,15 @@ val localBuildProperties = Properties().apply {
 }
 android {
     namespace = "me.rerere.zeroagent"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "app.zeroagent"
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 85
-        versionName = "3.4.3"
+        versionCode = 86
+        versionName = "3.4.4"
 
         val providerOAuthProperties = listOf(
             "CODEX_OAUTH_CLIENT_ID",
@@ -280,7 +280,15 @@ val sherpaKws by tasks.registering {
     }
 }
 
+// Glasmio's Navigation3 variant exports the same androidx.navigation3.ui and scene classes.
+configurations.configureEach {
+    exclude(group = "androidx.navigation3", module = "navigation3-ui")
+    exclude(group = "androidx.navigation3", module = "navigation3-ui-android")
+}
+
 dependencies {
+    // Host tests traverse real Glasmio paths. AndroidX 1.1 supports conics without Android JNI on the JVM.
+    testImplementation("androidx.graphics:graphics-path:1.1.0")
     implementation(files(sherpaKws))
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation(libs.androidx.core.ktx)
@@ -313,7 +321,6 @@ dependencies {
 
     // Navigation 3
     implementation(libs.androidx.navigation3.runtime)
-    implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.material3.adaptive.navigation3)
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import io.github.neoruaa.glasmio.glass.render.GlassColorSpaceShaderFunctions
 import io.github.neoruaa.glasmio.glass.render.highlight.NativeVibrantColorMatrixTransferFunctions
+import io.github.neoruaa.glasmio.glass.render.optics.NativeGlassSdfFunctions
 import kotlin.math.pow
 
 /** A source control's local bounds survive shared/retained material composition. */
@@ -23,11 +24,13 @@ internal data class SampledPressHighlight(
     val bounds: Rect,
     val boundsHighlight: Boolean = true,
     val roundBounds: Boolean = false,
+    val washCapsule: LiquidContactCapsule? = null,
 )
 
 /** UIKit's two backdrop-aware flex glows, applied after the material and before its caption. */
 class PressHighlightRenderer {
     private var maskShader: RuntimeShader? = null
+    private var capsuleMaskShader: RuntimeShader? = null
     private var effectShader: RuntimeShader? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var blender: NativePressBlender? = null
@@ -60,18 +63,22 @@ class PressHighlightRenderer {
         dissipationProgress: Float = 0f,
         boundsHighlight: Boolean = true,
         roundBounds: Boolean,
+        washCapsule: LiquidContactCapsule? = null,
     ) {
         if (Build.VERSION.SDK_INT < 36 || progress <= 0f || sourceBounds.isEmpty) return
         val target = blender ?: NativePressBlender().also { blender = it }
-        val mask = maskShader ?: RuntimeShader(NativePressGlowFunctions + PressMaskMain).also {
-            maskShader = it
-            paint.shader = it
-        }
         val canvas = scope.drawContext.canvas.nativeCanvas
         if (!canvas.isHardwareAccelerated) return
+        val mask = if (washCapsule == null) {
+            maskShader ?: RuntimeShader(PressMaskShader).also { maskShader = it }
+        } else {
+            capsuleMaskShader ?: RuntimeShader(NativePressGlowFunctions + PressMaskMain).also { capsuleMaskShader = it }
+        }
         configureNativePressGlow(mask, progress, position, sourceBounds, scope.density,
-            clampPosition, horizontalRadius, isDark, tint, clear, dissipationProgress, boundsHighlight, roundBounds)
+            clampPosition, horizontalRadius, isDark, tint, clear, dissipationProgress, boundsHighlight, roundBounds,
+            washCapsule)
         target.shader.setFloatUniform("glowGain", nativePressDodgeGain(isDark, tint, clear))
+        paint.shader = mask
         paint.xfermode = target.shader
         canvas.drawRect(0f, 0f, scope.size.width, scope.size.height, paint)
     }
@@ -89,10 +96,11 @@ class PressHighlightRenderer {
         dissipationProgress: Float = 0f,
         boundsHighlight: Boolean = true,
         roundBounds: Boolean = false,
+        washCapsule: LiquidContactCapsule? = null,
     ): RenderEffect {
         val effect = effectShader ?: RuntimeShader(NativePressGlowFunctions + PressEffectMain).also { effectShader = it }
         configureNativePressGlow(effect, progress, position, bounds, density,
-            true, null, isDark, tint, clear, dissipationProgress, boundsHighlight, roundBounds)
+            true, null, isDark, tint, clear, dissipationProgress, boundsHighlight, roundBounds, washCapsule)
         return RenderEffect.createRuntimeShaderEffect(effect, "content")
     }
 
@@ -141,6 +149,7 @@ internal fun configureNativePressGlow(
     dissipationProgress: Float,
     boundsHighlight: Boolean = true,
     roundBounds: Boolean = false,
+    washCapsule: LiquidContactCapsule? = null,
 ) {
     val size = bounds.size
     val t = nativeFlexSizeProgress(size, density)
@@ -155,8 +164,11 @@ internal fun configureNativePressGlow(
     shader.setFloatUniform("pressOpacity", if (boundsHighlight) opacity * (1f - t) else 0f,
         opacity * if (compact) 1f else .3f - .1f * t)
     shader.setFloatUniform("pressDodgeGain", nativePressDodgeGain(isDark, tint, clear))
-    shader.setFloatUniform("pressBounds", bounds.left, bounds.top, bounds.right, bounds.bottom)
+    val wash = washCapsule?.bounds ?: bounds
+    val radii = washCapsule?.cornerRadii ?: Offset.Zero
+    shader.setFloatUniform("pressBounds", wash.left, wash.top, wash.right, wash.bottom)
     shader.setFloatUniform("pressRoundBounds", if (roundBounds) 1f else 0f)
+    shader.setFloatUniform("pressWashRadii", radii.x, radii.y)
 }
 
 /** Native touch matrices omit inputClamp (default zero); the separate top CASDF keeps its 1.2 cap. */
@@ -181,14 +193,25 @@ internal const val NativePressGlowTransfer =
     NativeVibrantColorMatrixTransferFunctions + NativePressGlowApplyFunctions
 
 /** CALayer's circular white shadow is the source alpha of the little vibrant matrix layer. */
-internal const val NativePressGlowMaskFunctions = """
+private const val NativePressMaskStart = """
 uniform float2 pressCenter;
 uniform float2 pressRadius;
 uniform float2 pressOpacity;
 uniform float pressDodgeGain;
 uniform float4 pressBounds;
 uniform float pressRoundBounds;
+uniform float2 pressWashRadii;
 float nativePressBigMask(float2 p) {
+"""
+private const val NativePressCapsuleMask = """
+    if (min(pressWashRadii.x, pressWashRadii.y) > 0.0) {
+        float2 extent = (pressBounds.zw - pressBounds.xy) * 0.5;
+        float3 field = nativeGlassRoundedField(p - pressBounds.xy - extent, extent, pressWashRadii, 0.0);
+        float aa = max(abs(field.y) + abs(field.z), 0.0001);
+        return clamp(0.5 - field.x / aa, 0.0, 1.0);
+    }
+"""
+private const val NativePressMaskEnd = """
     if (pressRoundBounds > 0.5) {
         float2 halfSize = max((pressBounds.zw - pressBounds.xy) * 0.5, float2(0.0001));
         float2 local = (p - pressBounds.xy - halfSize) / halfSize;
@@ -214,18 +237,21 @@ float nativePressShadow(float2 p) {
     integral = integral * z + 0.393469334;
     return clamp(exp(-0.5 * z) * integral, 0.0, 1.0);
 }
+"""
+internal const val NativePressGlowMaskFunctions = NativePressMaskStart + NativePressCapsuleMask + NativePressMaskEnd + """
 half4 nativePressGlow(half4 target, float2 p) {
     return nativeApplyPressGlow(target, pressOpacity.x * nativePressBigMask(p), pressOpacity.y * nativePressShadow(p), pressDodgeGain);
 }
 """
 
-internal const val NativePressGlowFunctions = NativePressGlowTransfer + NativePressGlowMaskFunctions
+internal const val NativePressGlowFunctions = NativeGlassSdfFunctions + NativePressGlowTransfer + NativePressGlowMaskFunctions
 
 internal const val PressMaskMain = """
 half4 main(float2 p) {
     return half4(pressOpacity.x * nativePressBigMask(p), pressOpacity.y * nativePressShadow(p), pressDodgeGain / (1.0 + pressDodgeGain), 1.0);
 }
 """
+private const val PressMaskShader = NativePressMaskStart + NativePressMaskEnd + PressMaskMain
 
 private const val PressEffectMain = GlassColorSpaceShaderFunctions + """
 uniform shader content;

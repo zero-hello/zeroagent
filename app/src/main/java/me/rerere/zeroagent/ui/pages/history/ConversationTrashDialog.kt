@@ -1,12 +1,14 @@
 package me.rerere.zeroagent.ui.pages.history
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,15 +55,15 @@ internal fun ConversationTrashDialog(
                 conversations.forEach { chat ->
                     Text(if (locked(chat)) "已上鎖的聊天室" else chat.title.ifBlank { "未命名聊天室" })
                     FlowRow {
-                        TextButton(enabled = !busy, onClick = { act { check(restore(chat)) } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore_80)) }
-                        TextButton(enabled = !busy && !locked(chat), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { act { check(restore(chat)) } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore_80)) }
+                        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy && !locked(chat), onClick = {
                             act { pending = checkNotNull(loadDetails(chat)) }
                         }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(enabled = !busy, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
     pending?.let { chat ->
         ZeroAgentAlertDialog(
@@ -71,11 +73,11 @@ internal fun ConversationTrashDialog(
                 val files = chat.files.distinct().count { it.scheme == "file" }
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_will_permanently_delete_this_conversation_and, files))
             },
-            confirmButton = { TextButton(enabled = !busy, onClick = {
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = {
                 pending = null
                 act { check(purge(chat)) }
             }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) } },
-            dismissButton = { TextButton(enabled = !busy, onClick = { pending = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { pending = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
 }

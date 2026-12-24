@@ -1,5 +1,15 @@
 package me.rerere.zeroagent.ui.designsystem
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import io.github.neoruaa.glasmio.ui.GlasmioCard
+import me.rerere.zeroagent.ui.designsystem.glass.controlBackdrop
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,21 +51,13 @@ fun ZeroCapsuleButton(
 ) {
     val colors = ZeroTheme.colors
     val view = LocalView.current
-    ZeroGlassSurface(
-        modifier = modifier.heightIn(min = 48.dp),
-        enabled = enabled,
+    GlasmioButton(
+        modifier = modifier.heightIn(min = 48.dp), backdrop = controlBackdrop(), enabled = enabled,
         onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() },
-        role = GlassRole.Button,
     ) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CompositionLocalProvider(LocalContentColor provides if (enabled) colors.textPrimary else colors.textMuted) {
-                if (selected) ZeroStatusDot(animated = pulse)
-                content()
-            }
+        CompositionLocalProvider(LocalContentColor provides if (enabled) colors.textPrimary else colors.textMuted) {
+            if (selected) ZeroStatusDot(animated = pulse)
+            content()
         }
     }
 }
@@ -84,11 +86,9 @@ internal fun ZeroGlassIconAction(
     content: @Composable () -> Unit,
 ) {
     val ink = if (enabled) ZeroTheme.colors.textPrimary else ZeroTheme.colors.textMuted
-    ZeroGlassSurface(
-        modifier = modifier.minimumInteractiveComponentSize().size(48.dp),
-        enabled = enabled,
-        onClick = onClick,
-        role = role,
+    GlasmioIconButton(
+        modifier = modifier.minimumInteractiveComponentSize(), size = 48.dp,
+        backdrop = controlBackdrop(), enabled = enabled, onClick = onClick,
     ) {
         CompositionLocalProvider(LocalContentColor provides ink, content = content)
     }
@@ -96,11 +96,7 @@ internal fun ZeroGlassIconAction(
 
 @Composable
 fun ZeroHairlineCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val colors = ZeroTheme.colors
-    Surface(modifier, shape = ContinuousRoundedRectangle(20.dp), color = colors.surface,
-        contentColor = colors.textPrimary, border = BorderStroke(1.dp, colors.borderSubtle)) {
-        Column(content = content)
-    }
+    GlasmioCard(modifier, backdrop = controlBackdrop()) { Column(content = content) }
 }
 
 @Composable
@@ -109,19 +105,7 @@ fun ZeroHairlineCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = ZeroTheme.colors
-    val shape = MaterialTheme.shapes.large
-    val interactions = remember { MutableInteractionSource() }
-    val view = LocalView.current
-    val pressed by interactions.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .96f else 1f, ZeroMotion.snappy(), label = "Card press")
-    Column(
-        modifier.graphicsLayer { scaleX = scale; scaleY = scale }.clip(shape)
-            .background(colors.surface)
-            .border(1.dp, colors.borderSubtle, shape)
-            .clickable(interactions, indication = null, role = Role.Button, onClick = { view.zeroHaptic(ZeroHaptic.SoftImpact); onClick() }),
-        content = content,
-    )
+    GlasmioCard(modifier, backdrop = controlBackdrop(), onClick = onClick) { Column(content = content) }
 }
 
 @Composable
@@ -137,11 +121,15 @@ fun ZeroAnimatedSwitch(
     // This switch can itself be part of the sampled page. Combine only the
     // surrounding surface colour and Glasmio's live rail, never its parent layer.
     val surround = rememberCanvasBackdrop(ZeroTheme.colors.surface)
-    Box(modifier.sizeIn(minWidth = touchTarget, minHeight = touchTarget), contentAlignment = Alignment.Center) {
+    // A parent preference can own the tap. Keep just the state on its read-only switch.
+    val target = if (onCheckedChange != null) modifier else modifier.clearAndSetSemantics {
+        role = Role.Switch
+        toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+    }
+    Box(target.sizeIn(minWidth = touchTarget, minHeight = touchTarget), contentAlignment = Alignment.Center) {
         GlasmioSwitch(
             checked = checked,
-            enabled = enabled,
-            handlesInput = enabled && onCheckedChange != null,
+            enabled = enabled && onCheckedChange != null,
             onCheckedChange = { next ->
                 if (onCheckedChange != null && next != checked) {
                     feedback(ZeroFeedbackEvent.Toggle)

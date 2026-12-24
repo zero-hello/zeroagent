@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -7,7 +10,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,20 +33,20 @@ internal fun ReplyOutline(entries: Collection<OutlineEntry>) {
     if (entries.size < 2) return
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reply_outline)) }
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reply_outline)) }
     if (open) ZeroAgentAlertDialog(
         onDismissRequest = { open = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reply_outline)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
                 entries.forEach { entry ->
-                    TextButton(onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                         open = false
                         scope.launch { entry.requester.bringIntoView() }
                     }) { Text(entry.title) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

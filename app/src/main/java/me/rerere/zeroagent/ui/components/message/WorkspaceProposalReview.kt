@@ -1,8 +1,10 @@
 package me.rerere.zeroagent.ui.components.message
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +32,7 @@ internal fun WorkspaceProposalReview(proposal: JsonObject) {
     var applied by remember(proposal) { mutableStateOf(false) }
     var edits by remember(proposal) { mutableStateOf<List<WorkspaceTextEdit>?>(null) }
     var error by remember(proposal) { mutableStateOf<String?>(null) }
-    TextButton(onClick = {
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
         error = null
         pending = true
         scope.launch {

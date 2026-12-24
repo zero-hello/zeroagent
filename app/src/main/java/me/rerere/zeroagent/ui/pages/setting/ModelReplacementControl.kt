@@ -1,12 +1,14 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +47,7 @@ private fun compatible(previous: Model?, replacement: Model): Boolean = replacem
 @Composable
 internal fun ModelReplacementControl(settings: Settings) {
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_the_unusable_model)) }
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_the_unusable_model)) }
     if (!open) return
     val repo = koinInject<ConversationRepository>()
     val schedules = koinInject<ScheduledJobRepository>()
@@ -94,7 +96,7 @@ internal fun ModelReplacementControl(settings: Settings) {
                 if (rows == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_we_re_checking_the_conversation_and_scheduling))
                 else if (rows.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_disabled_or_removed_models_need_replacing))
                 if (impact == null) rows.orEmpty().forEach { item ->
-                    TextButton(onClick = { sourceId = item.id; choice = null; notice = null }) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { sourceId = item.id; choice = null; notice = null }) {
                         val label = item.model?.let { it.displayName.ifBlank { it.modelId } } ?: "已移除模型 ${item.id.toString().take(8)}"
                         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chats_scheduled_tasks, label, item.conversations.size, item.schedules.size))
                     }
@@ -105,7 +107,7 @@ internal fun ModelReplacementControl(settings: Settings) {
                     val choices = available.filter { compatible(impact.model, it.model) }
                     if (choices.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_no_options_that_match_the))
                     Text(if (impact.model == null) "原模型的能力資料已移除，請先確認替代模型能處理你用的附件和工具。" else "可選模型符合原模型已知的輸入、工具與上下文能力。")
-                    choices.forEach { item -> TextButton(onClick = { choice = item }, enabled = !applying) {
+                    choices.forEach { item -> GlasmioButton(size = GlasmioButtonSize.Small, onClick = { choice = item }, enabled = !applying) {
                         val label = item.model.displayName.ifBlank { item.model.modelId }
                         Text("${if (choice?.model?.id == item.model.id) "已選取 · " else ""}$label · ${item.providerName}")
                     } }
@@ -114,9 +116,9 @@ internal fun ModelReplacementControl(settings: Settings) {
             }
         },
         confirmButton = {
-            TextButton(enabled = !applying && choice != null && impact != null, onClick = {
-                val selected = choice ?: return@TextButton
-                val affected = impact ?: return@TextButton
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !applying && choice != null && impact != null, onClick = {
+                val selected = choice ?: return@GlasmioButton
+                val affected = impact ?: return@GlasmioButton
                 applying = true
                 scope.launch {
                     try {
@@ -146,6 +148,6 @@ internal fun ModelReplacementControl(settings: Settings) {
                 }
             }) { Text(if (applying) "正在套用…" else "確認接替") }
         },
-        dismissButton = { TextButton(onClick = { open = false }, enabled = !applying) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false }, enabled = !applying) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

@@ -97,12 +97,9 @@ private fun GlassDialogFrame(
     dismiss: () -> Unit, modifier: Modifier, properties: DialogProperties, shape: Shape,
     content: @Composable () -> Unit,
 ) {
-    val capture = LocalZeroGlassBackdrop.current ?: LocalZeroToastSources.current?.current
     BasicAlertDialog(onDismissRequest = dismiss, modifier = modifier, properties = properties) {
         ZeroWindowMotion()
-        val backdrop = capture?.let { rememberCrossWindowBackdrop(it) }
-        CompositionLocalProvider(LocalZeroGlassBackdrop provides backdrop, LocalZeroStripHost provides null,
-            LocalContentColor provides ZeroTheme.colors.textPrimary, InsideGlassSurface provides false) {
+        CompositionLocalProvider(LocalContentColor provides ZeroTheme.colors.textPrimary, InsideGlassSurface provides false) {
             FrostedDialogPanel(shape) {
                 Box(Modifier.fillMaxWidth()) { content() }
             }
@@ -113,8 +110,5 @@ private fun GlassDialogFrame(
 @Composable
 private fun DialogAction(primary: Boolean, action: @Composable () -> Unit) {
     val color = if (primary) MaterialTheme.colorScheme.primary else ZeroTheme.colors.textPrimary
-    ZeroGlassSurface(role = GlassRole.Button) {
-        Box(Modifier.background(color.copy(alpha = if (primary) .16f else .08f), CircleShape),
-            contentAlignment = Alignment.Center) { action() }
-    }
+    CompositionLocalProvider(LocalContentColor provides color) { action() }
 }

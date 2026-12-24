@@ -1,13 +1,12 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,41 +74,17 @@ fun ExtensionSelector(
     Column(
         modifier = modifier
     ) {
-        SecondaryScrollableTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            containerColor = Color.Transparent,
+        GlasmioSegmentedControl(
+            items = listOf(
+                0 to stringResource(R.string.extension_selector_tab_quick_messages),
+                1 to stringResource(R.string.extension_selector_tab_mode_injections),
+                2 to stringResource(R.string.extension_selector_tab_lorebooks),
+                3 to stringResource(R.string.extension_selector_tab_skills),
+            ),
+            selected = pagerState.currentPage,
+            onSelected = { page -> scope.launch { pagerState.animateScrollToPage(page) } },
             modifier = Modifier.fillMaxWidth(),
-            edgePadding = 4.dp,
-        ) {
-            Tab(
-                selected = pagerState.currentPage == 0,
-                onClick = {
-                    scope.launch { pagerState.animateScrollToPage(0) }
-                },
-                text = { Text(stringResource(R.string.extension_selector_tab_quick_messages)) }
-            )
-            Tab(
-                selected = pagerState.currentPage == 1,
-                onClick = {
-                    scope.launch { pagerState.animateScrollToPage(1) }
-                },
-                text = { Text(stringResource(R.string.extension_selector_tab_mode_injections)) }
-            )
-            Tab(
-                selected = pagerState.currentPage == 2,
-                onClick = {
-                    scope.launch { pagerState.animateScrollToPage(2) }
-                },
-                text = { Text(stringResource(R.string.extension_selector_tab_lorebooks)) }
-            )
-            Tab(
-                selected = pagerState.currentPage == 3,
-                onClick = {
-                    scope.launch { pagerState.animateScrollToPage(3) }
-                },
-                text = { Text(stringResource(R.string.extension_selector_tab_skills)) }
-            )
-        }
+        )
 
         HorizontalPager(
             state = pagerState,

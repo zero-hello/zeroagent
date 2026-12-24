@@ -1,6 +1,18 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
-import androidx.compose.material3.ButtonDefaults
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import android.system.Os
@@ -36,20 +48,14 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -172,15 +178,9 @@ fun WorkspaceDetailPage(id: String) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = state.workspace?.name ?: stringResource(R.string.workspace_detail_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = { BackButton() },
+            GlasmioTopBar(
+                title = state.workspace?.name ?: stringResource(R.string.workspace_detail_title),
+                navigation = { BackButton() },
                 actions = {
                     if (pagerState.currentPage == 1) {
                         IconButton(onClick = { filePicker.launch(arrayOf("*/*")) }) {
@@ -199,13 +199,12 @@ fun WorkspaceDetailPage(id: String) {
                         }
                     }
                 },
-                colors = CustomColors.topBarColors,
             )
         },
         bottomBar = {
             me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                stringResource(R.string.workspace_detail_tab_basic) to ZeroIcons.Settings,
-                stringResource(R.string.workspace_detail_tab_files) to ZeroIcons.File,
+                stringResource(R.string.workspace_detail_tab_basic) to io.github.neoruaa.glasmio.icons.SfSymbol.Gearshape,
+                stringResource(R.string.workspace_detail_tab_files) to io.github.neoruaa.glasmio.icons.SfSymbol.SquareStack,
             )
         },
         containerColor = CustomColors.topBarColors.containerColor,
@@ -319,7 +318,7 @@ fun WorkspaceDetailPage(id: String) {
                 }
             }, modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = vm::dismissExportResult) { Text(stringResource(R.string.common_confirm)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::dismissExportResult) { Text(stringResource(R.string.common_confirm)) }
             },
         )
     }
@@ -343,7 +342,7 @@ fun WorkspaceDetailPage(id: String) {
             title = { Text(stringResource(R.string.workspace_detail_rootfs_install_failed)) },
             text = { Text(context.localizedErrorMessage(raw = message)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = vm::dismissInstallError) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::dismissInstallError) {
                     Text(stringResource(R.string.common_confirm))
                 }
             },
@@ -381,7 +380,7 @@ fun WorkspaceDetailPage(id: String) {
             title = { Text(stringResource(R.string.workspace_detail_settings_save_failed)) },
             text = { Text(context.localizedErrorMessage(raw = message)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = vm::dismissSettingsError) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::dismissSettingsError) {
                     Text(stringResource(R.string.common_confirm))
                 }
             },
@@ -644,15 +643,15 @@ private fun InstallRootfsDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = { onConfirm(url.trim()) },
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = { onConfirm(url.trim()) },
                 enabled = url.isNotBlank(),
             ) {
                 Text(stringResource(R.string.common_install))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(R.string.common_cancel))
             }
         },
@@ -716,17 +715,17 @@ private fun WorkspaceFilesPage(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = {
                             selecting = false
                             selectedPaths = emptySet()
                         },
                     ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_done_selecting)) }
-                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                         selectedPaths = if (selectedFiles.size == files.size) emptySet() else files.map { it.path }.toSet()
                     }) { Text(if (files.isNotEmpty() && selectedFiles.size == files.size) "Clear selection" else "Select all") }
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = { onBatchExport(selectedFiles) },
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = { onBatchExport(selectedFiles) },
                         enabled = selectedFiles.isNotEmpty() && !state.exporting,
                     ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_export_count, selectedFiles.size)) }
                 }
@@ -784,17 +783,12 @@ private fun WorkspaceAreaSelector(
         WorkspaceStorageArea.FILES to stringResource(R.string.workspace_detail_area_files),
         WorkspaceStorageArea.LINUX to stringResource(R.string.workspace_detail_area_rootfs),
     )
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        areas.forEachIndexed { index, (area, label) ->
-            SegmentedButton(
-                selected = selected == area,
-                onClick = { onSelected(area) },
-                shape = SegmentedButtonDefaults.itemShape(index, areas.size),
-            ) {
-                Text(label)
-            }
-        }
-    }
+    GlasmioSegmentedControl(
+        items = areas,
+        selected = selected,
+        onSelected = { area -> onSelected(area) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -967,54 +961,59 @@ private fun WorkspaceFileCard(
                 )
             }
             if (!selecting) Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
-                }
-                me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.common_export)) },
-                        leadingIcon = {
+                GlasmioMenu(
+                    expanded = menuExpanded, onExpandedChange = { menuExpanded = it },
+                    itemCount = if (entry.isDirectory) 2 else 3,
+                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                    anchor = { toggle ->
+                        IconButton(onClick = { toggle() }) {
+                            Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
+                        }
+                    },
+                ) { _, _ ->
+                    GlasmioMenuItem(
+                        title = stringResource(R.string.common_export),
+                        onClick = {
+                            menuExpanded = false
+                            onExport()
+                        },
+                        icon = {
                             Icon(
                                 imageVector = ZeroIcons.Download,
                                 contentDescription = null,
                             )
                         },
-                        onClick = {
-                            menuExpanded = false
-                            onExport()
-                        },
                     )
                     if (!entry.isDirectory) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.common_share)) },
-                            leadingIcon = {
+                        GlasmioMenuItem(
+                            title = stringResource(R.string.common_share),
+                            onClick = {
+                                menuExpanded = false
+                                onShare()
+                            },
+                            icon = {
                                 Icon(
                                     imageVector = ZeroIcons.Share,
                                     contentDescription = null,
                                 )
                             },
-                            onClick = {
-                                menuExpanded = false
-                                onShare()
-                            },
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = {
+                    GlasmioMenuItem(
+                        title = stringResource(R.string.common_delete),
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                        icon = {
                             Icon(
                                 imageVector = ZeroIcons.Trash,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )
                         },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
+                        destructive = true,
                     )
                 }
             }

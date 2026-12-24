@@ -1,6 +1,16 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.animation.animateContentSize
@@ -20,7 +30,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -28,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -253,8 +261,8 @@ private fun AddProviderDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = {
                     val instance = SearchServiceOptions.create(selectedType)
                     onConfirm(instance)
                 }
@@ -263,7 +271,7 @@ private fun AddProviderDialog(
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(R.string.cancel))
             }
         }
@@ -309,38 +317,43 @@ private fun SearchProviderCard(
                 SearchAbilityTagLine(options = service)
             }
 
-            IconButton(onClick = { showMenu = true }) {
-                Icon(
-                    imageVector = ZeroIcons.More,
-                    contentDescription = stringResource(R.string.accessibility_more_options)
-                )
-                me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.edit)) },
+            GlasmioMenu(
+                expanded = showMenu, onExpandedChange = { showMenu = it },
+                itemCount = 2,
+                backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+                keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                anchor = { toggle ->
+                    IconButton(onClick = { toggle() }) {
+                        Icon(
+                            imageVector = ZeroIcons.More,
+                            contentDescription = stringResource(R.string.accessibility_more_options)
+                        )
+                    }
+                },
+            ) { _, _ ->
+                    GlasmioMenuItem(
+                        title = stringResource(R.string.edit),
                         onClick = {
                             showMenu = false
                             onEdit()
                         },
-                        leadingIcon = {
+                        icon = {
                             Icon(ZeroIcons.Edit, contentDescription = null)
-                        }
+                        },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.delete)) },
+                    GlasmioMenuItem(
+                        title = stringResource(R.string.delete),
                         onClick = {
                             showMenu = false
                             onDelete()
                         },
-                        leadingIcon = {
+                        icon = {
                             Icon(ZeroIcons.Trash, contentDescription = null)
                         },
-                        enabled = canDelete
+                        enabled = canDelete,
+                        destructive = true,
                     )
                 }
-            }
 
         }
     }

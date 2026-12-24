@@ -29,10 +29,7 @@ internal fun regularGlassDiffusionFillWeights(
     val d = normalizeGlassDiffusion(diffusion)
     val dark = darkFraction.coerceIn(0f, 1f)
     val opacity = fillOpacity.coerceIn(0f, 1f)
-    // Glasmio's min/max uses the local mip colour, never a painted tint. Keep
-    // narrow bright strokes out of dark labels (and the reverse in light mode).
-    // The clear end still has zero normal fill and a 0.75 pt refracted ray.
-    val minMax = (1f - 0.1f * lowerDiffusionFactor(d)) * opacity
+    val minMax = 0.9f * regularMinMaxScale(d) * opacity
     val normalBase = if (d < 0.5f) {
         0.5f * lowerDiffusionFactor(d)
     } else {
@@ -85,11 +82,13 @@ internal fun regularGlassDiffusionRollOff(
     return clearRollOff + (baseRollOff - clearRollOff) * u
 }
 
-/** Resolve the material in logical points before any capture or animation transform. */
-internal fun navigationGlassFrostPoints(diffusion: Float): Float {
+internal fun clearGlassDiffusionBlurRadius(
+    baseRadius: Float,
+    diffusion: Float = DefaultGlassDiffusion,
+): Float {
+    val radius = baseRadius.takeIf { it.isFinite() && it > 0f } ?: 0f
     val d = normalizeGlassDiffusion(diffusion)
-    return if (d < .5f) .75f + (5f - .75f) * lowerDiffusionFactor(d)
-    else 5f + (8f - 5f) * upperDiffusionFactor(d)
+    return if (d < 0.5f) radius * lowerDiffusionFactor(d) else radius
 }
 
 internal fun clearGlassDiffusionFillRadius(

@@ -32,6 +32,7 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral { url = uri("https://repo1.maven.org/maven2") }
+        mavenCentral { content { includeGroup("io.github.nevodev"); includeGroup("top.yukonga.miuix.kmp") } }
         maven("https://jitpack.io")
     }
 }
@@ -51,8 +52,13 @@ include(":workspace")
 include(":oauth")
 
 // Pin source alongside the app. A clean checkout never needs a neighboring clone.
-for (component in listOf("core", "glass", "ui", "scaffold", "preference")) {
+for (component in listOf("core", "glass", "ui", "scaffold", "preference", "icons")) {
     val name = "glasmio-$component"
     include(":$name")
-    project(":$name").projectDir = file("vendor/glasmio/$name")
+    project(":$name").apply {
+        projectDir = file("vendor/glasmio/$name")
+        if (component in listOf("glass", "icons")) {
+            buildFileName = "../../../gradle/glasmio/$component.gradle.kts"
+        }
+    }
 }

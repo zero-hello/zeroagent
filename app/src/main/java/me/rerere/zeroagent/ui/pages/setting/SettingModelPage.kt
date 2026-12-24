@@ -1,8 +1,10 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 
-import androidx.compose.material3.TextButton
+
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import me.rerere.zeroagent.data.datastore.findProvider
 
@@ -26,10 +28,7 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import me.rerere.zeroagent.ui.designsystem.ZeroSlider as Slider
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -92,9 +91,9 @@ fun SettingModelPage(vm: SettingVM = koinViewModel()) {
                 paging.value?.cancel()
                 paging.value = scope.launch { pagerState.scrollToPage(index) }
             },
-                stringResource(R.string.setting_model_page_tab_model) to ZeroIcons.Brain,
-                stringResource(R.string.setting_model_page_tab_prompt) to ZeroIcons.Edit,
-                stringResource(R.string.model_persona_title) to ZeroIcons.Brain,
+                stringResource(R.string.setting_model_page_tab_model) to io.github.neoruaa.glasmio.icons.SfSymbol.Layers,
+                stringResource(R.string.setting_model_page_tab_prompt) to io.github.neoruaa.glasmio.icons.SfSymbol.SquareStack,
+                stringResource(R.string.model_persona_title) to io.github.neoruaa.glasmio.icons.SfSymbol.PersonFilled,
             )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -102,6 +101,8 @@ fun SettingModelPage(vm: SettingVM = koinViewModel()) {
         val contentPadding = scaffoldInsets + PaddingValues(bottom = 40.dp)
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = 2,
+            key = { page -> page },
             modifier = Modifier.fillMaxSize(),
         ) { page ->
             when (page) {
@@ -137,9 +138,9 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
                 me.rerere.zeroagent.ui.pages.setting.components.ModelGenerationControls(selectedModel, selectedModel.findProvider(settings.providers)) { edited ->
                     vm.updateSettings { state -> state.copy(providers = state.providers.map { provider -> if (provider.models.any { it.id == edited.id }) provider.editModel(edited) else provider }) }
                 }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.navigate(Screen.ModelTools(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_tools)) }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.navigate(Screen.ModelMemory(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_memory)) }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.navigate(Screen.ModelMcp(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_mcp)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.ModelTools(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_tools)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.ModelMemory(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_memory)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.ModelMcp(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_mcp)) }
             }
         }
         item {
@@ -369,29 +370,23 @@ private fun AutoCompactionSettingItem(
                 supportingContent = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.setting_model_page_auto_compaction_threshold_desc))
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            val modes = listOf(
+                        GlasmioSegmentedControl(
+                            items = listOf(
                                 AutoCompactionThresholdMode.PERCENT to
                                     stringResource(R.string.setting_model_page_auto_compaction_mode_percent),
                                 AutoCompactionThresholdMode.TOKENS to
                                     stringResource(R.string.setting_model_page_auto_compaction_mode_tokens),
-                            )
-                            modes.forEachIndexed { index, (mode, label) ->
-                                SegmentedButton(
-                                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-                                    selected = settings.autoCompactionThresholdMode == mode,
-                                    onClick = {
+                            ),
+                            selected = settings.autoCompactionThresholdMode,
+                            onSelected = { mode ->
                                         if (settings.autoCompactionThresholdMode != mode) {
                                             vm.updateSettings { current ->
                                                 current.copy(autoCompactionThresholdMode = mode)
                                             }
                                         }
                                     },
-                                ) {
-                                    Text(label)
-                                }
-                            }
-                        }
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         if (settings.autoCompactionThresholdMode == AutoCompactionThresholdMode.PERCENT) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

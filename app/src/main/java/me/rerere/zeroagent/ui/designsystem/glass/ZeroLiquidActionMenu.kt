@@ -136,10 +136,10 @@ internal fun ZeroLiquidActionMenu(
     anchorModifier: Modifier = Modifier,
     buttonRole: GlassRole = GlassRole.Header,
     iconTint: Color? = null,
-    aboveAnchorGap: Dp? = null,
+    bottomAnchor: Boolean = false,
     modelControls: (@Composable (choose: (() -> Unit) -> Unit) -> Unit)? = null,
 ) {
-    LiquidMenu(entries = actions, modifier = modifier, aboveAnchorGap = aboveAnchorGap, modelControls = modelControls) { open ->
+    LiquidMenu(entries = actions, modifier = modifier, bottomAnchor = bottomAnchor, modelControls = modelControls) { open ->
         ZeroGlassIconAction(onClick = open, modifier = anchorModifier, role = buttonRole) {
             Icon(icon, description, Modifier.size(22.dp), tint = iconTint ?: LocalContentColor.current)
         }
@@ -151,7 +151,7 @@ private fun LiquidMenu(
     entries: List<ZeroLiquidMenuAction>,
     modifier: Modifier = Modifier,
     externalAnchor: Rect? = null,
-    aboveAnchorGap: Dp? = null,
+    bottomAnchor: Boolean = false,
     reactions: List<String> = emptyList(),
     selectedReaction: String? = null,
     onReact: ((String) -> Unit)? = null,
@@ -176,15 +176,13 @@ private fun LiquidMenu(
         itemCount = rows,
         modifier = modifier,
         menuWidth = if (reactions.isEmpty() && modelControls == null) 238.dp else 296.dp,
-        alignToAnchorStart = aboveAnchorGap != null || externalAnchor != null,
-        aboveAnchorGap = aboveAnchorGap,
-        forceBelowAnchor = aboveAnchorGap == null && externalAnchor == null,
+        alignToAnchorStart = bottomAnchor || externalAnchor != null,
+        forceBelowAnchor = !bottomAnchor && externalAnchor == null,
         // A button menu uses Glasmio's ordinary popup. Never transfer the composer
         // or the page's text into the expanding surface.
         morphFromAnchor = externalAnchor != null,
         keepAnchorVisible = externalAnchor == null,
         backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-        panelColor = ZeroTheme.colors.surfaceElevated,
         exportChildBackdrop = false,
         externalAnchorBounds = externalAnchor,
         anchor = anchor,

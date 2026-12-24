@@ -640,7 +640,9 @@ private fun QuickMessageButton(
         onExpandedChange = { expanded = it },
         itemCount = quickMessages.size,
         heightOverride = 60.dp * quickMessages.size + 20.dp,
-        aboveAnchorGap = 12.dp,
+        alignToAnchorStart = true,
+        morphFromAnchor = false,
+        backdrop = me.rerere.zeroagent.ui.designsystem.glass.controlBackdrop(),
         exportChildBackdrop = false,
         anchor = { open ->
             Box(

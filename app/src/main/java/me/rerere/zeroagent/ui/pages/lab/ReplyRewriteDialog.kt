@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.lab
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,7 +87,7 @@ internal fun ReplyRewriteDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            GlasmioButton(size = GlasmioButtonSize.Small,
                 enabled = acceptedRange != null && !proposed.isNullOrBlank(),
                 onClick = {
                     if (acceptedRange != null && !proposed.isNullOrBlank()) {
@@ -94,6 +96,6 @@ internal fun ReplyRewriteDialog(
                 },
             ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save_it_into_a_new_version)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }

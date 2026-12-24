@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
 
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,9 +10,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,22 +60,12 @@ fun ReminderTab(vm: BackupVM) {
                     headlineContent = { Text(stringResource(R.string.backup_page_reminder_interval)) },
                     supportingContent = {
                         val intervals = listOf(1, 3, 7, 14, 30)
-                        SingleChoiceSegmentedButtonRow(
+                        GlasmioSegmentedControl(
+                            items = intervals.map { days -> days to stringResource(R.string.backup_page_reminder_interval_days, days) },
+                            selected = config.intervalDays,
+                            onSelected = { days -> updateConfig { copy(intervalDays = days) } },
                             modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            intervals.forEachIndexed { index, days ->
-                                SegmentedButton(
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = intervals.size,
-                                    ),
-                                    onClick = { updateConfig { copy(intervalDays = days) } },
-                                    selected = config.intervalDays == days,
-                                ) {
-                                    Text(stringResource(R.string.backup_page_reminder_interval_days, days))
-                                }
-                            }
-                        }
+                        )
                     },
                 )
 

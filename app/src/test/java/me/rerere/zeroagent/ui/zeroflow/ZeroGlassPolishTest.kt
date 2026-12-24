@@ -3,7 +3,7 @@ package me.rerere.zeroagent.ui.zeroflow
 import me.rerere.zeroagent.ui.pages.home.hubPreviewText
 import androidx.compose.ui.graphics.luminance
 import io.github.neoruaa.glasmio.core.GlassAppearance
-import io.github.neoruaa.glasmio.core.normalizeGlassIntensity
+import io.github.neoruaa.glasmio.core.normalizeGlassDiffusion
 import kotlinx.serialization.json.Json
 import me.rerere.zeroagent.data.datastore.DisplaySetting
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSettings
@@ -22,17 +22,17 @@ class ZeroGlassPolishTest {
         assertFalse(migrated.glassEnabled)
         assertEquals("Zero", migrated.userNickname)
         assertEquals(.85f, DisplaySetting().glassIntensity, 0f)
-        assertEquals(.85f, ZeroGlassSettings().amount, 0f)
-        assertEquals(.85f, GlassAppearance().resolvedGlassIntensity, 0f)
-        assertEquals(.85f, normalizeGlassIntensity(Float.NaN), 0f)
-        assertEquals(0f, normalizeGlassIntensity(-1f), 0f)
-        assertEquals(1f, normalizeGlassIntensity(1.1f), 0f)
+        assertEquals(GlassAppearance().resolvedGlassDiffusion, ZeroGlassSettings().amount, 0f)
+        assertEquals(.5f, GlassAppearance().resolvedGlassDiffusion, 0f)
+        assertEquals(.5f, normalizeGlassDiffusion(Float.NaN), 0f)
+        assertEquals(0f, normalizeGlassDiffusion(-1f), 0f)
+        assertEquals(1f, normalizeGlassDiffusion(1.1f), 0f)
         for (i in 0..100) {
             val amount = i / 100f
             val saved = json.decodeFromString<DisplaySetting>("""{"glass_intensity_level":$amount}""")
-            val appearance = GlassAppearance(glassIntensity = saved.glassIntensity)
-            assertEquals(amount, appearance.resolvedGlassIntensity, 0f)
-            assertEquals(0f, appearance.resolvedGlassDiffusion, 0f)
+            val appearance = GlassAppearance(glassDiffusion = saved.glassIntensity)
+            assertEquals(amount, appearance.resolvedGlassDiffusion, 0f)
+            assertEquals(saved.glassIntensity, appearance.glassDiffusion, 0f)
         }
     }
 

@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
 
-import me.rerere.zeroagent.ui.motion.statePulse
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
@@ -22,9 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -258,7 +257,7 @@ fun ChatMessageActionsSheet(
     val review = LocalPendingMessageReview.current
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
     ) {
         Column(
             modifier = Modifier
@@ -390,7 +389,7 @@ fun ChatMessageActionsSheet(
                 }
             }
 
-            if (onShowContext != null) TextButton(onClick = { onDismissRequest(); onShowContext() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_what_did_you_bring_this_time)) }
+            if (onShowContext != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onDismissRequest(); onShowContext() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_what_did_you_bring_this_time)) }
 
             if (onRewrite != null) Card(onClick = {
                 onDismissRequest()
@@ -428,7 +427,7 @@ fun ChatMessageActionsSheet(
 
             if (onToggleFavorite != null) {
                 Card(
-                    modifier = Modifier.statePulse(isFavorite),
+                    modifier = Modifier,
                     onClick = {
                         onDismissRequest()
                         onToggleFavorite()

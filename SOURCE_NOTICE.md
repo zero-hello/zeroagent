@@ -48,16 +48,8 @@ ZeroAgent v3.2.2 的浮動控制項採用以下四個來源。完整授權隨 AP
 
 ### Glasmio
 
-[NEORUAA/Glasmio v0.1.6](https://github.com/NEORUAA/Glasmio/tree/611819ef9d62a65ebe7cff01275d234a450bf958) 採 Apache-2.0，Copyright 2026 NEORUAA。授權與其他作者聲明見 [LICENSE](vendor/glasmio/LICENSE) 及 [THIRD_PARTY_NOTICES.md](vendor/glasmio/THIRD_PARTY_NOTICES.md)。APK 另附 `glasmio/LICENSE` 及 `glasmio/THIRD_PARTY_NOTICES.md`。
+[NEORUAA/Glasmio](https://github.com/NEORUAA/Glasmio/tree/07832192ffc83ca268d17aa97f5efbde59a4ae33) 使用 Apache-2.0。Copyright 2026 NEORUAA。來源樹為 c90f4179ed44a6004014800da5c9722257c84d6f。完整來源見 [vendor/glasmio](vendor/glasmio/)，包含原作者、第三方聲明與授權。APK 另附 third-party/glasmio/LICENSE 及 THIRD_PARTY_NOTICES.md。
 
-- v3.4.3 依上述 v0.1.6 提交直接取回 `InteractiveHighlight.kt`、`HorizontalControlGesture.kt` 與 `NavigationTabMotion.kt`。`GlassControls.kt` 的 `GlasmioSwitch`、`GlasmioSlider`、`GlasmioSegmentedControl` 使用上游的位移、按壓、透鏡與繪製順序。僅保留開關交由父列處理輸入的選項，並為滑桿提供既有推理色帶插槽。`CapturedPress.kt` 將鎖定表面的指標輸入接回 `gestureModifier`。`IosMenus.kt` 支援一般選單指定底板色。`GlassSurface.kt`、`GlassBottomBar.kt` 與其餘五個鎖定檔保留 ZeroAgent `4180e75f` 原檔。
-- `vendor/glasmio/glasmio-core` 的 GlassAppearance 使用 ZeroAgent 主題，出廠霧化設為 0%。
-- `glasmio-glass` 提供 GlasmioBackdropHost、GlassSurface、NativeGlassMipPyramid、NavigationGlassFilter、NativeGlassCompletion、NavigationNativeUnion、NativeControlLens 和液態選單距離場。ZeroAgent 調整共同錄製、霧化端點、Regular 文字區的原生 min/max 與局部 mip 採樣、手勢觀察與亮度節流。`NativeControlLens.kt` 對滑桿、開關和分頁分別調整既有 AIR 位移場的軌道取樣，Switch 和 Slider 仍使用零前景色散。
-- `glasmio-ui` 提供導覽、Switch、Slider、分段控制和 V2 選單。ZeroAgent 改裝分頁提交時機、觸控動態、色彩、按壓與選單錨點。`glasmio-scaffold` 保留捲動縮合及尾端搜尋按鈕，另加固定欄位的背景宿主。`glasmio-preference` 保留偏好元件。Gradle 使用專案 SDK 與 Compose 版本。符號解析器獨立使用 `glasmio-icons:0.1.4`。
-- `glasmio-glass/src/main/cpp/liquid_menu_sdf.cpp` 來自同一提交。兩種架構皆以 Android.mk 從 C++ 原始碼建置 `libglasmio_liquid_menu_sdf.so`，連結時指定 16 KB 頁面對齊。
-
-### 互動與光學移植
-
-- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass/tree/28df770f7a7b4e5aec58b3a27e4e242c72739625) 採 Apache-2.0，Copyright 2025 Kyant。Glasmio 內含 Backdrop 2.0.1 的錄製與效果節點。比對 [2.0.1](https://github.com/Kyant0/AndroidLiquidGlass/tree/65ab177e90e5c1d8c62e70cf7755841982da65f6) 與 kmp 後，`render/RuntimeShader.kt` 採用 kmp 的 Android 色彩長整數與 Skia Extended sRGB 轉換。`InteractiveHighlight.kt`、`GlassSurface.kt`、`GlassBottomBar.kt` 和 `NavigationTabMotion.kt` 沿用上游標註的手勢來源，對照 LiquidButton、LiquidBottomTabs 和 DampedDragAnimation 的按壓、預覽和放手提交。授權見 `androidliquidglass/LICENSE`。
-- [styropyr0/PrismalAGSL v1.0.7](https://github.com/styropyr0/PrismalAGSL/tree/43145e6d509b969536cce12e46a2fef153f81034) 採 MIT，Copyright (c) 2026 Saurav Sajeev。與 [master](https://github.com/styropyr0/PrismalAGSL/tree/a5d466c64b8b3195b083b6ef5630a27dcf9b3794) 對照，`render/DrawBackdropModifier.kt` 採用 PrismalAdaptiveLuminance 的 600 ms 取樣間隔，保留單次 16 × 16 背景探針。API 分級沿用無 RenderEffect、RenderEffect、RuntimeShader 三段能力界線，應用程式最低支援 API 31。`NavigationGlassGeometry.kt` 將內壁寬度限制在短邊半徑 39%。授權見 `prismalagsl/LICENSE`。
-- [Abdullajon1881/LiquidGlass](https://github.com/Abdullajon1881/LiquidGlass/tree/72ad05c49628ea2270116b2943629cd81c0cc496) 採 Apache-2.0，版本依 gradle.properties 為 1.0.0。`NavigationNativeUnion.kt` 對照 liquidglass-core 的 GlassUniforms 和 GlassMath，限制八個形狀並保留 Glasmio 依夾角加權的平滑最小值。`NativeGlassCompletion.kt` 移植 LiquidGlassShaders 的觸控高斯隆起和漸層抖動，適配高密度採樣及預乘透明度。授權見 `liquidglass/LICENSE`。
+- 直接使用 glasmio-core、glass、icons、ui、scaffold、preference。上游保留原路徑、程式與著作權。示範、測試及上游 CI 只隨原始碼保存。
+- [建置適配](gradle/glasmio/) 使用宿主 SDK、NDK、官方 SFCompose 圖示封裝程式及上游 liquid_menu_sdf.cpp。兩個 ABI 都指定 16 KB 原生連結對齊。依賴 SFCompose 0.1.2，詳見上游圖示模組與 [第三方授權](vendor/glasmio/THIRD_PARTY_NOTICES.md)。
+- 舊版採用的 AndroidLiquidGlass、PrismalAGSL、LiquidGlass 第三方授權仍隨附供追溯，相關舊版客製化說明見歷史版本。

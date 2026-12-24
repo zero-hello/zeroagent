@@ -1,5 +1,12 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -60,20 +67,29 @@ fun DocumentWorkbenchPage() {
         }
     }
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
-    Scaffold(topBar = { TopAppBar(title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_documents_and_spreadsheets)) }, navigationIcon = { BackButton() }) }) { padding ->
+    Scaffold(topBar = { GlasmioTopBar(
+        title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_documents_and_spreadsheets),
+        navigation = { BackButton() },
+    ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_generate_content_with_the_current_model_modify))
             Text("模型：${provider?.name ?: "未設定"} · ${model?.displayName.orEmpty()}")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("Markdown", "CSV").forEach { choice ->
-                    FilterChip(selected = format == choice, enabled = !running, onClick = { format = choice }, label = { Text(choice) })
+                    GlasmioButton(
+                        onClick = { format = choice },
+                        modifier = Modifier.semantics { this.selected = format == choice },
+                        emphasis = if (format == choice) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                        size = GlasmioButtonSize.Small,
+                        enabled = !running,
+                    ) { Text(choice) }
                 }
             }
             OutlinedTextField(task, { task = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_document_requirements_raw_information_and_sources)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
-            Button(enabled = !running && provider != null && model != null && task.isNotBlank(), onClick = {
-                val selectedModel = model ?: return@Button
-                val selectedProvider = provider ?: return@Button
+            GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !running && provider != null && model != null && task.isNotBlank(), onClick = {
+                val selectedModel = model ?: return@GlasmioButton
+                val selectedProvider = provider ?: return@GlasmioButton
                 running = true; notice = null
                 val selectedFormat = format
                 job = scope.launch {
@@ -90,12 +106,12 @@ fun DocumentWorkbenchPage() {
                     finally { running = false }
                 }
             }) { Text(if (running) "生成中…" else "生成草稿") }
-            if (running) TextButton(onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_generating)) }
+            if (running) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_generating)) }
             if (generatedAt.isNotBlank()) Text("生成時間：$generatedAt\n模型：$source", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(document, { document = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_edited_content)) }, minLines = 8, modifier = Modifier.fillMaxWidth())
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_of_the_content), style = MaterialTheme.typography.titleLarge)
             SelectionContainer { Text(document.ifBlank { "生成或輸入內容後，可在這裡預覽並選取。" }) }
-            Button(enabled = document.isNotBlank(), onClick = {
+            GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = document.isNotBlank(), onClick = {
                 save.launch("ZeroAgent-${System.currentTimeMillis()}.${if (format == "CSV") "csv" else "md"}")
             }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_files)) }
             notice?.let { Text(it) }

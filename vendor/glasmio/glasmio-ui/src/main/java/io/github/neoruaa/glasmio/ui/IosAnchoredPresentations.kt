@@ -1,6 +1,7 @@
 package io.github.neoruaa.glasmio.ui
 
 import android.view.WindowManager
+import io.github.neoruaa.glasmio.glass.render.SyncOverlayWindowDynamicRange
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +85,8 @@ import io.github.neoruaa.glasmio.core.LocalGlassAppearance
 import io.github.neoruaa.glasmio.core.LocalGlassColors
 import io.github.neoruaa.glasmio.core.glasmioSafeDrawing
 import io.github.neoruaa.glasmio.glass.LocalBlurBackdrop
+import io.github.neoruaa.glasmio.glass.LocalControlLensBackdrop
+import io.github.neoruaa.glasmio.glass.LocalGlassBackdrop
 import io.github.neoruaa.glasmio.glass.NavigationGlassMaterial
 import io.github.neoruaa.glasmio.glass.NavigationGlassOutlineShape
 import io.github.neoruaa.glasmio.glass.navigationGlassBackground
@@ -90,6 +95,8 @@ import io.github.neoruaa.glasmio.glass.rememberNavigationInnerShadows
 import io.github.neoruaa.glasmio.glass.rememberStationaryBackdrop
 import io.github.neoruaa.glasmio.glass.render.Backdrop
 import io.github.neoruaa.glasmio.glass.render.ProvideGlassMaterialContext
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberLayerBackdrop
 import io.github.neoruaa.glasmio.glass.render.drawBackdrop
 import io.github.neoruaa.glasmio.glass.render.effects.blur
 import io.github.neoruaa.glasmio.glass.render.isRuntimeShaderSupported
@@ -106,10 +113,11 @@ private val RtlPopoverBelowFirstSides = listOf(AnchoredSide.Below, AnchoredSide.
 private val PopoverSides = listOf(AnchoredSide.Above, AnchoredSide.Right, AnchoredSide.Below, AnchoredSide.Left)
 private val RtlPopoverSides = listOf(AnchoredSide.Above, AnchoredSide.Left, AnchoredSide.Below, AnchoredSide.Right)
 private val TooltipShape = RoundedCornerShape(9.dp)
-private val PopoverPointerDepth = 9.dp
+internal val PopoverPointerDepth = 9.dp
+internal val PopoverPointerInset = 16.dp
 private val PopoverVerticalPadding = 14.dp
 private val PopoverShadowSpace = 28.dp
-private val PassivePopupProperties = PopupProperties(
+internal val PassivePopupProperties = PopupProperties(
     flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
         WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
     dismissOnBackPress = false,
@@ -345,6 +353,10 @@ private fun GlasmioPopoverPopup(
         var samplingCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
         val sampling = rememberStationaryBackdrop(backdrop, remember { { samplingCoordinates } })
         val fill = if (dark) Color(0xFF202126) else Color(0xFFF6F7FA)
+        val exportedSurface = rememberLayerBackdrop()
+        val flatSurface = rememberCanvasBackdrop(fill)
+        // Export the platter paint only. Capturing the children would feed a lens its own output.
+        val childBackdrop = if (appearance.usesBackdrop) exportedSurface else flatSurface
         val shadowColor = Color.Black.copy(alpha = if (dark) 0.35f else 0.15f)
         val surface = if (placement == null) {
             Modifier
@@ -352,6 +364,7 @@ private fun GlasmioPopoverPopup(
             val opticalShape = remember(shape) { NavigationGlassOutlineShape(shape, bodyInset = PopoverPointerDepth) }
             Modifier.navigationGlassBackground(
                 backdrop = sampling,
+                exportedBackdrop = exportedSurface,
                 shape = { opticalShape },
                 containerColor = fill,
                 navigationMaterial = true,
@@ -363,6 +376,7 @@ private fun GlasmioPopoverPopup(
         } else if (appearance.usesBackdrop) {
             Modifier.drawBackdrop(
                 backdrop = sampling,
+                exportedBackdrop = exportedSurface,
                 shape = { shape },
                 layerBlock = transform,
                 luminanceState = material.luminanceState,
@@ -390,7 +404,12 @@ private fun GlasmioPopoverPopup(
                     .semantics { paneTitle = title },
             ) {
                 ProvideGlassMaterialContext(material) {
-                    CompositionLocalProvider(LocalContentColor provides material.colors.content) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides material.colors.content,
+                        LocalGlassBackdrop provides childBackdrop,
+                        LocalBlurBackdrop provides childBackdrop,
+                        LocalControlLensBackdrop provides childBackdrop,
+                    ) {
                         ProvideTextStyle(bodyStyle) { content() }
                     }
                 }
@@ -421,6 +440,14 @@ private fun Modifier.popoverFallbackRim(shape: PopoverShape, dark: Boolean): Mod
     }
 }
 
+internal fun popoverMotionSpring(expanded: Boolean) = spring<Float>(
+    dampingRatio = if (expanded) 0.8f else 0.85f,
+    stiffness = if (expanded) 332f else 284f,
+    visibilityThreshold = 0.002f,
+)
+
+internal fun popoverMotionScale(progress: Float): Float = 0.02f + 0.98f * progress
+
 @Composable
 private fun AnchoredPopup(
     visible: Boolean,
@@ -438,11 +465,7 @@ private fun AnchoredPopup(
     val progress by transition.animateFloat(
         transitionSpec = {
             if (tooltip) tween(durationMillis = if (targetState) 150 else 100)
-            else spring(
-                dampingRatio = if (targetState) 0.8f else 0.85f,
-                stiffness = if (targetState) 332f else 284f,
-                visibilityThreshold = 0.002f,
-            )
+            else popoverMotionSpring(targetState)
         },
         label = "Anchor scale",
     ) { if (it) 1f else 0f }
@@ -465,7 +488,9 @@ private fun AnchoredPopup(
     val left = safe.getLeft(density, direction) + edge
     val right = safe.getRight(density, direction) + edge
     val top = safe.getTop(density) + edge
-    val bottom = safe.getBottom(density) + edge
+    var popupImeBottom by remember { mutableIntStateOf(0) }
+    val hostImeBottom = if (tooltip) 0 else WindowInsets.ime.getBottom(density)
+    val bottom = maxOf(safe.getBottom(density), hostImeBottom, popupImeBottom) + edge
     val bounds = with(density) {
         DpSize(
             (window.width - left - right - baseGutter * 2).coerceAtLeast(1).toDp(),
@@ -473,7 +498,7 @@ private fun AnchoredPopup(
         )
     }
     val separation = with(density) { (if (tooltip) 7.dp else pointerSpace).roundToPx() }
-    val pointerInset = with(density) { if (tooltip) 0 else 16.dp.roundToPx() }
+    val pointerInset = with(density) { if (tooltip) 0 else PopoverPointerInset.roundToPx() }
     var anchorCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // Read the same parent coordinates as Popup so its position provider can identify the space used.
     Layout(
@@ -547,6 +572,7 @@ private fun AnchoredPopup(
             clippingEnabled = false,
         ),
     ) {
+        SyncOverlayWindowDynamicRange(hostView = view)
         val dismissGutter = if (visible && onDismissRequest != null) {
             Modifier.pointerInput(onDismissRequest, baseShadowPx, pointerPx) {
                 awaitEachGesture {
@@ -564,8 +590,10 @@ private fun AnchoredPopup(
         val transform: GraphicsLayerScope.() -> Unit = {
             val frame = placement
             val fraction = progress
-            val startScale = if (tooltip) 0.96f else 0.02f
-            scaleX = startScale + (1f - startScale) * fraction
+            scaleX = if (tooltip) {
+                val startScale = 0.96f
+                startScale + (1f - startScale) * fraction
+            } else popoverMotionScale(fraction)
             scaleY = scaleX
             if (!tooltip && frame != null && size.width > 0f && size.height > 0f) {
                 val pivot = frame.tip - frame.body.topLeft + IntOffset(pointerPx, pointerPx)

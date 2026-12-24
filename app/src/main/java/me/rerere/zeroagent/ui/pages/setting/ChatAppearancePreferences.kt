@@ -1,11 +1,16 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
@@ -57,7 +62,12 @@ private fun ChoiceGroup(title: String, key: String, default: String, values: Lis
         Text(title, style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             values.forEach { (value, label) ->
-                FilterChip(selected = selected == value, onClick = { LabPreferences.set(context, key, value); selected = value }, label = { Text(label) })
+                GlasmioButton(
+                    onClick = { LabPreferences.set(context, key, value); selected = value },
+                    modifier = Modifier.semantics { this.selected = selected == value },
+                    emphasis = if (selected == value) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                    size = GlasmioButtonSize.Small,
+                ) { Text(label) }
             }
         }
     }

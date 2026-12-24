@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
@@ -238,24 +236,24 @@ private fun WorkspacePickerListItem(
         workspaces.find { it.id == assistant.workspaceId?.toString() }
     }
 
-    ListItem(
-        leadingContent = {
+    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+        leading = {
             Icon(
                 imageVector = ZeroIcons.Code,
                 contentDescription = stringResource(R.string.assistant_page_workspace),
             )
         },
-        headlineContent = {
+        titleContent = {
             Text(stringResource(R.string.assistant_page_workspace))
         },
-        supportingContent = {
+        subtitleContent = {
             Text(
                 text = boundWorkspace?.name ?: stringResource(R.string.assistant_page_workspace_unbound),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        trailingContent = {
+        trailing = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -277,9 +275,6 @@ private fun WorkspacePickerListItem(
                 }
             }
         },
-        colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
         modifier = Modifier
             .clip(MaterialTheme.shapes.large)
             .clickable { showSheet = true },
@@ -318,7 +313,7 @@ private fun InjectionQuickConfigSheet(
     onDismiss: () -> Unit,
     onDismissAll: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
     val navController = LocalNavController.current
 
     ModalBottomSheet(

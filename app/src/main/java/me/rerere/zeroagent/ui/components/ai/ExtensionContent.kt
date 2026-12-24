@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,12 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,18 +46,17 @@ fun ModeInjectionsContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(modeInjections, key = { it.id }) { injection ->
-            ListItem(
-                headlineContent = {
+            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                titleContent = {
                     Text(injection.name.ifBlank { stringResource(R.string.extension_content_unnamed) })
                 },
-                trailingContent = {
+                trailing = {
                     Switch(
                         checked = selectedIds.contains(injection.id),
                         onCheckedChange = { checked -> onToggle(injection.id, checked) }
                     )
                 },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            )
+                )
         }
         if (onManage != null) {
             item {
@@ -80,11 +79,11 @@ fun LorebooksContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(lorebooks, key = { it.id }) { lorebook ->
-            ListItem(
-                headlineContent = {
+            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                titleContent = {
                     Text(lorebook.name.ifBlank { stringResource(R.string.extension_content_unnamed_lorebook) })
                 },
-                supportingContent = if (lorebook.description.isNotBlank()) {
+                subtitleContent = if (lorebook.description.isNotBlank()) {
                     {
                         Text(
                             text = lorebook.description,
@@ -93,14 +92,13 @@ fun LorebooksContent(
                         )
                     }
                 } else null,
-                trailingContent = {
+                trailing = {
                     Switch(
                         checked = selectedIds.contains(lorebook.id),
                         onCheckedChange = { checked -> onToggle(lorebook.id, checked) }
                     )
                 },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            )
+                )
         }
         if (onManage != null) {
             item {
@@ -123,9 +121,9 @@ fun SkillsContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(skills, key = { it.skillDir.absolutePath }) { skill ->
-            ListItem(
-                headlineContent = { Text(skill.name) },
-                supportingContent = if (skill.description.isNotBlank()) {
+            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                titleContent = { Text(skill.name) },
+                subtitleContent = if (skill.description.isNotBlank()) {
                     {
                         Text(
                             text = skill.description,
@@ -134,14 +132,13 @@ fun SkillsContent(
                         )
                     }
                 } else null,
-                trailingContent = {
+                trailing = {
                     Switch(
                         checked = enabledSkills.contains(skill.name),
                         onCheckedChange = { checked -> onToggle(skill.name, checked) }
                     )
                 },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            )
+                )
         }
         if (onManage != null) {
             item {
@@ -164,11 +161,11 @@ fun QuickMessagesContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(quickMessages, key = { it.id }) { quickMessage ->
-            ListItem(
-                headlineContent = {
+            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                titleContent = {
                     Text(quickMessage.title.ifBlank { stringResource(R.string.extension_content_unnamed) })
                 },
-                supportingContent = if (quickMessage.content.isNotBlank()) {
+                subtitleContent = if (quickMessage.content.isNotBlank()) {
                     {
                         Text(
                             text = quickMessage.content,
@@ -178,14 +175,13 @@ fun QuickMessagesContent(
                         )
                     }
                 } else null,
-                trailingContent = {
+                trailing = {
                     Switch(
                         checked = selectedIds.contains(quickMessage.id),
                         onCheckedChange = { checked -> onToggle(quickMessage.id, checked) }
                     )
                 },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            )
+                )
         }
     }
 }
@@ -198,7 +194,7 @@ private fun ManageButton(onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.End,
     ) {
-        TextButton(shapes = ButtonDefaults.shapes(), onClick = onClick) {
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClick) {
             Icon(Lucide.ExternalLink, contentDescription = null, modifier = Modifier.size(16.dp))
             Text(
                 text = stringResource(R.string.extension_content_manage),
@@ -228,7 +224,7 @@ fun ExtensionEmptyState(
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         )
         if (buttonText != null && onAction != null) {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onAction) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onAction) {
                 Icon(ZeroIcons.Link, contentDescription = null)
                 Text(buttonText)
             }

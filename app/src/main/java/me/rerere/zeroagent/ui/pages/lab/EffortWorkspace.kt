@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.lab
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -11,10 +17,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,13 +79,13 @@ internal fun ConversationNotesWorkspace(
     Text(if (captureTodo) "挑一個聊天室找出明確提到的事情和日期。確認後只會加入待辦清單，沒有建立提醒或行程。"
         else "整理聊天背景、進度與下一步。確認摘要後，可放進新聊天室的輸入框。")
     if (currentConversationId == null) conversations.filterNot { ChatPrivacy.chatLocked(context, it.id) }.take(30).forEach { conversation ->
-        TextButton(onClick = { selected = conversation.id.toString(); source = ""; savedSummary = ""; result = ""; notice = "" }) {
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selected = conversation.id.toString(); source = ""; savedSummary = ""; result = ""; notice = "" }) {
             Text((if (conversation.id.toString() == selected) "● " else "○ ") + conversation.title.ifBlank { "未命名對話" })
         }
     }
     if (selected != null && source.isBlank()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_is_currently_no_dialogue_language_available))
     if (savedSummary.isNotBlank()) {
-        TextButton(onClick = {
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
             result = savedSummary.take(12_000)
             notice = "已載入裝置保存的長對話摘要。請確認是否還有新的進度需要補上。"
         }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_a_summary_that_has_been_automatically)) }
@@ -99,7 +103,7 @@ internal fun ConversationNotesWorkspace(
     }
     if (result.isNotBlank()) {
         WorkspaceField(result, { result = it }, if (captureTodo) "逐行確認待辦" else "接力摘要", minLines = 5, cap = 12_000)
-        FilledTonalButton(onClick = {
+        GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
             if (captureTodo) {
                 val added = result.lineSequence().map { it.trim().removePrefix("- ") }.filter { it.isNotBlank() }.take(24)
                     .map { LocalTodo(Uuid.random().toString(), it.take(500)) }.toList()
@@ -127,7 +131,7 @@ internal fun LocalTodoList() {
     for (item in todos) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Checkbox(item.checked, { checked -> saveTodos(context, localTodos(context).map { if (it.id == item.id) it.copy(checked = checked) else it }) })
         Text(item.title, Modifier.weight(1f))
-        TextButton(onClick = { saveTodos(context, localTodos(context).filterNot { it.id == item.id }) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { saveTodos(context, localTodos(context).filterNot { it.id == item.id }) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) }
     }
 }
 
@@ -162,7 +166,7 @@ internal fun FocusWorkspace() {
     if (running) {
         val remaining = (end - clock) / 1_000
         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_min_sec, LabPreferences.get(context, FOCUS_TITLE), remaining / 60, remaining % 60))
-        TextButton(onClick = { stopFocus(context); end = 0L }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_this_timekeeping)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { stopFocus(context); end = 0L }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_this_timekeeping)) }
     } else {
         if (end > 0L) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_time_of_focus_is_over_you))
         Button(enabled = title.isNotBlank() && (minutes.toIntOrNull()?.let { it in 1..180 } == true), onClick = {
@@ -232,7 +236,12 @@ internal fun VoiceDraftWorkspace() {
     WorkspaceField(raw, { raw = it }, "辨識原文", minLines = 4, cap = 8_000)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("訊息", "待辦草稿", "順稿").forEach { item ->
-            androidx.compose.material3.FilterChip(kind == item, { kind = item }, { Text(item) })
+            GlasmioButton(
+                onClick = { kind = item },
+                modifier = Modifier.semantics { this.selected = kind == item },
+                emphasis = if (kind == item) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                size = GlasmioButtonSize.Small,
+            ) { Text(item) }
         }
     }
     ConfirmModelAction("整理原文", "會送出你目前看到的辨識文字。", call != null && raw.isNotBlank()) {
@@ -240,7 +249,7 @@ internal fun VoiceDraftWorkspace() {
     }
     if (revised.isNotBlank()) {
         WorkspaceField(revised, { revised = it }, "整理後的草稿", minLines = 4, cap = 8000)
-        TextButton(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = revised)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = revised)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
     }
-    TextButton(enabled = raw.isNotBlank() || revised.isNotBlank(), onClick = { raw = ""; revised = ""; notice = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_draft)) }
+    GlasmioButton(size = GlasmioButtonSize.Small, enabled = raw.isNotBlank() || revised.isNotBlank(), onClick = { raw = ""; revised = ""; notice = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_draft)) }
 }

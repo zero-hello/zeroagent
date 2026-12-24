@@ -79,17 +79,30 @@ fun ZeroTextField(
         }
     }
     DisposableEffect(Unit) { onDispose { if (editor.composition == null) submit() } }
-    OutlinedTextField(
-        value = editor,
-        onValueChange = { next ->
+    val edit: (TextFieldValue) -> Unit = { next ->
             if (next.text != editor.text) unapplied = next.text != lastSubmitted
             editor = next
             if (!debouncePersistence) submit()
-        },
-        modifier = modifier.onFocusChanged { state ->
+    }
+    val fieldModifier = modifier.onFocusChanged { state ->
             if (focused && !state.isFocused) submit()
             focused = state.isFocused
-        },
+    }
+    if (singleLine && !readOnly && !isError && leadingIcon == null && prefix == null && suffix == null &&
+        supportingText == null && placeholder == null && interactionSource == null && textStyle == LocalTextStyle.current
+    ) {
+        Column(fieldModifier) {
+            label?.invoke()
+            io.github.neoruaa.glasmio.ui.GlasmioTextField(
+                value = editor, onValueChange = edit, enabled = enabled, trailing = trailingIcon,
+                visualTransformation = visualTransformation, keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
+            )
+        }
+        return
+    }
+    OutlinedTextField(
+        value = editor, onValueChange = edit, modifier = fieldModifier,
         enabled = enabled, readOnly = readOnly, textStyle = textStyle, label = label,
         placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
         prefix = prefix, suffix = suffix, supportingText = supportingText, isError = isError,
@@ -128,35 +141,15 @@ fun ZeroSlider(
     steps: Int = 0, onValueChangeFinished: (() -> Unit)? = null,
     colors: SliderColors = SliderDefaults.colors(), interactionSource: MutableInteractionSource? = null,
 ) {
-    val feedback = rememberZeroFeedback()
-    val backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surface)
-    val range = valueRange.endInclusive - valueRange.start
     require(steps >= 0)
-    fun snap(input: Float): Float {
-        if (steps == 0) return input
-        val intervals = steps + 1
-        val fraction = ((input - valueRange.start) / range).coerceIn(0f, 1f)
-        return valueRange.start + (fraction * intervals).roundToInt() * range / intervals
+    val track = remember(steps) {
+        if (steps > 0) io.github.neoruaa.glasmio.ui.GlasmioSliderTrackConfiguration(numberOfTicks = steps + 2) else null
     }
-    var current by remember(valueRange, steps) { mutableFloatStateOf(value) }
-    var dragging by remember(valueRange, steps) { mutableStateOf(false) }
     GlasmioSlider(
-        modifier = modifier.heightIn(min = 48.dp),
-        value = if (dragging) current else value,
-        valueRange = valueRange,
-        enabled = enabled,
-        backdrop = backdrop,
-        onValueChange = { raw ->
-            val next = snap(raw)
-            if (steps > 0 && next != (if (dragging) current else value)) feedback(ZeroFeedbackEvent.Step)
-            current = next
-            dragging = true
-            onValueChange(next)
-        },
-        onValueChangeFinished = {
-            dragging = false
-            onValueChangeFinished?.invoke()
-        },
+        modifier = modifier.heightIn(min = 48.dp), value = value, valueRange = valueRange,
+        enabled = enabled, backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surface),
+        trackConfiguration = track, onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
     )
 }
 
@@ -165,7 +158,7 @@ fun ZeroProgressIndicator(
     modifier: Modifier = Modifier, color: Color = ZeroTheme.colors.accentOlive,
     strokeWidth: Dp = 2.dp, trackColor: Color = ZeroTheme.colors.borderSubtle,
     strokeCap: StrokeCap = StrokeCap.Round,
-) = CircularProgressIndicator(modifier, color, strokeWidth, trackColor, strokeCap)
+) = io.github.neoruaa.glasmio.ui.GlasmioActivityIndicator(modifier, color)
 
 @Composable
 fun ZeroProgressIndicator(
@@ -177,7 +170,7 @@ fun ZeroProgressIndicator(
 @Composable
 fun ZeroToast(data: SnackbarData, modifier: Modifier = Modifier) {
     val c = ZeroTheme.colors
-    ZeroGlassSurface(modifier, castShadow = true) {
+    ZeroGlassSurface(modifier) {
         Snackbar(data, shape = CircleShape, containerColor = Color.Transparent,
             contentColor = c.textPrimary, actionColor = c.textPrimary,
             actionContentColor = c.textPrimary, dismissActionContentColor = c.textSecondary)
@@ -207,7 +200,7 @@ fun ZeroToast(
     content: @Composable () -> Unit,
 ) {
     val colors = ZeroTheme.colors
-    ZeroGlassSurface(modifier, castShadow = true) {
+    ZeroGlassSurface(modifier) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val dot = when (tone) {

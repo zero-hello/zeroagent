@@ -1,8 +1,11 @@
 package me.rerere.zeroagent.ui.pages.search
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
@@ -18,21 +21,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,8 +94,8 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
             title = { Text(stringResource(R.string.search_page_rebuild_index)) },
             text = { Text(stringResource(R.string.search_page_rebuild_index_desc)) },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showRebuildDialog = false
                         vm.rebuildIndex()
                     }
@@ -106,7 +104,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showRebuildDialog = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showRebuildDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -163,32 +161,17 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                 ),
             )
 
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 8.dp),
-            ) {
-                MessageSearchScope.entries.forEachIndexed { index, scope ->
-                    SegmentedButton(
-                        selected = vm.searchScope == scope,
-                        onClick = { vm.onScopeChange(scope) },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = MessageSearchScope.entries.size,
-                        ),
-                    ) {
-                        Text(
-                            stringResource(
+            GlasmioSegmentedControl(
+                items = MessageSearchScope.entries.map { scope -> scope to stringResource(
                                 when (scope) {
                                     MessageSearchScope.CURRENT_ASSISTANT -> R.string.search_page_scope_current_assistant
                                     MessageSearchScope.ALL_ASSISTANTS -> R.string.search_page_scope_all_assistants
                                 }
-                            )
-                        )
-                    }
-                }
-            }
+                            ) },
+                selected = vm.searchScope,
+                onSelected = { scope -> vm.onScopeChange(scope) },
+                modifier = Modifier .fillMaxWidth() .padding(horizontal = 16.dp) .padding(bottom = 8.dp),
+            )
 
             Box(modifier = Modifier.weight(1f)) {
                 if (vm.isLoading || vm.isRebuilding) {

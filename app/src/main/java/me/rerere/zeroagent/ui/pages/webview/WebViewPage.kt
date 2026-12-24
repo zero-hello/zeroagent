@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.webview
 
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
 import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -18,9 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +70,7 @@ fun WebViewPage(url: String, contentId: String) {
     }
 
     var showConsoleSheet by remember { mutableStateOf(false) }
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
 
     BackHandler(state.canGoBack) {
         state.goBack()
@@ -79,17 +78,10 @@ fun WebViewPage(url: String, contentId: String) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,
-                title = {
-                    Text(
-                        text = state.pageTitle?.takeIf { it.isNotEmpty() } ?: state.currentUrl
+            GlasmioTopBar(
+                title = state.pageTitle?.takeIf { it.isNotEmpty() } ?: state.currentUrl
                         ?: "",
-                        maxLines = 1,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                },
-                navigationIcon = {
+                navigation = {
                     BackButton()
                 },
                 actions = {
@@ -117,7 +109,7 @@ fun WebViewPage(url: String, contentId: String) {
                             },
                         ),
                     )
-                }
+                },
             )
         }
     ) {

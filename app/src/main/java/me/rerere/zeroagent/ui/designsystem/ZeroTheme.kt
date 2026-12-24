@@ -112,7 +112,7 @@ object ZeroTheme {
         val scheme = remember(colors, isDark) { colors.asMaterialColors(isDark) }
         val appearance = rememberZeroAppearance()
         PreloadZeroFeedback(appearance.soundEnabled)
-        MaterialTheme(colorScheme = scheme, typography = ZeroFlowTypography, shapes = zeroShapes) {
+        io.github.neoruaa.glasmio.core.GlasmioTheme(isDark = isDark, colorScheme = scheme, typography = ZeroFlowTypography) {
             CompositionLocalProvider(
                 palette provides colors,
                 LocalGlassColors provides remember(isDark, colors) {
@@ -131,9 +131,13 @@ object ZeroTheme {
                 LocalTextSelectionColors provides TextSelectionColors(colors.accentOlive, colors.accentOlive.copy(alpha = .25f)),
                 LocalTonalElevationEnabled provides false,
                 LocalRippleConfiguration provides null,
-                LocalIndication provides remember(colors.textPrimary) { ZeroIndication(colors.textPrimary) },
-                content = content,
-            )
+            ) {
+                // A standalone screen has no page capture. Route overlays replace this local source.
+                io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider(
+                    io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop(colors.background),
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -159,44 +163,4 @@ private fun ZeroColors.asMaterialColors(isDark: Boolean): ColorScheme {
         error = destructive, onError = background,
         errorContainer = destructiveSubtle, onErrorContainer = destructive,
     )
-}
-
-private val zeroShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(20.dp),
-)
-
-private data class ZeroIndication(private val ink: Color) : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node(), DrawModifierNode {
-        private val presses = mutableSetOf<PressInteraction.Press>()
-        private val focuses = mutableSetOf<FocusInteraction.Focus>()
-
-        override fun onAttach() {
-            coroutineScope.launch {
-                interactionSource.interactions.collect { event ->
-                    when (event) {
-                        is PressInteraction.Press -> presses.add(event)
-                        is PressInteraction.Release -> presses.remove(event.press)
-                        is PressInteraction.Cancel -> presses.remove(event.press)
-                        is FocusInteraction.Focus -> focuses.add(event)
-                        is FocusInteraction.Unfocus -> focuses.remove(event.focus)
-                        else -> Unit
-                    }
-                    invalidateDraw()
-                }
-            }
-        }
-
-        override fun onDetach() {
-            presses.clear()
-            focuses.clear()
-        }
-
-        override fun ContentDrawScope.draw() {
-            if (presses.isEmpty()) drawContent() else scale(.985f) { this@draw.drawContent() }
-            val radius = CornerRadius(8.dp.toPx())
-            if (focuses.isNotEmpty()) drawRoundRect(ink.copy(alpha = .55f), cornerRadius = radius, style = Stroke(1.dp.toPx()))
-        }
-    }
 }

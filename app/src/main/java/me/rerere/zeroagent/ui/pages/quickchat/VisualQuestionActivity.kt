@@ -1,5 +1,17 @@
 package me.rerere.zeroagent.ui.pages.quickchat
 
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.app.Activity
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -100,7 +112,7 @@ private fun CaptureQuestion(onClose: () -> Unit) {
         try { permit.launch(context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) }
         catch (_: Exception) { error = "此裝置無法分享畫面。" }
     }
-    error?.let { AlertDialog(onDismissRequest = onClose, confirmButton = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } }, text = { Text(it) }) }
+    error?.let { AlertDialog(onDismissRequest = onClose, confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } }, text = { Text(it) }) }
     snapshot?.let { SelectionOverlay(it, onClose) }
 }
 
@@ -234,10 +246,10 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
                     Text(if (cropped != null) "只傳送選取範圍" else if (freehand) "圈出要詢問的範圍" else "拖曳框選畫面",
                         style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f, fill = false))
-                    TextButton({ freehand = !freehand; rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) {
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { freehand = !freehand; rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) {
                         Text(if (freehand) "改框選" else "改圈選")
                     }
-                    TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
+                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
                 }
             }
             if (cropped != null) ZeroGlassSurface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
@@ -246,21 +258,30 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (target == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enable_a_model_that_supports_image_input)) else {
                         Box {
-                            TextButton({ choosing = true }, enabled = !busy) {
-                                Text(target.first.name + " · " + target.second.displayName.ifBlank { target.second.modelId } + "  ▾")
-                            }
-                            me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(choosing, { choosing = false }) {
-                                choices.forEach { (p, m) -> DropdownMenuItem(text = { Text(p.name + " · " + m.displayName.ifBlank { m.modelId }) },
-                                    onClick = { modelId = m.id; choosing = false; answer = "" }) }
+                            GlasmioMenu(
+                                expanded = choosing, onExpandedChange = { choosing = it },
+                                itemCount = choices.size,
+                                backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+                                keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                                anchor = { toggle ->
+                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { toggle() }, enabled = !busy) {
+                                        Text(target.first.name + " · " + target.second.displayName.ifBlank { target.second.modelId } + "  ▾")
+                                    }
+                                },
+                            ) { _, _ ->
+                                choices.forEach { (p, m) -> GlasmioMenuItem(
+                                    title = p.name + " · " + m.displayName.ifBlank { m.modelId },
+                                    onClick = { modelId = m.id; choosing = false; answer = "" },
+                                ) }
                             }
                         }
                         if (answer.isNotBlank()) SelectionContainer { Text(answer) }
                         OutlinedTextField(question, { question = it.take(500) }, Modifier.fillMaxWidth(),
                             placeholder = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_want_to_know_what_s_in_the)) }, maxLines = 3, enabled = !busy)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton({ rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_again)) }
-                            TextButton(voice, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_voice)) }
-                            Button(::ask, enabled = !busy) { Text(if (busy) "詢問中…" else "詢問") }
+                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_again)) }
+                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = voice, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_voice)) }
+                            GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = ::ask, enabled = !busy) { Text(if (busy) "詢問中…" else "詢問") }
                         }
                     }
                 }

@@ -1,8 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+
 import me.rerere.zeroagent.ui.motion.contentReveal
 
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -26,9 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -325,7 +324,7 @@ private fun SearchTestSection(
                 }
             }
 
-            if (testing) TextButton(shapes = ButtonDefaults.shapes(), onClick = { testJob?.cancel() }) {
+            if (testing) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { testJob?.cancel() }) {
                 Text(stringResource(R.string.zeroagent_search_cancel))
             }
 
@@ -405,21 +404,14 @@ internal fun TavilyOptions(
         }
     ) {
         val depthOptions = listOf("basic", "advanced")
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            depthOptions.forEachIndexed { index, depth ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = depthOptions.size),
-                    onClick = {
+        GlasmioSegmentedControl(
+            items = depthOptions.map { depth -> depth to depth.replaceFirstChar { it.uppercase() } },
+            selected = options.depth,
+            onSelected = { depth ->
                         onUpdateOptions(options.copy(depth = depth))
                     },
-                    selected = options.depth == depth
-                ) {
-                    Text(depth.replaceFirstChar { it.uppercase() })
-                }
-            }
-        }
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -478,17 +470,12 @@ internal fun DoubaoOptions(
 
     FormItem(label = { Text(stringResource(R.string.zeroagent6_mode)) }) {
         val modes = DoubaoSearchMode.entries
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            modes.forEachIndexed { index, mode ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-                    onClick = { onUpdateOptions(options.copy(mode = mode)) },
-                    selected = options.mode == mode
-                ) {
-                    Text(mode.name.lowercase().replaceFirstChar(Char::uppercase))
-                }
-            }
-        }
+        GlasmioSegmentedControl(
+            items = modes.map { mode -> mode to mode.name.lowercase().replaceFirstChar(Char::uppercase) },
+            selected = options.mode,
+            onSelected = { mode -> onUpdateOptions(options.copy(mode = mode)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -593,21 +580,14 @@ internal fun SearchLinkUpOptions(
         }
     ) {
         val depthOptions = listOf("standard", "deep")
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            depthOptions.forEachIndexed { index, depth ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = depthOptions.size),
-                    onClick = {
+        GlasmioSegmentedControl(
+            items = depthOptions.map { depth -> depth to depth.replaceFirstChar { it.uppercase() } },
+            selected = options.depth,
+            onSelected = { depth ->
                         onUpdateOptions(options.copy(depth = depth))
                     },
-                    selected = options.depth == depth
-                ) {
-                    Text(depth.replaceFirstChar { it.uppercase() })
-                }
-            }
-        }
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -877,21 +857,14 @@ internal fun LegacySearchOptions(
         }
     ) {
         val depthOptions = listOf("standard", "deep")
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            depthOptions.forEachIndexed { index, depth ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = depthOptions.size),
-                    onClick = {
+        GlasmioSegmentedControl(
+            items = depthOptions.map { depth -> depth to depth.replaceFirstChar { it.uppercase() } },
+            selected = options.depth,
+            onSelected = { depth ->
                         onUpdateOptions(options.copy(depth = depth))
                     },
-                    selected = options.depth == depth
-                ) {
-                    Text(depth.replaceFirstChar { it.uppercase() })
-                }
-            }
-        }
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

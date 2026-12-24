@@ -70,11 +70,11 @@ internal fun IosSheetText(
     val darkSecondaryDirect = useMaterial &&
         role == IosSheetTextRole.Secondary &&
         context?.isDark == true &&
-        context.vibrancy >= 1f &&
+        context.fullyVibrant &&
         context.directBackplateVisible &&
         backdrop != null
     val material = useMaterial && !plainBlack && !plainWhite && !darkSecondaryDirect &&
-        context != null && backdrop != null && context.vibrancy > 0f
+        context != null && backdrop != null && context.hasVibrancy
     Text(
         text = text,
         modifier = when {
@@ -297,8 +297,7 @@ private class SheetTextMaterialNode(
             }
         }
         if (vibrant > 0f) {
-            // Keep the two carriers separate during a controller dismissal. The
-            // backdrop matrix is constant; only the new white carrier's mask grows.
+            // Blend the semantic and vibrant carriers with the sheet material progress.
             vibrantPaint.alpha = vibrant
             canvas.saveLayer(bounds, vibrantPaint)
             try {

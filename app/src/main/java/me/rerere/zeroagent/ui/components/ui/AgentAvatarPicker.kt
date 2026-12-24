@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -76,19 +80,16 @@ internal fun EditableAgentAvatar(name: String, avatar: Avatar, modifier: Modifie
     if (!open) return
     ZeroAgentModalBottomSheet(
         onDismissRequest = { open = false },
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
     ) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(editLabel, style = MaterialTheme.typography.titleLarge)
-            Button(onClick = {
+            GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
                 importFailed = false
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.agent_avatar_photo)) }
-            TextButton(onClick = {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
                 onUpdate(Avatar.Dummy)
                 open = false
             }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.agent_avatar_restore)) }

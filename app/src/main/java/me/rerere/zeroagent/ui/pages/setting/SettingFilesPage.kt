@@ -1,6 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.clickable
@@ -26,7 +31,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -34,11 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,8 +108,8 @@ fun SettingFilesPage(
             title = { Text(stringResource(R.string.setting_files_page_delete_file_title)) },
             text = { Text(target.displayName) },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         scope.launch {
                             val ok = filesManager.delete(target.id, deleteFromDisk = true)
                             if (ok) {
@@ -124,7 +125,7 @@ fun SettingFilesPage(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { pendingDelete = null }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingDelete = null }) {
                     Text(stringResource(R.string.setting_files_page_cancel_action))
                 }
             }
@@ -132,10 +133,7 @@ fun SettingFilesPage(
     }
 
     if (showCleanSheet) {
-        val sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
+        val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
         ModalBottomSheet(
             onDismissRequest = { showCleanSheet = false },
             sheetState = sheetState,
@@ -192,7 +190,7 @@ fun SettingFilesPage(
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
         ) {
-            TextButton(onClick = { showStorageOverview = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_storage_overview)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showStorageOverview = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_storage_overview)) }
             FolderRow(
                 folders = folders,
                 selectedFolder = selectedFolder,
@@ -287,8 +285,8 @@ private fun CleanFilesSheet(
             }
         }
 
-        TextButton(
-            shapes = ButtonDefaults.shapes(), onClick = onClean,
+        GlasmioButton(size = GlasmioButtonSize.Small,
+            onClick = onClean,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
@@ -312,11 +310,12 @@ private fun FolderRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         folders.forEach { folder ->
-            FilterChip(
-                selected = selectedFolder == folder,
+            GlasmioButton(
                 onClick = { onFolderSelected(folder) },
-                label = { Text(folderDisplayName(folder)) }
-            )
+                modifier = Modifier.semantics { this.selected = selectedFolder == folder },
+                emphasis = if (selectedFolder == folder) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                size = GlasmioButtonSize.Small,
+            ) { Text(folderDisplayName(folder)) }
         }
     }
 }

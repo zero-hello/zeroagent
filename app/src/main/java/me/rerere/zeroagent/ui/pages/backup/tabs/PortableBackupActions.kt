@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -120,8 +122,8 @@ internal fun PortableBackupActions() {
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_the_chat_rooms_and_preferences_you))
-        TextButton(enabled = !busy, onClick = { choosingExport = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_and_export)) }
-        TextButton(enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { choosingExport = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_and_export)) }
+        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_backup_and_preview))
         }
         if (busy) CircularProgressIndicator()
@@ -161,13 +163,13 @@ internal fun PortableBackupActions() {
                 }
             },
             confirmButton = {
-                TextButton(enabled = available.any { it.id in selected } || includeDisplay || includePreferences || selectedFeatures.any { it.available(context) }, onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small, enabled = available.any { it.id in selected } || includeDisplay || includePreferences || selectedFeatures.any { it.available(context) }, onClick = {
                     selected = selected.intersect(available.map { it.id }.toSet())
                     choosingExport = false
                     export.launch("ZeroAgent-聊天備份.zip")
                 }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export)) }
             },
-            dismissButton = { TextButton(onClick = { choosingExport = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { choosingExport = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
     preview?.let { backup ->
@@ -187,14 +189,14 @@ internal fun PortableBackupActions() {
                     if (restoreChats && backup.matches > 0) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_merger_will_save_a_duplicate_chat))
                     if (restoreChats && backup.lockedMatches > 0) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_locked_matching_chats_you_can_merge_as, backup.lockedMatches))
                     if (busy) CircularProgressIndicator()
-                    if (!busy) TextButton(onClick = { preview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
+                    if (!busy) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { preview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy, onClick = { applyImport(false) }) { Text(if (restoreChats && backup.matches > 0) "合併" else "匯入") }
+                GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { applyImport(false) }) { Text(if (restoreChats && backup.matches > 0) "合併" else "匯入") }
             },
             dismissButton = if ((!restoreChats || backup.lockedMatches == 0) && ((restoreChats && backup.matches > 0) || backup.payload.featureData != null)) {
-                { TextButton(enabled = !busy, onClick = { applyImport(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_matching_data)) } }
+                { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { applyImport(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_matching_data)) } }
             } else null,
         )
     }

@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,10 +18,8 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -154,8 +154,8 @@ fun CodexProviderConfigure(
                 text = stringResource(R.string.codex_accounts_count, accounts.size),
                 style = MaterialTheme.typography.titleMedium,
             )
-            OutlinedButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(
+                onClick = {
                     scope.launch {
                         repository.refreshAll()
                     }
@@ -249,8 +249,8 @@ private fun CodexAccountCard(
             title = { Text(stringResource(R.string.codex_remove_account_title)) },
             text = { Text(stringResource(R.string.codex_remove_account_message)) },
             confirmButton = {
-                TextButton(
-                    shapes = ButtonDefaults.shapes(), onClick = {
+                GlasmioButton(size = GlasmioButtonSize.Small,
+                    onClick = {
                         showDeleteConfirmation = false
                         onDelete()
                     }
@@ -262,7 +262,7 @@ private fun CodexAccountCard(
                 }
             },
             dismissButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirmation = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirmation = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -333,13 +333,13 @@ private fun CodexAccountCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onRefresh) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onRefresh) {
                     Text(stringResource(R.string.codex_refresh))
                 }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onReauthenticate) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onReauthenticate) {
                     Text(stringResource(R.string.codex_reauthenticate))
                 }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showDeleteConfirmation = true }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirmation = true }) {
                     Text(
                         stringResource(R.string.delete),
                         color = MaterialTheme.colorScheme.error,

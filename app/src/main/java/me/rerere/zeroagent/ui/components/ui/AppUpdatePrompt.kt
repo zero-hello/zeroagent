@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,7 +121,7 @@ internal fun AppUpdatePrompt(disabledUntil: Long, onboarding: Boolean = false) {
                     })
                 }
             },
-            confirmButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.ok)) } },
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = close) { Text(stringResource(android.R.string.ok)) } },
         )
     } else if (!onboarding && showUpdate && info != null && asset != null) {
         val dismiss = {
@@ -177,7 +179,7 @@ internal fun UpdateInstallDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !downloading && ready != null, onClick = onInstall) {
+            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !downloading && ready != null, onClick = onInstall) {
                 Text(stringResource(when {
                     downloading -> R.string.update_card_downloading
                     ready == true -> R.string.update_install_ready_apk
@@ -186,7 +188,7 @@ internal fun UpdateInstallDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(if (downloading) R.string.update_in_background else R.string.cancel))
             }
         },
@@ -218,10 +220,10 @@ internal fun PreviousApkExport(showInstallNote: Boolean = false, onBackup: (() -
         }
     }
     if (showInstallNote) Text(stringResource(R.string.update_rollback_requires_uninstall))
-    if (onBackup != null) TextButton(onClick = onBackup) {
+    if (onBackup != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = onBackup) {
         Text(stringResource(R.string.update_open_backup))
     }
-    TextButton(onClick = { export.launch("ZeroAgent-v$previousVersion.apk") }) {
+    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { export.launch("ZeroAgent-v$previousVersion.apk") }) {
         Text(stringResource(R.string.update_export_previous_apk))
     }
 }

@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.LocalTextStyle
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.designsystem.ZeroSlider as Slider
@@ -47,14 +48,11 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(R.string.setting_page_preferences_ui))
-                },
-                navigationIcon = {
+            GlasmioTopBar(
+                title = stringResource(R.string.setting_page_preferences_ui),
+                navigation = {
                     BackButton()
                 },
-                colors = CustomColors.topBarColors
             )
         },
         containerColor = CustomColors.topBarColors.containerColor

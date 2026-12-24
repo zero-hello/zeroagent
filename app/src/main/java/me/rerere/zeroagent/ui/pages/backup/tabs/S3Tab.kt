@@ -1,6 +1,8 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
@@ -29,13 +31,9 @@ import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
 import me.rerere.zeroagent.ui.components.ui.Switch
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -232,8 +230,8 @@ fun S3Tab(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
         ) {
-            OutlinedButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(
+                onClick = {
                     scope.launch {
                         try {
                             vm.testS3()
@@ -256,8 +254,8 @@ fun S3Tab(
             ) {
                 Text(stringResource(R.string.backup_page_test_connection))
             }
-            OutlinedButton(
-                shapes = ButtonDefaults.shapes(), onClick = {
+            GlasmioButton(
+                onClick = {
                     vm.loadS3BackupFileItems()
                     showBackupFiles = true
                 }
@@ -312,7 +310,7 @@ fun S3Tab(
             onDismissRequest = {
                 showBackupFiles = false
             },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
         ) {
             Column(
                 modifier = Modifier
@@ -480,8 +478,8 @@ private fun S3BackupItemCard(
                         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(
-                            shapes = ButtonDefaults.shapes(), onClick = {
+                        GlasmioButton(size = GlasmioButtonSize.Small,
+                            onClick = {
                                 onDelete(item)
                             },
                             enabled = !isRestoring

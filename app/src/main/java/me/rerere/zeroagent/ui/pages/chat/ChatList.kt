@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.service.readUserId
 import me.rerere.zeroagent.service.replyItemKey
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
@@ -811,7 +814,7 @@ private fun ChatListPreview(
             maxLines = 1,
         )
 
-        androidx.compose.material3.TextButton(onClick = {
+        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
             val date = selectedDate?.let { java.time.LocalDate.parse(it) } ?: java.time.LocalDate.now()
             android.app.DatePickerDialog(context, { _, year, month, day ->
                 selectedDate = java.time.LocalDate.of(year, month + 1, day).toString()
@@ -819,7 +822,7 @@ private fun ChatListPreview(
         }, modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(selectedDate ?: stringResource(R.string.chat_filter_date))
         }
-        if (selectedDate != null) androidx.compose.material3.TextButton(onClick = { selectedDate = null },
+        if (selectedDate != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selectedDate = null },
             modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.chat_clear_date_filter))
         }

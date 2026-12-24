@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.home
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -243,7 +246,7 @@ internal fun CommandSchedulePanel(
                     Text(next.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (next.enabled) commandCountdown(next.nextRunAtMs, now) else stringResource(R.string.chrome_paused), style = MaterialTheme.typography.bodySmall)
                 }
-                TextButton(enabled = next.enabled && !busy, onClick = { change(next, null) }) { Text(stringResource(R.string.ui_run_now)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, enabled = next.enabled && !busy, onClick = { change(next, null) }) { Text(stringResource(R.string.ui_run_now)) }
                 Switch(next.enabled, { if (!busy) change(next, it) })
             }
         } else if (agents.isNotEmpty()) {
@@ -258,7 +261,7 @@ internal fun CommandSchedulePanel(
         AnimatedVisibility(expanded && hasActivity) {
             Column {
                 if (starts.isNotEmpty()) AutomationActivityChart()
-                TextButton(onClick = { navigator.navigate(Screen.SettingScheduledJobs) }) { Text(stringResource(R.string.ui_all_scheduled_tasks_and_runs)) }
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { navigator.navigate(Screen.SettingScheduledJobs) }) { Text(stringResource(R.string.ui_all_scheduled_tasks_and_runs)) }
             }
         }
     }
@@ -310,10 +313,10 @@ internal fun CommandSchedulePicker(agents: List<Assistant>, onDismiss: () -> Uni
     ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.ui_add_schedule_or_workflow), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { onDismiss(); navigator.navigate(Screen.SettingWorkflows) }) { Text(stringResource(R.string.ui_create_workflow)) }
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onDismiss(); navigator.navigate(Screen.SettingWorkflows) }) { Text(stringResource(R.string.ui_create_workflow)) }
             Text(stringResource(R.string.ui_choose_an_expert_to_run_the_schedule), style = MaterialTheme.typography.titleSmall)
-            agents.forEach { agent -> TextButton(onClick = { selected = agent.id.toString() }) { Text(agent.name) } }
-            if (agents.isEmpty()) TextButton(onClick = onCreateAgent) { Text(stringResource(R.string.ui_create_expert)) }
+            agents.forEach { agent -> GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selected = agent.id.toString() }) { Text(agent.name) } }
+            if (agents.isEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = onCreateAgent) { Text(stringResource(R.string.ui_create_expert)) }
         }
     }
 }

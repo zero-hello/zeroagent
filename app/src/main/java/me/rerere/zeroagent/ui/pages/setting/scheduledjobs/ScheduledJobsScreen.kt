@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting.scheduledjobs
 
-import androidx.compose.material3.ButtonDefaults
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +17,10 @@ import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,7 +65,7 @@ fun ScheduledJobsScreen(vm: ScheduledJobsViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works_title)) },
             text = { Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works_body)) },
             confirmButton = {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = { showHowItWorks = false }) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showHowItWorks = false }) {
                     Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works_dismiss))
                 }
             },
@@ -112,8 +113,8 @@ fun ScheduledJobsScreen(vm: ScheduledJobsViewModel = koinViewModel()) {
                     )
                 }
                 item {
-                    TextButton(
-                        shapes = ButtonDefaults.shapes(), onClick = { showHowItWorks = true },
+                    GlasmioButton(size = GlasmioButtonSize.Small,
+                        onClick = { showHowItWorks = true },
                         modifier = Modifier.padding(8.dp),
                     ) {
                         Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works))
@@ -142,20 +143,20 @@ private fun ScheduledJobRow(
             stringResource(R.string.setting_page_scheduled_jobs_subtitle_ran, ago)
         }
     }
-    ListItem(
+    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.edit)) { onTap() }
             .padding(horizontal = 8.dp),
-        headlineContent = { Text(job.name) },
-        supportingContent = {
+        titleContent = { Text(job.name) },
+        subtitleContent = {
             Text(
                 text = "${stringResource(R.string.setting_page_scheduled_jobs_subtitle_when, schedule)}\n$statusLine",
                 maxLines = 3,
                 style = MaterialTheme.typography.bodySmall,
             )
         },
-        trailingContent = {
+        trailing = {
             Switch(
                 checked = job.enabled,
                 onCheckedChange = onToggle,

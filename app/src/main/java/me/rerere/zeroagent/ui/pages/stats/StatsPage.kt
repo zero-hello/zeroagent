@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.stats
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
 import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -277,12 +282,12 @@ private fun StatsRangeSelector(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatsRange.entries.forEach { range ->
-            FilterChip(
-                selected = range == selected,
+            GlasmioButton(
                 onClick = { onSelect(range) },
-                modifier = Modifier.heightIn(min = 48.dp),
-                label = { Text(stringResource(R.string.stats_page_daily_window, range.days), maxLines = 1) },
-            )
+                modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = range == selected },
+                emphasis = if (range == selected) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                size = GlasmioButtonSize.Small,
+            ) { Text(stringResource(R.string.stats_page_daily_window, range.days), maxLines = 1) }
         }
     }
 }

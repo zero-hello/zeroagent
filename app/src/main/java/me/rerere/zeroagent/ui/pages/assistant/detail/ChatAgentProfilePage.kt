@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.designsystem.ZeroToast
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
@@ -28,19 +34,15 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.data.datastore.findModelById
 import me.rerere.zeroagent.ui.components.ai.ReasoningButton
-import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -182,7 +184,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(84.dp), onUpdate = { avatar -> update { it.copy(avatar = avatar) } })
-                            TextButton(onClick = { editName = true }) {
+                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { editName = true }) {
                                 Text(agent.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -219,7 +221,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     OutlinedTextField(instructions, { instructions = it.take(12000) }, Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
                         label = { Text(stringResource(R.string.agent_profile_instructions)) }, minLines = 5, maxLines = 12)
-                    Button(onClick = { update { it.copy(systemPrompt = instructions) } }, enabled = instructions != extraPrompt) {
+                    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { update { it.copy(systemPrompt = instructions) } }, enabled = instructions != extraPrompt) {
                         Text(stringResource(R.string.agent_profile_save))
                     }
                 }
@@ -232,7 +234,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     }
                     val memoryFlow = remember(id) { memories.getMemoriesOfAssistantFlow(id.toString()) }
                     val records by memoryFlow.collectAsStateWithLifecycle(emptyList())
-                    Button(onClick = { editMemory = null to "" }) { Text(stringResource(R.string.agent_profile_memory_new)) }
+                    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { editMemory = null to "" }) { Text(stringResource(R.string.agent_profile_memory_new)) }
                     if (records.isEmpty()) Text(stringResource(R.string.agent_profile_memory_empty), Modifier.padding(vertical = 12.dp))
                     records.forEach { record ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -246,9 +248,9 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                 ProfileSection.Automations -> {
                     item("automation-activity") { AutomationActivityChart(agentId = id.toString()) }
                     item {
-                        Button(onClick = { createSchedule = true }) { Text(stringResource(R.string.agent_profile_automation_new)) }
+                        GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { createSchedule = true }) { Text(stringResource(R.string.agent_profile_automation_new)) }
                         if (!notificationsGranted) {
-                            TextButton(onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
                                 Text(stringResource(R.string.agent_profile_allow_notifications))
                             }
                         }
@@ -338,7 +340,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
     if (delete) AlertDialog(
         onDismissRequest = { delete = false }, title = { Text(stringResource(R.string.agent_profile_delete)) },
         text = { Text(stringResource(R.string.agent_profile_delete_body, agent.name)) },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
             act {
                 jobs.getAll().filter { it.assistantId == id.toString() }.forEach { job ->
                     jobs.deleteById(job.id)
@@ -352,7 +354,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
             }
             delete = false
         }) { Text(stringResource(R.string.agent_profile_remove), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { delete = false }) { Text(stringResource(R.string.agent_profile_cancel)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { delete = false }) { Text(stringResource(R.string.agent_profile_cancel)) } },
     )
     if (createSchedule || editingSchedule != null) {
         val original = editingSchedule
@@ -374,7 +376,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     job.prompt?.let { Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                    if (job.mode == "llm") TextButton(onClick = { editingSchedule = job; selectedJob = null }) {
+                    if (job.mode == "llm") GlasmioButton(size = GlasmioButtonSize.Small, onClick = { editingSchedule = job; selectedJob = null }) {
                         Text(stringResource(R.string.agent_profile_edit_automation))
                     }
                     Text(stringResource(R.string.agent_profile_automation_history))
@@ -403,10 +405,10 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { act { scheduler.triggerNow(job.id); selectedJob = null } }) {
+            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { act { scheduler.triggerNow(job.id); selectedJob = null } }) {
                 Text(stringResource(R.string.agent_profile_automation_test))
             } },
-            dismissButton = { TextButton(onClick = { act {
+            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { act {
                 jobs.deleteById(job.id)
                 scheduler.cancelIncludingManual(job.id)
                 selectedJob = null
@@ -442,8 +444,8 @@ private fun ProfileTextDialog(title: Int, value: String, limit: Int, onDismiss: 
     var text by rememberSaveable { mutableStateOf(value) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(title)) },
         text = { OutlinedTextField(text, { text = it.take(limit) }, singleLine = limit <= 80) },
-        confirmButton = { Button(enabled = text.isNotBlank(), onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.agent_profile_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.agent_profile_cancel)) } })
+        confirmButton = { GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = text.isNotBlank(), onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.agent_profile_save)) } },
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.agent_profile_cancel)) } })
 }
 
 @Composable
@@ -468,12 +470,12 @@ internal fun NewAgentScheduleDialog(
                 kindOptions.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { (value, label) ->
-                            FilterChip(kind == value, { if (kind != value) { kind = value; time = ""; invalid = false } },
-                                { Text(stringResource(label)) }, shape = androidx.compose.foundation.shape.CircleShape,
-                                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                ))
+                            GlasmioButton(
+                                onClick = { if (kind != value) { kind = value; time = ""; invalid = false } },
+                                modifier = Modifier.semantics { this.selected = kind == value },
+                                emphasis = if (kind == value) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                                size = GlasmioButtonSize.Small,
+                            ) { Text(stringResource(label)) }
                         }
                     }
                 }
@@ -488,11 +490,11 @@ internal fun NewAgentScheduleDialog(
                 OutlinedTextField(prompt, { prompt = it.take(4000) }, label = { Text(stringResource(R.string.agent_profile_automation_prompt)) }, maxLines = 3)
             }
         },
-        confirmButton = { Button(enabled = title.isNotBlank() && time.isNotBlank() && prompt.isNotBlank(), onClick = {
+        confirmButton = { GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = title.isNotBlank() && time.isNotBlank() && prompt.isNotBlank(), onClick = {
             runCatching { createAgentScheduledJob(id, title, kind, time.trim(), prompt) }
                 .onSuccess(onSave).onFailure { invalid = true }
         }) { Text(stringResource(R.string.agent_profile_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.agent_profile_cancel)) } })
+        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.agent_profile_cancel)) } })
 }
 
 private fun agentScheduleForm(job: ScheduledJobEntity?): Pair<String, String> {

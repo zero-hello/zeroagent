@@ -1,9 +1,11 @@
 package me.rerere.zeroagent.ui.pages.extensions
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 
-import androidx.compose.material3.ButtonDefaults
 
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
@@ -48,10 +50,7 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -112,8 +111,8 @@ fun PromptPage(vm: PromptVM = koinViewModel()) {
         },
         bottomBar = {
             me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                stringResource(R.string.prompt_page_mode_injection_tab) to ZeroIcons.Sparkle,
-                stringResource(R.string.prompt_page_lorebook_tab) to ZeroIcons.Book,
+                stringResource(R.string.prompt_page_mode_injection_tab) to io.github.neoruaa.glasmio.icons.SfSymbol.Sparkles,
+                stringResource(R.string.prompt_page_lorebook_tab) to io.github.neoruaa.glasmio.icons.SfSymbol.Layers,
             )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -376,13 +375,12 @@ private fun ModeInjectionEditSheet(
     onConfirm: () -> Unit,
     onEdit: (PromptInjection.ModeInjection) -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = false)
     val scope = rememberCoroutineScope()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        sheetGesturesEnabled = false,
         dragHandle = {
             IconButton(onClick = {
                 scope.launch {
@@ -489,10 +487,10 @@ private fun ModeInjectionEditSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                     Text(stringResource(R.string.prompt_page_cancel))
                 }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onConfirm) {
                     Text(stringResource(R.string.prompt_page_confirm))
                 }
             }
@@ -800,7 +798,7 @@ private fun LorebookEditSheet(
     onConfirm: () -> Unit,
     onEdit: (Lorebook) -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = false)
     val scope = rememberCoroutineScope()
     val entryEditState = useEditState<PromptInjection.RegexInjection> { edited ->
         val index = book.entries.indexOfFirst { it.id == edited.id }
@@ -814,7 +812,6 @@ private fun LorebookEditSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        sheetGesturesEnabled = false,
         dragHandle = {
             IconButton(onClick = {
                 scope.launch {
@@ -901,10 +898,10 @@ private fun LorebookEditSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                     Text(stringResource(R.string.prompt_page_cancel))
                 }
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) {
+                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onConfirm) {
                     Text(stringResource(R.string.prompt_page_confirm))
                 }
             }
@@ -1158,15 +1155,15 @@ private fun RegexInjectionEditDialog(
         },
         confirmButton = {
             val canSave = entry.keywords.isNotEmpty() || entry.constantActive
-            TextButton(
-                shapes = ButtonDefaults.shapes(), onClick = onConfirm,
+            GlasmioButton(size = GlasmioButtonSize.Small,
+                onClick = onConfirm,
                 enabled = canSave
             ) {
                 Text(stringResource(R.string.prompt_page_confirm))
             }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
+            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
                 Text(stringResource(R.string.prompt_page_cancel))
             }
         }

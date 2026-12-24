@@ -13,8 +13,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shader
-import androidx.compose.ui.graphics.colorspace.ColorSpaces
-import androidx.compose.ui.graphics.toColorLong
+import androidx.compose.ui.graphics.toArgb
 
 interface RuntimeShader {
 
@@ -93,8 +92,6 @@ internal class AndroidRuntimeShader(val shader: android.graphics.RuntimeShader) 
     }
 
     override fun setColorUniform(name: String, color: Color) {
-        // ZeroAgent: AndroidLiquidGlass kmp uses Android color longs (the Skia backend
-        // resolves Extended sRGB directly). Avoid 8-bit ARGB and preserve HDR headroom.
-        shader.setColorUniform(name, color.convert(ColorSpaces.ExtendedSrgb).toColorLong())
+        shader.setColorUniform(name, color.toArgb())
     }
 }

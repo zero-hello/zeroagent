@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
@@ -16,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
 import androidx.compose.material3.Text
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as TextField
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -163,15 +164,9 @@ fun WorkspaceFileEditorPage(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = fileName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = { BackButton() },
+            GlasmioTopBar(
+                title = fileName,
+                navigation = { BackButton() },
                 actions = {
                     if (supportsPreview && !loading && loadError == null) {
                         ZeroCapsuleButton(onClick = { showPreview = !showPreview }) {
@@ -229,7 +224,6 @@ fun WorkspaceFileEditorPage(
                         }
                     }
                 },
-                colors = CustomColors.topBarColors,
             )
         },
         containerColor = CustomColors.topBarColors.containerColor,

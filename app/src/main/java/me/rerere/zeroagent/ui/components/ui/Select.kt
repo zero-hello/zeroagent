@@ -2,40 +2,26 @@ package me.rerere.zeroagent.ui.components.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.ui.designsystem.ZeroIcons
 import me.rerere.zeroagent.R
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import me.rerere.zeroagent.ui.designsystem.ZeroTheme
 
 @Composable
 fun <T> Select(
@@ -50,73 +36,30 @@ fun <T> Select(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    ExposedDropdownMenuBox(
-        modifier = modifier,
-        expanded = expanded,
-        onExpandedChange = { expanded = it }
-    ) {
-        Surface(
-            tonalElevation = 0.dp,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(vertical = 12.dp, horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    GlasmioMenu(
+        expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier,
+        itemCount = options.size, anchorEnabled = options.isNotEmpty(),
+        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+        keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+        anchor = { toggle ->
+            GlasmioButton(onClick = toggle, enabled = options.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                 leading()
-                Text(
-                    text = optionToString(selectedOption),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
+                Text(optionToString(selectedOption), modifier = Modifier.weight(1f))
                 trailing()
-                Icon(
-                    imageVector = if (expanded) ZeroIcons.Up else ZeroIcons.Down,
-                    contentDescription = stringResource(R.string.accessibility_expand_options)
-                )
+                Icon(if (expanded) ZeroIcons.Up else ZeroIcons.Down, stringResource(R.string.accessibility_expand_options))
             }
-        }
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = {
-                expanded = false
-            },
-            modifier = Modifier,
-            containerColor = MenuDefaults.containerColor,
-        ) {
-            options.forEachIndexed { index, option ->
-                DropdownMenuItem(
-                    modifier = Modifier.semantics { selected = option == selectedOption },
-                    onClick = {
-                        onOptionSelected(option)
-                        expanded = false
-                    },
-                    text = {
-                        Text(text = optionToString(option))
-                    },
-                    leadingIcon = optionLeading?.let {
-                        { it(option) }
-                    }
-                )
-                if (index < options.lastIndex) ExpressiveDivider()
-            }
+        },
+    ) { _, _ ->
+        options.forEach { option ->
+            GlasmioMenuItem(
+                title = optionToString(option), checked = option == selectedOption,
+                icon = optionLeading?.let { leadingIcon -> { leadingIcon(option) } },
+                onClick = { expanded = false; onOptionSelected(option) },
+            )
         }
     }
 }
 
-/**
- * 文本框 + 预设选项下拉菜单
- *
- * 刻意不使用 ExposedDropdownMenuBox: 它的 ExposedDropdownMenuPositionProvider 在
- * "菜单高度 > 可见窗口高度 - 96dp" 时会 coerceIn(min > max) 直接抛异常 (issue #1549),
- * 小屏设备上点击底部的可编辑输入框会同时弹出输入法, 极易触发。
- * 普通 DropdownMenu 的定位逻辑对这种情况有兜底, 不会崩溃。
- */
 @Composable
 fun <T> SelectTextField(
     value: String,
@@ -130,62 +73,51 @@ fun <T> SelectTextField(
     optionToString: @Composable (T) -> String = { it.toString() },
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var anchorWidth by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
+    GlasmioMenu(
+        expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier,
+        itemCount = options.size, anchorEnabled = options.isNotEmpty(),
+        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
+        keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+        anchor = { toggle ->
+            Box {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    readOnly = readOnly,
+                    label = label,
+                    placeholder = placeholder,
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    trailingIcon = {
+                        IconButton(onClick = { toggle() }) {
+                            Icon(
+                                imageVector = if (expanded) ZeroIcons.Up else ZeroIcons.Down,
+                                contentDescription = stringResource(R.string.accessibility_expand_options)
+                            )
+                        }
+                    }
+                )
 
-    Box(modifier = modifier) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            readOnly = readOnly,
-            label = label,
-            placeholder = placeholder,
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { anchorWidth = it.size.width },
-            trailingIcon = {
-                IconButton(onClick = { expanded = !expanded }) {
-                    Icon(
-                        imageVector = if (expanded) ZeroIcons.Up else ZeroIcons.Down,
-                        contentDescription = stringResource(R.string.accessibility_expand_options)
+                // 只读时整个输入框都可点击展开, 且不会抢焦点弹出输入法
+                if (readOnly) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { toggle() }
                     )
                 }
             }
-        )
-
-        // 只读时整个输入框都可点击展开, 且不会抢焦点弹出输入法
-        if (readOnly) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { expanded = !expanded }
+        },
+    ) { _, _ ->
+        options.forEach { option ->
+            val optionLabel = optionToString(option)
+            GlasmioMenuItem(
+                title = optionLabel, checked = optionLabel == value,
+                onClick = { expanded = false; onOptionSelected(option) },
             )
-        }
-
-        me.rerere.zeroagent.ui.components.ui.PanelDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier
-                .width(with(density) { anchorWidth.toDp() })
-                .heightIn(max = 320.dp)
-                ,
-            containerColor = MenuDefaults.containerColor,
-        ) {
-            options.forEachIndexed { index, option ->
-                val optionLabel = optionToString(option)
-                DropdownMenuItem(
-                    modifier = Modifier.semantics { selected = optionLabel == value },
-                    text = { Text(text = optionLabel) },
-                    onClick = {
-                        expanded = false
-                        onOptionSelected(option)
-                    }
-                )
-                if (index < options.lastIndex) ExpressiveDivider()
-            }
         }
     }
 }

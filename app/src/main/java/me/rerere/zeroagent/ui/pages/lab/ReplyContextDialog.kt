@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.lab
 
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +13,6 @@ import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,9 +51,9 @@ internal fun ReplyContextDialog(
             }
         },
         confirmButton = {
-            if (onRetry != null && snapshot.entries.isNotEmpty()) TextButton(enabled = excluded.isNotEmpty(), onClick = { onRetry(excluded) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_skip_and_regenerate)) }
-            else TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
+            if (onRetry != null && snapshot.entries.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, enabled = excluded.isNotEmpty(), onClick = { onRetry(excluded) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_skip_and_regenerate)) }
+            else GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
         },
-        dismissButton = { if (onRetry != null && snapshot.entries.isNotEmpty()) TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        dismissButton = { if (onRetry != null && snapshot.entries.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }
