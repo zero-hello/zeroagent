@@ -1007,8 +1007,6 @@ data class DisplaySetting(
     val enableVolumeKeyScroll: Boolean = false,
     val volumeKeyScrollRatio: Float = 1.0f,
     val glassEnabled: Boolean = true,
-    // Deliberately independent of the old glassTranslucency (diffusion) value.
-    @SerialName("glass_intensity_level") val glassIntensity: Float = .85f,
     val hdrEffectsEnabled: Boolean = true,
 )
 

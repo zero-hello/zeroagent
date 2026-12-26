@@ -1,10 +1,10 @@
 package me.rerere.zeroagent.ui.pages.backup.components
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -34,11 +34,12 @@ fun BackupItemPicker(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         BackupItem.selectable.forEach { item ->
-            GlasmioButton(
+            MochiButton(
                 onClick = { onToggle(item) },
                 modifier = Modifier.semantics { this.selected = item in selected },
-                emphasis = if (item in selected) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                size = GlasmioButtonSize.Small,
+                style = if (item in selected) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) { Text(stringResource(backupItemLabelRes(item))) }
         }
     }

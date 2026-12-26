@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
@@ -11,11 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.DisposableEffect
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +66,7 @@ import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.components.ui.SettingsAction
 import me.rerere.zeroagent.ui.components.ui.SettingsActionCard
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.theme.CustomColors
 import java.io.File
@@ -87,7 +87,7 @@ fun SettingAccessibilityPage(vm: SettingVM = koinViewModel()) {
     val context = LocalContext.current
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     // The live service singleton is absent for a moment after every process restart, and a
     // `remember` whose key never changes would latch that first miss for the whole visit: the
@@ -173,14 +173,13 @@ fun SettingAccessibilityPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_page_accessibility)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_accessibility),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         Column(

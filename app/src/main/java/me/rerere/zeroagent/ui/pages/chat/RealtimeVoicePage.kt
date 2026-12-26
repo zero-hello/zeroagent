@@ -1,19 +1,21 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassDialogContent
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.PanelKind
+import me.rerere.zeroagent.ui.mochi.RoutePanel
+import me.rerere.zeroagent.ui.mochi.WindowContent
+import me.rerere.zeroagent.ui.mochi.ActionMenu
+import me.rerere.zeroagent.ui.mochi.MenuCommand
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
@@ -24,7 +26,7 @@ import android.content.pm.PackageManager
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
-import me.rerere.zeroagent.ui.designsystem.*
+import me.rerere.zeroagent.ui.mochi.*
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,7 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.realtime.*
 import me.rerere.zeroagent.data.model.Assistant
@@ -124,7 +126,7 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                 else if (!wasSet) window.clearFlags(flag)
             }
         }
-        ZeroGlassDialogContent(
+        WindowContent(
             background = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
                 .safeDrawingPadding().imePadding().padding(horizontal = 16.dp),
@@ -134,27 +136,27 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                         Text("ZeroAgent", style = MaterialTheme.typography.titleMedium)
                         Text(model.displayName.ifBlank { model.modelId }, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    ZeroGlassSurface(
+                    RoutePanel(
                         modifier = Modifier.size(48.dp).toggleable(
                             value = subtitles, interactionSource = null, indication = null,
                             role = Role.Switch, onValueChange = { subtitles = it },
                         ),
-                        shape = CircleShape,
-                        role = GlassRole.Button,
+                        shape = MochiCapsule,
+                        role = PanelKind.Button,
                     ) {
                         Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_subtitles),
-                            tint = if (subtitles) MaterialTheme.colorScheme.primary else ZeroTheme.colors.textMuted)
+                            tint = if (subtitles) MaterialTheme.colorScheme.primary else AppPalette.colors.textMuted)
                     }
-                    val muteAction = ZeroLiquidMenuAction(
+                    val muteAction = MenuCommand(
                         stringResource(if (state.outputMuted) R.string.zeroagent8_voice_unmute else R.string.zeroagent8_voice_mute),
                         ZeroIcons.Volume,
                     ) { session.muteOutput() }
-                    ZeroLiquidActionMenu(
+                    ActionMenu(
                         icon = ZeroIcons.Volume,
                         description = stringResource(R.string.zeroagent_voice_output),
-                        iconTint = if (state.outputMuted) ZeroTheme.colors.textMuted else MaterialTheme.colorScheme.primary,
+                        iconTint = if (state.outputMuted) AppPalette.colors.textMuted else MaterialTheme.colorScheme.primary,
                         actions = listOf(muteAction) + state.outputRoutes.map { route ->
-                            ZeroLiquidMenuAction(
+                            MenuCommand(
                                 stringResource(voiceOutputRouteLabel(route.type)), ZeroIcons.Volume,
                                 checked = route.id == state.selectedOutputRoute,
                             ) {
@@ -168,24 +170,26 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.zeroagent_voice_voice_limit), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     AnimatedVisibility(showText) {
-                        ZeroTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), maxLines = 3,
+                        PreferenceField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), maxLines = 3,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
                             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.isNotBlank() && session.sendText(text)) text = "" }),
                             placeholder = { Text(stringResource(R.string.zeroagent_voice_text)) })
                     }
-                    me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
+                    me.rerere.zeroagent.ui.mochi.ActionDock {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                            GlasmioIconButton(onClick = {
+                            MochiIconButton(
+                                onClick = {
                                 if (state.responding) { session.interrupt(); feedback(ZeroFeedbackEvent.VoiceInterrupt) }
                                 else { session.muteInput(); feedback(ZeroFeedbackEvent.Toggle) }
-                            }) {
-                                Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) ZeroTheme.colors.accentOlive else ZeroTheme.colors.textPrimary)
+                            },
+                            ) {
+                                Icon(ZeroIcons.Mic, stringResource(R.string.zeroagent_voice_microphone), tint = if (state.inputMuted) AppPalette.colors.accentOlive else AppPalette.colors.textPrimary)
                             }
-                            GlasmioIconButton(onClick = { showText = !showText }) {
+                            MochiIconButton(onClick = { showText = !showText }) {
                                 Icon(ZeroIcons.Text, stringResource(R.string.zeroagent_voice_text))
                             }
-                            GlasmioIconButton(onClick = ::leaveVoice) {
-                                Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = ZeroTheme.colors.destructive)
+                            MochiIconButton(onClick = ::leaveVoice) {
+                                Icon(ZeroIcons.Close, stringResource(R.string.zero_v6_hang_up), tint = AppPalette.colors.destructive)
                             }
                         }
                     }
@@ -202,13 +206,13 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
                 if (state.routeUnavailable) ZeroInlineBanner(stringResource(R.string.zeroagent8_voice_route_error), error = true)
                 if (!state.echoCancellation) Text(stringResource(R.string.zeroagent_voice_echo_hint), style = MaterialTheme.typography.bodySmall)
                 if (subtitles && (state.userTranscript.isNotBlank() || state.assistantTranscript.isNotBlank())) {
-                    ZeroHairlineCard(Modifier.fillMaxWidth()) {
+                    ContentCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ZeroCapsuleButton(onClick = { expandedCaptions = !expandedCaptions }) {
+                            MochiButton(onClick = { expandedCaptions = !expandedCaptions }) {
                                 Text(stringResource(if (expandedCaptions) R.string.zero_v6_captions_collapse else R.string.zero_v6_captions_expand))
                             }
                             if (expandedCaptions) Column(Modifier.heightIn(max = 230.dp).verticalScroll(captionsScroll)) {
-                                if (state.userTranscript.isNotBlank()) Text(state.userTranscript, color = ZeroTheme.colors.textSecondary)
+                                if (state.userTranscript.isNotBlank()) Text(state.userTranscript, color = AppPalette.colors.textSecondary)
                                 if (state.assistantTranscript.isNotBlank()) Text(state.assistantTranscript)
                             } else Text(state.assistantTranscript.ifBlank { state.userTranscript }, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
@@ -218,7 +222,12 @@ fun RealtimeVoicePage(model: Model, provider: ProviderSetting, assistant: Assist
         }
         val error = if (permissionDenied) "permission" else state.error
         if (error != null) AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.zeroagent_voice_error_title)) },
-            text = { Text(stringResource(voiceErrorResource(error))) }, confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
+            text = { Text(stringResource(voiceErrorResource(error))) }, confirmButton = { MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
     }
 }
 
@@ -239,7 +248,7 @@ internal fun voiceErrorResource(code: String): Int = when (code) {
 @Composable
 private fun LiveVoiceOrb(session: RealtimeVoiceSession, state: RealtimeVoiceState, modifier: Modifier) {
     val levels = session.levels.collectAsStateWithLifecycle()
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val active = state.phase in setOf(RealtimePhase.CONNECTING, RealtimePhase.LISTENING, RealtimePhase.THINKING, RealtimePhase.SPEAKING)
     val elapsed = if (active && me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled()) {
         rememberInfiniteTransition(label = "Voice ring").animateFloat(0f, (2 * PI).toFloat(),

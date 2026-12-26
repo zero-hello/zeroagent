@@ -1,10 +1,13 @@
 package me.rerere.zeroagent.ui.pages.developer
 
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.ui.semantics.selected
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import me.rerere.zeroagent.ui.designsystem.ZeroSlider
+import ui.feice.mochi.basic.MochiSlider
 
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
@@ -39,7 +42,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.roundToInt
 import me.rerere.zeroagent.diagnostics.DeviceResources
-import me.rerere.zeroagent.ui.designsystem.glass.glassIntensityPercent
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,7 +49,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.ui.designsystem.glass.GlassInspection
 import kotlinx.coroutines.*
 import me.rerere.common.android.LogEntry
 import me.rerere.common.android.Logging
@@ -56,14 +57,12 @@ import me.rerere.zeroagent.data.ai.ApiTraces
 import me.rerere.zeroagent.data.datastore.AiLogLevel
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.ui.components.ui.TopNotice
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
 import me.rerere.zeroagent.ui.hooks.writeBooleanPreference
 import me.rerere.zeroagent.ui.hooks.writeStringPreference
 import me.rerere.zeroagent.ui.pages.gettingstarted.*
 import me.rerere.zeroagent.utils.CrashHandler
 
 private var showHud by mutableStateOf(false)
-private val modeNames = listOf("AGSL Liquid", "RenderEffect", "Legacy")
 
 @Composable
 internal fun DiagnosticsHost(settings: Settings) {
@@ -74,15 +73,11 @@ internal fun DiagnosticsHost(settings: Settings) {
         if (!recording) ApiTraces.clear()
         if (!enabled) {
             showHud = false
-            GlassInspection.bounds.value = false
-            GlassInspection.mode = GlassInspection.Mode.Liquid
-            GlassInspection.intensityOverride.value = null
         }
     }
     if (!enabled || !showHud) return
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
-    val glass = LocalZeroGlassSettings.current
     var sample by remember { mutableStateOf("等待畫面更新") }
     DisposableEffect(window) {
         var start = System.nanoTime()
@@ -100,13 +95,7 @@ internal fun DiagnosticsHost(settings: Settings) {
         window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
         onDispose { window.removeOnFrameMetricsAvailableListener(listener) }
     }
-    val strength = GlassInspection.intensityOverride.value ?: glass.amount
-    val tier = when {
-        !glass.enabled -> "Legacy"
-        Build.VERSION.SDK_INT < 33 -> "RenderEffect"
-        Build.VERSION.SDK_INT >= 36 && GlassInspection.mode == GlassInspection.Mode.Liquid -> "AGSL · Xfermode"
-        else -> modeNames[GlassInspection.mode.ordinal]
-    }
+    val tier = if (MochiTheme.materials.anyGlass) "Mochi · Frosted" else "Mochi"
     val hdr = window.colorMode == android.content.pm.ActivityInfo.COLOR_MODE_HDR && view.display?.isHdr == true
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp)) {
         val area = constraints
@@ -115,7 +104,7 @@ internal fun DiagnosticsHost(settings: Settings) {
         val right = (area.maxWidth - card.width).coerceAtLeast(0).toFloat()
         val bottom = (area.maxHeight - card.height).coerceAtLeast(0).toFloat()
         val initial by rememberUpdatedState(Offset(right, (bottom - with(androidx.compose.ui.platform.LocalDensity.current) { 104.dp.toPx() }).coerceAtLeast(0f)))
-        Text("$sample\nAPI ${Build.VERSION.SDK_INT} · $tier\n液態玻璃強度 ${glassIntensityPercent(strength)}% · HDR ${if (hdr) "開" else "關"}",
+        Text("$sample\nAPI ${Build.VERSION.SDK_INT} · $tier\nHDR ${if (hdr) "開" else "關"}",
             Modifier.onSizeChanged { card = it }.absoluteOffset {
                 val p = position ?: initial
                 IntOffset(p.x.coerceIn(0f, right).roundToInt(), p.y.coerceIn(0f, bottom).roundToInt())
@@ -128,7 +117,7 @@ internal fun DiagnosticsHost(settings: Settings) {
                         p.y.coerceIn(0f, (area.maxHeight - card.height).coerceAtLeast(0).toFloat()),
                     )
                 }
-            }.background(Color(0xDE142033), MaterialTheme.shapes.medium).padding(8.dp),
+            }.background(Color(0xDE142033), MochiTheme.shapes.medium).padding(8.dp),
             color = Color(0xFFE8F7FF), fontSize = 11.sp, lineHeight = 15.sp)
     }
 }
@@ -184,34 +173,7 @@ private fun DeviceResources.describe(): String {
 
 @Composable
 internal fun OpticsPanel() {
-    val glass = LocalZeroGlassSettings.current
-    val strength = GlassInspection.intensityOverride.value ?: glass.amount
-    var override by GlassInspection.intensityOverride
-    DeveloperToggle("效能與光學 HUD", showHud) { showHud = it }
-    DeveloperToggle("Backdrop 取樣邊界", GlassInspection.bounds.value) { GlassInspection.bounds.value = it }
-    Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_rendering_tier), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        GlassInspection.Mode.entries.forEach { mode ->
-            val available = mode != GlassInspection.Mode.Liquid || Build.VERSION.SDK_INT >= 33
-            val selected = if (Build.VERSION.SDK_INT < 33 && GlassInspection.mode == GlassInspection.Mode.Liquid)
-                GlassInspection.Mode.Standard else GlassInspection.mode
-            GlasmioButton(
-                onClick = { GlassInspection.mode = mode },
-                modifier = Modifier.semantics { this.selected = selected == mode },
-                emphasis = if (selected == mode) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                size = GlasmioButtonSize.Small,
-                enabled = available,
-            ) { Text(modeNames[mode.ordinal], fontSize = 12.sp) }
-        }
-    }
-    DeveloperToggle("覆寫液態玻璃強度 · ${glassIntensityPercent(strength)}%", override != null) { on ->
-        override = if (on) glass.amount else null
-    }
-    if (override != null) {
-        ZeroSlider(value = strength, onValueChange = { override = glassIntensityPercent(it) / 100f }, modifier = Modifier.fillMaxWidth())
-        Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_only_this_execution_is_valid_restore_the), style = MaterialTheme.typography.bodySmall)
-    }
-    if (!glass.enabled) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_glass_is_currently_off), style = MaterialTheme.typography.bodySmall)
+    Text(if (MochiTheme.materials.anyGlass) "Mochi · Frosted" else "Mochi")
     Text(resourceSample()?.describe() ?: "正在讀取裝置資源", style = MaterialTheme.typography.bodySmall)
 }
 
@@ -240,9 +202,24 @@ internal fun ReportView(text: String, name: String, clear: (() -> Unit)? = null)
     }
     Text(text, Modifier.fillMaxWidth().heightIn(max = 270.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall)
     FlowRow {
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy)) }
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pending = text; export.launch("ZeroAgent-$name.txt") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_text_file)) }
-        if (clear != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = clear) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_history)) }
+        MochiButton(
+            onClick = { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZeroAgent", text)) },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy)) }
+        MochiButton(
+            onClick = { pending = text; export.launch("ZeroAgent-$name.txt") },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_text_file)) }
+        if (clear != null) MochiButton(
+            onClick = clear,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_history)) }
     }
 }
 
@@ -293,14 +270,12 @@ internal fun LogsPanel() {
     val view = LocalView.current
     val window = LocalActivity.current?.window
     val metrics = androidx.compose.ui.platform.LocalConfiguration.current
-    val glass = LocalZeroGlassSettings.current
-    val strength = GlassInspection.intensityOverride.value ?: glass.amount
     val resources = resourceSample()
     val report = """ZeroAgent ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
 ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}
 ${Build.SUPPORTED_ABIS.joinToString()} · ${view.width} × ${view.height} · ${metrics.densityDpi} dpi
 ${view.display?.refreshRate} Hz · HDR display ${view.display?.isHdr} · window mode ${window?.colorMode}
-Glasmio ${GlassInspection.mode} · ${glass.enabled} · 液態玻璃強度 ${glassIntensityPercent(strength)}% · GPU ${view.isHardwareAccelerated}
+Mochi · ${MochiTheme.materials.anyGlass} · GPU ${view.isHardwareAccelerated}
 ${resources?.describe().orEmpty()}
 Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${context.filesDir.usableSpace / 1048576} MiB"""
     LaunchedEffect(owner, context) {
@@ -317,13 +292,14 @@ Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${
     val text = remember(logs, level, query, history) {
         filterDiagnosticLogs(logs, level, query, history)
     }
-    OutlinedTextField(query, { query = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_logs_or_stack_traces)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    PreferenceField(query, { query = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_logs_or_stack_traces)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf("全部", "V", "D", "I", "W", "E").forEach { key -> GlasmioButton(
+        listOf("全部", "V", "D", "I", "W", "E").forEach { key -> MochiButton(
             onClick = { level = key },
             modifier = Modifier.semantics { this.selected = level == key },
-            emphasis = if (level == key) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-            size = GlasmioButtonSize.Small,
+            style = if (level == key) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
         ) { Text(key) } }
     }
     ReportView(text, "logs")
@@ -335,17 +311,28 @@ Heap 上限 ${Runtime.getRuntime().maxMemory() / 1048576} MiB · 可用儲存 ${
 internal fun ResetPanel(reset: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+    MochiButton(
+        onClick = {
         context.writeBooleanPreference(ONBOARDING_COMPLETED_KEY, false)
         context.writeBooleanPreference(GETTING_STARTED_SEEN_KEY, false)
         context.writeStringPreference(ONBOARDING_STEP_KEY, OnboardingStep.Welcome.name)
         reset()
-    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_and_open_the_boot)) }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+    },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_and_open_the_boot)) }
+    MochiButton(
+        onClick = {
         me.rerere.zeroagent.data.local.LocalModelGuard.resetGlassReminder(context)
         TopNotice.post("已恢復本機模型玻璃提醒")
-    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_the_machine_model_glass_reminder)) }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { scope.launch {
+    },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_reset_the_machine_model_glass_reminder)) }
+    MochiButton(
+        onClick = { scope.launch {
         val count = withContext(Dispatchers.IO) {
             context.cacheDir.listFiles().orEmpty().count { file ->
                 file.name !in setOf("photos", "recordings", "verified_updates") &&
@@ -355,5 +342,9 @@ internal fun ResetPanel(reset: () -> Unit) {
             }
         }
         TopNotice.post("已清除 $count 項快取")
-    } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_cache)) }
+    } },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_cache)) }
 }

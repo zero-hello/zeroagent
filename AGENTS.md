@@ -41,7 +41,7 @@ Android／Kotlin／Compose、Koin、Room、DataStore。產品 Web 伺服器與�
 
 - 使用者與維護者為 Zero；正式 checkout 是 E:\ZeroAgent，工具、快取、暫存、簽章與來源備份放在 E:\AndroidTools。所有工作寫入限 E 槽。保護使用者既有工具、私人資料與未提交變更。
 - 本輪起點是 v2.2.6、versionCode 41，minSdk 固定 31。後續版本由使用者指定，versionCode 必須遞增；不要沿用上游版本。
-- App 名稱為 ZeroAgent。Jetpack Compose 介面使用 ZeroFlow UI，採用 Zero Design System。共用元件、語意色彩、圓角和動態以 WORK_RULES.md 為準。
+- App 名稱為 ZeroAgent，採用 Mochi Compose 與深淺低眩光主題。
 - 系統預設語音助理與選用的 Hey Zero 離線喚醒由 `voice/` 維護，待機預設關閉。產品 Web 伺服器、子代理設定檔及設定中的翻譯／圖片／影片入口已退役。保留一般通話、TTS、Agent 核心、對話圖片生成、AI API 與 OAuth 回呼。
 - 模型提示詞與生成參數屬於模型設定；ZeroAgent 是顯示品牌，不自動注入模型身分。能力依實際協定、端點、模型與裝置提供，未知能力不當成支援。
 - 保存工具存取模式與使用者授權；Root 必須重新確認實際權限有效。保留撤銷、執行前重查、headless 限制及先保存再執行的順序。
@@ -50,7 +50,7 @@ Android／Kotlin／Compose、Koin、Room、DataStore。產品 Web 伺服器與�
 
 ## UI／UX
 
-所有 UI、互動、效能調整及發布工作必須先讀取並遵守 [.agents/skills/glasmio-full-system/SKILL.md](.agents/skills/glasmio-full-system/SKILL.md)。唯一來源為 [NEORUAA/Glasmio](https://github.com/NEORUAA/Glasmio)。完整保留上游樹及著作權，凡有實作直接調用，禁止自寫玻璃、重算參數、覆蓋物理或重造元件。大規模改動前先建立並驗證 Git 備份分支及標籤。保留品牌、雙低眩光和安全區，禁止 App Designer Pro、生成任何圖片、影片、截圖、抽幀或錄影。版號末位 0–9 逢九進位。
+所有介面與發布工作先讀取並遵守 [.agents/skills/mochi-compose-ui-system/SKILL.md](.agents/skills/mochi-compose-ui-system/SKILL.md)。feice11/mochi-compose 是唯一預設元件庫，排除 mochi-nothing，材質僅允許 MochiGlassStyle.Frosted；不可恢復退役的 ZeroFlowUI 或玻璃強度設定。Glasmio 僅限原生開關及無文字、微放大置中圖標的導航欄，按鈕一律使用 Mochi。僅允許庫內必要的 backdrop:1.0.6、capsule:2.1.3、shapes:1.2.1；ZeroAgent app 層對 Kyant 零直呼，禁止直接 import、全名呼叫或宣告依賴。不可魔改上游核心或重建玻璃與互動物理。 大範圍改動前強制備份。保留鈷藍 Z/0、深淺低眩光、Hey Zero 與 llama.cpp；禁止 App Designer Pro、生成圖片、影片、截圖、抽幀或錄影。版號末位 0–9 逢九進位。
 
 ## 驗證與發布
 

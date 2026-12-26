@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
+import me.rerere.zeroagent.ui.mochi.ZeroAgentMark
 
 @Composable
 fun ZeroAgentWorkspaceHeader() {

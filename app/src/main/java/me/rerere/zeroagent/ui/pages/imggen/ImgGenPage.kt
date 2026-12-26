@@ -1,11 +1,25 @@
 package me.rerere.zeroagent.ui.pages.imggen
 
+import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
+import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
+import ui.feice.mochi.basic.rememberMochiRefreshState
+import ui.feice.mochi.basic.mochiRefreshHold
+import ui.feice.mochi.basic.MochiRefreshIndicator
+import androidx.compose.foundation.border
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
 import me.rerere.zeroagent.data.ai.tools.local.resolveImageModel
 import me.rerere.zeroagent.data.ai.tools.local.imageProvidersFor
@@ -42,24 +56,17 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Checkbox
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import androidx.compose.material3.ContainedLoadingIndicator
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,7 +90,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -92,7 +99,7 @@ import me.rerere.ai.provider.supportsImageGeneration
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.ui.ImageAspectRatio
 import me.rerere.common.android.appTempFolder
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.datastore.findModelById
@@ -134,11 +141,11 @@ fun ImageGenPage(
         )
     }
 
-    Scaffold(
+    Scaffold(hasDock = true,
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = stringResource(R.string.imggen_page_title),
-                navigation = {
+                navigationIcon = {
                     BackButton()
                 },
                 actions = {
@@ -149,6 +156,7 @@ fun ImageGenPage(
                         )
                     }
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         },
         bottomBar = {
@@ -178,12 +186,22 @@ private fun CancelDialog(
         title = { Text(stringResource(R.string.imggen_page_cancel_generation_title)) },
         text = { Text(stringResource(R.string.imggen_page_cancel_generation_message)) },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onConfirm) {
+            MochiButton(
+                onClick = onConfirm,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.imggen_page_confirm))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.imggen_page_cancel))
             }
         }
@@ -195,7 +213,7 @@ private fun BottomBar(
     pagerState: PagerState,
     scope: CoroutineScope
 ) {
-    me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+    me.rerere.zeroagent.ui.mochi.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
         stringResource(R.string.imggen_page_title) to io.github.neoruaa.glasmio.icons.SfSymbol.Sparkles,
         stringResource(R.string.imggen_page_gallery) to io.github.neoruaa.glasmio.icons.SfSymbol.SquareStack,
     )
@@ -217,7 +235,7 @@ private fun ImageGenScreen(
     val errorContext = androidx.compose.ui.platform.LocalContext.current
     val toaster = LocalToaster.current
     var showSettingsSheet by remember { mutableStateOf(false) }
-    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+    val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
 
     LaunchedEffect(error) {
         error?.let { errorMessage ->
@@ -251,7 +269,7 @@ private fun ImageGenScreen(
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(mochiRoundedShape(8.dp))
                             .clickable { showPreview = true },
                         contentScale = ContentScale.Crop
                     )
@@ -265,7 +283,7 @@ private fun ImageGenScreen(
                 }
             }
             if (isGenerating) {
-                ContainedLoadingIndicator(
+                MochiActivityIndicator(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -320,16 +338,26 @@ private fun InputBar(
                 Text(stringResource(R.string.imggen_confirm_billable_body, selectedProvider?.name.orEmpty()))
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     confirmGeneration = false
                     if (prompt.isNotBlank() && canGenerate && !isGenerating) {
                         if (referenceImages.isEmpty()) vm.generateImage()
                         else if (canEdit) vm.editImage()
                     }
-                }) { Text(stringResource(R.string.imggen_page_confirm)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.imggen_page_confirm)) }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmGeneration = false }) {
+                MochiButton(
+                    onClick = { confirmGeneration = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.imggen_page_cancel))
                 }
             },
@@ -385,7 +413,7 @@ private fun InputBar(
                 .heightIn(max = 140.dp),
             minLines = 1,
             maxLines = 5,
-            shape = MaterialTheme.shapes.large,
+            shape = MochiTheme.shapes.large,
             textStyle = MaterialTheme.typography.bodySmall,
         )
 
@@ -427,13 +455,13 @@ private fun InputBar(
             Spacer(modifier = Modifier.weight(1f))
 
             val canSend = prompt.isNotBlank() && canGenerate && (referenceImages.isEmpty() || canEdit)
-            Surface(
+            MochiSurface(
                 onClick = {
                     if (isGenerating) vm.cancelGeneration() else confirmGeneration = true
                 },
                 enabled = isGenerating || canSend,
                 modifier = Modifier.size(40.dp),
-                shape = CircleShape,
+                shape = MochiCapsule,
                 color = when {
                     isGenerating -> MaterialTheme.colorScheme.errorContainer
                     !canSend -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -472,10 +500,9 @@ private fun ReferenceImagesRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         images.forEach { image ->
-            Surface(
-                modifier = Modifier.size(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            MochiSurface(
+                modifier = Modifier.size(56.dp).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)), mochiRoundedShape(12.dp)),
+                shape = mochiRoundedShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Box {
@@ -486,13 +513,13 @@ private fun ReferenceImagesRow(
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    Surface(
+                    MochiSurface(
                         onClick = { onRemove(image) },
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(3.dp)
                             .size(20.dp),
-                        shape = CircleShape,
+                        shape = MochiCapsule,
                         color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -525,7 +552,6 @@ private fun ImageGalleryScreen(
     val scope = rememberCoroutineScope()
     val errorContext = androidx.compose.ui.platform.LocalContext.current
     val toaster = LocalToaster.current
-    val pullToRefreshState = rememberPullToRefreshState()
     var selectionMode by remember { mutableStateOf(false) }
     var selectedImages by remember { mutableStateOf<Map<Int, GeneratedImage>>(emptyMap()) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -560,7 +586,8 @@ private fun ImageGalleryScreen(
             title = { Text(stringResource(R.string.imggen_page_delete_images_title)) },
             text = { Text(stringResource(R.string.imggen_page_delete_images_message, selectedImages.size)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     showDeleteDialog = false
                     isDeleting = true
                     val images = selectedImages.values.toList()
@@ -582,10 +609,19 @@ private fun ImageGalleryScreen(
                             isDeleting = false
                         }
                     }
-                }) { Text(stringResource(R.string.imggen_page_delete)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.imggen_page_delete)) }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.imggen_page_cancel)) }
+                MochiButton(
+                    onClick = { showDeleteDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.imggen_page_cancel)) }
             }
         )
     }
@@ -597,28 +633,37 @@ private fun ImageGalleryScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { clearSelection() }, enabled = !isDeleting) {
+                MochiButton(
+                    onClick = { clearSelection() },
+                    enabled = !isDeleting,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.imggen_page_cancel))
                 }
                 Text(
                     if (isDeleting) stringResource(R.string.imggen_page_deleting)
                     else stringResource(R.string.imggen_page_selected_count, selectedImages.size)
                 )
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = { showDeleteDialog = true },
-                    enabled = selectedImages.isNotEmpty() && !isDeleting
+                    enabled = selectedImages.isNotEmpty() && !isDeleting,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) { Text(stringResource(R.string.imggen_page_delete)) }
             }
         }
 
-        PullToRefreshBox(
-            isRefreshing = false,
-            onRefresh = { generatedImages.refresh() },
-            state = pullToRefreshState
-        ) {
+        val overscroll = rememberMochiOverscrollEffect()
+        val refresh = rememberMochiRefreshState(overscroll) { generatedImages.refresh() }
+        Box(Modifier.fillMaxSize()) {
+            MochiRefreshIndicator(refresh, Modifier.align(Alignment.TopCenter))
             if (generatedImages.itemCount == 0) {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().mochiRefreshHold(refresh)
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState(), overscrollEffect = overscroll),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -645,7 +690,9 @@ private fun ImageGalleryScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottom + 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().mochiRefreshHold(refresh),
+                    overscrollEffect = overscroll,
+                    flingBehavior = MochiScrollDefaults.flingBehavior(),
                 ) {
                     items(
                         count = generatedImages.itemCount,
@@ -684,7 +731,7 @@ private fun ImageGalleryScreen(
                                             contentScale = ContentScale.Crop
                                         )
                                         if (selectionMode) {
-                                            Checkbox(
+                                            MochiCheckbox(
                                                 checked = it.id in selectedImages,
                                                 onCheckedChange = { _ -> toggleSelection(it) },
                                                 enabled = !isDeleting,
@@ -805,7 +852,7 @@ private fun SettingsBottomSheet(
     numberOfImages: Int,
     aspectRatio: ImageAspectRatio,
     scope: CoroutineScope,
-    sheetState: io.github.neoruaa.glasmio.ui.GlasmioSheetState,
+    sheetState: ui.feice.mochi.basic.MochiSheetState,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -865,11 +912,12 @@ private fun SettingsBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     ImageAspectRatio.entries.forEach { ratio ->
-                        GlasmioButton(
+                        MochiButton(
                             onClick = { vm.updateAspectRatio(ratio) },
                             modifier = Modifier.semantics { this.selected = aspectRatio == ratio },
-                            emphasis = if (aspectRatio == ratio) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                            size = GlasmioButtonSize.Small,
+                            style = if (aspectRatio == ratio) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                                 Text(
                                     stringResource(

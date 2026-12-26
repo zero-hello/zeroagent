@@ -1,21 +1,25 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
-
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
-
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
-
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+
+
+
+
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,16 +36,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.BottomSheetDefaults
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -54,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -81,17 +82,20 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsState()
     var tab by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<TTSProviderSetting?>(null) }
-    Scaffold(topBar = {
-        LargeFlexibleTopAppBar(
-            colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,title = { Text(stringResource(R.string.zeroagent11_speech_services)) }, navigationIcon = { BackButton() },
+    Scaffold(hasDock = true, topBar = {
+        MochiTitleBar(
+            title = stringResource(R.string.zeroagent11_speech_services),
+            backdrop = LocalMochiBackdrop.current,
+            navigationIcon = { BackButton() },
             actions = {
                 if (tab == 1) AddTTSProviderButton { provider ->
                     vm.updateSettings { current -> current.copy(ttsProviders = current.ttsProviders + provider,
                         selectedTTSProviderId = current.selectedTTSProviderId ?: provider.id) }
                 }
-            })
+            },
+        )
     }, bottomBar = {
-        me.rerere.zeroagent.ui.designsystem.glass.PageDock(tab, { tab = it },
+        me.rerere.zeroagent.ui.mochi.PageDock(tab, { tab = it },
             stringResource(R.string.zeroagent11_voice_conversation) to io.github.neoruaa.glasmio.icons.SfSymbol.Microphone,
             stringResource(R.string.zeroagent11_read_aloud) to io.github.neoruaa.glasmio.icons.SfSymbol.Waveform,
         )
@@ -121,7 +125,7 @@ fun SettingSpeechPage(vm: SettingVM = koinViewModel()) {
     }
     editing?.let { initial ->
         var current by remember(initial.id) { mutableStateOf(initial) }
-        ModalBottomSheet(onDismissRequest = { editing = null }, sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)) {
+        ModalBottomSheet(onDismissRequest = { editing = null }, sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))) {
             Column(Modifier.fillMaxWidth().fillMaxHeight(.85f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TTSProviderConfigure(setting = current, onValueChange = { current = it }, modifier = Modifier.weight(1f))
                 Button(onClick = { vm.updateSettings { state -> state.copy(ttsProviders = state.ttsProviders.map { if (it.id == current.id) current else it }) }; editing = null }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.zeroagent11_save)) }
@@ -223,7 +227,7 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
     }
 
     if (showBottomSheet) {
-        val bottomSheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+        val bottomSheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         ModalBottomSheet(
             onDismissRequest = {
                 showBottomSheet = false
@@ -257,21 +261,27 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             showBottomSheet = false
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
 
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             onAdd(currentProvider)
                             showBottomSheet = false
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.setting_tts_page_add))
                     }
@@ -353,7 +363,7 @@ private fun TTSProviderItem(
                     )
                 }
 
-                RadioButton(
+                MochiRadioButton(
                     selected = isSelected,
                     onClick = onSelect
                 )
@@ -394,11 +404,9 @@ private fun TTSProviderItem(
                     }
                 }
 
-                GlasmioMenu(
-                    expanded = showDropdownMenu, onExpandedChange = { showDropdownMenu = it },
-                    itemCount = 2,
-                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                AnchoredActions(
+                    expanded = showDropdownMenu,
+                    onExpandedChange = { showDropdownMenu = it },
                     anchor = { toggle ->
                         IconButton(
                             onClick = { toggle() }
@@ -410,23 +418,23 @@ private fun TTSProviderItem(
                         }
                     },
                 ) { _, _ ->
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.edit),
                             onClick = {
                                 showDropdownMenu = false
                                 onEdit()
                             },
-                            icon = {
+                            leading = {
                                 Icon(ZeroIcons.Edit, contentDescription = null)
                             },
                         )
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.delete),
                             onClick = {
                                 showDropdownMenu = false
                                 onDelete()
                             },
-                            icon = {
+                            leading = {
                                 Icon(ZeroIcons.Trash, contentDescription = null)
                             },
                             enabled = provider.id != DEFAULT_SYSTEM_TTS_ID,

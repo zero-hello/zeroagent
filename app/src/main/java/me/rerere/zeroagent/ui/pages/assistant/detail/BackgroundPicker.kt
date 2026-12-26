@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import android.net.Uri
@@ -12,11 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -95,10 +96,13 @@ fun BackgroundPicker(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         onUpdate(null)
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.assistant_page_remove))
                 }
@@ -159,10 +163,13 @@ fun BackgroundPicker(
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         showPickOption = false
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.assistant_page_cancel))
                 }
@@ -189,22 +196,28 @@ fun BackgroundPicker(
                 )
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         if (urlInput.isNotBlank()) {
                             onUpdate(urlInput.trim())
                             showUrlInput = false
                         }
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.assistant_page_confirm))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         showUrlInput = false
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.assistant_page_cancel))
                 }

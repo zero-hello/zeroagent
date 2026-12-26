@@ -1,18 +1,21 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
-
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
-
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
-
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+
+
+
+
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,17 +30,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -76,7 +76,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 fun SettingSearchPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val lazyListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val nav = LocalNavController.current
@@ -84,10 +84,9 @@ fun SettingSearchPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(R.string.setting_page_search_title))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_search_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
@@ -101,11 +100,9 @@ fun SettingSearchPage(vm: SettingVM = koinViewModel()) {
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor
     ) {
         val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -261,17 +258,25 @@ private fun AddProviderDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = {
                     val instance = SearchServiceOptions.create(selectedType)
                     onConfirm(instance)
-                }
+                },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.confirm))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.cancel))
             }
         }
@@ -317,11 +322,9 @@ private fun SearchProviderCard(
                 SearchAbilityTagLine(options = service)
             }
 
-            GlasmioMenu(
-                expanded = showMenu, onExpandedChange = { showMenu = it },
-                itemCount = 2,
-                backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+            AnchoredActions(
+                expanded = showMenu,
+                onExpandedChange = { showMenu = it },
                 anchor = { toggle ->
                     IconButton(onClick = { toggle() }) {
                         Icon(
@@ -331,23 +334,23 @@ private fun SearchProviderCard(
                     }
                 },
             ) { _, _ ->
-                    GlasmioMenuItem(
+                    MochiListRow(
                         title = stringResource(R.string.edit),
                         onClick = {
                             showMenu = false
                             onEdit()
                         },
-                        icon = {
+                        leading = {
                             Icon(ZeroIcons.Edit, contentDescription = null)
                         },
                     )
-                    GlasmioMenuItem(
+                    MochiListRow(
                         title = stringResource(R.string.delete),
                         onClick = {
                             showMenu = false
                             onDelete()
                         },
-                        icon = {
+                        leading = {
                             Icon(ZeroIcons.Trash, contentDescription = null)
                         },
                         enabled = canDelete,

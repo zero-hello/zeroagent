@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,8 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.ColorScheme
@@ -46,7 +48,7 @@ internal fun MarkdownImage(model: String, contentDescription: String?) {
         model = model,
         contentDescription = contentDescription,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(mochiRoundedShape(8.dp))
             .widthIn(min = 120.dp)
             .heightIn(min = 120.dp),
     )
@@ -58,7 +60,7 @@ internal fun MarkdownTable(
     rows: List<List<@Composable () -> Unit>>,
     modifier: Modifier = Modifier,
     outerBorder: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = MochiTheme.shapes.small,
 ) {
     DataTable(
         headers = headers,
@@ -108,7 +110,7 @@ internal fun AnnotatedString.Builder.appendMarkdownCitation(
                     modifier = Modifier
                         .clickable { onClickCitation(id.trim()) }
                         .fillMaxSize()
-                        .clip(CircleShape)
+                        .clip(MochiCapsule)
                         .background(colorScheme.tertiaryContainer.copy(0.2f)),
                     contentAlignment = Alignment.Center,
                 ) {

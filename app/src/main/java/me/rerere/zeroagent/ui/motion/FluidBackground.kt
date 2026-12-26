@@ -5,7 +5,7 @@ import me.rerere.zeroagent.ui.display.hdrHighlightOutput
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawWithCache
 
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -43,7 +43,7 @@ fun FluidBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
         }
     }
     // Surface tones keep the moving background quiet behind chat controls.
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val palette = remember(colors.background) {
         if (colors.background.luminance() < .45f) listOf(colors.background, Color(0xFF216DA0), Color(0xFF5A4A99), Color(0xFF127568))
         else listOf(colors.background, Color(0xFF84BCFE), Color(0xFFB4A1F5), Color(0xFF75D9C9))

@@ -1,6 +1,6 @@
 package me.rerere.zeroagent
 
-import me.rerere.zeroagent.ui.designsystem.glass.LocalLeavingRoute
+import me.rerere.zeroagent.ui.mochi.LocalLeavingRoute
 
 import androidx.compose.ui.draw.clipToBounds
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.Dp
 import me.rerere.zeroagent.ui.theme.AppLayout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,7 +118,7 @@ import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentToaster
 import me.rerere.zeroagent.ui.components.ui.LocalSetupNotices
-import com.dokar.sonner.rememberToasterState
+import me.rerere.zeroagent.ui.components.ui.rememberToasterState
 import kotlinx.serialization.Serializable
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.datastore.DEFAULT_CODEX_PROVIDER_ID
@@ -360,7 +360,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
     private var navStack: MutableList<NavKey>? = null
     private val pendingIntents = ArrayDeque<Intent>()
     private var lockedBackStack: List<NavKey>? = null
-    private var quickAskDraft by mutableStateOf<Pair<String, me.rerere.zeroagent.ui.designsystem.ZeroAskDraft>?>(null)
+    private var quickAskDraft by mutableStateOf<Pair<String, me.rerere.zeroagent.ui.mochi.ZeroAskDraft>?>(null)
     private val incomingShares = mutableStateMapOf<String, List<Screen.Chat>>()
 
     // Volume key listener registry — last registered handler wins
@@ -530,7 +530,7 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                 intent.getBooleanExtra("open_new_chat", false) -> null.also { openPrimaryAgentChat(backStack) }
                 intent.getBooleanExtra("open_visual_assist", false) -> Screen.VisualAssist
                 else -> validConversationId(intent.getStringExtra("conversationId"))?.let { id ->
-                    val handoff = me.rerere.zeroagent.ui.designsystem.ZeroAskHandoff
+                    val handoff = me.rerere.zeroagent.ui.mochi.ZeroAskHandoff
                     handoff.take(intent.getStringExtra(handoff.EXTRA), id)?.let { quickAskDraft = id to it }
                     intent.removeExtra(handoff.EXTRA)
                     Screen.Chat(id)
@@ -573,13 +573,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     fun AppRoutes() {
-        val motionEnabled = me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled()
-        val navDirection = LocalLayoutDirection.current
-        val navDensity = androidx.compose.ui.platform.LocalDensity.current.density
-        val push = io.github.neoruaa.glasmio.scaffold.navigation.iosTransitionSpec<NavKey>(navDirection, navDensity)
-        val pop = io.github.neoruaa.glasmio.scaffold.navigation.iosPopTransitionSpec<NavKey>(navDirection, navDensity)
-        val preview = io.github.neoruaa.glasmio.scaffold.navigation.iosPredictivePopTransitionSpec<NavKey>(navDirection, navDensity)
-        val still = androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
         val paneDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
         val settingsSceneStrategy = rememberListDetailSceneStrategy<NavKey>(
             directive = paneDirective,
@@ -613,9 +606,9 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
         val toastState = rememberToasterState()
         val settings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
         val settingsReadFailed by settingsStore.settingsReadFailed.collectAsStateWithLifecycle()
-        val settingsReadMessage = stringResource(R.string.zeroflow_settings_load_failed)
+        val settingsReadMessage = stringResource(R.string.mochiui_settings_load_failed)
         LaunchedEffect(settingsReadFailed, settingsReadMessage) {
-            if (settingsReadFailed) toastState.show(settingsReadMessage, type = com.dokar.sonner.ToastType.Error)
+            if (settingsReadFailed) toastState.show(settingsReadMessage, type = me.rerere.zeroagent.ui.components.ui.ToastType.Error)
         }
         val tts = rememberCustomTtsState()
         val eventBus = koinInject<AppEventBus>()
@@ -728,9 +721,6 @@ class RouteActivity : androidx.fragment.app.FragmentActivity() {
                         ),
                         modifier = Modifier.fillMaxSize(),
                         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-                        transitionSpec = { if (motionEnabled) push() else still },
-                        popTransitionSpec = { if (motionEnabled) pop() else still },
-                        predictivePopTransitionSpec = { edge -> if (motionEnabled) preview(edge) else still },
                         entryProvider = entryProvider {
                             entry<Screen.AgentHub>(metadata = mapOf(FULL_WIDTH_ROUTE to true)) {
                                 me.rerere.zeroagent.ui.pages.home.AgentHubPage(selectedHubTab)

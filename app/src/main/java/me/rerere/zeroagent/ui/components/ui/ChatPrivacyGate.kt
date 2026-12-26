@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.basic.MochiSurface
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.SharedPreferences
@@ -13,9 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -121,7 +121,7 @@ internal fun ChatPrivacyGate(required: Boolean, key: Any, content: @Composable (
         }
     }
     val title = stringResource(R.string.chat_locked_title)
-    Surface(Modifier.fillMaxSize()) {
+    MochiSurface(Modifier.fillMaxSize(), shape = androidx.compose.ui.graphics.RectangleShape) {
         Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
             Text(title, style = MaterialTheme.typography.headlineSmall)

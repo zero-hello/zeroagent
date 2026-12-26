@@ -1,9 +1,14 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.basic.MochiProgressBar
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 
 import android.Manifest
 import android.app.Activity
@@ -47,7 +52,7 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.service.VisualCaptureService
 import me.rerere.zeroagent.ui.components.nav.BackButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.context.LocalSettings
 import org.koin.compose.koinInject
 import java.io.File
@@ -126,9 +131,10 @@ fun VisualAssistPage() {
     val bitmap = remember(capture.frame?.timestamp) {
         capture.frame?.jpeg?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
     }
-    Scaffold(topBar = { GlasmioTopBar(
+    Scaffold(topBar = { MochiTitleBar(
         title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_camera_and_screen_assistance),
-        navigation = { BackButton() },
+        navigationIcon = { BackButton() },
+        backdrop = LocalMochiBackdrop.current,
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -137,37 +143,52 @@ fun VisualAssistPage() {
             if (choices.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_conversation_models_that_are_not_enabled_and))
             choices.forEach { (provider, model) ->
                 Row(Modifier.fillMaxWidth()) {
-                    RadioButton(selected = selectedId == model.id.toString(), enabled = !busy,
+                    MochiRadioButton(selected = selectedId == model.id.toString(), enabled = !busy,
                         onClick = { selectedId = model.id.toString() })
                     Text("${provider.name} · ${model.displayName.ifBlank { model.modelId }}", Modifier.weight(1f).padding(top = 12.dp))
                 }
             }
-            GlasmioButton(onClick = {
+            MochiButton(
+                onClick = {
                 if (cameraEnabled) cameraEnabled = false
                 else if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) cameraEnabled = true
                 else cameraPermission.launch(Manifest.permission.CAMERA)
-            }) { Text(if (cameraEnabled) "關閉相機" else "開啟即時相機預覽") }
+            },
+                style = MochiButtonStyle.Tonal,
+            ) { Text(if (cameraEnabled) "關閉相機" else "開啟即時相機預覽") }
             if (cameraEnabled) AndroidView(factory = { PreviewView(it).apply { this.controller = controller } },
                 modifier = Modifier.fillMaxWidth().height(280.dp))
-            GlasmioButton(enabled = !capture.active, onClick = {
+            MochiButton(
+                enabled = !capture.active,
+                onClick = {
                 cameraEnabled = false; error = null
                 val projectionManager = context.getSystemService(MediaProjectionManager::class.java)
                 consent.launch(projectionManager.createScreenCaptureIntent())
-            }) { Text(if (capture.active) "螢幕擷取中 · 每秒更新" else "開始螢幕分享") }
-            if (capture.active) GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+            },
+                style = MochiButtonStyle.Tonal,
+            ) { Text(if (capture.active) "螢幕擷取中 · 每秒更新" else "開始螢幕分享") }
+            if (capture.active) MochiButton(
+                onClick = {
                 context.startService(Intent(context, VisualCaptureService::class.java).setAction(VisualCaptureService.STOP))
-            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_keep_the_current_picture_and_stop)) }
+            },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_keep_the_current_picture_and_stop)) }
             bitmap?.let { Image(it, contentDescription = "目前擷取畫面", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             capture.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            OutlinedTextField(question, { question = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_want_to_ask_what_s_on_the)) },
+            PreferenceField(question, { question = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_want_to_ask_what_s_on_the)) },
                 enabled = !busy, minLines = 2, modifier = Modifier.fillMaxWidth())
-            GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = chosen != null && question.isNotBlank() && !busy && (cameraEnabled || capture.frame != null), onClick = {
+            MochiButton(
+                style = MochiButtonStyle.Filled,
+                enabled = chosen != null && question.isNotBlank() && !busy && (cameraEnabled || capture.frame != null),
+                onClick = {
                 if (cameraEnabled) {
                     busy = true
                     val generation = cameraRequest.incrementAndGet()
                     val file = try { File.createTempFile("camera-assist-", ".jpg", context.cacheDir) }
-                        catch (_: Exception) { busy = false; error = "儲存空間不足，無法拍攝。"; return@GlasmioButton }
+                        catch (_: Exception) { busy = false; error = "儲存空間不足，無法拍攝。"; return@MochiButton }
                     try {
                         controller.takePicture(ImageCapture.OutputFileOptions.Builder(file).build(), ContextCompat.getMainExecutor(context),
                             object : ImageCapture.OnImageSavedCallback {
@@ -192,10 +213,16 @@ fun VisualAssistPage() {
                         } catch (_: Exception) { file?.delete(); busy = false; error = "無法保存暫存畫面，請檢查儲存空間。" }
                     }
                 }
-            }) { Text(if (busy) "分析中…" else "詢問目前畫面") }
+            },
+            ) { Text(if (busy) "分析中…" else "詢問目前畫面") }
             if (busy) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { cameraRequest.incrementAndGet(); request?.cancel(); busy = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_the_analysis)) }
+                MochiProgressBar(Modifier.fillMaxWidth())
+                MochiButton(
+                    onClick = { cameraRequest.incrementAndGet(); request?.cancel(); busy = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_the_analysis)) }
             }
             if (answer.isNotBlank()) SelectionContainer { Text(answer) }
         }

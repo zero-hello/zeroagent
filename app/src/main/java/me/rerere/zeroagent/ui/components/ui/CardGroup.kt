@@ -1,11 +1,14 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import io.github.neoruaa.glasmio.ui.glasmioGroupedListRowBackground
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.list.MochiListCard
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -18,21 +21,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
@@ -107,22 +106,20 @@ private fun CardGroupListItem(
     count: Int,
     index: Int,
 ) {
-    val isFirst = index == 0
-    val isLast = index == count - 1
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = item.stackTrailing && stackCardGroupControls(maxWidth.value, LocalDensity.current.fontScale)
         val details = item.supportingContent
         val trailing = item.trailingContent
         val title = item.headlineContent
-        io.github.neoruaa.glasmio.preference.GlasmioPreferenceEntry(
-            modifier = item.modifier.glasmioGroupedListRowBackground(first = isFirst, last = isLast),
-            title = if (item.overlineContent == null) title else ({ Column { item.overlineContent.invoke(); title() } }),
-            content = if (stacked && trailing != null) ({
+        RichListRow(
+            modifier = item.modifier,
+            titleContent = if (item.overlineContent == null) title else ({ Column { item.overlineContent.invoke(); title() } }),
+            subtitleContent = if (stacked && trailing != null) ({
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { details?.invoke(); trailing() }
             }) else details,
-            icon = item.leadingContent, trailingContent = if (stacked) null else trailing,
-            onClick = item.onClick, showTopSeparator = !isFirst,
+            leading = item.leadingContent, trailing = if (stacked) null else trailing,
+            onClick = item.onClick,
         )
     }
 }
@@ -153,7 +150,7 @@ fun CardGroup(
                 }
             }
         }
-        me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard(Modifier.fillMaxWidth()) {
+        MochiListCard(Modifier.fillMaxWidth(), animateHeight = false) {
             val count = scope.items.size
             scope.items.fastForEachIndexed { index, item ->
                 CardGroupListItem(item = item, count = count, index = index)
@@ -167,11 +164,9 @@ fun CardGroup(
 private fun CardGroupPreview() {
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text("Card Group")
-                },
-                colors = CustomColors.topBarColors,
+            MochiTitleBar(
+                title = "Card Group",
+                backdrop = LocalMochiBackdrop.current,
             )
         },
         containerColor = CustomColors.topBarColors.containerColor,

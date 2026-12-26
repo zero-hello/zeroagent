@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+
 import me.rerere.zeroagent.ui.motion.contentReveal
 
 import android.content.ClipData
@@ -22,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -63,7 +65,7 @@ import me.rerere.highlight.HighlightTextColorPalette
 import me.rerere.highlight.buildHighlightText
 import me.rerere.highlight.CodeHighlightText
 import me.rerere.highlight.CodeHighlighter
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.components.webview.WebView
@@ -140,8 +142,8 @@ fun HighlightCodeBlock(
 
     Column(
         modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
-            .clip(MaterialTheme.shapes.large)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MochiTheme.shapes.large)
+            .clip(MochiTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Box(
@@ -396,7 +398,7 @@ private fun HighlightCodeActions(
                 contentDescription = stringResource(id = R.string.chat_page_save),
                 tint = iconTint,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(mochiRoundedShape(4.dp))
                     .onClick {
                         val extension = when (language.lowercase()) {
                             "kotlin" -> "kt"
@@ -432,7 +434,7 @@ private fun HighlightCodeActions(
                 contentDescription = stringResource(id = R.string.code_block_copy),
                 tint = iconTint,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(mochiRoundedShape(4.dp))
                     .onClick {
                         scope.launch {
                             clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("code", code)))
@@ -449,7 +451,7 @@ private fun HighlightCodeActions(
                     contentDescription = if (previewMode) stringResource(id = R.string.accessibility_code_view) else stringResource(id = R.string.code_block_preview),
                     tint = iconTint,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(mochiRoundedShape(4.dp))
                         .onClick {
                             onTogglePreviewMode()
                         }
@@ -464,7 +466,7 @@ private fun HighlightCodeActions(
                     contentDescription = stringResource(id = R.string.code_block_preview),
                     tint = iconTint,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(mochiRoundedShape(4.dp))
                         .onClick {
                             val content = buildCodePreviewHtml(code = code, language = normalizedLanguage)
                             val contentId = WebViewContentCache.store(context.cacheDir, content)
@@ -498,7 +500,7 @@ private fun CodeBlockPreview(
 
     WebView(
         state = state,
-        modifier = modifier.clip(RoundedCornerShape(4.dp)),
+        modifier = modifier.clip(mochiRoundedShape(4.dp)),
     )
 }
 

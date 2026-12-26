@@ -1,6 +1,10 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +31,7 @@ import me.rerere.zeroagent.R
 import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.subagent.SubAgentRun
 import me.rerere.zeroagent.subagent.SubAgentStatus
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet
 import org.koin.compose.koinInject
 import kotlin.uuid.Uuid
 
@@ -45,7 +48,7 @@ internal fun SubAgentMonitorSheet(
             delay(1_000)
         }
     }
-    ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
+    ContentSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
             Text(stringResource(R.string.chat_subagent_monitor_title), style = MaterialTheme.typography.headlineSmall)
             if (runs.isEmpty()) {
@@ -75,9 +78,9 @@ private fun SubAgentMonitorRow(run: SubAgentRun, now: Long, onCancel: (String) -
         child?.currentMessages.orEmpty().flatMap { it.parts.filterIsInstance<UIMessagePart.Tool>() }
     }
     val elapsed = ((now - run.startedAtMs) / 1_000).coerceAtLeast(0)
-    Surface(
+    MochiSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = MochiTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -98,7 +101,7 @@ private fun SubAgentMonitorRow(run: SubAgentRun, now: Long, onCancel: (String) -
                     Text(stringResource(R.string.chat_subagent_monitor_active_tool, tool.toolName))
                 }
             }
-            GlasmioButton(onClick = { onCancel(run.id) }, ) {
+            MochiButton(onClick = { onCancel(run.id) }, style = MochiButtonStyle.Tonal) {
                 Text(stringResource(R.string.chat_subagent_monitor_cancel))
             }
         }

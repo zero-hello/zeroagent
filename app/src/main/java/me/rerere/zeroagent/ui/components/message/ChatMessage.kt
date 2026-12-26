@@ -1,7 +1,13 @@
 package me.rerere.zeroagent.ui.components.message
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import me.rerere.zeroagent.ui.motion.ReplyWaitingDots
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
@@ -23,7 +29,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,18 +39,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
+import me.rerere.zeroagent.ui.mochi.LocalMenuHost
+import me.rerere.zeroagent.ui.mochi.MenuCommand
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -99,7 +102,7 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessageAnnotation
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyUIMessage
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.utils.copyMessageToClipboard
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
@@ -184,7 +187,7 @@ fun ChatMessage(
     val navController = LocalNavController.current
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val menus = LocalZeroMenuHost.current
+    val menus = LocalMenuHost.current
     var tapbackTarget by remember(actionMessage.id) { mutableStateOf<LayoutCoordinates?>(null) }
     DisposableEffect(menus, actionMessage.id) { onDispose { menus?.detach(tapbackTarget) } }
     val tapbackPreferences = remember(context) { context.getSharedPreferences("zero_chat_reactions", android.content.Context.MODE_PRIVATE) }
@@ -204,12 +207,12 @@ fun ChatMessage(
         ReplyContextStore.get(actionMessage.id)
     } else null
     val colorScheme = MaterialTheme.colorScheme
-    val sendMotion = if (message.role == MessageRole.USER) me.rerere.zeroagent.ui.designsystem.zeroSentBubbleMotion(message.id) else Modifier
+    val sendMotion = if (message.role == MessageRole.USER) me.rerere.zeroagent.ui.mochi.zeroSentBubbleMotion(message.id) else Modifier
     val tapbackEntries = rememberUpdatedState(listOf(
-        ZeroLiquidMenuAction(stringResource(R.string.chat_quote_reply), ZeroIcons.Chat) { onQuote() },
-        ZeroLiquidMenuAction(stringResource(R.string.copy), ZeroIcons.Copy) { context.copyMessageToClipboard(actionMessage) },
-        ZeroLiquidMenuAction(stringResource(R.string.select_and_copy), ZeroIcons.Text) { showSelectCopySheet = true },
-        ZeroLiquidMenuAction(stringResource(R.string.delete), ZeroIcons.Trash, destructive = true) { onDelete() },
+        MenuCommand(stringResource(R.string.chat_quote_reply), ZeroIcons.Chat) { onQuote() },
+        MenuCommand(stringResource(R.string.copy), ZeroIcons.Copy) { context.copyMessageToClipboard(actionMessage) },
+        MenuCommand(stringResource(R.string.select_and_copy), ZeroIcons.Text) { showSelectCopySheet = true },
+        MenuCommand(stringResource(R.string.delete), ZeroIcons.Trash, destructive = true) { onDelete() },
     ))
     Column(
         modifier = modifier.fillMaxWidth().then(sendMotion).onPlaced { tapbackTarget = it }.pointerInput(actionMessage.id, menus) {
@@ -447,9 +450,9 @@ private fun MessagePartsBlock(
     }
     if (memoryChanged || personalMemoryUpdated) {
         val nav = me.rerere.zeroagent.ui.context.LocalNavController.current
-        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
-            onClick = { nav.navigate(assistant?.let { me.rerere.zeroagent.Screen.AssistantMemory(it.id.toString()) } ?: me.rerere.zeroagent.Screen.SettingModels) }, selected = true,
-        ) { Text(stringResource(R.string.zeroflow_memory_updated)) }
+        ui.feice.mochi.basic.MochiButton(
+            onClick = { nav.navigate(assistant?.let { me.rerere.zeroagent.Screen.AssistantMemory(it.id.toString()) } ?: me.rerere.zeroagent.Screen.SettingModels) },
+        ) { Text(stringResource(R.string.mochiui_memory_updated)) }
     }
     val handleClickCitation: (String) -> Unit = remember {
         handler@{ citationId ->
@@ -638,8 +641,7 @@ private fun MessagePartsBlock(
                     }
 
                     is UIMessagePart.Video -> {
-                        Surface(
-                            tonalElevation = 0.dp,
+                        MochiSurface(
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW)
                                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -652,7 +654,7 @@ private fun MessagePartsBlock(
                                 context.startActivity(chooserIndent)
                             },
                             modifier = Modifier,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = mochiRoundedShape(8.dp),
                         ) {
                             Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                                 Icon(ZeroIcons.Video, null)
@@ -661,8 +663,7 @@ private fun MessagePartsBlock(
                     }
 
                     is UIMessagePart.Audio -> {
-                        Surface(
-                            tonalElevation = 0.dp,
+                        MochiSurface(
                             onClick = {
                                 val intent = Intent(Intent.ACTION_VIEW)
                                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -675,7 +676,7 @@ private fun MessagePartsBlock(
                                 context.startActivity(chooserIndent)
                             },
                             modifier = Modifier,
-                            shape = RoundedCornerShape(50),
+                            shape = MochiCapsule,
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             ProvideTextStyle(MaterialTheme.typography.labelSmall) {
@@ -701,7 +702,7 @@ private fun MessagePartsBlock(
                             Box(
                                 modifier = Modifier
                                     .size(72.dp)
-                                    .clip(MaterialTheme.shapes.medium)
+                                    .clip(MochiTheme.shapes.medium)
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .shimmer(isLoading = true)
                             )
@@ -710,7 +711,7 @@ private fun MessagePartsBlock(
                                 model = part.url,
                                 contentDescription = null,
                                 modifier = Modifier
-                                    .clip(MaterialTheme.shapes.medium)
+                                    .clip(MochiTheme.shapes.medium)
                                     .height(72.dp)
                             )
                         }
@@ -727,8 +728,7 @@ private fun MessagePartsBlock(
                             DocumentReadStatus.OVER_BUDGET -> R.string.attachment_status_over_budget
                             null -> null
                         }
-                        Surface(
-                            tonalElevation = 0.dp,
+                        MochiSurface(
                             onClick = {
                                 try {
                                     val file = part.url.toUri().toFile()
@@ -744,7 +744,7 @@ private fun MessagePartsBlock(
                                 }
                             },
                             modifier = Modifier,
-                            shape = RoundedCornerShape(50),
+                            shape = MochiCapsule,
                             color = MaterialTheme.colorScheme.tertiaryContainer
                         ) {
                             ProvideTextStyle(MaterialTheme.typography.labelSmall) {
@@ -845,10 +845,13 @@ private fun MessagePartsBlock(
                     }
                 }
             }
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = {
                     expand = !expand
-                }
+                },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.citations_count, annotations.size))
             }

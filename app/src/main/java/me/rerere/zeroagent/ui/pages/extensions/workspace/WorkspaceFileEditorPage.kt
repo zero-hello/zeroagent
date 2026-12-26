@@ -1,8 +1,9 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
+import ui.feice.mochi.basic.MochiButton
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import androidx.compose.foundation.layout.Box
@@ -12,12 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as TextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -164,17 +165,17 @@ fun WorkspaceFileEditorPage(
 
     Scaffold(
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = fileName,
-                navigation = { BackButton() },
+                navigationIcon = { BackButton() },
                 actions = {
                     if (supportsPreview && !loading && loadError == null) {
-                        ZeroCapsuleButton(onClick = { showPreview = !showPreview }) {
+                        MochiButton(onClick = { showPreview = !showPreview }) {
                             Text(if (showPreview) "Source" else "Preview")
                         }
                     }
                     if (editable && !loading && loadError == null) {
-                        ZeroCapsuleButton(
+                        MochiButton(
                             enabled = !saving && !loadingDiff && textState.text.toString() == savedText,
                             onClick = {
                                 loadingDiff = true
@@ -198,9 +199,9 @@ fun WorkspaceFileEditorPage(
                                 }
                             },
                         ) { Text(stringResource(R.string.workspace_diff_action)) }
-                        ZeroCapsuleButton(
+                        MochiButton(
                             onClick = {
-                                if (saving) return@ZeroCapsuleButton
+                                if (saving) return@MochiButton
                                 saving = true
                                 val submittedText = textState.text.toString()
                                 val previous = savedText
@@ -224,6 +225,7 @@ fun WorkspaceFileEditorPage(
                         }
                     }
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         },
         containerColor = CustomColors.topBarColors.containerColor,

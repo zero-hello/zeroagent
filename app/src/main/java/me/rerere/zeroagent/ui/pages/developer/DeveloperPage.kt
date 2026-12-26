@@ -1,8 +1,10 @@
 package me.rerere.zeroagent.ui.pages.developer
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -38,9 +40,9 @@ import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.TopNotice
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold
 import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard
+import me.rerere.zeroagent.ui.mochi.ContentCard
 import me.rerere.zeroagent.ui.motion.routeTransition
 import me.rerere.zeroagent.utils.plus
 import org.koin.compose.koinInject
@@ -80,10 +82,11 @@ private fun DeveloperSections(openShowcase: () -> Unit) {
             } catch (_: IOException) { TopNotice.post(app.getString(R.string.developer_save_failed)) }
         }
     }
-    ZeroAgentScaffold(topBar = {
-        GlasmioTopBar(
+    RouteScaffold(topBar = {
+        MochiTitleBar(
             title = stringResource(R.string.accessibility_developer_options),
-            navigation = { BackButton() },
+            navigationIcon = { BackButton() },
+            backdrop = LocalMochiBackdrop.current,
         )
     }) { insets ->
         if (settings.developerMode) LazyColumn(
@@ -94,7 +97,7 @@ private fun DeveloperSections(openShowcase: () -> Unit) {
             Section.entries.forEach { section ->
                 item(key = section.name) {
                     val open = section.ordinal == expanded
-                    ZeroHairlineCard(modifier = Modifier.fillMaxWidth().animateItem()) {
+                    ContentCard(modifier = Modifier.fillMaxWidth().animateItem()) {
                         Column {
                             Row(Modifier.fillMaxWidth().clickable { expanded = if (open) -1 else section.ordinal }
                                 .semantics { stateDescription = if (open) "已展開" else "已收合" }.padding(16.dp),
@@ -111,7 +114,12 @@ private fun DeveloperSections(openShowcase: () -> Unit) {
                                     when (section) {
                                         Section.Optics -> {
                                             OpticsPanel()
-                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = openShowcase) { Text(stringResource(R.string.zero_v6_showcase)) }
+                                            MochiButton(
+                                                onClick = openShowcase,
+                                                style = MochiButtonStyle.Tonal,
+                                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                                            ) { Text(stringResource(R.string.zero_v6_showcase)) }
                                         }
                                         Section.Network -> {
                                             DeveloperToggle(stringResource(R.string.developer_record_requests), settings.aiLogLevel != AiLogLevel.OFF) { on ->
@@ -121,20 +129,35 @@ private fun DeveloperSections(openShowcase: () -> Unit) {
                                             }
                                             ApiPanel()
                                             GenerationPanel(settings, diagnostics) { update -> save(update = update) }
-                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Log) }) { Text(stringResource(R.string.setting_page_request_logs)) }
+                                            MochiButton(
+                                                onClick = { nav.navigate(Screen.Log) },
+                                                style = MochiButtonStyle.Tonal,
+                                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                                            ) { Text(stringResource(R.string.setting_page_request_logs)) }
                                         }
                                         Section.Tools -> ToolInspector()
                                         Section.Logs -> {
                                             LogsPanel()
-                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.SettingDoctor) }) { Text(stringResource(R.string.setting_page_doctor)) }
+                                            MochiButton(
+                                                onClick = { nav.navigate(Screen.SettingDoctor) },
+                                                style = MochiButtonStyle.Tonal,
+                                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                                            ) { Text(stringResource(R.string.setting_page_doctor)) }
                                         }
                                         Section.Reset -> {
                                             ResetPanel { nav.navigate(Screen.GettingStarted) }
-                                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                                            MochiButton(
+                                                onClick = {
                                                 try { context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                                     Uri.fromParts("package", context.packageName, null))) }
                                                 catch (_: ActivityNotFoundException) { TopNotice.post(app.getString(R.string.developer_settings_unavailable)) }
-                                            }) { Text(stringResource(R.string.developer_android_app_settings)) }
+                                            },
+                                                style = MochiButtonStyle.Tonal,
+                                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                                            ) { Text(stringResource(R.string.developer_android_app_settings)) }
                                             DeveloperToggle(stringResource(R.string.developer_mode_enabled), true) { on ->
                                                 if (!on) {
                                                     save(after = diagnostics::clearLogs) { it.copy(developerMode = false) }
@@ -176,5 +199,10 @@ private fun GenerationPanel(settings: Settings, diagnostics: AILoggingManager, s
         Text(if (options.showRequestTime) "$details · ${timeFormat.format(Date(request.timestampMillis))}" else details,
             style = MaterialTheme.typography.bodySmall)
     }
-    if (requests.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = diagnostics::clearLogs) { Text(stringResource(R.string.developer_clear_requests)) }
+    if (requests.isNotEmpty()) MochiButton(
+        onClick = diagnostics::clearLogs,
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(stringResource(R.string.developer_clear_requests)) }
 }

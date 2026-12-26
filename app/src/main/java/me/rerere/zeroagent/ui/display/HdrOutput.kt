@@ -10,9 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
-import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassHdrActive
+import me.rerere.zeroagent.ui.mochi.zeroGlassHdrActive
 
-/** Display transfer only. The Glasmio source, optical field and SDR render graph are unchanged. */
+/** Extended dynamic range for the optional animated background, separate from UI materials. */
 @Composable
 internal fun Modifier.hdrHighlightOutput(): Modifier {
     if (Build.VERSION.SDK_INT < 34 || !zeroGlassHdrActive() || !LocalView.current.isHardwareAccelerated) return this

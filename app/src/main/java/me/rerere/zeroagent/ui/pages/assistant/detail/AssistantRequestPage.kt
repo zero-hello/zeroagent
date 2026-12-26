@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,14 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,22 +36,19 @@ fun AssistantRequestPage(id: String) {
         }
     )
     val assistant by vm.assistant.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(R.string.assistant_page_tab_request))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.assistant_page_tab_request),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         AssistantRequestContent(
@@ -87,7 +85,7 @@ internal fun AssistantRequestContent(
             }
         )
 
-        HorizontalDivider()
+        MochiHorizontalDivider()
 
         CustomBodies(
             customBodies = assistant.customBodies,

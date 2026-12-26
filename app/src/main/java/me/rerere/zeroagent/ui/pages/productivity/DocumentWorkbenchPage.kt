@@ -1,11 +1,14 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,7 +34,7 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.ui.components.nav.BackButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.context.LocalSettings
 import org.koin.compose.koinInject
 import java.time.Instant
@@ -67,9 +70,10 @@ fun DocumentWorkbenchPage() {
         }
     }
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
-    Scaffold(topBar = { GlasmioTopBar(
+    Scaffold(topBar = { MochiTitleBar(
         title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_documents_and_spreadsheets),
-        navigation = { BackButton() },
+        navigationIcon = { BackButton() },
+        backdrop = LocalMochiBackdrop.current,
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -77,19 +81,23 @@ fun DocumentWorkbenchPage() {
             Text("模型：${provider?.name ?: "未設定"} · ${model?.displayName.orEmpty()}")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("Markdown", "CSV").forEach { choice ->
-                    GlasmioButton(
+                    MochiButton(
                         onClick = { format = choice },
                         modifier = Modifier.semantics { this.selected = format == choice },
-                        emphasis = if (format == choice) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                        size = GlasmioButtonSize.Small,
+                        style = if (format == choice) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
                         enabled = !running,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) { Text(choice) }
                 }
             }
-            OutlinedTextField(task, { task = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_document_requirements_raw_information_and_sources)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
-            GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !running && provider != null && model != null && task.isNotBlank(), onClick = {
-                val selectedModel = model ?: return@GlasmioButton
-                val selectedProvider = provider ?: return@GlasmioButton
+            PreferenceField(task, { task = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_document_requirements_raw_information_and_sources)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            MochiButton(
+                style = MochiButtonStyle.Filled,
+                enabled = !running && provider != null && model != null && task.isNotBlank(),
+                onClick = {
+                val selectedModel = model ?: return@MochiButton
+                val selectedProvider = provider ?: return@MochiButton
                 running = true; notice = null
                 val selectedFormat = format
                 job = scope.launch {
@@ -105,15 +113,25 @@ fun DocumentWorkbenchPage() {
                     catch (_: Exception) { notice = "生成失敗，請檢查供應商、模型與帳戶額度。" }
                     finally { running = false }
                 }
-            }) { Text(if (running) "生成中…" else "生成草稿") }
-            if (running) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_generating)) }
+            },
+            ) { Text(if (running) "生成中…" else "生成草稿") }
+            if (running) MochiButton(
+                onClick = { job?.cancel() },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_generating)) }
             if (generatedAt.isNotBlank()) Text("生成時間：$generatedAt\n模型：$source", style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(document, { document = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_edited_content)) }, minLines = 8, modifier = Modifier.fillMaxWidth())
+            PreferenceField(document, { document = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_edited_content)) }, minLines = 8, modifier = Modifier.fillMaxWidth())
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_of_the_content), style = MaterialTheme.typography.titleLarge)
             SelectionContainer { Text(document.ifBlank { "生成或輸入內容後，可在這裡預覽並選取。" }) }
-            GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = document.isNotBlank(), onClick = {
+            MochiButton(
+                style = MochiButtonStyle.Filled,
+                enabled = document.isNotBlank(),
+                onClick = {
                 save.launch("ZeroAgent-${System.currentTimeMillis()}.${if (format == "CSV") "csv" else "md"}")
-            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_files)) }
+            },
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_files)) }
             notice?.let { Text(it) }
         }
     }

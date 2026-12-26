@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.chat
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
@@ -15,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.withoutFactoryPrompt
 
@@ -45,8 +46,11 @@ fun ConversationSystemPromptButton(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        GlasmioButton(size = GlasmioButtonSize.Small,
+        MochiButton(
             onClick = { expanded = !expanded },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
         ) {
             Icon(
                 imageVector = ZeroIcons.Settings,
@@ -85,20 +89,26 @@ fun ConversationSystemPromptButton(
                     modifier = Modifier.align(Alignment.End),
                 ) {
                     if (extraPrompt.isNotBlank()) {
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 editText = ""
                                 onSystemPromptChange(null)
                             },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.chat_page_conversation_system_prompt_clear))
                         }
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             onSystemPromptChange(editText.ifBlank { null })
                             expanded = false
                         },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.chat_page_conversation_system_prompt_save))
                     }

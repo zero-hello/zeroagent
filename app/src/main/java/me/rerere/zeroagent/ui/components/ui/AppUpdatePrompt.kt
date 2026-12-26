@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,7 +29,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +111,7 @@ internal fun AppUpdatePrompt(disabledUntil: Long, onboarding: Boolean = false) {
             showChanges = false
             preferences.edit().putInt("seen_version_code", BuildConfig.VERSION_CODE.toInt()).apply()
         }
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = close,
             title = { Text(stringResource(R.string.update_installed_version, installedVersion)) },
             text = {
@@ -121,7 +123,12 @@ internal fun AppUpdatePrompt(disabledUntil: Long, onboarding: Boolean = false) {
                     })
                 }
             },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = close) { Text(stringResource(android.R.string.ok)) } },
+            confirmButton = { MochiButton(
+                onClick = close,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(android.R.string.ok)) } },
         )
     } else if (!onboarding && showUpdate && info != null && asset != null) {
         val dismiss = {
@@ -164,7 +171,7 @@ internal fun UpdateInstallDialog(
     onDismiss: () -> Unit,
     onInstall: () -> Unit,
 ) {
-    ZeroAgentAlertDialog(
+    ActionDialog(
         properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = !downloading, dismissOnClickOutside = !downloading),
         onDismissRequest = { if (!downloading) onDismiss() },
         title = { Text(stringResource(R.string.update_card_new_version_found, version)) },
@@ -179,7 +186,13 @@ internal fun UpdateInstallDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !downloading && ready != null, onClick = onInstall) {
+            MochiButton(
+                enabled = !downloading && ready != null,
+                onClick = onInstall,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(when {
                     downloading -> R.string.update_card_downloading
                     ready == true -> R.string.update_install_ready_apk
@@ -188,7 +201,12 @@ internal fun UpdateInstallDialog(
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(if (downloading) R.string.update_in_background else R.string.cancel))
             }
         },
@@ -220,10 +238,20 @@ internal fun PreviousApkExport(showInstallNote: Boolean = false, onBackup: (() -
         }
     }
     if (showInstallNote) Text(stringResource(R.string.update_rollback_requires_uninstall))
-    if (onBackup != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = onBackup) {
+    if (onBackup != null) MochiButton(
+        onClick = onBackup,
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) {
         Text(stringResource(R.string.update_open_backup))
     }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { export.launch("ZeroAgent-v$previousVersion.apk") }) {
+    MochiButton(
+        onClick = { export.launch("ZeroAgent-v$previousVersion.apk") },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) {
         Text(stringResource(R.string.update_export_previous_apk))
     }
 }

@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,11 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -25,7 +26,6 @@ import me.rerere.zeroagent.AppScope
 import org.koin.compose.koinInject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,7 +42,7 @@ import me.rerere.zeroagent.utils.plus
 @Composable
 fun SettingAboutPage() {
     var burst by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val context = LocalContext.current
     val store: me.rerere.zeroagent.data.datastore.SettingsStore = org.koin.compose.koinInject()
     val appScope: AppScope = koinInject()
@@ -54,18 +54,15 @@ fun SettingAboutPage() {
     }
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(R.string.about_page_title))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.about_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
@@ -74,7 +71,7 @@ fun SettingAboutPage() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard(Modifier.fillMaxWidth()) {
+                me.rerere.zeroagent.ui.mochi.ContentCard(Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

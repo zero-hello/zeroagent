@@ -1,21 +1,18 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
 import androidx.compose.runtime.CompositionLocalProvider
-import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
+import ui.feice.mochi.basic.MochiButton
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.ui.context.LocalTTSState
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.hooks.CustomTtsState
@@ -62,15 +59,13 @@ fun TTSController() {
         }
     }
 
-    val pages = LocalZeroToastSources.current
     FloatingWindow(
         tag = "tts_controller",
         visibility = isVisible
     ) {
         val playbackState by ttsState.playbackState.collectAsStateWithLifecycle()
         var expand by remember { mutableStateOf(false) }
-        val source = pages?.current?.let { rememberCrossWindowBackdrop(it) }
-        CompositionLocalProvider(LocalZeroGlassBackdrop provides source) {
+        CompositionLocalProvider(ui.feice.mochi.effect.glass.LocalMochiBackdrop provides null) {
             Row(
                 modifier = Modifier.padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -187,7 +182,7 @@ private fun SpeedButton(
     playbackState: PlaybackState,
     ttsState: CustomTtsState
 ) {
-    ZeroCapsuleButton(
+    MochiButton(
         onClick = {
             when (playbackState.speed) {
                 0.8f -> {
@@ -210,7 +205,7 @@ private fun SpeedButton(
                     ttsState.setSpeed(1.0f)
                 }
             }
-        }
+        },
     ) {
         Text(text = "x${"%.1f".format(playbackState.speed)}")
     }

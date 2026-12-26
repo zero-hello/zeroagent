@@ -3,7 +3,7 @@ package me.rerere.zeroagent.ui.components.message.tools
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.ContextCompactionPresentation
 

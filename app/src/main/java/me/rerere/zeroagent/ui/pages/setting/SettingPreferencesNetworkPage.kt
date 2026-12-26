@@ -1,7 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -16,15 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import ui.feice.mochi.basic.MochiIconButton as IconButton
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,11 +43,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.NetworkSetting
@@ -92,7 +93,7 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
     var proxyDialogVisible by remember { mutableStateOf(false) }
     val defaultUserAgent = "ZeroAgent-Android/${BuildConfig.VERSION_NAME}"
     val proxyUrlInvalid = proxyUrlDraft.isNotBlank() && proxyUrlDraft.toProxyOrNull() == null
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val toaster = LocalToaster.current
@@ -238,24 +239,30 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                     )
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = ::resetProxy,
                         modifier = Modifier.align(Alignment.End),
                         enabled = proxyUrlDraft.isNotEmpty() ||
                             proxyUsernameDraft.isNotEmpty() ||
                             proxyPasswordDraft.isNotEmpty(),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.setting_model_page_reset_to_default))
                     }
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         saveProxy()
                         proxyDialogVisible = false
                     },
                     enabled = !proxyUrlInvalid,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.common_confirm))
                 }
@@ -265,14 +272,13 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_page_preferences_network)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_preferences_network),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { contentPadding ->
         LazyColumn(
@@ -374,9 +380,12 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                                     },
                                     singleLine = true,
                                 )
-                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                MochiButton(
                                     onClick = { updateUserAgent("") },
                                     enabled = userAgent.isNotEmpty(),
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
                                 ) {
                                     Text(stringResource(R.string.setting_model_page_reset_to_default))
                                 }
@@ -423,9 +432,12 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                             Text(stringResource(R.string.setting_provider_page_test_connection))
                         },
                         trailingContent = {
-                            GlasmioButton(size = GlasmioButtonSize.Small,
+                            MochiButton(
                                 onClick = ::testProxy,
                                 enabled = proxyUrl.toProxyOrNull() != null && !proxyTesting,
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
                             ) {
                                 if (proxyTesting) {
                                     CircularProgressIndicator(

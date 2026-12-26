@@ -1,6 +1,7 @@
 package me.rerere.zeroagent.ui.pages.setting
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
 import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.LocalTextStyle
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import me.rerere.zeroagent.ui.designsystem.ZeroSlider as Slider
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
+import ui.feice.mochi.basic.MochiSlider as Slider
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,11 +49,12 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = stringResource(R.string.setting_page_preferences_ui),
-                navigation = {
+                navigationIcon = {
                     BackButton()
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         },
         containerColor = CustomColors.topBarColors.containerColor

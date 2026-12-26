@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
 
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.theme.MochiTheme
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import me.rerere.zeroagent.ui.motion.contentReveal
@@ -24,14 +27,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.richtext.MarkdownBlock
 import java.util.Locale
@@ -95,7 +98,7 @@ fun LanguageSelectionDialog(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
     ) {
         Column(
             modifier = Modifier
@@ -120,7 +123,7 @@ fun LanguageSelectionDialog(
                         onClick = {
                             onLanguageSelected(language)
                         },
-                        shape = MaterialTheme.shapes.medium
+                        shape = MochiTheme.shapes.medium
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -147,7 +150,7 @@ fun LanguageSelectionDialog(
                         onClick = {
                             onClearTranslation()
                         },
-                        shape = MaterialTheme.shapes.medium
+                        shape = MochiTheme.shapes.medium
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -182,7 +185,7 @@ fun CollapsibleTranslationText(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        HorizontalDivider(
+        MochiHorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
         )
 
@@ -237,7 +240,7 @@ fun CollapsibleTranslationText(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
                 ),
-                shape = MaterialTheme.shapes.medium
+                shape = MochiTheme.shapes.medium
             ) {
                 // Check if it's loading state
                 val isTranslating = content == stringResource(R.string.translating)

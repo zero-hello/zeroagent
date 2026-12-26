@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.components.ai
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -158,14 +159,20 @@ fun CompressContextDialog(
         },
         confirmButton = {
             if (isLoading) {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     currentDeferred?.cancel()
                     currentDeferred = null
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             } else {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     errorMessage = null
                     val targetTokens = targetTokensK.toIntOrNull()
                         ?.coerceIn(1, Int.MAX_VALUE / 1_000)
@@ -175,14 +182,23 @@ fun CompressContextDialog(
                         ?.toInt()
                         ?: defaultTargetTokens
                     currentDeferred = onConfirm(additionalPrompt, targetTokens, keepRecentMessages)
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.confirm))
                 }
             }
         },
         dismissButton = {
             if (!isLoading) {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             }

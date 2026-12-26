@@ -1,18 +1,16 @@
 package me.rerere.zeroagent.ui.components.message
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.unit.LayoutDirection
-import me.rerere.zeroagent.ui.designsystem.ZeroMessageBlue
-import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
+import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiMessageBubble
+import ui.feice.mochi.basic.MochiMessageBubbleDefaults
+import ui.feice.mochi.basic.MochiMessagePosition
+
 
 /** Shared by real conversation messages and the live appearance preview. */
 @Composable
@@ -27,34 +25,18 @@ fun MessageBubbleSurface(
     showTail: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colors = ZeroTheme.colors
-    val base = if (user) ZeroMessageBlue else colors.surfaceElevated.copy(alpha = opacity.coerceIn(0f, 1f))
-    val foreground = if (user) ZeroOnAccentBlue else colors.textPrimary
-    val shape = RoundedCornerShape(
-        topStart = if (!user && joinsPrevious) 5.dp else 20.dp,
-        topEnd = if (user && joinsPrevious) 5.dp else 20.dp,
-        bottomStart = if (!user && (showTail || joinsNext)) 5.dp else 20.dp,
-        bottomEnd = if (user && (showTail || joinsNext)) 5.dp else 20.dp,
-    )
-    val withTail = if (showTail) modifier.drawWithCache {
-        val onRight = user == (layoutDirection == LayoutDirection.Ltr)
-        val edge = if (onRight) size.width else 0f
-        val side = if (onRight) 1f else -1f
-        val width = 8.dp.toPx()
-        val height = 12.dp.toPx()
-        val bottom = size.height
-        val tail = Path().apply {
-            moveTo(edge - side * width, bottom - height)
-            cubicTo(edge - side * width * 0.15f, bottom - height, edge - side * width * 0.5f,
-                bottom - height * 0.12f, edge + side * width * 0.7f, bottom)
-            quadraticTo(edge - side * width * 0.3f, bottom, edge - side * width, bottom - height * 0.12f)
-            close()
-        }
-        onDrawBehind { drawPath(tail, base) }
-    } else modifier
-    val border = if (user) null else BorderStroke(1.dp, colors.borderSubtle)
-    if (onClick != null) Surface(onClick = onClick, modifier = withTail, shape = shape,
-        color = base, contentColor = foreground, border = border, content = content)
-    else Surface(modifier = withTail, shape = shape, color = base, contentColor = foreground,
-        border = border, content = content)
+    val position = when {
+        joinsPrevious && joinsNext -> MochiMessagePosition.Middle
+        joinsPrevious -> MochiMessagePosition.Last
+        joinsNext -> MochiMessagePosition.First
+        else -> MochiMessagePosition.Single
+    }
+    val base = MochiMessageBubbleDefaults.colors(user)
+    val colors = if (user) base else base.copy(container = base.container.copy(alpha = opacity.coerceIn(0f, 1f)))
+    // Keep one rich-content slot from the accepted event through the final token.
+    MochiMessageBubble(outgoing = user, position = position, colors = colors,
+        modifier = if (onClick == null) modifier else modifier.clickable(onClick = onClick),
+        contentPadding = PaddingValues(0.dp)) {
+        CompositionLocalProvider(LocalContentColor provides colors.content, content = content)
+    }
 }

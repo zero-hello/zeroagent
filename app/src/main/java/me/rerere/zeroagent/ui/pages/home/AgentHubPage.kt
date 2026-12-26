@@ -1,13 +1,22 @@
 package me.rerere.zeroagent.ui.pages.home
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import androidx.compose.foundation.border
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
 import io.github.neoruaa.glasmio.icons.SfSymbol
 
@@ -18,8 +27,8 @@ import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import me.rerere.zeroagent.ui.mochi.ActionDialog
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -27,8 +36,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.graphics.graphicsLayer
-import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
-import androidx.compose.animation.core.tween
+import me.rerere.zeroagent.ui.mochi.rememberZeroPredictiveDismiss
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,8 +44,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -71,7 +77,6 @@ import me.rerere.zeroagent.data.groups.GroupMode
 import me.rerere.zeroagent.ui.pages.chat.title
 import me.rerere.zeroagent.data.datastore.findModelById
 import me.rerere.zeroagent.ui.components.ai.label
-import com.kyant.capsule.ContinuousRoundedRectangle
 import me.rerere.zeroagent.data.ai.tools.LocalToolOption
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Avatar
@@ -82,20 +87,20 @@ import me.rerere.zeroagent.data.repository.ensurePrimaryAgentChat
 import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.ui.components.ai.ModelSelector
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarContent
 import me.rerere.zeroagent.ui.components.ui.UserContactAvatar
 import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.GlossyBadge
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.GlossyBadge
 import me.rerere.zeroagent.ui.pages.setting.SettingsGlyph
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
-import me.rerere.zeroagent.ui.designsystem.ZeroToast
-import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidBottomBar
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidNavItem
+import me.rerere.zeroagent.ui.mochi.RouteLayers
+import me.rerere.zeroagent.ui.mochi.Notice
+import ui.feice.mochi.basic.MochiIconButton
+import me.rerere.zeroagent.ui.mochi.RouteScaffold
+import me.rerere.zeroagent.ui.mochi.ActionMenu
+import me.rerere.zeroagent.ui.mochi.MenuCommand
+import me.rerere.zeroagent.ui.mochi.DestinationBar
+import me.rerere.zeroagent.ui.mochi.DockDestination
 import me.rerere.zeroagent.ui.pages.chat.GroupAvatar
 import me.rerere.zeroagent.ui.pages.chat.GroupEditorSheet
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
@@ -228,7 +233,9 @@ internal fun AgentHubContent(
     Scaffold(
         containerColor = colors.background,
     ) { insets ->
-        ZeroGlassHost(
+        RouteLayers(
+            hasDock = true,
+            topEdge = insets.calculateTopPadding() + 64.dp,
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.matchParentSize().background(colors.background))
@@ -265,7 +272,7 @@ internal fun AgentHubContent(
                                         }
                                         val summary by summaryFlow.collectAsStateWithLifecycle(null)
                                         Row(
-                                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).combinedClickable(
+                                            Modifier.fillMaxWidth().clip(mochiRoundedShape(18.dp)).combinedClickable(
                                                 onLongClick = { openChatMenu(HubDeletion(group.id, null)) },
                                                 onClick = { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } },
                                             ).padding(horizontal = 10.dp, vertical = 8.dp),
@@ -333,7 +340,7 @@ internal fun AgentHubContent(
                                 }
                                 items(groups.sortedByDescending(AgentGroup::pinned), key = { "team-group-${it.id}" }) { group ->
                                     val members = group.memberIds.mapNotNull { id -> settings.assistants.find { it.id == id } }
-                                    CommandCard(Modifier.fillMaxWidth(), shape = ContinuousRoundedRectangle(22.dp),
+                                    CommandCard(Modifier.fillMaxWidth(), shape = mochiRoundedShape(22.dp),
                                         onClick = { navigator.navigate(Screen.Chat(group.id.toString())) { launchSingleTop = true } }) {
                                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -389,14 +396,14 @@ internal fun AgentHubContent(
                     modifier = Modifier.align(Alignment.TopCenter).then(arrive),
                 ) {
                     if (tab != HubTab.Me) {
-                        ZeroLiquidActionMenu(
+                        ActionMenu(
                             icon = ZeroIcons.Add,
                             description = stringResource(R.string.agent_hub_create),
                             modifier = Modifier.align(Alignment.CenterEnd),
                             actions = listOf(
-                                ZeroLiquidMenuAction(stringResource(R.string.chrome_new_agent), ZeroIcons.User) { create = true },
-                                ZeroLiquidMenuAction(stringResource(R.string.chrome_new_group), ZeroIcons.Puzzle) { createGroup = true },
-                                ZeroLiquidMenuAction(stringResource(R.string.chrome_new_schedule), ZeroIcons.Clock) { schedulePicker = true },
+                                MenuCommand(stringResource(R.string.chrome_new_agent), ZeroIcons.User) { create = true },
+                                MenuCommand(stringResource(R.string.chrome_new_group), ZeroIcons.Puzzle) { createGroup = true },
+                                MenuCommand(stringResource(R.string.chrome_new_schedule), ZeroIcons.Clock) { schedulePicker = true },
                             ),
                         )
                     }
@@ -407,12 +414,12 @@ internal fun AgentHubContent(
                 val profileLabel = stringResource(R.string.agent_hub_me)
                 val tabs = remember(chatLabel, teamLabel, profileLabel) {
                     listOf(
-                        ZeroLiquidNavItem(chatLabel, SfSymbol.House),
-                        ZeroLiquidNavItem(teamLabel, SfSymbol.Layers),
-                        ZeroLiquidNavItem(profileLabel, SfSymbol.PersonFilled),
+                        DockDestination(chatLabel, SfSymbol.House),
+                        DockDestination(teamLabel, SfSymbol.Layers),
+                        DockDestination(profileLabel, SfSymbol.PersonFilled),
                     )
                 }
-                ZeroLiquidBottomBar(
+                DestinationBar(
                     items = tabs,
                     selectedIndex = tab.ordinal,
                     onSelect = remember(selectedTab) { { index -> selectPage(index) } },
@@ -424,11 +431,11 @@ internal fun AgentHubContent(
     menu?.let { target ->
         val pinned = if (target.agent == null) groups.any { it.id == target.room && it.pinned }
         else settings.assistants.any { it.id == target.agent && it.isHubPinned(latest[it.id]) }
-        ZeroAgentAlertDialog(onDismissRequest = { menu = null }, modifier = Modifier.widthIn(max = 320.dp)) {
+        ActionDialog(onDismissRequest = { menu = null }, modifier = Modifier.widthIn(max = 320.dp)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                GlasmioMenuItem(
+                MochiListRow(
                     title = stringResource(if (pinned) R.string.unpin_chat else R.string.pin_chat),
-                    icon = { Icon(if (pinned) ZeroIcons.PinOff else ZeroIcons.Pin, null) },
+                    leading = { Icon(if (pinned) ZeroIcons.PinOff else ZeroIcons.Pin, null) },
                     onClick = {
                         menu = null
                         scope.launch {
@@ -452,21 +459,28 @@ internal fun AgentHubContent(
                         }
                     },
                 )
-                GlasmioMenuItem(
-                    title = stringResource(R.string.delete), destructive = true,
-                    icon = { Icon(ZeroIcons.Trash, null, tint = colors.error) },
+                MochiListRow(
+                    title = stringResource(R.string.delete),
+                    destructive = true,
+                    leading = { Icon(ZeroIcons.Trash, null, tint = colors.error) },
                     onClick = { menu = null; deleting = target },
                 )
             }
         }
     }
     deleting?.let { target ->
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.hub_delete_chat_title)) },
             text = { Text(stringResource(if (target.agent == null) R.string.hub_delete_group_detail else R.string.hub_delete_chat_detail)) },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+            dismissButton = { MochiButton(
+                onClick = { deleting = null },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { MochiButton(
+                onClick = {
                 deleting = null
                 if (!saving) {
                     saving = true
@@ -490,7 +504,11 @@ internal fun AgentHubContent(
                         finally { saving = false }
                     }
                 }
-            }) { Text(stringResource(R.string.agent_profile_remove), color = colors.error) } },
+            },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.agent_profile_remove), color = colors.error) } },
         )
     }
     // Keep the underlying list composed throughout entry, cancellation and pop.
@@ -593,7 +611,7 @@ private fun AgentContact(assistant: Assistant, name: String, recent: Conversatio
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ZeroFlowAvatar(name, assistant.avatar, Modifier.size(48.dp))
+            AgentAvatarContent(name, assistant.avatar, Modifier.size(48.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -608,15 +626,15 @@ private fun AgentContact(assistant: Assistant, name: String, recent: Conversatio
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        HorizontalDivider(Modifier.padding(start = 60.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        MochiHorizontalDivider(Modifier.padding(start = 60.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
 private fun HubGroup(content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(22.dp), color = colors.surfaceContainer,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)) { Column(content = content) }
+    MochiSurface(shape = mochiRoundedShape(22.dp), color = colors.surfaceContainer,
+        modifier = Modifier.border(androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant), mochiRoundedShape(22.dp)),) { Column(content = content) }
 }
 
 @Composable
@@ -628,7 +646,7 @@ private fun HubRow(
     titleOverride: String? = null,
     onClick: () -> Unit,
 ) {
-    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+    RichListRow(
         titleContent = { Text(titleOverride ?: stringResource(title)) },
         leading = leading ?: { SettingsGlyph(icon) },
         subtitleContent = detail?.takeIf(String::isNotBlank)?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
@@ -649,10 +667,10 @@ private fun TeamAgentCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val name = agentContactName(assistant, stringResource(R.string.agent_hub_default_name))
-    CommandCard(modifier.heightIn(min = 154.dp), shape = ContinuousRoundedRectangle(22.dp), onClick = onClick) {
+    CommandCard(modifier.heightIn(min = 154.dp), shape = mochiRoundedShape(22.dp), onClick = onClick) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                ZeroFlowAvatar(name, assistant.avatar, Modifier.size(42.dp))
+                AgentAvatarContent(name, assistant.avatar, Modifier.size(42.dp))
                 IconButton(onClick = onConfigure) { Icon(ZeroIcons.Edit, stringResource(R.string.chrome_configure) + " " + name, Modifier.size(19.dp)) }
             }
             Text(if (primary) name + " · " + stringResource(R.string.chrome_primary) else name, style = MaterialTheme.typography.titleSmall,
@@ -682,7 +700,7 @@ private fun CreateAgentPage(
     var avatar by remember { mutableStateOf<Avatar>(Avatar.Dummy) }
     val colors = MaterialTheme.colorScheme
     val backProgress = rememberZeroPredictiveDismiss { if (!saving) onDismiss() }
-    ZeroAgentScaffold(
+    RouteScaffold(
         modifier = Modifier.fillMaxSize().imePadding().graphicsLayer {
             val progress = backProgress.value
             translationX = size.width * .56f * progress
@@ -692,15 +710,16 @@ private fun CreateAgentPage(
         containerColor = colors.background,
         snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar) },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.agent_hub_create), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            MochiTitleBar(
+                title = stringResource(R.string.agent_hub_create),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
-                    ZeroGlassIconAction(onClick = onDismiss, enabled = !saving) {
+                    MochiIconButton(onClick = onDismiss, enabled = !saving) {
                         Icon(ZeroIcons.Close, stringResource(R.string.cancel))
                     }
                 },
                 actions = {
-                    me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
+                    ui.feice.mochi.basic.MochiButton(
                         enabled = name.isNotBlank() && !saving,
                         onClick = {
                             onCreate(Assistant(
@@ -718,7 +737,6 @@ private fun CreateAgentPage(
                         modifier = Modifier.padding(end = 8.dp),
                     ) { Text(stringResource(R.string.skill_detail_page_create)) }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
     ) { insets ->
@@ -728,7 +746,7 @@ private fun CreateAgentPage(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            ZeroFlowAvatar(
+            AgentAvatarContent(
                 name.ifBlank { stringResource(R.string.agent_hub_default_name) },
                 avatar,
                 Modifier.size(80.dp),
@@ -737,15 +755,16 @@ private fun CreateAgentPage(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val names = ExpertPreset.entries.associateWith { stringResource(it.titleResource) }
                 ExpertPreset.entries.forEach { preset ->
-                    GlasmioButton(
+                    MochiButton(
                         onClick = {
                         val next = preset.takeUnless { specialty == it }
                         if (name.isBlank() || name == specialty?.let(names::get)) name = next?.let(names::get).orEmpty()
                         specialty = next
                     },
                         modifier = Modifier.semantics { this.selected = specialty == preset },
-                        emphasis = if (specialty == preset) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                        size = GlasmioButtonSize.Small,
+                        style = if (specialty == preset) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         GlossyBadge(when (preset) {
                             ExpertPreset.Ops -> ZeroIcons.Terminal
@@ -756,17 +775,17 @@ private fun CreateAgentPage(
                 }
             }
             specialty?.let { Text(it.role, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
-            OutlinedTextField(
+            PreferenceField(
                 name, { name = it.take(80) }, Modifier.fillMaxWidth(), singleLine = true,
                 enabled = !saving,
-                shape = RoundedCornerShape(16.dp),
+                shape = mochiRoundedShape(16.dp),
                 label = { Text(stringResource(R.string.zero_hub_required_name)) },
                 supportingText = if (name.isBlank()) ({ Text(stringResource(R.string.zero_hub_name_hint)) }) else null,
             )
-            OutlinedTextField(
+            PreferenceField(
                 prompt, { prompt = it }, Modifier.fillMaxWidth(), minLines = 2, maxLines = 6,
                 enabled = !saving,
-                shape = RoundedCornerShape(16.dp),
+                shape = mochiRoundedShape(16.dp),
                 label = { Text(stringResource(R.string.agent_hub_personality)) },
                 placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
             )
@@ -781,13 +800,22 @@ private fun CreateAgentPage(
 @Composable
 private fun EditAgentProfile(initialName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
-    me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.agent_hub_profile)) },
+    me.rerere.zeroagent.ui.mochi.ActionDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.agent_hub_profile)) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 UserContactAvatar(Modifier.size(72.dp), editable = true)
-                OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.agent_hub_name)) }, singleLine = true)
+                PreferenceField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.agent_hub_name)) }, singleLine = true)
             }
         },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        confirmButton = { GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text(stringResource(R.string.agent_hub_save)) } })
+        dismissButton = { MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { MochiButton(
+            style = MochiButtonStyle.Filled,
+            enabled = name.isNotBlank(),
+            onClick = { onSave(name.trim()) },
+        ) { Text(stringResource(R.string.agent_hub_save)) } })
 }

@@ -1,7 +1,11 @@
 package me.rerere.zeroagent.ui.pages.quickchat
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
+import androidx.compose.foundation.border
+import ui.feice.mochi.basic.MochiSurface
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+
 
 
 
@@ -40,15 +44,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,11 +80,11 @@ import kotlinx.coroutines.launch
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.utils.writeClipboardText
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.RouteActivity
-import me.rerere.zeroagent.ui.designsystem.*
+import me.rerere.zeroagent.ui.mochi.*
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.datastore.getAssistantById
 import me.rerere.zeroagent.service.ChatService
@@ -218,7 +220,7 @@ fun QuickChatPanel(
     val settings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
     var quote by remember(externalQuote) { mutableStateOf(externalQuote) }
-    val palette = ZeroTheme.colors
+    val palette = AppPalette.colors
     val quickAskModelPicker: @Composable () -> Unit = {
         val chat: ChatVM = koinViewModel(key = "quick-ask-$conversationId") { parametersOf(conversationId.toString()) }
         val model by chat.currentChatModel.collectAsStateWithLifecycle()
@@ -360,7 +362,7 @@ fun QuickChatPanel(
         val heightForBall = (maxHeight - ballY) / (1f - BALL_ANCHOR_FRACTION)
         val quickHeight by androidx.compose.animation.core.animateDpAsState(
             maxHeight * if (expanded || maxHeight < 440.dp) .97f else .65f,
-            ZeroMotion.fluid(), label = "Quick ask height",
+            AppMotion.fluid(), label = "Quick ask height",
         )
         val panelHeight = if (systemAssist) minOf(maxHeight, 338.dp) else if (quickAsk) quickHeight.coerceAtMost(maxHeight) else heightForBall.coerceIn(minHeight, fullHeight)
         val panelTop = if (systemAssist) 0.dp else if (quickAsk) maxHeight - panelHeight else (ballY - panelHeight * BALL_ANCHOR_FRACTION)
@@ -383,14 +385,14 @@ fun QuickChatPanel(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (quickAsk) ZeroTheme.scrim.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent)
+                .background(if (quickAsk) AppPalette.scrim.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) { requestClose() }
         )
 
-        Surface(
+        MochiSurface(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .offset { IntOffset(0, with(density) { panelTop.roundToPx() }) }
@@ -415,11 +417,10 @@ fun QuickChatPanel(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {},
-                ),
-            shape = RoundedCornerShape(24.dp),
+                )
+                .border(BorderStroke(1.dp, palette.borderSubtle), mochiRoundedShape(24.dp)),
+            shape = mochiRoundedShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            border = BorderStroke(1.dp, palette.borderSubtle),
         ) {
             Column(
                 modifier = Modifier
@@ -440,7 +441,7 @@ fun QuickChatPanel(
                             scope.launch {
                                 handleOffset.snapTo(start)
                                 draggingHandle = false
-                                handleOffset.animateTo(0f, ZeroMotion.fluid())
+                                handleOffset.animateTo(0f, AppMotion.fluid())
                             }
                         }
                         detectVerticalDragGestures(
@@ -465,7 +466,7 @@ fun QuickChatPanel(
                             },
                         )
                     }, contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(30.dp, 2.dp).background(palette.borderStrong, RoundedCornerShape(1.dp)))
+                        Box(Modifier.size(30.dp, 2.dp).background(palette.borderStrong, mochiRoundedShape(1.dp)))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -558,7 +559,7 @@ fun QuickChatPanel(
                         ) {
                             listOf(R.string.zero_v6_explain, R.string.zero_v6_translate, R.string.zero_v6_summarize).forEach { action ->
                                 val label = stringResource(action)
-                                ZeroCapsuleButton(onClick = { submit(label, false) }, enabled = !isGenerating) { Text(label) }
+                                MochiButton(onClick = { submit(label, false) }, enabled = !isGenerating) { Text(label) }
                             }
                         }
                     }
@@ -699,12 +700,11 @@ private fun thinkingLabel(block: MessagePartBlock.ThinkingBlock): String? {
 
 @Composable
 private fun SegmentBubble(text: String, isUser: Boolean) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(0.92f),
-        shape = RoundedCornerShape(16.dp),
-        color = if (isUser) ZeroTheme.colors.textPrimary else ZeroTheme.colors.surface,
-        contentColor = if (isUser) ZeroTheme.colors.background else ZeroTheme.colors.textPrimary,
-        border = BorderStroke(1.dp, ZeroTheme.colors.borderSubtle),
+    MochiSurface(
+        modifier = Modifier.fillMaxWidth(0.92f).border(BorderStroke(1.dp, AppPalette.colors.borderSubtle), mochiRoundedShape(16.dp)),
+        shape = mochiRoundedShape(16.dp),
+        color = if (isUser) AppPalette.colors.textPrimary else AppPalette.colors.surface,
+        contentColor = if (isUser) AppPalette.colors.background else AppPalette.colors.textPrimary,
     ) {
         Text(
             text = text,
@@ -717,8 +717,8 @@ private fun SegmentBubble(text: String, isUser: Boolean) {
 /** A quiet, non-bubble line standing in for thinking/tool steps or a non-text attachment. */
 @Composable
 private fun SegmentChip(label: String) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
+    MochiSurface(
+        shape = mochiRoundedShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Text(
@@ -737,7 +737,7 @@ private fun QuickActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = onClick, modifier = modifier) {
+    MochiButton(style = MochiButtonStyle.Filled, onClick = onClick, modifier = modifier) {
         Icon(icon, null)
         Text(
             text = text,

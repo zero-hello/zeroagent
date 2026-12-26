@@ -1,8 +1,13 @@
 package me.rerere.zeroagent.workflow.ui
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import app.zeroagent.mochi.mochiRoundedShape
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -17,14 +22,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -62,7 +63,7 @@ fun WorkflowDetailScreen(
     val ctx = LocalContext.current
     val localizedResources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     var loaded by remember { mutableStateOf<Loaded?>(null) }
@@ -78,10 +79,10 @@ fun WorkflowDetailScreen(
     if (currentLoaded == null) {
         Scaffold(
             topBar = {
-                LargeFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.setting_page_workflows)) },
+                MochiTitleBar(
+                    title = stringResource(R.string.setting_page_workflows),
+                    backdrop = LocalMochiBackdrop.current,
                     navigationIcon = { BackButton() },
-                    colors = CustomColors.topBarColors,
                 )
             },
             containerColor = CustomColors.topBarColors.containerColor,
@@ -103,12 +104,17 @@ fun WorkflowDetailScreen(
             title = { Text(stringResource(R.string.setting_page_workflow_detail_delete_confirm_title)) },
             text = { Text(stringResource(R.string.setting_page_workflow_detail_delete_confirm_body)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     showDeleteConfirm = false
                     vm.delete(currentLoaded.entity.id) {
                         nav.popBackStack()
                     }
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(
                         stringResource(R.string.setting_page_workflow_detail_delete_confirm_yes),
                         color = MaterialTheme.colorScheme.error,
@@ -116,7 +122,12 @@ fun WorkflowDetailScreen(
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = false }) {
+                MochiButton(
+                    onClick = { showDeleteConfirm = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_page_workflow_detail_delete_confirm_no))
                 }
             },
@@ -125,21 +136,22 @@ fun WorkflowDetailScreen(
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(currentLoaded.entity.name) },
+            MochiTitleBar(
+                title = currentLoaded.entity.name,
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         // Sticky bottom bar — keeps Run-now / Edit / Delete reachable as history grows.
         bottomBar = {
-            me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
+            me.rerere.zeroagent.ui.mochi.ActionDock {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 ) {
-                    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
+                    MochiButton(
+                        style = MochiButtonStyle.Filled,
+                        onClick = {
                         scope.launch {
                             val outcome = vm.runNow(currentLoaded.entity.id)
                             history = vm.history(currentLoaded.entity.id)
@@ -148,10 +160,12 @@ fun WorkflowDetailScreen(
                                 localizedResources.getString(R.string.setting_page_workflow_detail_run_now_done, outcome.status.name)
                             )
                         }
-                    }) {
+                    },
+                    ) {
                         Text(stringResource(R.string.setting_page_workflow_detail_run_now))
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                    MochiButton(
+                        onClick = {
                         nav.navigate(Screen.Chat(
                             id = kotlin.uuid.Uuid.random().toString(),
                             text = localizedResources.getString(
@@ -159,10 +173,19 @@ fun WorkflowDetailScreen(
                                 currentLoaded.entity.name,
                             ).base64Encode(),
                         ))
-                    }) {
+                    },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.setting_page_workflow_detail_edit))
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = true }) {
+                    MochiButton(
+                        onClick = { showDeleteConfirm = true },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(
                             stringResource(R.string.setting_page_workflow_detail_delete),
                             color = MaterialTheme.colorScheme.error,
@@ -172,7 +195,7 @@ fun WorkflowDetailScreen(
             }
         },
         snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbarHostState) },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
@@ -281,7 +304,7 @@ private fun ActionRow(index: Int, action: WorkflowAction) {
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surfaceVariant,
-                RoundedCornerShape(8.dp),
+                mochiRoundedShape(8.dp),
             )
             .padding(8.dp),
     ) {
@@ -296,8 +319,12 @@ private fun ActionRow(index: Int, action: WorkflowAction) {
                 modifier = Modifier.padding(start = 4.dp))
         }
         if (action.args.isNotEmpty()) {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { expanded = !expanded },
-                ) {
+            MochiButton(
+                onClick = { expanded = !expanded },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(if (expanded) "hide args" else "show args",
                     style = MaterialTheme.typography.bodySmall)
             }

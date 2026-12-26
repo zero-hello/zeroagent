@@ -1,30 +1,27 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassSettings
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
+import me.rerere.zeroagent.ui.mochi.displayTier
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.ui.theme.LocalGlassIntensityAdjustment
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassCustomizer
-import me.rerere.zeroagent.ui.designsystem.glass.zeroGlassTier
 import me.rerere.zeroagent.ui.display.supportsWaterHdr
 import me.rerere.zeroagent.ui.hooks.rememberColorMode
 import me.rerere.zeroagent.ui.theme.ColorMode
@@ -35,16 +32,13 @@ import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
-import me.rerere.zeroagent.ui.designsystem.rememberZeroAppearance
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.rememberZeroAppearance
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
 @Composable
 fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val displaySettings = settings.displaySetting
-    var liveAmount by LocalGlassIntensityAdjustment.current ?: remember(displaySettings.glassIntensity) {
-        mutableFloatStateOf(displaySettings.glassIntensity)
-    }
     var colorMode by rememberColorMode()
     val display = LocalView.current.display
     val hz = supportedPanelRate(display?.mode?.refreshRate, display?.refreshRate)
@@ -57,57 +51,30 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
     }
     val appearance = rememberZeroAppearance()
 
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val preferences = rememberLazyListState()
-    CompositionLocalProvider(LocalZeroGlassSettings provides LocalZeroGlassSettings.current.copy(amount = liveAmount)) {
         Scaffold(
             topBar = {
-                // A compact header keeps the 400 dp viewport and its adjustment within reach.
-                // A collapsing scrollBehavior would consume the preview's pre-scroll events.
-                CenterAlignedTopAppBar(
-                    expandedHeight = 56.dp,
-                    title = {
-                        Text(
-                            stringResource(R.string.zero_appearance_glass),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
+
+
+                MochiTitleBar(
+                    title = stringResource(R.string.zero_appearance_glass),
+                    backdrop = LocalMochiBackdrop.current,
                     navigationIcon = {
                         BackButton()
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.background,
-                        titleContentColor = colors.textPrimary,
-                        navigationIconContentColor = colors.textPrimary,
-                    )
                 )
             },
             containerColor = colors.background
         ) { contentPadding ->
             LazyColumn(
                 state = preferences,
-                // Bound the scrolling viewport itself. Content padding alone lets the
-                // preview and its foreground slots travel underneath the title.
+
+
                 modifier = Modifier.fillMaxSize().padding(contentPadding).padding(top = 8.dp).clipToBounds(),
                 contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item("material-preview") {
-                    androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 8.dp)) {
-                        ZeroGlassCustomizer(
-                            value = liveAmount,
-                            outerList = preferences,
-                            onValueChange = { liveAmount = it },
-                            onValueChangeFinished = { amount ->
-                                vm.updateSettings { current ->
-                                    current.copy(displaySetting = current.displaySetting.copy(glassIntensity = amount))
-                                }
-                            },
-                        )
-                    }
-                }
                 item("appearance-preferences") {
                     CardGroup(
                         modifier = Modifier.padding(horizontal = 8.dp),
@@ -115,7 +82,7 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                         item(
                             headlineContent = { Text(stringResource(R.string.zero_material_enabled)) },
                             supportingContent = {
-                                val status = stringResource(R.string.zero_material_display_status, zeroGlassTier(sdk).number, hz ?: 0f)
+                                val status = stringResource(R.string.zero_material_display_status, displayTier(sdk), hz ?: 0f)
                         Text(if (hz != null) status else status.substringBefore("·").trim(),
                             maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             },
@@ -167,7 +134,7 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(stringResource(R.string.setting_page_preferences_theme), color = colors.textPrimary)
-                        GlasmioSegmentedControl(
+                        ChoiceSegments(
                             items = listOf(
                                 ColorMode.DARK to stringResource(R.string.zero_slate_dusk),
                                 ColorMode.LIGHT to stringResource(R.string.zero_mist_light),
@@ -175,15 +142,11 @@ fun SettingPreferencesThemePage(vm: SettingVM = koinViewModel()) {
                             selected = colorMode,
                             onSelected = { colorMode = it },
                             modifier = Modifier.fillMaxWidth(),
-                            height = 44.dp,
-                            backdrop = rememberCanvasBackdrop(colors.background),
-                            deferSelection = true,
                         )
                     }
                 }
             }
         }
-    }
 }
 
 internal fun supportedPanelRate(mode: Float?, reported: Float?): Float? =

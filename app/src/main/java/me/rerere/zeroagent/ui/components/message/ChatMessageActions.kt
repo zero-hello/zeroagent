@@ -1,7 +1,11 @@
 package me.rerere.zeroagent.ui.components.message
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -16,12 +20,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +47,7 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.MessageNode
 import me.rerere.zeroagent.ui.components.ui.RikkaConfirmDialog
@@ -91,7 +94,7 @@ fun ColumnScope.ChatMessageActionButtons(
             imageVector = ZeroIcons.Copy,
             contentDescription = stringResource(R.string.copy),
             modifier = Modifier
-                .clip(CircleShape)
+                .clip(MochiCapsule)
                 .clickable { context.copyMessageToClipboard(message) }
                 .padding(8.dp)
                 .size(16.dp),
@@ -102,7 +105,7 @@ fun ColumnScope.ChatMessageActionButtons(
             imageVector = ZeroIcons.Refresh,
             contentDescription = stringResource(R.string.regenerate),
             modifier = Modifier
-                .clip(CircleShape)
+                .clip(MochiCapsule)
                 .clickable {
                     if (message.role == MessageRole.USER) {
                         showRegenerateConfirm = true
@@ -124,7 +127,7 @@ fun ColumnScope.ChatMessageActionButtons(
                 imageVector = if (isSpeaking) ZeroIcons.Stop else ZeroIcons.Volume,
                 contentDescription = stringResource(R.string.tts),
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(MochiCapsule)
                     .clickable(
                         enabled = isAvailable,
                         interactionSource = remember { MutableInteractionSource() },
@@ -156,7 +159,7 @@ fun ColumnScope.ChatMessageActionButtons(
                     imageVector = ZeroIcons.Globe,
                     contentDescription = stringResource(R.string.translate),
                     modifier = Modifier
-                        .clip(CircleShape)
+                        .clip(MochiCapsule)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = LocalIndication.current,
@@ -175,7 +178,7 @@ fun ColumnScope.ChatMessageActionButtons(
             imageVector = ZeroIcons.More,
             contentDescription = stringResource(R.string.more_options),
             modifier = Modifier
-                .clip(CircleShape)
+                .clip(MochiCapsule)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = LocalIndication.current,
@@ -257,7 +260,7 @@ fun ChatMessageActionsSheet(
     val review = LocalPendingMessageReview.current
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
     ) {
         Column(
             modifier = Modifier
@@ -282,7 +285,7 @@ fun ChatMessageActionsSheet(
                     onDismissRequest()
                     onSelectAndCopy()
                 },
-                shape = MaterialTheme.shapes.medium
+                shape = MochiTheme.shapes.medium
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -313,7 +316,7 @@ fun ChatMessageActionsSheet(
                         onDismissRequest()
                         onWebViewPreview()
                     },
-                    shape = MaterialTheme.shapes.medium
+                    shape = MochiTheme.shapes.medium
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -341,7 +344,7 @@ fun ChatMessageActionsSheet(
                     onDismissRequest()
                     onEdit()
                 },
-                shape = MaterialTheme.shapes.medium
+                shape = MochiTheme.shapes.medium
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -368,7 +371,7 @@ fun ChatMessageActionsSheet(
                     onDismissRequest()
                     onShare()
                 },
-                shape = MaterialTheme.shapes.medium,
+                shape = MochiTheme.shapes.medium,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -389,12 +392,17 @@ fun ChatMessageActionsSheet(
                 }
             }
 
-            if (onShowContext != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onDismissRequest(); onShowContext() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_what_did_you_bring_this_time)) }
+            if (onShowContext != null) MochiButton(
+                onClick = { onDismissRequest(); onShowContext() },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_what_did_you_bring_this_time)) }
 
             if (onRewrite != null) Card(onClick = {
                 onDismissRequest()
                 onRewrite()
-            }, shape = MaterialTheme.shapes.medium) {
+            }, shape = MochiTheme.shapes.medium) {
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_revise_part_of_a_reply), Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.titleMedium)
             }
 
@@ -404,7 +412,7 @@ fun ChatMessageActionsSheet(
                     onDismissRequest()
                     onFork()
                 },
-                shape = MaterialTheme.shapes.medium,
+                shape = MochiTheme.shapes.medium,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -432,7 +440,7 @@ fun ChatMessageActionsSheet(
                         onDismissRequest()
                         onToggleFavorite()
                     },
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MochiTheme.shapes.medium,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -463,7 +471,7 @@ fun ChatMessageActionsSheet(
                     onDismissRequest()
                     onDelete()
                 },
-                shape = MaterialTheme.shapes.medium,
+                shape = MochiTheme.shapes.medium,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer
                 )
@@ -500,7 +508,7 @@ fun ChatMessageActionsSheet(
 
 @Composable
 private fun MessageActionRow(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, action: () -> Unit) {
-    Card(onClick = action, shape = MaterialTheme.shapes.medium) {
+    Card(onClick = action, shape = MochiTheme.shapes.medium) {
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, modifier = Modifier.padding(4.dp))

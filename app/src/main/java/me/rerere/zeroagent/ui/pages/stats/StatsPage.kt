@@ -1,12 +1,18 @@
 package me.rerere.zeroagent.ui.pages.stats
 
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.MochiTheme
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,15 +34,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +55,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,16 +87,14 @@ fun StatsPage(vm: StatsVM = koinViewModel()) {
     val conversationTitles by vm.conversationTitles.collectAsStateWithLifecycle()
     val range by vm.range.collectAsStateWithLifecycle()
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.stats_page_title)) },
+            MochiTitleBar(
+                title = stringResource(R.string.stats_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         containerColor = CustomColors.topBarColors.containerColor,
@@ -282,11 +282,12 @@ private fun StatsRangeSelector(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatsRange.entries.forEach { range ->
-            GlasmioButton(
+            MochiButton(
                 onClick = { onSelect(range) },
                 modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = range == selected },
-                emphasis = if (range == selected) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                size = GlasmioButtonSize.Small,
+                style = if (range == selected) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) { Text(stringResource(R.string.stats_page_daily_window, range.days), maxLines = 1) }
         }
     }
@@ -367,7 +368,7 @@ private fun LegendDot(color: Color, label: String) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(MochiCapsule)
                 .background(color),
         )
         Text(
@@ -565,7 +566,7 @@ private fun MetricIcon(icon: ImageVector) {
     Box(
         modifier = Modifier
             .size(28.dp)
-            .clip(CircleShape)
+            .clip(MochiCapsule)
             .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
@@ -741,7 +742,7 @@ private fun OrchestrationChildRow(node: OrchestrationNode) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(MochiCapsule)
                 .background(
                     if (node.isRunning) {
                         MaterialTheme.colorScheme.primary
@@ -1025,14 +1026,14 @@ private fun LedgerBucketRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(4.dp)
-                .clip(MaterialTheme.shapes.extraSmall)
+                .clip(MochiTheme.shapes.extraSmall)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(share.coerceIn(0f, 1f))
                     .height(4.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
+                    .clip(MochiTheme.shapes.extraSmall)
                     .background(MaterialTheme.colorScheme.primary),
             )
         }

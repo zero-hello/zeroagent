@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.lab
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,9 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.Checkbox
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,7 +97,7 @@ internal fun DraftRedactionDialog(
                 items?.forEachIndexed { index, item ->
                     if (item.content == null) {
                         Row {
-                            Checkbox(index in includeUnscanned, { enabled ->
+                            MochiCheckbox(index in includeUnscanned, { enabled ->
                                 includeUnscanned = if (enabled) includeUnscanned + index else includeUnscanned - index
                             })
                             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_keep_this_content_cannot_be_checked_automatically, item.name))
@@ -106,7 +107,7 @@ internal fun DraftRedactionDialog(
                         item.spans.take(15).forEach { span ->
                             val checked = selected[index].orEmpty()
                             Row {
-                                Checkbox(span in checked, { enabled ->
+                                MochiCheckbox(span in checked, { enabled ->
                                     selected = selected + (index to if (enabled) checked + span else checked - span)
                                 })
                                 Text("${span.type} · ${item.content.substring(span.range).take(120)}")
@@ -120,7 +121,18 @@ internal fun DraftRedactionDialog(
                 if (items != null && items.all { it.content != null && it.spans.isEmpty() }) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_is_no_comparison_to_possible_private))
             }
         },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !corrected.isNullOrEmpty(), onClick = { corrected?.let(onSend) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_the_delivery)) } },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_the_draft)) } },
+        confirmButton = { MochiButton(
+            enabled = !corrected.isNullOrEmpty(),
+            onClick = { corrected?.let(onSend) },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_the_delivery)) } },
+        dismissButton = { MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_back_to_the_draft)) } },
     )
 }

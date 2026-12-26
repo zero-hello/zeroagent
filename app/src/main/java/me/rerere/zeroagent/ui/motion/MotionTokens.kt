@@ -1,7 +1,7 @@
 package me.rerere.zeroagent.ui.motion
 
 import androidx.compose.animation.core.*
-import me.rerere.zeroagent.ui.designsystem.ZeroMotion
+import me.rerere.zeroagent.ui.mochi.AppMotion
 
 /** 動畫集中設定：微互動保留彈性，頁面有較清楚的進出過程。 */
 object MotionTokens {
@@ -15,6 +15,6 @@ object MotionTokens {
     const val RoutePredictiveBackScale = .96f
     const val ContentChangeAlpha = .76f // 明確展開／模式切換的淡入起點
     const val BackgroundFrameMillis = 33L // 上限約 30fps；背景暫停
-    fun <T> spatial(): FiniteAnimationSpec<T> = ZeroMotion.fluid()
-    fun <T> effects(): FiniteAnimationSpec<T> = ZeroMotion.snappy()
+    fun <T> spatial(): FiniteAnimationSpec<T> = AppMotion.fluid()
+    fun <T> effects(): FiniteAnimationSpec<T> = AppMotion.snappy()
 }

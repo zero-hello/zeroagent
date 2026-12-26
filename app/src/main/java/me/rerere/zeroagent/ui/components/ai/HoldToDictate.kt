@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.ai
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,10 +23,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -44,8 +45,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.dokar.sonner.ToastType
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.components.ui.ToastType
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.context.LocalToaster
 
@@ -54,7 +55,7 @@ internal fun HoldToDictate(onText: (String) -> Unit) {
     val latestDictation = rememberUpdatedState(rememberDictation(onText))
     val dictation = latestDictation.value
     val label = stringResource(if (dictation.listening.value) R.string.dictate_recording else R.string.dictate_hold)
-    Surface(modifier = Modifier.size(48.dp).semantics {
+    MochiSurface(modifier = Modifier.size(48.dp).semantics {
         role = Role.Button
         contentDescription = label
         onClick {
@@ -68,7 +69,7 @@ internal fun HoldToDictate(onText: (String) -> Unit) {
                 if (tryAwaitRelease()) current.release() else current.cancel()
             }
         })
-    }, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+    }, shape = MochiCapsule, color = MaterialTheme.colorScheme.secondaryContainer) {
         Box(contentAlignment = Alignment.Center) { Icon(ZeroIcons.Mic, contentDescription = null) }
     }
 }

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.basic.MochiHorizontalDivider
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.text.LineBreaker
@@ -88,7 +89,7 @@ private fun TextViewPreview() {
                 style = style,
             )
 
-            HorizontalDivider()
+            MochiHorizontalDivider()
 
             // AndroidView TextView 复刻版本
             // 创建 SpannableString 来复刻 AnnotatedString 的效果

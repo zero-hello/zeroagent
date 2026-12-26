@@ -1,11 +1,15 @@
 package me.rerere.zeroagent.ui.components.ai
+import ui.feice.mochi.basic.MochiSurface
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback
-import me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent
+import ui.feice.mochi.basic.MochiButton
+import me.rerere.zeroagent.ui.mochi.PanelKind
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import me.rerere.zeroagent.ui.mochi.RoutePanel
+import me.rerere.zeroagent.ui.mochi.rememberZeroFeedback
+import me.rerere.zeroagent.ui.mochi.ZeroFeedbackEvent
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,16 +40,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
@@ -60,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -84,7 +82,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -97,7 +95,7 @@ import me.rerere.ai.provider.ModelType
 import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.ui.theme.AppLayout
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
@@ -213,9 +211,9 @@ fun ChatInput(
     // Keep the composer multiline and stable while typing.
     val radius by androidx.compose.animation.core.animateDpAsState(
         if (state.textContent.text.lineSequence().take(2).count() > 1) 22.dp else 28.dp,
-        me.rerere.zeroagent.ui.designsystem.ZeroMotion.fluid(), label = "Composer corners",
+        me.rerere.zeroagent.ui.mochi.AppMotion.fluid(), label = "Composer corners",
     )
-    val containerShape = ContinuousRoundedRectangle(radius)
+    val containerShape = mochiRoundedShape(radius)
 
     fun launchAttachmentPicker(action: () -> Unit) {
         focusManager.clearFocus(force = true)
@@ -251,7 +249,7 @@ fun ChatInput(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             selectedQuote?.let { quote ->
-                me.rerere.zeroagent.ui.designsystem.ZeroQuotePreviewCard(
+                me.rerere.zeroagent.ui.mochi.ZeroQuotePreviewCard(
                     quote, stringResource(R.string.quick_chat_close), onRemoveQuote,
                 )
             }
@@ -281,7 +279,7 @@ fun ChatInput(
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         quickPrompts.forEach { prompt ->
-                            ZeroCapsuleButton(
+                            MochiButton(
                                 onClick = {
                                     state.setMessageText(prompt.content)
                                     if (settings.displaySetting.quickPromptAutoSend && !loading) sendMessage()
@@ -309,11 +307,11 @@ fun ChatInput(
                     },
                     onLongSend = { sendMessageWithoutAnswer() },
                 ) { fieldModifier ->
-                    ZeroGlassSurface(
+                    RoutePanel(
                         modifier = fieldModifier.then(dictationGesture),
                         shape = containerShape,
                         contentAlignment = Alignment.CenterStart,
-                        role = GlassRole.Composer,
+                        role = PanelKind.Composer,
                     ) {
                         TextInputRow(
                             state = state,
@@ -369,8 +367,8 @@ private fun TextInputRow(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         if (state.isEditing()) {
-            Surface(
-                shape = ContinuousRoundedRectangle(16.dp),
+            MochiSurface(
+                shape = mochiRoundedShape(16.dp),
                 color = Color.Transparent,
             ) {
                 Row(
@@ -635,15 +633,9 @@ private fun QuickMessageButton(
     state: ChatInputState,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    GlasmioMenu(
+    AnchoredActions(
         expanded = expanded,
         onExpandedChange = { expanded = it },
-        itemCount = quickMessages.size,
-        heightOverride = 60.dp * quickMessages.size + 20.dp,
-        alignToAnchorStart = true,
-        morphFromAnchor = false,
-        backdrop = me.rerere.zeroagent.ui.designsystem.glass.controlBackdrop(),
-        exportChildBackdrop = false,
         anchor = { open ->
             Box(
                 modifier = Modifier.size(44.dp).clickable(
@@ -656,10 +648,9 @@ private fun QuickMessageButton(
         },
     ) { _, close ->
         quickMessages.forEach { quickMessage ->
-            GlasmioMenuItem(
+            MochiListRow(
                 title = quickMessage.title,
                 subtitle = quickMessage.content,
-                rowHeight = 60.dp,
                 onClick = {
                     state.appendText(quickMessage.content)
                     close()

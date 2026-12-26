@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import ui.feice.mochi.basic.MochiButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -48,7 +48,7 @@ class CardGroupTest {
                             Text("Choose when idle conversations move into the archive.", Modifier.testTag("description"))
                         },
                         trailingContent = {
-                            TextButton(onClick = {}, modifier = Modifier.testTag("control")) { Text("Change") }
+                            MochiButton(onClick = {}, modifier = Modifier.testTag("control")) { Text("Change") }
                         },
                     )
                 }

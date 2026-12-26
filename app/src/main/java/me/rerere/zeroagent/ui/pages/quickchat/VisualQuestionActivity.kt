@@ -1,16 +1,18 @@
 package me.rerere.zeroagent.ui.pages.quickchat
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import app.zeroagent.mochi.mochiRoundedShape
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.list.MochiListRow
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
+
 
 import android.app.Activity
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -30,9 +32,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -59,7 +60,7 @@ import me.rerere.zeroagent.service.VisualCaptureService
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacyGate
 import me.rerere.zeroagent.ui.context.LocalSettings
-import me.rerere.zeroagent.ui.designsystem.glass.*
+import me.rerere.zeroagent.ui.mochi.*
 import me.rerere.zeroagent.ui.theme.ZeroAgentTheme
 import org.koin.compose.koinInject
 import java.io.ByteArrayOutputStream
@@ -112,7 +113,12 @@ private fun CaptureQuestion(onClose: () -> Unit) {
         try { permit.launch(context.getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) }
         catch (_: Exception) { error = "此裝置無法分享畫面。" }
     }
-    error?.let { AlertDialog(onDismissRequest = onClose, confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } }, text = { Text(it) }) }
+    error?.let { AlertDialog(onDismissRequest = onClose, confirmButton = { MochiButton(
+        onClick = onClose,
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } }, text = { Text(it) }) }
     snapshot?.let { SelectionOverlay(it, onClose) }
 }
 
@@ -191,7 +197,7 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
             finally { busy = false }
         }
     }
-    ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = {
+    RouteLayers(Modifier.fillMaxSize(), sampledContent = {
         Image(img, "目前畫面", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         Canvas(Modifier.fillMaxSize().pointerInput(image, busy, freehand) {
             if (busy) return@pointerInput
@@ -242,46 +248,73 @@ private fun SelectionOverlay(image: Bitmap, onClose: () -> Unit) {
         }
     }, overlayContent = {
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(14.dp)) {
-            ZeroGlassSurface(Modifier.align(Alignment.TopCenter), role = GlassRole.Header) {
+            RoutePanel(Modifier.align(Alignment.TopCenter), role = PanelKind.Header) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
                     Text(if (cropped != null) "只傳送選取範圍" else if (freehand) "圈出要詢問的範圍" else "拖曳框選畫面",
                         style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f, fill = false))
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { freehand = !freehand; rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) {
+                    MochiButton(
+                        onClick = { freehand = !freehand; rect = null; outline = null; cropped = null; answer = "" },
+                        enabled = !busy,
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(if (freehand) "改框選" else "改圈選")
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
+                    MochiButton(
+                        onClick = onClose,
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
                 }
             }
-            if (cropped != null) ZeroGlassSurface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                shape = RoundedCornerShape(26.dp), role = GlassRole.Menu) {
+            if (cropped != null) RoutePanel(Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                shape = mochiRoundedShape(26.dp), role = PanelKind.Menu) {
                 Column(Modifier.fillMaxWidth().padding(18.dp).heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (target == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enable_a_model_that_supports_image_input)) else {
                         Box {
-                            GlasmioMenu(
-                                expanded = choosing, onExpandedChange = { choosing = it },
-                                itemCount = choices.size,
-                                backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                                keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                            AnchoredActions(
+                                expanded = choosing,
+                                onExpandedChange = { choosing = it },
                                 anchor = { toggle ->
-                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { toggle() }, enabled = !busy) {
+                                    MochiButton(
+                                        onClick = { toggle() },
+                                        enabled = !busy,
+                                        style = MochiButtonStyle.Tonal,
+                                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                                    ) {
                                         Text(target.first.name + " · " + target.second.displayName.ifBlank { target.second.modelId } + "  ▾")
                                     }
                                 },
                             ) { _, _ ->
-                                choices.forEach { (p, m) -> GlasmioMenuItem(
+                                choices.forEach { (p, m) -> MochiListRow(
                                     title = p.name + " · " + m.displayName.ifBlank { m.modelId },
                                     onClick = { modelId = m.id; choosing = false; answer = "" },
                                 ) }
                             }
                         }
                         if (answer.isNotBlank()) SelectionContainer { Text(answer) }
-                        OutlinedTextField(question, { question = it.take(500) }, Modifier.fillMaxWidth(),
+                        PreferenceField(question, { question = it.take(500) }, Modifier.fillMaxWidth(),
                             placeholder = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_want_to_know_what_s_in_the)) }, maxLines = 3, enabled = !busy)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { rect = null; outline = null; cropped = null; answer = "" }, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_again)) }
-                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = voice, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_voice)) }
-                            GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = ::ask, enabled = !busy) { Text(if (busy) "詢問中…" else "詢問") }
+                            MochiButton(
+                                onClick = { rect = null; outline = null; cropped = null; answer = "" },
+                                enabled = !busy,
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_again)) }
+                            MochiButton(
+                                onClick = voice,
+                                enabled = !busy,
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_voice)) }
+                            MochiButton(style = MochiButtonStyle.Filled, onClick = ::ask, enabled = !busy) { Text(if (busy) "詢問中…" else "詢問") }
                         }
                     }
                 }

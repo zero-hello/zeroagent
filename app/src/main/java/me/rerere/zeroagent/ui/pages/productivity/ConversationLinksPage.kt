@@ -1,12 +1,17 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiCheckbox
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard
+import me.rerere.zeroagent.ui.mochi.ContentCard
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -32,7 +37,7 @@ import me.rerere.zeroagent.data.productivity.*
 import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.sync.s3.S3Client
 import me.rerere.zeroagent.ui.components.nav.BackButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
 import org.koin.compose.koinInject
@@ -78,51 +83,65 @@ fun ConversationLinksPage(conversationId: String? = null) {
             notice = "連結已複製；持有連結的人可在到期前閱讀。"
         } catch (_: Exception) { notice = "無法複製：請確認連結未到期，且目前 S3 設定對應原儲存位置。" }
     }
-    Scaffold(topBar = { GlasmioTopBar(
+    Scaffold(topBar = { MochiTitleBar(
         title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chat_sharing_links),
-        navigation = { BackButton() },
+        navigationIcon = { BackButton() },
+        backdrop = LocalMochiBackdrop.current,
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_message_and_preview_before_uploading))
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_private_storage_buckets_are_required_the_period))
             if (config.isFailure) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_go_to_the_backup_page_to_set), color = MaterialTheme.colorScheme.error)
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Backup) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_configure_the_s3_storage_service)) }
+            MochiButton(
+                onClick = { nav.navigate(Screen.Backup) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_configure_the_s3_storage_service)) }
             if (messages.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_tools_menu_from_a_conversation))
             messages.forEach { message ->
                 Row(Modifier.fillMaxWidth()) {
-                    Checkbox(checked = message.id.toString() in selected, enabled = !busy, onCheckedChange = { checked ->
+                    MochiCheckbox(checked = message.id.toString() in selected, enabled = !busy, onCheckedChange = { checked ->
                         selected = if (checked) selected + message.id.toString() else selected - message.id.toString()
                         prepared = false
                     })
                     Text((if (message.role == MessageRole.USER) "你：" else "AI：") + message.toText().take(160), Modifier.weight(1f).padding(top = 12.dp))
                 }
             }
-            GlasmioButton(enabled = !busy && selected.isNotEmpty(), onClick = {
+            MochiButton(
+                enabled = !busy && selected.isNotEmpty(),
+                onClick = {
                 preview = messages.filter { it.id.toString() in selected }.joinToString("\n\n") {
                     (if (it.role == MessageRole.USER) "你：\n" else "AI：\n") + it.toText()
                 }
                 prepared = true
-            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_selection)) }
+            },
+                style = MochiButtonStyle.Tonal,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_selection)) }
             if (prepared) {
-                OutlinedTextField(title, { title = it }, enabled = !busy, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_share_the_title)) }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(preview, { preview = it }, enabled = !busy, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_content_can_be_posted_first_to_delete)) }, minLines = 6, modifier = Modifier.fillMaxWidth())
+                PreferenceField(title, { title = it }, enabled = !busy, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_share_the_title)) }, modifier = Modifier.fillMaxWidth())
+                PreferenceField(preview, { preview = it }, enabled = !busy, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_content_can_be_posted_first_to_delete)) }, minLines = 6, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(900 to "15 分鐘", 3600 to "1 小時", 86400 to "1 天", 604800 to "7 天").forEach { (seconds, label) ->
-                        GlasmioButton(
+                        MochiButton(
                             onClick = { expires = seconds },
                             modifier = Modifier.semantics { this.selected = expires == seconds },
-                            emphasis = if (expires == seconds) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                            size = GlasmioButtonSize.Small,
+                            style = if (expires == seconds) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
                             enabled = !busy,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) { Text(label) }
                     }
                 }
                 Row {
-                    Checkbox(privateBucket, enabled = !busy, onCheckedChange = { privateBucket = it })
+                    MochiCheckbox(privateBucket, enabled = !busy, onCheckedChange = { privateBucket = it })
                     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_bucket_has_been_confirmed_to_be), Modifier.weight(1f).padding(top = 12.dp))
                 }
-                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !busy && config.isSuccess && privateBucket && preview.isNotBlank(), onClick = {
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
+                    enabled = !busy && config.isSuccess && privateBucket && preview.isNotBlank(),
+                    onClick = {
                     busy = true; notice = null
                     val selectedConfig = config.getOrThrow()
                     val now = Instant.now().epochSecond
@@ -143,21 +162,30 @@ fun ConversationLinksPage(conversationId: String? = null) {
                             busy = false
                         }
                     }
-                }) { Text(if (busy) "處理中…" else "確認上傳並建立連結") }
+                },
+                ) { Text(if (busy) "處理中…" else "確認上傳並建立連結") }
             }
             notice?.let { Text(it) }
-            HorizontalDivider()
+            MochiHorizontalDivider()
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shares_that_have_been_created), style = MaterialTheme.typography.titleLarge)
             records.sortedByDescending { it.createdAt }.forEach { link ->
-                ZeroAgentCard(Modifier.fillMaxWidth()) {
+                ContentCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(link.title, style = MaterialTheme.typography.titleMedium)
                         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_expires, Instant.ofEpochSecond(link.expiresAt)))
                         Text("${link.endpoint} / ${link.bucket}", style = MaterialTheme.typography.bodySmall)
                         val sameLocation = config.getOrNull()?.let { ConversationLinks.matches(it, link) } == true
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy && sameLocation && link.expiresAt > Instant.now().epochSecond, onClick = { copyUrl(link) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_link)) }
-                            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy && sameLocation, onClick = {
+                            MochiButton(
+                                enabled = !busy && sameLocation && link.expiresAt > Instant.now().epochSecond,
+                                onClick = { copyUrl(link) },
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_copy_link)) }
+                            MochiButton(
+                                enabled = !busy && sameLocation,
+                                onClick = {
                                 busy = true
                                 val current = config.getOrThrow()
                                 scope.launch {
@@ -169,7 +197,11 @@ fun ConversationLinksPage(conversationId: String? = null) {
                                     catch (_: Exception) { notice = "撤回失敗，連結紀錄已保留，請檢查原儲存桶與刪除權限後重試。" }
                                     finally { busy = false }
                                 }
-                            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_revoke_link_and_delete_file)) }
+                            },
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_revoke_link_and_delete_file)) }
                         }
                         if (!sameLocation) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore_the_original_s3_configuration_of_this))
                     }

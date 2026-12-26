@@ -1,6 +1,6 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
 
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,7 +60,7 @@ fun ReminderTab(vm: BackupVM) {
                     headlineContent = { Text(stringResource(R.string.backup_page_reminder_interval)) },
                     supportingContent = {
                         val intervals = listOf(1, 3, 7, 14, 30)
-                        GlasmioSegmentedControl(
+                        ChoiceSegments(
                             items = intervals.map { days -> days to stringResource(R.string.backup_page_reminder_interval_days, days) },
                             selected = config.intervalDays,
                             onSelected = { days -> updateConfig { copy(intervalDays = days) } },

@@ -1,8 +1,12 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
+
 
 
 import android.os.Build
@@ -13,24 +17,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.DisplaySetting
 import me.rerere.zeroagent.ui.components.nav.BackButton
@@ -59,7 +60,6 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
         vm.updateSettings { current -> current.copy(displaySetting = current.displaySetting.change()) }
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val updateChecksEnabled =
         displaySetting.updateCheckDisabledUntilEpochMillis <= System.currentTimeMillis()
 
@@ -72,18 +72,15 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(R.string.setting_page_preferences_notification))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_preferences_notification),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor
     ) { contentPadding ->
         LazyColumn(
@@ -161,19 +158,22 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(stringResource(R.string.setting_update_reminder_pause_description))
-                    GlasmioSegmentedControl(
+                    ChoiceSegments(
                         items = UPDATE_PAUSE_DAY_OPTIONS.map { days -> days to stringResource(R.string.setting_update_reminder_pause_days, days) },
                         selected = selectedUpdatePauseDays,
                         onSelected = { days -> selectedUpdatePauseDays = days },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (!updateChecksEnabled) {
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 updateDisplaySetting { copy(updateCheckDisabledUntilEpochMillis = 0L) }
                                 showUpdatePauseDialog = false
                             },
                             modifier = Modifier.fillMaxWidth(),
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.setting_update_reminder_resume_now))
                         }
@@ -181,18 +181,26 @@ fun SettingPreferencesNotificationPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         val pausedUntil = System.currentTimeMillis() + selectedUpdatePauseDays * MILLIS_PER_DAY
                         updateDisplaySetting { copy(updateCheckDisabledUntilEpochMillis = pausedUntil) }
                         showUpdatePauseDialog = false
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showUpdatePauseDialog = false }) {
+                MochiButton(
+                    onClick = { showUpdatePauseDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },

@@ -1,12 +1,18 @@
 package me.rerere.zeroagent.ui.pages.setting.scheduledjobs
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import app.zeroagent.mochi.mochiRoundedShape
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 
-import me.rerere.zeroagent.ui.designsystem.ZeroToast
+import me.rerere.zeroagent.ui.mochi.Notice
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,15 +23,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -68,7 +70,7 @@ fun ScheduledJobDetailScreen(
     val ctx = LocalContext.current
     val localizedResources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     var job by remember { mutableStateOf<ScheduledJobEntity?>(null) }
@@ -86,10 +88,10 @@ fun ScheduledJobDetailScreen(
     if (current == null) {
         Scaffold(
             topBar = {
-                LargeFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.setting_page_scheduled_jobs)) },
+                MochiTitleBar(
+                    title = stringResource(R.string.setting_page_scheduled_jobs),
+                    backdrop = LocalMochiBackdrop.current,
                     navigationIcon = { BackButton() },
-                    colors = CustomColors.topBarColors,
                 )
             },
             containerColor = CustomColors.topBarColors.containerColor,
@@ -117,7 +119,8 @@ fun ScheduledJobDetailScreen(
                 })
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     showRunConfirm = false
                     requestingRun = true
                     scope.launch {
@@ -135,9 +138,18 @@ fun ScheduledJobDetailScreen(
                             requestingRun = false
                         }
                     }
-                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_run_now_366)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_run_now_366)) }
             },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showRunConfirm = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { MochiButton(
+                onClick = { showRunConfirm = false },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
 
@@ -147,10 +159,15 @@ fun ScheduledJobDetailScreen(
             title = { Text(stringResource(R.string.setting_page_scheduled_jobs_delete_confirm_title)) },
             text = { Text(stringResource(R.string.setting_page_scheduled_jobs_delete_confirm_body)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     showDeleteConfirm = false
                     vm.delete(current.id) { nav.popBackStack() }
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(
                         stringResource(R.string.setting_page_scheduled_jobs_delete_confirm_yes),
                         color = MaterialTheme.colorScheme.error,
@@ -158,7 +175,12 @@ fun ScheduledJobDetailScreen(
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = false }) {
+                MochiButton(
+                    onClick = { showDeleteConfirm = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_page_scheduled_jobs_delete_confirm_no))
                 }
             },
@@ -167,16 +189,15 @@ fun ScheduledJobDetailScreen(
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(current.name) },
+            MochiTitleBar(
+                title = current.name,
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         // Sticky bottom bar so Run-now / Edit / Delete stay reachable as history grows.
         bottomBar = {
-            me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
+            me.rerere.zeroagent.ui.mochi.ActionDock {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -184,7 +205,8 @@ fun ScheduledJobDetailScreen(
                     Button(enabled = !requestingRun, onClick = { showRunConfirm = true }) {
                         Text(stringResource(R.string.setting_page_scheduled_jobs_run_now))
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                    MochiButton(
+                        onClick = {
                         nav.navigate(
                             Screen.Chat(
                                 id = kotlin.uuid.Uuid.random().toString(),
@@ -194,10 +216,19 @@ fun ScheduledJobDetailScreen(
                                 ).base64Encode(),
                             )
                         )
-                    }) {
+                    },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.setting_page_scheduled_jobs_edit))
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirm = true }) {
+                    MochiButton(
+                        onClick = { showDeleteConfirm = true },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(
                             stringResource(R.string.setting_page_scheduled_jobs_delete),
                             color = MaterialTheme.colorScheme.error,
@@ -207,7 +238,7 @@ fun ScheduledJobDetailScreen(
             }
         },
         snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbarHostState) },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
@@ -259,7 +290,7 @@ fun ScheduledJobDetailScreen(
                                 .fillMaxWidth()
                                 .background(
                                     MaterialTheme.colorScheme.surfaceVariant,
-                                    RoundedCornerShape(8.dp),
+                                    mochiRoundedShape(8.dp),
                                 )
                                 .padding(8.dp),
                         )
@@ -347,7 +378,7 @@ private fun ActionRow(index: Int, action: ParsedAction) {
             .fillMaxWidth()
             .background(
                 MaterialTheme.colorScheme.surfaceVariant,
-                RoundedCornerShape(8.dp),
+                mochiRoundedShape(8.dp),
             )
             .padding(8.dp),
     ) {
@@ -360,11 +391,14 @@ private fun ActionRow(index: Int, action: ParsedAction) {
         }
         if (action.argsBlock.isNotBlank() && action.argsBlock != "{}") {
             val expandActionLabel = if (expanded) stringResource(R.string.code_block_collapse) else stringResource(R.string.code_block_expand)
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = { expanded = !expanded },
                 modifier = Modifier.semantics {
                     contentDescription = "$index. ${action.tool} ($expandActionLabel)"
-                }
+                },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(
                     if (expanded) stringResource(R.string.setting_page_scheduled_jobs_hide_args)

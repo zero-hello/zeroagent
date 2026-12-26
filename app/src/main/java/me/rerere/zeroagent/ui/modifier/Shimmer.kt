@@ -1,6 +1,6 @@
 package me.rerere.zeroagent.ui.modifier
 
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat

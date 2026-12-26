@@ -1,10 +1,13 @@
 package me.rerere.zeroagent.ui.pages.chat
 
+import ui.feice.mochi.basic.MochiSurface
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import android.content.Intent
 import android.text.format.Formatter
@@ -18,10 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,13 +40,13 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toFile
 import androidx.core.net.toUri
 import coil3.compose.AsyncImage
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.ui.components.ui.ImagePreviewDialog
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet
 import me.rerere.zeroagent.ui.context.LocalToaster
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 
 internal data class SharedChatFile(val url: String, val name: String, val mime: String) {
     val isImage: Boolean get() = mime.startsWith("image/")
@@ -73,9 +74,9 @@ private fun attachmentName(url: String, fallback: String): String =
 
 @Composable
 internal fun ChatSharedFilesSheet(conversation: Conversation, onDismiss: () -> Unit) {
-    ZeroAgentModalBottomSheet(
+    ContentSheet(
         onDismissRequest = onDismiss,
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
     ) {
         ChatSharedFilesContent(conversation)
     }
@@ -97,11 +98,12 @@ internal fun ChatSharedFilesContent(conversation: Conversation) {
         item(key = "filters") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("全部", "圖片", "文件").forEachIndexed { index, label ->
-                    GlasmioButton(
+                    MochiButton(
                         onClick = { selected = index },
                         modifier = Modifier.semantics { this.selected = selected == index },
-                        emphasis = if (selected == index) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                        size = GlasmioButtonSize.Small,
+                        style = if (selected == index) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) { Text(label) }
                 }
             }
@@ -122,7 +124,7 @@ private fun SharedChatFileRow(file: SharedChatFile, onPreview: () -> Unit) {
     val toaster = LocalToaster.current
     val uri = remember(file.url) { file.url.toUri() }
     val bytes = remember(uri) { if (uri.scheme == "file") uri.toFile().length() else null }
-    Surface(
+    MochiSurface(
         onClick = {
             if (file.isImage) onPreview() else runCatching {
                 val target = when (uri.scheme) {
@@ -137,7 +139,7 @@ private fun SharedChatFileRow(file: SharedChatFile, onPreview: () -> Unit) {
                 context.startActivity(Intent.createChooser(intent, file.name))
             }.onFailure { toaster.show("無法開啟這個檔案", type = ToastType.Error) }
         },
-        shape = RoundedCornerShape(16.dp),
+        shape = mochiRoundedShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -148,7 +150,7 @@ private fun SharedChatFileRow(file: SharedChatFile, onPreview: () -> Unit) {
                     AsyncImage(
                         model = if (uri.scheme == "file") uri.toFile() else file.url,
                         contentDescription = if (thumbnailReady) "${file.name} 縮圖" else null,
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)),
+                        modifier = Modifier.size(44.dp).clip(mochiRoundedShape(10.dp)),
                         contentScale = ContentScale.Crop,
                         onSuccess = { thumbnailReady = true },
                         onError = { thumbnailReady = false },

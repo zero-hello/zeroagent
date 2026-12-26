@@ -1,8 +1,14 @@
 package me.rerere.zeroagent.ui.pages.setting.doctor
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
+import ui.feice.mochi.shape.MochiCapsule
 
-import me.rerere.zeroagent.ui.designsystem.ZeroToast
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+
+
+import me.rerere.zeroagent.ui.mochi.Notice
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -21,15 +27,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -39,7 +42,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -53,7 +55,7 @@ import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.theme.CustomColors
 import me.rerere.zeroagent.ui.theme.extendColors
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import me.rerere.zeroagent.utils.plus
 import org.koin.androidx.compose.koinViewModel
 
@@ -66,7 +68,7 @@ fun DoctorScreen(vm: DoctorViewModel = koinViewModel()) {
     LaunchedEffect(localeTag) { vm.onLocaleChanged(localeTag) }
     val localizedResources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val snackbar = remember { SnackbarHostState() }
 
     val severityCounts = remember(state.results) {
@@ -80,15 +82,14 @@ fun DoctorScreen(vm: DoctorViewModel = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_page_doctor)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_doctor),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar) },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
@@ -205,7 +206,7 @@ private fun SummaryCard(
                     Text(stringResource(R.string.setting_page_doctor_run_again))
                 }
             }
-            GlasmioButton(onClick = onCopyReport, enabled = !running) {
+            MochiButton(onClick = onCopyReport, enabled = !running, style = MochiButtonStyle.Tonal) {
                 Text(stringResource(R.string.setting_page_doctor_copy_report))
             }
         }
@@ -235,7 +236,7 @@ private fun SeverityDot(severity: Severity) {
     Box(
         modifier = Modifier
             .size(10.dp)
-            .background(severityColor(severity), CircleShape),
+            .background(severityColor(severity), MochiCapsule),
     )
 }
 
@@ -251,9 +252,7 @@ private fun FixButton(
         is FixAction.OpenIntent -> fix.label to { onOpenIntent(fix.intent) }
         is FixAction.OpenAppRoute -> fix.label to { onOpenAppRoute(fix.routeKey) }
     }
-    GlasmioButton(
-        onClick = click,
-        ) {
+    MochiButton(onClick = click, style = MochiButtonStyle.Tonal) {
         Text(label, style = MaterialTheme.typography.labelSmall)
     }
 }

@@ -1,6 +1,10 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiBadgedBox
+import ui.feice.mochi.theme.MochiTheme
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
@@ -18,15 +22,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.draw.clip
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFilter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.mcp.McpManager
 import me.rerere.zeroagent.data.ai.mcp.McpServerConfig
@@ -88,17 +89,7 @@ fun McpPickerButton(
                         modifier = Modifier.size(20.dp)
                     )
                 } else {
-                    BadgedBox(
-                        badge = {
-                            if (enabledServers.isNotEmpty()) {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                                ) {
-                                    Text(text = enabledServers.size.toString())
-                                }
-                            }
-                        }
-                    ) {
+                    MochiBadgedBox(badge = enabledServers.size.takeIf { it > 0 }?.toString()) {
                         Icon(
                             imageVector = ZeroIcons.Puzzle,
                             contentDescription = stringResource(R.string.mcp_picker_title),
@@ -112,7 +103,7 @@ fun McpPickerButton(
     if (showMcpPicker) {
         ModalBottomSheet(
             onDismissRequest = { showMcpPicker = false },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         ) {
             Column(
                 modifier = Modifier.Companion
@@ -134,7 +125,7 @@ fun McpPickerButton(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(vertical = 4.dp)
                     ) {
-                        LinearWavyProgressIndicator()
+                        MochiProgressBar()
                         Text(
                             text = stringResource(id = R.string.mcp_picker_syncing),
                             style = MaterialTheme.typography.bodyLarge
@@ -171,7 +162,7 @@ fun McpPickerListItem(
         it.commonOptions.enable && assistant.mcpServers.contains(it.id)
     }
 
-    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+    RichListRow(
         leading = {
             if (loading) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
@@ -195,7 +186,7 @@ fun McpPickerListItem(
             }
         },
         modifier = modifier
-            .clip(MaterialTheme.shapes.large)
+            .clip(MochiTheme.shapes.large)
             .clickable {
                 showMcpPicker = true
             },
@@ -222,7 +213,7 @@ internal fun McpPickerSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
     ) {
         Column(
             modifier = Modifier
@@ -244,7 +235,7 @@ internal fun McpPickerSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(vertical = 4.dp)
                 ) {
-                    LinearWavyProgressIndicator()
+                    MochiProgressBar()
                     Text(
                         text = stringResource(id = R.string.mcp_picker_syncing),
                         style = MaterialTheme.typography.bodyLarge

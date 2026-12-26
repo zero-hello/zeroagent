@@ -15,7 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +43,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 
 @Composable
@@ -67,7 +67,7 @@ fun JsonTree(
     selectedString?.let { content ->
         ModalBottomSheet(
             onDismissRequest = { selectedString = null },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         ) {
             Text(
                 text = content,
@@ -294,15 +294,15 @@ private fun ValueText(primitive: JsonPrimitive, onClick: (() -> Unit)? = null) {
                 .replace("\n", "\\n")
                 .replace("\r", "\\r")
                 .replace("\t", "\\t")
-            "\"$content\"" to me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.textPrimary
+            "\"$content\"" to me.rerere.zeroagent.ui.mochi.AppPalette.colors.textPrimary
         }
 
         primitive.booleanOrNull != null -> {
-            primitive.content to me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.textSecondary
+            primitive.content to me.rerere.zeroagent.ui.mochi.AppPalette.colors.textSecondary
         }
 
         primitive.longOrNull != null || primitive.doubleOrNull != null -> {
-            primitive.content to me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.textMuted
+            primitive.content to me.rerere.zeroagent.ui.mochi.AppPalette.colors.textMuted
         }
 
         else -> {

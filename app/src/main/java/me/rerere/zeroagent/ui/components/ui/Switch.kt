@@ -43,7 +43,7 @@ fun Switch(
     thumbColorUnchecked: Color = MaterialTheme.colorScheme.outline,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    me.rerere.zeroagent.ui.designsystem.ZeroAnimatedSwitch(
+    me.rerere.zeroagent.ui.mochi.PreferenceSwitch(
         checked = checked, onCheckedChange = onCheckedChange, modifier = modifier,
         enabled = enabled, touchTarget = if (size == SwitchSize.Large) 56.dp else 48.dp,
         interactionSource = interactionSource,

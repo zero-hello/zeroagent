@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +27,7 @@ fun AudioLevelWaveform(levels: List<Float>, threshold: Float, modifier: Modifier
     val label = stringResource(R.string.audio_level_waveform)
 
     Canvas(modifier.fillMaxWidth().height(64.dp)
-        .clip(MaterialTheme.shapes.medium)
+        .clip(MochiTheme.shapes.medium)
         .background(colors.surfaceContainerHigh)
         .semantics { contentDescription = label }) {
         val center = size.height / 2f

@@ -1,9 +1,10 @@
 package me.rerere.zeroagent.ui.components.ai
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.RichListRow
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
 
 import androidx.compose.foundation.clickable
@@ -16,13 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.workspace.WorkspaceFileEntry
@@ -138,7 +139,7 @@ fun WorkspaceCwdPickerSheet(
                 }
             }
 
-            HorizontalDivider()
+            MochiHorizontalDivider()
 
             LazyColumn(
                 modifier = Modifier
@@ -147,7 +148,7 @@ fun WorkspaceCwdPickerSheet(
             ) {
                 val dirs = entries.filter { it.isDirectory }
                 items(dirs, key = { it.path }) { entry ->
-                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                    RichListRow(
                         titleContent = {
                             Text(
                                 text = entry.name,
@@ -181,7 +182,7 @@ fun WorkspaceCwdPickerSheet(
                 }
             }
 
-            HorizontalDivider()
+            MochiHorizontalDivider()
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -189,17 +190,25 @@ fun WorkspaceCwdPickerSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (currentCwd != null) {
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                    MochiButton(
+                        onClick = {
                         onSelectCwd(null)
                         onDismiss()
-                    }) {
+                    },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.workspace_cwd_reset))
                     }
                 }
-                GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
+                    onClick = {
                     onSelectCwd(toAbsolutePath(browsePath))
                     onDismiss()
-                }) {
+                },
+                ) {
                     Text(stringResource(R.string.workspace_cwd_set))
                 }
             }
@@ -232,7 +241,7 @@ fun WorkspaceCwdPickerSheet(
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     enabled = newFolderName.isNotBlank(),
                     onClick = {
                         val name = newFolderName.trim()
@@ -240,7 +249,7 @@ fun WorkspaceCwdPickerSheet(
                             name.contains('/') || name.contains('\\')
                         ) {
                             newFolderError = invalidNameMessage
-                            return@GlasmioButton
+                            return@MochiButton
                         }
                         val target = if (browsePath.isBlank()) name else "$browsePath/$name"
                         scope.launch {
@@ -260,12 +269,20 @@ fun WorkspaceCwdPickerSheet(
                             }
                         }
                     },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showNewFolder = false }) {
+                MochiButton(
+                    onClick = { showNewFolder = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },

@@ -1,8 +1,11 @@
 package me.rerere.zeroagent.voice
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 
 import me.rerere.zeroagent.R
@@ -15,7 +18,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,16 +34,16 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.glass.*
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import me.rerere.zeroagent.ui.mochi.*
 import me.rerere.zeroagent.ui.theme.LocalDarkMode
 import kotlin.math.*
 
 @Composable
 internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit) {
     val dark = LocalDarkMode.current
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val focus = LocalFocusManager.current
     val clock = rememberInfiniteTransition(label = "Aurora")
     val phase = clock.animateFloat(0f, 360f, infiniteRepeatable(tween(6800, easing = LinearEasing)), label = "Perimeter")
@@ -49,8 +51,8 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
     val visibility = remember(turn) { MutableTransitionState(false).apply { targetState = true } }
     val drag = remember(turn) { mutableFloatStateOf(0f) }
     val settle = animateFloatAsState(drag.floatValue, spring(.68f, 450f), label = "Voice handle")
-    val shape = RoundedCornerShape(29.dp)
-    ZeroGlassHost(Modifier.fillMaxSize(), sampledContent = {
+    val shape = mochiRoundedShape(29.dp)
+    RouteLayers(Modifier.fillMaxSize(), sampledContent = {
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = if (dark) .24f else .09f))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onHide))
         // A decoration only. All touch handling belongs to the dim area and the two cards.
@@ -76,22 +78,33 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                         }
                     }
                     AnimatedVisibility(answer.isNotBlank() || turn.hint.isNotEmpty(), enter = slideInVertically(spring(.68f, 420f)) { it / 2 }) {
-                        ZeroGlassSurface(Modifier.fillMaxWidth(), shape, role = GlassRole.Menu) {
+                        RoutePanel(Modifier.fillMaxWidth(), shape, role = PanelKind.Menu) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                 val scroll = rememberScrollState()
                                 LaunchedEffect(scroll) { snapshotFlow { scroll.maxValue }.collect { if (!scroll.isScrollInProgress) scroll.scrollTo(it) } }
                                 if (answer.isNotBlank()) Text(answer.take(revealed), Modifier.heightIn(max = 236.dp).verticalScroll(scroll), color = colors.textPrimary)
                                 if (turn.hint.isNotBlank()) Text(turn.hint, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                    if (turn.speaking || turn.busy) GlasmioButton(size = GlasmioButtonSize.Small, onClick = turn::mute) { Text(stringResource(R.string.ui_stop_reading)) }
-                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_ask_a_follow_up)) }
-                                    GlasmioIconButton(onClick = onHide) { Icon(ZeroIcons.Down, stringResource(R.string.chrome_hide), tint = colors.textPrimary) }
+                                    if (turn.speaking || turn.busy) MochiButton(
+                                        onClick = turn::mute,
+                                        style = MochiButtonStyle.Tonal,
+                                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                                    ) { Text(stringResource(R.string.ui_stop_reading)) }
+                                    MochiButton(
+                                        onClick = { focus.clearFocus(); turn.listen() },
+                                        enabled = !turn.busy,
+                                        style = MochiButtonStyle.Tonal,
+                                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                                    ) { Text(stringResource(R.string.ui_ask_a_follow_up)) }
+                                    MochiIconButton(onClick = onHide) { Icon(ZeroIcons.Down, stringResource(R.string.chrome_hide), tint = colors.textPrimary) }
                                 }
                             }
                         }
                     }
                 }
-                ZeroGlassSurface(Modifier.fillMaxWidth(), shape, role = GlassRole.Menu) {
+                RoutePanel(Modifier.fillMaxWidth(), shape, role = PanelKind.Menu) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 10.dp)) {
                         Box(Modifier.fillMaxWidth().height(24.dp).pointerInput(turn) {
                             detectVerticalDragGestures(onDragCancel = { drag.floatValue = 0f }, onDragEnd = {
@@ -99,11 +112,11 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                                 drag.floatValue = 0f
                             }) { change, dy -> change.consume(); drag.floatValue = (drag.floatValue + dy).coerceAtLeast(0f) }
                         }, contentAlignment = Alignment.Center) {
-                            Box(Modifier.width(32.dp).height(3.dp).background(colors.textSecondary.copy(alpha = .46f), RoundedCornerShape(3.dp)))
+                            Box(Modifier.width(32.dp).height(3.dp).background(colors.textSecondary.copy(alpha = .46f), mochiRoundedShape(3.dp)))
                         }
                         if (turn == null) Text(stringResource(R.string.ui_unlock_your_device_and_zeroagent_first), Modifier.padding(16.dp), color = colors.textPrimary)
                         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            GlasmioIconButton(onClick = camera) { Icon(ZeroIcons.Camera, stringResource(R.string.chrome_visual), tint = colors.textPrimary) }
+                            MochiIconButton(onClick = camera) { Icon(ZeroIcons.Camera, stringResource(R.string.chrome_visual), tint = colors.textPrimary) }
                             BasicTextField(turn.draft, { turn.edit(); turn.draft = it },
                                 modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) turn.edit() },
                                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary), maxLines = 4,
@@ -124,13 +137,30 @@ internal fun VoicePanel(turn: VoiceTurn?, onHide: () -> Unit, camera: () -> Unit
                                         }
                                     }
                                 })
-                            GlasmioIconButton(onClick = { expanded = !expanded }) { Icon(ZeroIcons.Add, "更多語音操作") }
+                            MochiIconButton(onClick = { expanded = !expanded }) { Icon(ZeroIcons.Add, "更多語音操作") }
                         }
                         if (turn != null) AnimatedVisibility(expanded || (turn.draft.isNotBlank() && !turn.listening)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { expanded = false; focus.clearFocus(); turn.listen() }, enabled = !turn.busy) { Text(stringResource(R.string.ui_listen_again)) }
-                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { expanded = false; focus.clearFocus(); turn.send() }, enabled = turn.draft.isNotBlank() && !turn.busy) { Text(stringResource(R.string.ui_send)) }
-                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onHide) { Text(stringResource(R.string.ui_close)) }
+                                MochiButton(
+                                    onClick = { expanded = false; focus.clearFocus(); turn.listen() },
+                                    enabled = !turn.busy,
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                                ) { Text(stringResource(R.string.ui_listen_again)) }
+                                MochiButton(
+                                    onClick = { expanded = false; focus.clearFocus(); turn.send() },
+                                    enabled = turn.draft.isNotBlank() && !turn.busy,
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                                ) { Text(stringResource(R.string.ui_send)) }
+                                MochiButton(
+                                    onClick = onHide,
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                                ) { Text(stringResource(R.string.ui_close)) }
                             }
                         }
                     }

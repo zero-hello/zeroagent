@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.basic.MochiSurface
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
+import me.rerere.zeroagent.ui.mochi.ZeroAgentMark
 
 /** Show once per cold launch, above the ready app; removal is owned by the caller. */
 @Composable
@@ -40,7 +40,7 @@ fun ZeroAgentLaunchOverlay(ready: Boolean = true, onFinished: () -> Unit) {
         fade.animateTo(0f, tween(if (motion) 160 else 0))
         finish.value()
     }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    MochiSurface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, shape = androidx.compose.ui.graphics.RectangleShape) {
         Column(
             Modifier.fillMaxSize().graphicsLayer {
                 alpha = fade.value

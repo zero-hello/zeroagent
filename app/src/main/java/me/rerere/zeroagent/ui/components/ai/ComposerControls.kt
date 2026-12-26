@@ -23,15 +23,15 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.ZeroStatusRed
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
+import me.rerere.zeroagent.ui.mochi.ZeroAccentBlue
+import ui.feice.mochi.basic.MochiIconButton
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroStatusRed
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import me.rerere.zeroagent.ui.mochi.PanelKind
+import me.rerere.zeroagent.ui.mochi.RoutePanel
+import me.rerere.zeroagent.ui.mochi.ActionMenu
+import me.rerere.zeroagent.ui.mochi.MenuCommand
 
 /** One row owns the attachment button, editable text and current primary action. */
 @Composable
@@ -57,12 +57,12 @@ internal fun ComposerActionRow(
         if (onModelOptions != null || onReasoning != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 onModelOptions?.let { action ->
-                    ZeroIconButton(onClick = action, modifier = Modifier.testTag("composer_model")) {
+                    MochiIconButton(onClick = action, modifier = Modifier.testTag("composer_model")) {
                         Icon(ZeroIcons.Brain, stringResource(R.string.model_list_select_model))
                     }
                 }
                 onReasoning?.let { action ->
-                    ZeroIconButton(onClick = action, modifier = Modifier.testTag("composer_reasoning").semantics {
+                    MochiIconButton(onClick = action, modifier = Modifier.testTag("composer_reasoning").semantics {
                         selected = reasoningSelected
                         reasoningLabel?.let { stateDescription = it }
                     }) { Icon(ZeroIcons.Sparkle, stringResource(R.string.reasoning_picker_title)) }
@@ -73,17 +73,15 @@ internal fun ComposerActionRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ZeroLiquidActionMenu(
+            ActionMenu(
                 icon = ZeroIcons.Add,
                 description = stringResource(R.string.quick_chat_segment_attachment),
                 modifier = Modifier.zIndex(10f),
-                buttonRole = GlassRole.Button,
                 anchorModifier = Modifier.testTag("composer_attach"),
-                bottomAnchor = true,
                 modelControls = modelControls,
                 actions = listOf(
-                    ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_photos), ZeroIcons.Image, onClick = onPickPhotos),
-                    ZeroLiquidMenuAction(stringResource(R.string.zero_chat_attach_files), ZeroIcons.File, onClick = onPickFiles),
+                    MenuCommand(stringResource(R.string.zero_chat_attach_photos), ZeroIcons.Image, onClick = onPickPhotos),
+                    MenuCommand(stringResource(R.string.zero_chat_attach_files), ZeroIcons.File, onClick = onPickFiles),
                 ),
             )
             input(Modifier.weight(1f))
@@ -119,13 +117,13 @@ private fun GlassComposerAction(
         ComposerPrimary.Stop -> onStop
         ComposerPrimary.Send -> onSend
     }
-    ZeroGlassSurface(
+    RoutePanel(
         modifier = Modifier.zIndex(10f).then(gesture).size(48.dp).testTag(mode.tag)
             .semantics { contentDescription = description },
         enabled = mode != ComposerPrimary.Send || hasDraft,
         onClick = onClick,
         onLongClick = onLongSend.takeIf { mode == ComposerPrimary.Send },
-        role = GlassRole.Button,
+        role = PanelKind.Button,
     ) {
         androidx.compose.runtime.key(mode) {
             val current = mode
@@ -135,9 +133,9 @@ private fun GlassComposerAction(
                 ComposerPrimary.Send -> ZeroIcons.Send
             }
             val tint = when (current) {
-                ComposerPrimary.Voice -> ZeroTheme.colors.textPrimary
+                ComposerPrimary.Voice -> AppPalette.colors.textPrimary
                 ComposerPrimary.Stop -> ZeroStatusRed
-                ComposerPrimary.Send -> if (hasDraft) ZeroAccentBlue else ZeroTheme.colors.textSecondary
+                ComposerPrimary.Send -> if (hasDraft) ZeroAccentBlue else AppPalette.colors.textSecondary
             }
             Icon(icon, null, Modifier.size(20.dp), tint = tint)
         }

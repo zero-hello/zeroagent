@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import com.dokar.sonner.rememberToasterState
+import me.rerere.zeroagent.ui.components.ui.rememberToasterState
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.context.LocalToaster

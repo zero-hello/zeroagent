@@ -1,10 +1,11 @@
 package me.rerere.zeroagent.ui.components.ui
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
@@ -27,12 +28,22 @@ fun RikkaConfirmDialog(
         title = { Text(title) },
         text = text,
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onConfirm) {
+            MochiButton(
+                onClick = onConfirm,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(confirmText)
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(dismissText)
             }
         }

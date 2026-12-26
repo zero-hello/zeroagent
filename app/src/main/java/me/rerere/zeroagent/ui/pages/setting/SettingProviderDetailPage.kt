@@ -1,11 +1,19 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiBadgedBox
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 
 import androidx.compose.ui.layout.onSizeChanged
 
@@ -15,7 +23,7 @@ import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 import me.rerere.ai.provider.withCatalogCapabilities
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,29 +55,21 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.Checkbox
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.FloatingToolbarDefaults.ScreenOffset
 import androidx.compose.material3.FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroFloatingActionStrip
+import me.rerere.zeroagent.ui.mochi.FloatingActions
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.OutlinedContentCard as OutlinedCard
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,7 +91,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFilter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.BuiltInTools
@@ -231,16 +231,17 @@ fun SettingProviderDetailPage(
     Scaffold(
         containerColor = CustomColors.topBarColors.containerColor,
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = provider.name,
-                navigation = { BackButton(onBack = onClose) },
+                navigationIcon = { BackButton(onBack = onClose) },
                 actions = {
                     AutoAIIcon(provider.name, modifier = Modifier.size(22.dp))
                     Button(
                         enabled = !verifying && !saving && provider.name.isNotBlank(),
                         onClick = ::save,
                     ) { Text(stringResource(R.string.setting_provider_page_save)) }
-                }
+                },
+                backdrop = LocalMochiBackdrop.current,
             )
         },
     ) { padding ->
@@ -251,7 +252,7 @@ fun SettingProviderDetailPage(
                 add(R.string.setting_provider_page_advanced_settings)
                 if (isLocal) add(R.string.zeroagent8_download_models)
             }
-            GlasmioSegmentedControl(
+            ChoiceSegments(
                 items = tabs.mapIndexed { index, label -> index to stringResource(label) },
                 selected = pager.currentPage,
                 onSelected = { index -> scope.launch { pager.animateScrollToPage(index) } },
@@ -286,11 +287,12 @@ fun SettingProviderDetailPage(
                                     Text(stringResource(R.string.zero_provider_select_after_probe), Modifier.padding(vertical = 8.dp))
                                 }
                                 provider.models.filter { ProviderReplyVerifier.canReply(it) }.forEach { model ->
-                                    GlasmioButton(
+                                    MochiButton(
                                         onClick = { explicitModel = model },
                                         modifier = Modifier.semantics { this.selected = explicitModel?.id == model.id },
-                                        emphasis = if (explicitModel?.id == model.id) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                                        size = GlasmioButtonSize.Small,
+                                        style = if (explicitModel?.id == model.id) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                                        contentPadding = MochiButtonDefaults.BarContentPadding,
                                     ) { Text(model.displayName) }
                                 }
                             }
@@ -358,11 +360,16 @@ internal fun ProviderReplyStatus(
             }.joinToString("\n")
             Column(Modifier.fillMaxWidth().heightIn(max = 192.dp).verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(message = report, error = true)
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                me.rerere.zeroagent.ui.mochi.ZeroInlineBanner(message = report, error = true)
+                MochiButton(
+                    onClick = {
                     context.getSystemService(ClipboardManager::class.java)
                         .setPrimaryClip(ClipData.newPlainText("ZeroAgent", report))
-                }) { Text(stringResource(R.string.provider_reply_copy)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.provider_reply_copy)) }
             }
         }
     }
@@ -447,7 +454,7 @@ private fun ModelList(
     var footerHeight by remember { mutableStateOf(0) }
     val clearance = with(androidx.compose.ui.platform.LocalDensity.current) { footerHeight.toDp() }
     val safeBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-    me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost(modifier = Modifier.fillMaxSize(), sampledContent = {
+    me.rerere.zeroagent.ui.mochi.RouteLayers(modifier = Modifier.fillMaxSize(), sampledContent = {
         LazyColumn(
             // Reserve the measured dock once, including any system inset already inside it.
             modifier = Modifier.fillMaxSize(),
@@ -462,15 +469,20 @@ private fun ModelList(
             catalog.error?.let { error ->
                 item(key = "provider-model-catalog-error") {
                     Column {
-                        me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(
+                        me.rerere.zeroagent.ui.mochi.ZeroInlineBanner(
                             message = error,
                             modifier = Modifier.fillMaxWidth(),
                             error = true,
                         )
-                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                        MochiButton(
+                            onClick = {
                             context.getSystemService(ClipboardManager::class.java)
                                 .setPrimaryClip(ClipData.newPlainText("ZeroAgent", error))
-                        }) { Text(stringResource(R.string.provider_reply_copy)) }
+                        },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                        ) { Text(stringResource(R.string.provider_reply_copy)) }
                     }
                 }
             }
@@ -527,7 +539,7 @@ private fun ModelList(
             }
         }
     }, overlayContent = {
-        me.rerere.zeroagent.ui.designsystem.glass.ActionDock(Modifier.align(Alignment.BottomCenter).onSizeChanged { footerHeight = it.height }) {
+        me.rerere.zeroagent.ui.mochi.ActionDock(Modifier.align(Alignment.BottomCenter).onSizeChanged { footerHeight = it.height }) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -574,10 +586,15 @@ private fun DeleteProviderModelsDialog(
         text = {
             Column {
                 Text(stringResource(R.string.batch_delete_models_description))
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     selection = if (selected.size == models.size) arrayListOf()
                     else ArrayList(models.map { it.id.toString() })
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(if (selected.size == models.size) R.string.batch_delete_clear else R.string.batch_delete_all))
                 }
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
@@ -591,7 +608,7 @@ private fun DeleteProviderModelsDialog(
                                 }.padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Checkbox(checked = checked, onCheckedChange = null)
+                            MochiCheckbox(checked = checked, onCheckedChange = null)
                             Text(model.displayName.ifBlank { model.modelId }, Modifier.padding(start = 12.dp))
                         }
                     }
@@ -599,11 +616,22 @@ private fun DeleteProviderModelsDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, enabled = selected.isNotEmpty(), onClick = { onDelete(selected) }) {
+            MochiButton(
+                enabled = selected.isNotEmpty(),
+                onClick = { onDelete(selected) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.batch_delete_models_count, selected.size))
             }
         },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -633,7 +661,7 @@ private fun ModelSettingsForm(
     }
 
     Column {
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = listOf(
                 0 to stringResource(R.string.setting_provider_page_basic_settings),
                 1 to stringResource(R.string.setting_provider_page_advanced_settings),
@@ -858,7 +886,7 @@ private fun AddModelButton(
 
     if (dialogState.isEditing) {
         dialogState.currentState?.let { modelState ->
-            val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = false)
+            val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
             ModalBottomSheet(
                 onDismissRequest = {
                     dialogState.dismiss()
@@ -907,19 +935,25 @@ private fun AddModelButton(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 dialogState.dismiss()
                             },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 if (modelState.modelId.isNotBlank() && modelState.displayName.isNotBlank()) {
                                     dialogState.confirm()
                                 }
                             },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.setting_provider_page_add))
                         }
@@ -959,7 +993,7 @@ internal fun ModelPicker(
     if (showModal) {
         ModalBottomSheet(
             onDismissRequest = { showModal = false },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
         ) {
             var filterText by remember { mutableStateOf("") }
             val filterKeywords = filterText.split(" ").filter { it.isNotBlank() }
@@ -999,7 +1033,7 @@ internal fun ModelPicker(
                         selectedModels.none { it.modelId == model.modelId }
                     }
 
-                    if (filteredModels.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small,
+                    if (filteredModels.isNotEmpty()) MochiButton(
                         onClick = {
                             if (unselectedCount > 0) {
                                 onAllModelSelected(filteredModels)
@@ -1007,6 +1041,9 @@ internal fun ModelPicker(
                                 onAllModelDeselected(filteredModels)
                             }
                         },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(
                             if (unselectedCount > 0) stringResource(
@@ -1027,12 +1064,12 @@ internal fun ModelPicker(
                     if (filteredModels.isEmpty()) {
                         item(key = "provider-catalog-empty") {
                             when {
-                                catalog.loading -> me.rerere.zeroagent.ui.designsystem.ZeroInlineBanner(
+                                catalog.loading -> me.rerere.zeroagent.ui.mochi.ZeroInlineBanner(
                                     message = stringResource(R.string.provider_catalog_loading),
                                     modifier = Modifier.fillMaxWidth(),
                                     busy = true,
                                 )
-                                else -> me.rerere.zeroagent.ui.designsystem.ZeroEmptyState(
+                                else -> me.rerere.zeroagent.ui.mochi.ZeroEmptyState(
                                     title = stringResource(
                                         when {
                                             catalog.error != null -> R.string.provider_catalog_failed
@@ -1045,7 +1082,12 @@ internal fun ModelPicker(
                                     } else null,
                                 ) {
                                     if (models.isEmpty()) {
-                                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = onReload) {
+                                        MochiButton(
+                                            onClick = onReload,
+                                            style = MochiButtonStyle.Tonal,
+                                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                                        ) {
                                             Text(stringResource(R.string.provider_catalog_reload))
                                         }
                                     }
@@ -1130,15 +1172,7 @@ internal fun ModelPicker(
             }
         }
     }
-    BadgedBox(
-        badge = {
-            if (models.isNotEmpty()) {
-                Badge {
-                    Text(models.size.toString())
-                }
-            }
-        }
-    ) {
+    MochiBadgedBox(badge = models.size.takeIf { it > 0 }?.toString()) {
         IconButton(
             onClick = {
                 showModal = true
@@ -1158,7 +1192,7 @@ private fun ModelTypeSelector(
         stringResource(R.string.setting_provider_page_model_type),
         style = MaterialTheme.typography.titleSmall
     )
-    GlasmioSegmentedControl(
+    ChoiceSegments(
         items = ModelType.entries.map { type -> type to stringResource(
                             when (type) {
                                 ModelType.CHAT -> R.string.setting_provider_page_chat_model
@@ -1186,32 +1220,18 @@ private fun ModelModalitySelector(
             stringResource(R.string.setting_provider_page_input_modality),
             style = MaterialTheme.typography.titleSmall
         )
-        MultiChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Modality.entries.forEachIndexed { index, modality ->
-                SegmentedButton(
-                    checked = modality in inputModalities,
-                    shape = SegmentedButtonDefaults.itemShape(index, Modality.entries.size),
-                    onCheckedChange = {
-                        if (it) {
-                            onUpdateInputModalities(inputModalities + modality)
-                        } else {
-                            onUpdateInputModalities(inputModalities - modality)
-                        }
-                    }
-                ) {
-                    Text(
-                        text = stringResource(
-                            when (modality) {
-                                Modality.TEXT -> R.string.setting_provider_page_text
-                                Modality.IMAGE -> R.string.setting_provider_page_image
-                                Modality.AUDIO -> R.string.setting_provider_page_audio
-                                Modality.VIDEO -> R.string.setting_provider_page_video
-                            }
-                        )
-                    )
-                }
+        ui.feice.mochi.basic.MochiChipGroup(modifier = Modifier.fillMaxWidth(), wrap = true,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Modality.entries.forEach { modality ->
+                val selected = modality in inputModalities
+                val label = stringResource(when (modality) {
+                    Modality.TEXT -> R.string.setting_provider_page_text
+                    Modality.IMAGE -> R.string.setting_provider_page_image
+                    Modality.AUDIO -> R.string.setting_provider_page_audio
+                    Modality.VIDEO -> R.string.setting_provider_page_video
+                })
+                ui.feice.mochi.basic.MochiChip(label = label, selected = selected, showCheck = true,
+                    onClick = { onUpdateInputModalities(if (selected) inputModalities - modality else inputModalities + modality) })
             }
         }
 
@@ -1219,32 +1239,18 @@ private fun ModelModalitySelector(
             stringResource(R.string.setting_provider_page_output_modality),
             style = MaterialTheme.typography.titleSmall
         )
-        MultiChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Modality.entries.forEachIndexed { index, modality ->
-                SegmentedButton(
-                    checked = modality in outputModalities,
-                    shape = SegmentedButtonDefaults.itemShape(index, Modality.entries.size),
-                    onCheckedChange = {
-                        if (it) {
-                            onUpdateOutputModalities(outputModalities + modality)
-                        } else {
-                            onUpdateOutputModalities(outputModalities - modality)
-                        }
-                    }
-                ) {
-                    Text(
-                        text = stringResource(
-                            when (modality) {
-                                Modality.TEXT -> R.string.setting_provider_page_text
-                                Modality.IMAGE -> R.string.setting_provider_page_image
-                                Modality.AUDIO -> R.string.setting_provider_page_audio
-                                Modality.VIDEO -> R.string.setting_provider_page_video
-                            }
-                        )
-                    )
-                }
+        ui.feice.mochi.basic.MochiChipGroup(modifier = Modifier.fillMaxWidth(), wrap = true,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Modality.entries.forEach { modality ->
+                val selected = modality in outputModalities
+                val label = stringResource(when (modality) {
+                    Modality.TEXT -> R.string.setting_provider_page_text
+                    Modality.IMAGE -> R.string.setting_provider_page_image
+                    Modality.AUDIO -> R.string.setting_provider_page_audio
+                    Modality.VIDEO -> R.string.setting_provider_page_video
+                })
+                ui.feice.mochi.basic.MochiChip(label = label, selected = selected, showCheck = true,
+                    onClick = { onUpdateOutputModalities(if (selected) outputModalities - modality else outputModalities + modality) })
             }
         }
     }
@@ -1265,31 +1271,16 @@ fun ModalAbilitySelector(
         stringResource(R.string.setting_provider_page_abilities),
         style = MaterialTheme.typography.titleSmall
     )
-    MultiChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        ModelAbility.entries.forEachIndexed { index, ability ->
-            SegmentedButton(
-                checked = ability in abilities,
-                shape = SegmentedButtonDefaults.itemShape(index, ModelAbility.entries.size),
-                onCheckedChange = {
-                    if (it) {
-                        onUpdateAbilities(abilities + ability)
-                    } else {
-                        onUpdateAbilities(abilities - ability)
-                    }
-                },
-                label = {
-                    Text(
-                        text = stringResource(
-                            when (ability) {
-                                ModelAbility.TOOL -> R.string.setting_provider_page_tool
-                                ModelAbility.REASONING -> R.string.setting_provider_page_reasoning
-                            }
-                        )
-                    )
-                }
-            )
+    ui.feice.mochi.basic.MochiChipGroup(modifier = Modifier.fillMaxWidth(), wrap = true,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        ModelAbility.entries.forEach { ability ->
+            val selected = ability in abilities
+            val label = stringResource(when (ability) {
+                ModelAbility.TOOL -> R.string.setting_provider_page_tool
+                ModelAbility.REASONING -> R.string.setting_provider_page_reasoning
+            })
+            ui.feice.mochi.basic.MochiChip(label = label, selected = selected, showCheck = true,
+                onClick = { onUpdateAbilities(if (selected) abilities - ability else abilities + ability) })
         }
     }
 
@@ -1313,7 +1304,12 @@ fun ModalAbilitySelector(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onUpdateAbilities(abilities + ModelAbility.TOOL) }) {
+                MochiButton(
+                    onClick = { onUpdateAbilities(abilities + ModelAbility.TOOL) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_provider_page_abilities_assume_tool))
                 }
             }
@@ -1347,13 +1343,23 @@ internal fun ModelCard(
             title = { Text(stringResource(R.string.local_llm_delete_confirm_title)) },
             text = { Text(model.displayName) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     confirmDelete = false
                     onDelete()
-                }) { Text(stringResource(R.string.confirm_delete)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.confirm_delete)) }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmDelete = false }) {
+                MochiButton(
+                    onClick = { confirmDelete = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -1362,7 +1368,7 @@ internal fun ModelCard(
 
     if (dialogState.isEditing) {
         dialogState.currentState?.let { editingModel ->
-            val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = false)
+            val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
             ModalBottomSheet(
                 onDismissRequest = {
                     dialogState.dismiss()
@@ -1416,19 +1422,25 @@ internal fun ModelCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 dialogState.dismiss()
                             },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 if (editingModel.displayName.isNotBlank()) {
                                     dialogState.confirm()
                                 }
                             },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.confirm))
                         }
@@ -1446,9 +1458,9 @@ internal fun ModelCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            MochiSurface(
                 color = MaterialTheme.colorScheme.secondaryContainer,
-                shape = MaterialTheme.shapes.small,
+                shape = MochiTheme.shapes.small,
             ) {
                 AutoAIIcon(
                     name = model.modelId,
@@ -1669,7 +1681,7 @@ private fun ProviderOverrideSettings(
                     showProviderConfig = false
                     editingProvider = null
                 },
-                sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+                sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
             ) {
                 var internalProvider by remember(currentEditingProvider) { mutableStateOf(currentEditingProvider) }
 
@@ -1701,20 +1713,26 @@ private fun ProviderOverrideSettings(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 showProviderConfig = false
                                 editingProvider = null
                             },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 onUpdateProviderOverride(internalProvider.copyProvider(name = internalProvider.name.trim()))
                                 showProviderConfig = false
                                 editingProvider = null
                             },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.setting_provider_page_save))
                         }

@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -17,12 +18,12 @@ import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 import me.rerere.zeroagent.utils.generateUnifiedDiff
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.MessageNode
 
@@ -61,7 +62,7 @@ fun ChatMessageBranchSelector(
                     .drop(2).toList()
             }
         }
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = { compare = false },
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_version, previous + 1, next + 1)) },
             text = {
@@ -84,7 +85,12 @@ fun ChatMessageBranchSelector(
                     }
                 }
             },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { compare = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+            confirmButton = { MochiButton(
+                onClick = { compare = false },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
         )
     }
     Row(
@@ -109,6 +115,11 @@ fun ChatMessageBranchSelector(
         ) {
             Icon(ZeroIcons.Next, stringResource(R.string.accessibility_next_branch), Modifier.size(18.dp))
         }
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { compare = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compare_395)) }
+        MochiButton(
+            onClick = { compare = true },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compare_395)) }
     }
 }

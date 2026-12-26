@@ -1,55 +1,63 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import com.kyant.capsule.ContinuousRoundedRectangle
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
-import io.github.neoruaa.glasmio.glass.rememberCrossWindowBackdrop
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroGlassBackdrop
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroToastSources
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.dokar.sonner.ToastType
-import com.dokar.sonner.Toaster
-import com.dokar.sonner.ToasterDefaults
-import com.dokar.sonner.ToasterState
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import androidx.lifecycle.repeatOnLifecycle
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.MochiToastState
+import ui.feice.mochi.basic.rememberMochiToastState
 
 internal val LocalSetupNotices = staticCompositionLocalOf<SnapshotStateMap<Any, Int>?> { null }
 
+enum class ToastType { Info, Error, Warning, Success }
+
+/** Receives messages from existing ViewModels and the activity notice channel. */
+class ToasterState internal constructor(internal val host: MochiToastState, private val scope: CoroutineScope) {
+    internal var queued by mutableIntStateOf(0)
+        private set
+    fun show(message: String, type: ToastType = ToastType.Info, duration: Duration = 2200.milliseconds) {
+        if (message.isBlank()) return
+        scope.launch {
+            queued++
+            try {
+                val symbol = when (type) {
+                    ToastType.Error, ToastType.Warning -> ZeroIcons.Alert
+                    ToastType.Success -> ZeroIcons.CheckCircle
+                    ToastType.Info -> null
+                }
+                host.enqueue(title = message, durationMillis = duration.inWholeMilliseconds.coerceAtLeast(1L),
+                    icon = symbol?.let { icon -> { tint -> Icon(icon, contentDescription = null, tint = tint) } })
+            } finally { queued-- }
+        }
+    }
+}
+
+@Composable
+fun rememberToasterState(): ToasterState {
+    val state = rememberMochiToastState()
+    val scope = rememberCoroutineScope()
+    return remember(state, scope) { ToasterState(state, scope) }
+}
+
 @Composable
 internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
-    val density = LocalDensity.current
-    val colors = ZeroTheme.colors
-    val topInset = WindowInsets.safeDrawing.getTop(density)
-    val setupNotices = LocalSetupNotices.current
-    val topPadding = with(density) { topInset.toDp() } + if (setupNotices != null) 0.dp else 80.dp
+    val notices = LocalSetupNotices.current
+    val active = state.queued > 0
+    val clearance = with(LocalDensity.current) { (72.dp * fontScale.coerceAtLeast(1f)).roundToPx() }
+    DisposableEffect(notices, active, clearance, state) {
+        if (active && notices != null) notices[state] = clearance
+        onDispose { notices?.remove(state) }
+    }
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.LaunchedEffect(state, owner) {
         owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -59,48 +67,5 @@ internal fun ZeroAgentToaster(state: ToasterState, darkTheme: Boolean) {
             } finally { TopNotice.detachHost() }
         }
     }
-    Toaster(
-        state = state,
-        darkTheme = darkTheme,
-        richColors = false,
-        alignment = Alignment.TopCenter,
-        containerPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPadding),
-        contentPadding = { PaddingValues(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp) },
-        background = { SolidColor(colors.surfaceElevated.copy(alpha = .99f)) },
-        border = { BorderStroke(0.dp, Color.Transparent) },
-        elevation = 0.dp,
-        shape = { ContinuousRoundedRectangle(24.dp) },
-        toastBox = { toast, content ->
-            val notice = androidx.compose.runtime.remember(toast.id) { Any() }
-            DisposableEffect(setupNotices, notice) {
-                onDispose { setupNotices?.remove(notice) }
-            }
-            val measure = if (setupNotices != null) Modifier.onSizeChanged {
-                setupNotices[notice] = it.height
-            } else Modifier
-            Box(measure.dismissUp { state.dismiss(toast.id) }) { content() }
-        },
-        contentColor = { if (it.type == ToastType.Error) colors.destructive else colors.textPrimary },
-        actionSlot = { toast ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ToasterDefaults.actionSlot(toast)
-                Box(
-                    Modifier.size(48.dp).clickable(
-                        interactionSource = null, indication = null, role = Role.Button,
-                        onClick = { state.dismiss(toast.id) },
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = ZeroIcons.Close,
-                        contentDescription = stringResource(R.string.quick_chat_close),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        },
-    )
+    MochiToastHost(state.host, Modifier.padding(top = if (notices == null) 72.dp else 0.dp))
 }

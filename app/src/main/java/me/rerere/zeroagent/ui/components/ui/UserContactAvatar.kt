@@ -1,7 +1,10 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -12,7 +15,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -31,7 +33,7 @@ import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 
 private object Portrait {
     var bitmap by mutableStateOf<Bitmap?>(null)
@@ -81,7 +83,7 @@ internal fun UserContactAvatar(modifier: Modifier = Modifier, contentDescription
         }
         Modifier.clickable(role = Role.Button) { launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
     } else Modifier
-    val face = modifier.aspectRatio(1f).clip(CircleShape).then(picker).semantics { this.contentDescription = description }
+    val face = modifier.aspectRatio(1f).clip(MochiCapsule).then(picker).semantics { this.contentDescription = description }
     if (photo != null) Image(photo.asImageBitmap(), null, face, contentScale = ContentScale.Crop)
     else Canvas(face) {
         val unit = size.minDimension / 100f
@@ -92,10 +94,15 @@ internal fun UserContactAvatar(modifier: Modifier = Modifier, contentDescription
     }
     if (editable && photo != null) {
         val scope = rememberCoroutineScope()
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { scope.launch {
+        MochiButton(
+            onClick = { scope.launch {
             Portrait.lock.withLock {
                 if (withContext(Dispatchers.IO) { !target.exists() || target.delete() }) Portrait.bitmap = null
             }
-        } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_default_avatar)) }
+        } },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_default_avatar)) }
     }
 }

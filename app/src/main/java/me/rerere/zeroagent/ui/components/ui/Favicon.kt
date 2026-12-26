@@ -1,9 +1,10 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.MochiSuperellipse
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -18,14 +19,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Composable
 fun Favicon(
     url: String,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(25),
+    shape: Shape = MochiSuperellipse(),
 ) {
     val faviconUrl = remember(url) {
         url.toHttpUrlOrNull()?.host?.let { host ->
@@ -61,10 +62,10 @@ fun FaviconRow(
                 Favicon(
                     url = url,
                     modifier = Modifier
-                        .shadow(1.dp, CircleShape)
+                        .shadow(1.dp, MochiCapsule)
                         .zIndex(index.toFloat())
                         .size(size),
-                    shape = CircleShape,
+                    shape = MochiCapsule,
                 )
             }
         }

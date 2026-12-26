@@ -1,13 +1,17 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,19 +31,16 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,7 +50,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
@@ -74,7 +74,7 @@ import java.util.concurrent.TimeUnit
 fun SettingFilesPage(
     filesManager: FilesManager = koinInject(),
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val gridState = rememberLazyStaggeredGridState()
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
@@ -108,7 +108,7 @@ fun SettingFilesPage(
             title = { Text(stringResource(R.string.setting_files_page_delete_file_title)) },
             text = { Text(target.displayName) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         scope.launch {
                             val ok = filesManager.delete(target.id, deleteFromDisk = true)
@@ -119,13 +119,21 @@ fun SettingFilesPage(
                             }
                             pendingDelete = null
                         }
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.setting_files_page_delete_action))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingDelete = null }) {
+                MochiButton(
+                    onClick = { pendingDelete = null },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_files_page_cancel_action))
                 }
             }
@@ -133,7 +141,7 @@ fun SettingFilesPage(
     }
 
     if (showCleanSheet) {
-        val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+        val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         ModalBottomSheet(
             onDismissRequest = { showCleanSheet = false },
             sheetState = sheetState,
@@ -159,8 +167,9 @@ fun SettingFilesPage(
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_files_page_title)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_files_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
                 actions = {
                     IconButton(
@@ -173,11 +182,9 @@ fun SettingFilesPage(
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
@@ -190,7 +197,12 @@ fun SettingFilesPage(
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
         ) {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showStorageOverview = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_storage_overview)) }
+            MochiButton(
+                onClick = { showStorageOverview = true },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_storage_overview)) }
             FolderRow(
                 folders = folders,
                 selectedFolder = selectedFolder,
@@ -271,7 +283,7 @@ private fun CleanFilesSheet(
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(
+                MochiRadioButton(
                     selected = selectedRange == range,
                     onClick = { onRangeSelected(range) },
                 )
@@ -285,11 +297,14 @@ private fun CleanFilesSheet(
             }
         }
 
-        GlasmioButton(size = GlasmioButtonSize.Small,
+        MochiButton(
             onClick = onClean,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
         ) {
             Text(stringResource(R.string.setting_files_page_clean_action))
         }
@@ -310,11 +325,12 @@ private fun FolderRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         folders.forEach { folder ->
-            GlasmioButton(
+            MochiButton(
                 onClick = { onFolderSelected(folder) },
                 modifier = Modifier.semantics { this.selected = selectedFolder == folder },
-                emphasis = if (selectedFolder == folder) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                size = GlasmioButtonSize.Small,
+                style = if (selectedFolder == folder) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) { Text(folderDisplayName(folder)) }
         }
     }

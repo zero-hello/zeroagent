@@ -1,10 +1,10 @@
 package me.rerere.zeroagent.ui.pages.home
 
-import me.rerere.zeroagent.ui.designsystem.glass.frostedTopEdge
+import me.rerere.zeroagent.ui.mochi.frostedTopEdge
 
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.RoutePanel
+import me.rerere.zeroagent.ui.mochi.PanelKind
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +35,7 @@ internal fun ZeroHubTitle(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(modifier.fillMaxWidth().frostedTopEdge().statusBarsPadding().height(64.dp).padding(horizontal = 16.dp)) {
         // Keep the title and action as independent consumers of the same scrolling page.
-        ZeroGlassSurface(
+        RoutePanel(
             modifier = Modifier.align(Alignment.CenterStart).padding(end = 56.dp).graphicsLayer {
                 val progress = if (scroll.firstVisibleItemIndex > 0) 1f else
                     (scroll.firstVisibleItemScrollOffset / 64.dp.toPx()).coerceIn(0f, 1f)
@@ -43,12 +43,12 @@ internal fun ZeroHubTitle(
                 scaleX = 1f - .25f * progress
                 scaleY = scaleX
             },
-            role = GlassRole.Header,
+            role = PanelKind.Header,
         ) {
             Text(
                 title,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                color = ZeroTheme.colors.textPrimary,
+                color = AppPalette.colors.textPrimary,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

@@ -1,13 +1,18 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.AppStyle
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import android.graphics.Typeface
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,18 +33,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.onSizeChanged
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
-import me.rerere.zeroagent.ui.designsystem.glass.ActionDock
+import me.rerere.zeroagent.ui.mochi.RouteLayers
+import me.rerere.zeroagent.ui.mochi.ActionDock
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -71,7 +73,7 @@ import org.koin.compose.koinInject
 
 @Composable
 fun WorkspaceTerminalPage(id: String) {
-    ZeroTheme.Provide(isDark = true) { AndroidTerminalPageContent(id) }
+    AppStyle(isDark = true) { AndroidTerminalPageContent(id) }
 }
 
 @Composable
@@ -129,17 +131,25 @@ private fun AndroidTerminalPageContent(@Suppress("UNUSED_PARAMETER") id: String)
                 Text(stringResource(R.string.workspace_terminal_close_confirm_message))
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         sessionManager.closeTab(root, pendingCloseTab.id)
                         pendingCloseTabId = null
                     },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.workspace_terminal_close))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingCloseTabId = null }) {
+                MochiButton(
+                    onClick = { pendingCloseTabId = null },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },
@@ -165,7 +175,7 @@ private fun WorkspaceTerminalContent(
         ?: 0
     val selectedTab = state.tabs.getOrNull(selectedIndex)
 
-    Surface(
+    MochiSurface(
         modifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
@@ -173,8 +183,7 @@ private fun WorkspaceTerminalContent(
             // Resize to the final IME height at animation start so the toolbar moves immediately
             // and terminal rows stay stable instead of sending a SIGWINCH for every frame.
             .windowInsetsPadding(WindowInsets.imeAnimationTarget),
-        color = ZeroTheme.colors.background,
-    ) {
+        color = AppPalette.colors.background, shape = androidx.compose.ui.graphics.RectangleShape) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
@@ -186,65 +195,25 @@ private fun WorkspaceTerminalContent(
                 BackButton()
                 Box(modifier = Modifier.weight(1f)) {
                     if (selectedTab != null) {
-                        SecondaryScrollableTabRow(
-                            selectedTabIndex = selectedIndex,
-                            modifier = Modifier.fillMaxWidth(),
-                            edgePadding = 0.dp,
-                            minTabWidth = 96.dp,
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ) {
-                            state.tabs.forEach { tab ->
-                                val tabDescription = stringResource(
-                                    R.string.workspace_terminal_tab,
-                                    tab.number,
-                                )
-                                val tabTitle = tab.title ?: tabDescription
+                        val tabScroll = rememberLazyListState()
+                        LaunchedEffect(selectedTab.id, selectedIndex) { tabScroll.scrollToItem(selectedIndex) }
+                        LazyRow(state = tabScroll, verticalAlignment = Alignment.CenterVertically) {
+                            items(state.tabs, key = { it.id }) { tab ->
                                 val isSelected = selectedTab.id == tab.id
-                                Tab(
-                                    selected = isSelected,
-                                    onClick = { onSelectTab(tab.id) },
-                                    modifier = Modifier
-                                        .height(48.dp)
-                                        .widthIn(min = 96.dp, max = 200.dp)
-                                        .semantics {
-                                            contentDescription = tabTitle
-                                        },
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = 16.dp, end = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Text(
-                                            text = tabTitle,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .then(
-                                                    if (isSelected) Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                                                    else Modifier,
-                                                ),
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = if (isSelected) TextOverflow.Clip else TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                        val closeDescription = stringResource(
-                                            R.string.workspace_terminal_close_tab,
-                                            tab.number,
-                                        )
-                                        IconButton(
-                                            onClick = { onCloseTab(tab.id) },
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .semantics {
-                                                    contentDescription = closeDescription
-                                                },
-                                        ) {
-                                            Text(text = "×", fontSize = 18.sp)
-                                        }
-                                    }
+                                val tabTitle = tab.title ?: stringResource(R.string.workspace_terminal_tab, tab.number)
+                                val closeDescription = stringResource(R.string.workspace_terminal_close_tab, tab.number)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    MochiChip(
+                                        label = tabTitle,
+                                        selected = isSelected,
+                                        onClick = { onSelectTab(tab.id) },
+                                        modifier = Modifier.widthIn(min = 96.dp, max = 200.dp)
+                                            .semantics { contentDescription = tabTitle },
+                                    )
+                                    IconButton(
+                                        onClick = { onCloseTab(tab.id) },
+                                        modifier = Modifier.size(48.dp).semantics { contentDescription = closeDescription },
+                                    ) { Text(text = "×", fontSize = 18.sp) }
                                 }
                             }
                         }
@@ -261,7 +230,7 @@ private fun WorkspaceTerminalContent(
                     Text(text = "+", fontSize = 24.sp)
                 }
             }
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            MochiSurface(color = MaterialTheme.colorScheme.surfaceContainer, shape = androidx.compose.ui.graphics.RectangleShape) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -273,15 +242,30 @@ private fun WorkspaceTerminalContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.widthIn(max = 360.dp),
                     )
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = { selectedTab?.let { onInterruptTab(it.id) } },
                         enabled = selectedTab != null && !selectedTab.finished,
-                        ) { Text(stringResource(R.string.embedded_terminal_interrupt)) }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onResize(fontSize - 1) }, enabled = fontSize > 8f,
-                        modifier = Modifier.semantics { contentDescription = "縮小終端機文字" }) { Text("A−") }
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(stringResource(R.string.embedded_terminal_interrupt)) }
+                    MochiButton(
+                        onClick = { onResize(fontSize - 1) },
+                        enabled = fontSize > 8f,
+                        modifier = Modifier.semantics { contentDescription = "縮小終端機文字" },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text("A−") }
                     Text("${fontSize.toInt()} sp", style = MaterialTheme.typography.labelMedium)
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onResize(fontSize + 1) }, enabled = fontSize < 32f,
-                        modifier = Modifier.semantics { contentDescription = "放大終端機文字" }) { Text("A+") }
+                    MochiButton(
+                        onClick = { onResize(fontSize + 1) },
+                        enabled = fontSize < 32f,
+                        modifier = Modifier.semantics { contentDescription = "放大終端機文字" },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text("A+") }
                 }
             }
             if (selectedTab != null) {
@@ -320,7 +304,12 @@ private fun WorkspaceTerminalContent(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     if (state.readiness == WorkspaceTerminalReadiness.Failed || state.readiness == WorkspaceTerminalReadiness.NotInstalled) {
-                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = onCreateTab, ) {
+                        MochiButton(
+                            onClick = onCreateTab,
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                        ) {
                             Text(stringResource(R.string.embedded_terminal_retry))
                         }
                     }
@@ -361,12 +350,12 @@ private fun WorkspaceTerminalTabContent(
         }
     }
 
-    val terminalBackground = ZeroTheme.colors.background.toArgb()
+    val terminalBackground = AppPalette.colors.background.toArgb()
     var keysHeight by remember { mutableStateOf(76.dp) }
     val keysDensity = androidx.compose.ui.platform.LocalDensity.current
     // Reserve the actual key height so resizing the terminal never hides the cursor.
-    ZeroGlassHost(modifier = modifier, sampledContent = {
-        Box(Modifier.fillMaxSize().background(ZeroTheme.colors.background).padding(bottom = keysHeight)) {
+    RouteLayers(modifier = modifier, sampledContent = {
+        Box(Modifier.fillMaxSize().background(AppPalette.colors.background).padding(bottom = keysHeight)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { viewContext ->
@@ -408,7 +397,7 @@ private fun WorkspaceTerminalTabContent(
                         .align(Alignment.BottomCenter)
                         .padding(12.dp),
                     style = MaterialTheme.typography.bodySmall,
-                    color = ZeroTheme.colors.textPrimary,
+                    color = AppPalette.colors.textPrimary,
                 )
             }
         }
@@ -466,10 +455,13 @@ private fun TerminalExtraKey(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
-    GlasmioButton(emphasis = if (selected) GlassEmphasis.Prominent else GlassEmphasis.Regular, size = GlasmioButtonSize.Small,
+    MochiButton(
+        style = if (selected) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
         onClick = onClick,
         modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = selected },
-        ) {
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) {
         Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }

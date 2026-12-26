@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.activity
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -22,10 +24,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CardDefaults
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,9 +56,7 @@ class SafeModeActivity : ComponentActivity() {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     topBar = {
-                        GlasmioTopBar(
-                            title = stringResource(R.string.safe_mode_title),
-                        )
+                        MochiTitleBar(title = stringResource(R.string.safe_mode_title), backdrop = LocalMochiBackdrop.current)
                     }
                 ) { innerPadding ->
                     Column(
@@ -72,12 +72,13 @@ class SafeModeActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        GlasmioButton(
+                        MochiButton(
                             onClick = {
                                 startActivity(Intent(this@SafeModeActivity, RouteActivity::class.java))
                                 finish()
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MochiButtonStyle.Tonal,
                         ) {
                             Text(stringResource(R.string.safe_mode_enter_app))
                         }
@@ -91,11 +92,12 @@ class SafeModeActivity : ComponentActivity() {
                                     text = stringResource(R.string.safe_mode_crash_report),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
-                                GlasmioButton(
+                                MochiButton(
                                     onClick = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         cm.setPrimaryClip(ClipData.newPlainText("crash", stackTrace))
-                                    }
+                                    },
+                                    style = MochiButtonStyle.Tonal,
                                 ) {
                                     Text(stringResource(R.string.safe_mode_copy))
                                 }

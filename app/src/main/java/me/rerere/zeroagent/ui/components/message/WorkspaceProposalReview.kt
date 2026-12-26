@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +33,8 @@ internal fun WorkspaceProposalReview(proposal: JsonObject) {
     var applied by remember(proposal) { mutableStateOf(false) }
     var edits by remember(proposal) { mutableStateOf<List<WorkspaceTextEdit>?>(null) }
     var error by remember(proposal) { mutableStateOf<String?>(null) }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+    MochiButton(
+        onClick = {
         error = null
         pending = true
         scope.launch {
@@ -46,7 +48,12 @@ internal fun WorkspaceProposalReview(proposal: JsonObject) {
                 pending = false
             }
         }
-    }, enabled = !applied && !pending) { Text(if (applied) "已套用變更" else "檢查 $path 的變更") }
+    },
+        enabled = !applied && !pending,
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(if (applied) "已套用變更" else "檢查 $path 的變更") }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     edits?.let { patches ->
         WorkspaceDraftReview(patches, onDismiss = { edits = null }, onApply = { selected ->

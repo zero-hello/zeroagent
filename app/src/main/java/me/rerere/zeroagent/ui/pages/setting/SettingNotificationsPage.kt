@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -15,20 +18,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as TextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,7 +64,7 @@ import org.koin.compose.koinInject
 @Composable
 fun SettingNotificationsPage() {
     val context = LocalContext.current
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     // Live service handle: collected via StateFlow when the service is bound; falls back to
     // empty defaults otherwise. Recompositions key off the listener's bound flag.
@@ -79,14 +76,13 @@ fun SettingNotificationsPage() {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_page_notifications)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_notifications),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         Column(
@@ -109,7 +105,7 @@ fun SettingNotificationsPage() {
                         Text(
                             if (bound) stringResource(R.string.setting_page_notifications_status_connected)
                             else stringResource(R.string.setting_page_notifications_status_not_connected),
-                            color = if (bound) me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.accentOlive else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (bound) me.rerere.zeroagent.ui.mochi.AppPalette.colors.accentOlive else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                     supportingContent = if (!bound) ({

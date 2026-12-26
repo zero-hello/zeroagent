@@ -1,6 +1,6 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

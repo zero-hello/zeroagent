@@ -1,7 +1,10 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,7 +34,7 @@ fun ModelGenerationControls(model: Model, provider: ProviderSetting?, onChange: 
     fun change(fn: (ModelGenerationSettings) -> ModelGenerationSettings) = onChange(model.copy(generation = fn(g)))
     Text(stringResource(R.string.zeroagent11_model_parameters), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.zeroagent11_model_parameters_hint), style = MaterialTheme.typography.bodySmall)
-    me.rerere.zeroagent.ui.designsystem.ZeroTextField(value = remember(g.systemPrompt) { g.systemPrompt.withoutFactoryPrompt() }, debouncePersistence = true, onValueChange = { text -> change { it.copy(systemPrompt = text) } },
+    me.rerere.zeroagent.ui.mochi.PreferenceField(value = remember(g.systemPrompt) { g.systemPrompt.withoutFactoryPrompt() }, debouncePersistence = true, onValueChange = { text -> change { it.copy(systemPrompt = text) } },
         placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
         label = { Text(stringResource(R.string.zeroagent11_system_prompt)) }, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 10)
     NumericModelParameter(model.id.toString(), "temperature", stringResource(R.string.zeroagent11_temperature), g.temperature?.toString().orEmpty(),
@@ -77,7 +80,7 @@ private fun NumericModelParameter(owner: String, key: String, label: String, val
     var text by remember(owner, key, locale) { mutableStateOf(formatModelParameterNumber(value, locale)) }
     val parsed = parseModelParameterNumber(text, locale)
     val invalid = text.isNotBlank() && (parsed == null || !parsed.isFinite() || parsed !in range || (integer && parsed % 1.0 != 0.0))
-    OutlinedTextField(value = text, onValueChange = {
+    PreferenceField(value = text, onValueChange = {
         text = it
         if (it.isBlank()) onValid(null)
         else parseModelParameterNumber(it, locale)?.takeIf { number -> number.isFinite() && number in range && (!integer || number % 1.0 == 0.0) }?.let(onValid)
@@ -121,7 +124,12 @@ fun GeminiSafetyControls(value: GeminiSafetySettings, onChange: (GeminiSafetySet
         }
     }
     var showThresholds by remember { mutableStateOf(false) }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showThresholds = !showThresholds }) {
+    MochiButton(
+        onClick = { showThresholds = !showThresholds },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) {
         Text(stringResource(if (showThresholds) R.string.gemini_safety_hide_help else R.string.gemini_safety_show_help))
     }
     if (showThresholds) Text(stringResource(R.string.gemini_safety_threshold_help), style = MaterialTheme.typography.bodySmall)

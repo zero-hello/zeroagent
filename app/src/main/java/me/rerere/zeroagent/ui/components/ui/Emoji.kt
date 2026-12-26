@@ -1,5 +1,10 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import androidx.compose.ui.draw.shadow
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -20,15 +25,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,7 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.launch
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.utils.Emoji
 import me.rerere.zeroagent.utils.EmojiData
@@ -81,7 +84,7 @@ fun EmojiPicker(
                     .height(height.dp)
                     .background(
                         MaterialTheme.colorScheme.surface,
-                        RoundedCornerShape(12.dp)
+                        mochiRoundedShape(12.dp)
                     )
                     .padding(8.dp)
             ) {
@@ -107,7 +110,7 @@ fun EmojiPicker(
                             onSearch = { /* Handle search */ }
                         ),
                         singleLine = true,
-                        shape = RoundedCornerShape(50)
+                        shape = MochiCapsule
                     )
                 }
 
@@ -130,7 +133,7 @@ fun EmojiPicker(
                                         lazyListState.animateScrollToItem(0)
                                     }
                                 }
-                                .clip(RoundedCornerShape(20.dp)),
+                                .clip(mochiRoundedShape(20.dp)),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSelected) {
                                     MaterialTheme.colorScheme.primary
@@ -244,7 +247,7 @@ private fun EmojiItem(
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .clip(RoundedCornerShape(8.dp))
+            .clip(mochiRoundedShape(8.dp))
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(
                     alpha = if (hasVariants) 0.5f else 0.3f
@@ -274,14 +277,12 @@ private fun EmojiModifierPicker(
             dismissOnClickOutside = true
         )
     ) {
-        Surface(
+        MochiSurface(
             modifier = Modifier
                 .wrapContentSize()
-                .padding(16.dp),
-            shape = RoundedCornerShape(12.dp),
+                .padding(16.dp).shadow(8.dp, mochiRoundedShape(12.dp)),
+            shape = mochiRoundedShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 8.dp,
-            tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier.padding(16.dp)
@@ -300,7 +301,7 @@ private fun EmojiModifierPicker(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clickable { onEmojiSelected(variant) }
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(mochiRoundedShape(8.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
                             contentAlignment = Alignment.Center
                         ) {

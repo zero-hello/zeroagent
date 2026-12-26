@@ -1,14 +1,22 @@
 package me.rerere.zeroagent.ui.pages.history;
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import ui.feice.mochi.list.MochiSwipeAction
+import ui.feice.mochi.list.MochiSwipeRow
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiSuperellipse
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import me.rerere.zeroagent.ui.mochi.RichListRow
 
-import me.rerere.zeroagent.ui.designsystem.ZeroToast
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.Notice
+import ui.feice.mochi.basic.MochiButton
+
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ActionMenu
+import me.rerere.zeroagent.ui.mochi.MenuCommand
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,19 +28,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxDefaults
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,13 +83,12 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = stringResource(R.string.history_page_title),
-                navigation = {
+                navigationIcon = {
                     BackButton()
                 },
                 actions = {
-                    ZeroCapsuleButton(onClick = { showTrash = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_trash)) }
                     IconButton(
                         onClick = {
                             navController.navigate(Screen.MessageSearch)
@@ -98,14 +99,18 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                             contentDescription = stringResource(R.string.history_page_search_messages)
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            showDeleteAllDialog = true
-                        }
-                    ) {
-                        Icon(ZeroIcons.Trash, contentDescription = stringResource(R.string.history_page_delete_all))
-                    }
+                    ActionMenu(
+                        icon = ZeroIcons.More,
+                        description = stringResource(R.string.more_options),
+                        actions = listOf(
+                            MenuCommand(stringResource(R.string.ui_trash), ZeroIcons.Undo) { showTrash = true },
+                            MenuCommand(stringResource(R.string.history_page_delete_all), ZeroIcons.Trash, destructive = true) {
+                                showDeleteAllDialog = true
+                            },
+                        ),
+                    )
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         },
         snackbarHost = {
@@ -155,18 +160,24 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
             title = { Text(stringResource(R.string.history_page_delete_all_conversations)) },
             text = { Text(stringResource(R.string.history_page_delete_all_confirmation)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         vm.deleteAllConversations()
                         showDeleteAllDialog = false
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.history_page_delete))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
-                    onClick = { showDeleteAllDialog = false }
+                MochiButton(
+                    onClick = { showDeleteAllDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.history_page_cancel))
                 }
@@ -183,46 +194,18 @@ private fun SwipeableConversationItem(
     onTogglePin: () -> Unit = {},
     onClick: () -> Unit = {},
 ) {
-    val positionThreshold = SwipeToDismissBoxDefaults.positionalThreshold
-    val dismissState = remember {
-        SwipeToDismissBoxState(
-            initialValue = SwipeToDismissBoxValue.Settled,
-            positionalThreshold = positionThreshold,
-        )
-    }
-
-    LaunchedEffect(dismissState.currentValue) {
-        when (dismissState.currentValue) {
-            SwipeToDismissBoxValue.EndToStart -> {
-                onDelete()
-            }
-
-            else -> {}
-        }
-    }
-
-    SwipeToDismissBox(
-        state = dismissState,
-        backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        MaterialTheme.colorScheme.errorContainer,
-                        RoundedCornerShape(25)
-                    )
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Icon(
-                    imageVector = ZeroIcons.Trash,
-                    contentDescription = stringResource(R.string.history_page_delete),
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
-            }
-        },
-        enableDismissFromStartToEnd = false,
-        modifier = modifier
+    MochiSwipeRow(
+        modifier = modifier,
+        fullSwipe = true,
+        actions = listOf(
+            MochiSwipeAction(
+                label = stringResource(R.string.history_page_delete),
+                color = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+                onClick = onDelete,
+                icon = { tint -> Icon(ZeroIcons.Trash, contentDescription = null, tint = tint) },
+            ),
+        ),
     ) {
         ConversationItem(
             conversation = conversation,
@@ -239,13 +222,12 @@ private fun ConversationItem(
     onTogglePin: () -> Unit = {},
     onClick: () -> Unit = {},
 ) {
-    Surface(
+    MochiSurface(
         onClick = onClick,
-        tonalElevation = 0.dp,
-        shape = RoundedCornerShape(25),
+        shape = MochiSuperellipse(),
         modifier = modifier
     ) {
-        GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+        RichListRow(
             titleContent = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -282,7 +264,7 @@ private fun ConversationItem(
                         )
                     )
                 }
-            }
+            },
         )
     }
 }

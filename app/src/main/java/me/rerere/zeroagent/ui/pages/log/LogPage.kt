@@ -1,8 +1,12 @@
 package me.rerere.zeroagent.ui.pages.log
 
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import android.content.ClipData
 import androidx.compose.ui.platform.ClipEntry
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
@@ -14,16 +18,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,12 +55,13 @@ import java.util.Locale
 fun LogPage() {
     var logs by remember { mutableStateOf(Logging.getRecentLogs()) }
     var requestLoggingEnabled by remember { mutableStateOf(Logging.isRequestLoggingEnabled()) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_logs)) },
+            MochiTitleBar(
+                title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_logs),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
                 actions = {
                     IconButton(
@@ -71,11 +73,9 @@ fun LogPage() {
                         Icon(ZeroIcons.Trash, null)
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { contentPadding ->
         UnifiedLogList(
@@ -100,7 +100,7 @@ private fun UnifiedLogList(
     modifier: Modifier = Modifier
 ) {
     var selectedLog by remember { mutableStateOf<LogEntry.RequestLog?>(null) }
-    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+    val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
     val scope = rememberCoroutineScope()
     val sortedLogs = remember(logs) { logs.sortedByDescending { it.timestamp } }
 
@@ -300,7 +300,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
 
             if (log.requestHeaders.isNotEmpty()) {
                 item {
-                    HorizontalDivider()
+                    MochiHorizontalDivider()
                     Text(
                         text = "Request Headers",
                         style = MaterialTheme.typography.titleSmall,
@@ -317,7 +317,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
 
             log.requestBody?.let { body ->
                 item {
-                    HorizontalDivider()
+                    MochiHorizontalDivider()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -364,7 +364,7 @@ private fun RequestLogDetail(log: LogEntry.RequestLog) {
 
             if (log.responseHeaders.isNotEmpty()) {
                 item {
-                    HorizontalDivider()
+                    MochiHorizontalDivider()
                     Text(
                         text = "Response Headers",
                         style = MaterialTheme.typography.titleSmall,

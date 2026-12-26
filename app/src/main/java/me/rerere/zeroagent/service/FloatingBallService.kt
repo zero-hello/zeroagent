@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 import me.rerere.zeroagent.FLOATING_BALL_NOTIFICATION_CHANNEL_ID
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.SettingsStore
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import me.rerere.zeroagent.ui.hooks.readStringPreference
 import me.rerere.zeroagent.ui.hooks.writeStringPreference
 import me.rerere.zeroagent.ui.pages.quickchat.QuickChatActivity
@@ -505,7 +505,7 @@ class FloatingBallService : Service(), KoinComponent {
             ColorMode.LIGHT -> false
             ColorMode.DARK -> true
         }
-        return ZeroTheme.paletteFor(dark).textPrimary.toArgb()
+        return AppPalette.paletteFor(dark).textPrimary.toArgb()
     }
 
     /** Decodes the picked image, downsampled to roughly the ball size; cached by path + mtime. */

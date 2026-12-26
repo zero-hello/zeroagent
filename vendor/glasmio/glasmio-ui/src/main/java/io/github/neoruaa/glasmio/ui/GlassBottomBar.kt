@@ -140,7 +140,9 @@ private data class NavigationSurfaceGeometry(
 internal val LocalLiquidTabScale = staticCompositionLocalOf { { 1f } }
 
 /** Shared compact icon endpoint for the bottom navigation and its adjacent search control. */
-val CompactBottomControlIconSize = 28.dp
+private val MenuItemIconSize = 20.dp
+private object GlasmioTabBarDefaults { val Height = 44.dp }
+val CompactBottomControlIconSize = 30.dp
 
 /** Compact touch surface shared by the navigation material and the search control. */
 val CompactBottomControlSize = 44.dp
@@ -1455,6 +1457,7 @@ private fun <T> NavigationTabContent(
     val isHorizontal = style == GlasmioNavigationBarStyle.Horizontal
     val iconFade = if (iconAlpha != null) Modifier.graphicsLayer { alpha = iconAlpha() } else Modifier
     val iconPadding = when {
+        item.label.isEmpty() -> Modifier
         isHorizontal -> Modifier
         labelAlpha != null -> Modifier.navigationTabIconPadding(labelAlpha)
         else -> Modifier.padding(top = 3.dp)
@@ -1470,7 +1473,7 @@ private fun <T> NavigationTabContent(
             contentDescription = item.contentDescription,
             tint = if (selected) selectedIconTint ?: colors.accent else colors.content,
             size = style.iconSize,
-            fontSize = if (isHorizontal) TextUnit.Unspecified else 16.sp,
+            fontSize = if (isHorizontal) TextUnit.Unspecified else if (item.label.isEmpty()) 18.sp else 16.sp,
             weight = if (isHorizontal) null else FontWeight.Medium,
             fontFeatureSettings = "'ss16' 1",
             fitGlyphToBounds = isHorizontal,
@@ -1492,7 +1495,7 @@ private fun <T> NavigationTabContent(
                 ),
         )
     }
-    Text(
+    if (item.label.isNotEmpty()) Text(
         text = item.label,
         color = colors.content,
         style = if (isHorizontal) IosTypography.footnote else NavigationLabelStyle,

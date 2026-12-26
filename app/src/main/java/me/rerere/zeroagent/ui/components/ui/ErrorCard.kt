@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import androidx.compose.ui.draw.shadow
+import ui.feice.mochi.basic.MochiSurface
+import app.zeroagent.mochi.mochiRoundedShape
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import android.content.ClipData
@@ -13,11 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +39,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
@@ -65,9 +67,9 @@ fun ErrorCardsDisplay(
         ) {
             // 清除全部按钮（当有多个错误时显示）
             if (errors.size > 1) {
-                Surface(
+                MochiSurface(
                     onClick = onClearAllErrors,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = mochiRoundedShape(8.dp),
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
                 ) {
                     Row(
@@ -121,11 +123,10 @@ fun ErrorCard(
         onDismiss()
     }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+    MochiSurface(
+        modifier = modifier.fillMaxWidth().shadow(4.dp, mochiRoundedShape(12.dp)),
+        shape = mochiRoundedShape(12.dp),
         color = MaterialTheme.colorScheme.errorContainer,
-        shadowElevation = 4.dp,
     ) {
         Row(
             modifier = Modifier

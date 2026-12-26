@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.message.tools
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiProgressBar
+import app.zeroagent.mochi.mochiRoundedShape
+
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,15 +19,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,7 +51,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.common.http.jsonObjectOrNull
 import me.rerere.highlight.CodeHighlightText
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.event.AppEvent
 import me.rerere.zeroagent.data.event.AppEventBus
@@ -610,8 +611,8 @@ private fun ScreenTimePreview(content: JsonElement, apps: List<JsonElement>) {
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { (app.appMs().toFloat() / maxAppMs).coerceIn(0f, 1f) },
+                MochiProgressBar(
+                    progress = (app.appMs().toFloat() / maxAppMs).coerceIn(0f, 1f),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -693,8 +694,8 @@ private fun SearchWebPreview(
                             }
                             else -> value.jsonPrimitiveOrNull?.contentOrNull ?: value.toString()
                         }
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
+                        MochiSurface(
+                            shape = mochiRoundedShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ) {
@@ -741,7 +742,7 @@ private fun SearchWebPreview(
                             modifier = Modifier
                                 .height(120.dp)
                                 .width(160.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(mochiRoundedShape(12.dp))
                                 .clickable { context.openUrl(imageUrl) },
                         )
                     }

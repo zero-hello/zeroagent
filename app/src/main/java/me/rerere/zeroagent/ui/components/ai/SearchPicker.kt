@@ -1,7 +1,13 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import me.rerere.zeroagent.ui.motion.MotionContent as AnimatedContent
 
@@ -29,15 +35,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.Settings
@@ -144,7 +147,7 @@ internal fun SearchPickerSheet(
     if (!visible) return
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
     ) {
         var selectingProvider by remember { mutableStateOf(false) }
         AnimatedContent(
@@ -201,12 +204,11 @@ fun SearchServiceCard(
     val builtIn = model?.tools?.contains(BuiltInTools.Search) == true
     val serviceOn = builtIn || (enableSearch && currentService != null)
 
-    Surface(
+    MochiSurface(
         onClick = { showSearchPicker = true },
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = mochiRoundedShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -367,7 +369,12 @@ private fun SearchPicker(
             ) {
                 if (isLocalSearchSelected) {
                     val currentService = settings.searchServices.getOrNull(settings.searchServiceSelected)
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = onSelectProvider) {
+                    MochiButton(
+                        onClick = onSelectProvider,
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(
                             text = buildString {
                                 append(stringResource(R.string.search_picker_select_provider))
@@ -385,9 +392,11 @@ private fun SearchPicker(
                         )
                     }
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = { onUpdateSearchMode(SearchMode.OFF) },
-
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Icon(
                         imageVector = ZeroIcons.Close,
@@ -423,7 +432,7 @@ private fun SearchModeCard(
     Card(
         onClick = onClick,
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = MochiTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = if (selected) {
             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
@@ -446,7 +455,7 @@ private fun SearchModeCard(
                             } else {
                                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
                             },
-                            shape = CircleShape
+                            shape = MochiCapsule
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -545,7 +554,7 @@ private fun SearchProviderPicker(
                     onClick = {
                         onUpdateSearchService(index)
                     },
-                    shape = MaterialTheme.shapes.large
+                    shape = MochiTheme.shapes.large
                 ) {
                     Row(
                         modifier = Modifier

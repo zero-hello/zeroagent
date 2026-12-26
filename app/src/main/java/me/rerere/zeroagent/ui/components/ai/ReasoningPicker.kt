@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.ai.core.ReasoningLevel
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.ToggleSurface
 import me.rerere.zeroagent.ui.components.ui.SelectableOptionRow
@@ -107,7 +107,7 @@ fun ReasoningPicker(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
     ) {
         Column(
             modifier = Modifier

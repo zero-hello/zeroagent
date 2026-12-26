@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zeroflow_browser_expand">Enlarge</string>
+    <string name="mochiui_browser_expand">Enlarge</string>
 </resources>

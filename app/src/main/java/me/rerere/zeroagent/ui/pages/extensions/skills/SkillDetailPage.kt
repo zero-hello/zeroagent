@@ -1,8 +1,12 @@
 package me.rerere.zeroagent.ui.pages.extensions.skills
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
@@ -24,19 +28,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -48,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -87,7 +87,7 @@ fun SkillDetailPage(skillName: String) {
     LaunchedEffect(skillName) { vm.init(skillName) }
 
     val tree by vm.tree.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val toaster = LocalToaster.current
 
     var editingFile by remember { mutableStateOf<SkillFile?>(null) }
@@ -108,8 +108,9 @@ fun SkillDetailPage(skillName: String) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(skillName) },
+            MochiTitleBar(
+                title = skillName,
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
                 actions = {
                     IconButton(onClick = { showTester = true }) {
@@ -119,8 +120,6 @@ fun SkillDetailPage(skillName: String) {
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         floatingActionButton = {
@@ -134,7 +133,7 @@ fun SkillDetailPage(skillName: String) {
                 }
             }
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         Column(
@@ -208,7 +207,7 @@ fun SkillDetailPage(skillName: String) {
 @Composable
 private fun SkillTesterSheet(skillName: String, onDismiss: () -> Unit) {
     val runner = koinInject<SkillTestRunner>()
-    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+    val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
     var prompt by rememberSaveable { mutableStateOf("") }
     val stateFlow = remember { MutableStateFlow<SkillTestRunner.TestRunState>(SkillTestRunner.TestRunState.Idle) }
     val state by stateFlow.collectAsStateWithLifecycle()
@@ -257,7 +256,8 @@ private fun SkillTesterSheet(skillName: String, onDismiss: () -> Unit) {
                     isEnqueued = false
                 }
             }
-            GlasmioButton(emphasis = GlassEmphasis.Prominent,
+            MochiButton(
+                style = MochiButtonStyle.Filled,
                 onClick = {
                     val current = prompt
                     isEnqueued = true
@@ -357,10 +357,9 @@ private fun FileItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Surface(
+    MochiSurface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
+        color = MaterialTheme.colorScheme.surface, shape = androidx.compose.ui.graphics.RectangleShape) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -416,10 +415,9 @@ private fun DirItem(
 ) {
     var expanded by rememberSaveable(node.relativePath) { mutableStateOf(false) }
 
-    Surface(
+    MochiSurface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
+        color = MaterialTheme.colorScheme.surface, shape = androidx.compose.ui.graphics.RectangleShape) {
         Column {
             Row(
                 modifier = Modifier
@@ -487,10 +485,20 @@ private fun EditFileDialog(
             )
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onConfirm(content) }) { Text(stringResource(R.string.skill_detail_page_save)) }
+            MochiButton(
+                onClick = { onConfirm(content) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.skill_detail_page_save)) }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -538,15 +546,23 @@ private fun AddFileDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = { onConfirm(fileName.trim(), content) },
                 enabled = fileName.isNotBlank() && !fileNameError,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.skill_detail_page_create))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

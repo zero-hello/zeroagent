@@ -1,8 +1,12 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.basic.MochiCheckbox
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,15 +37,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.data.groups.AgentGroup
 import me.rerere.zeroagent.data.groups.GroupMode
-import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import me.rerere.zeroagent.data.model.Assistant
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
+import me.rerere.zeroagent.ui.mochi.ContentSheet
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarContent
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ActionMenu
+import me.rerere.zeroagent.ui.mochi.MenuCommand
 import kotlin.uuid.Uuid
 
 @Composable
@@ -53,7 +54,7 @@ internal fun GroupAvatar(members: List<Assistant>, modifier: Modifier = Modifier
         visible.forEachIndexed { index, member ->
             val x = if (index == 2) 22 else 0
             val y = if (index == 0) 0 else if (index == 1) 16 else 8
-            ZeroFlowAvatar(member.name, member.avatar, Modifier.offset(x.dp, y.dp).size(visible.size.takeIf { it == 1 }?.let { 44.dp } ?: 28.dp))
+            AgentAvatarContent(member.name, member.avatar, Modifier.offset(x.dp, y.dp).size(visible.size.takeIf { it == 1 }?.let { 44.dp } ?: 28.dp))
         }
     }
 }
@@ -79,7 +80,7 @@ internal fun GroupEditorSheet(
     var selected by remember(group?.id) { mutableStateOf(group?.memberIds.orEmpty().toSet()) }
     val members = selected.mapNotNull { id -> agents.firstOrNull { it.id == id } }
     var mode by remember(group?.id) { mutableStateOf(group?.mode ?: initialMode) }
-    ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
+    ContentSheet(onDismissRequest = onDismiss) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().imePadding(),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
@@ -92,7 +93,7 @@ internal fun GroupEditorSheet(
                 }
             }
             item(key = "name") {
-                OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_group_name)) }, singleLine = true)
+                PreferenceField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_group_name)) }, singleLine = true)
             }
             if (onModeChange != null) item(key = "mode") {
                 Column {
@@ -102,7 +103,7 @@ internal fun GroupEditorSheet(
                             onModeChange(option)
                         }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            RadioButton(selected = mode == option, onClick = null)
+                            MochiRadioButton(selected = mode == option, onClick = null)
                             Text(option.title, style = MaterialTheme.typography.titleSmall)
                         }
                     }
@@ -121,16 +122,22 @@ internal fun GroupEditorSheet(
                     Modifier.fillMaxWidth().clickable { selected = if (agent.id in selected) selected - agent.id else selected + agent.id }.heightIn(min = 48.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(agent.id in selected, onCheckedChange = null)
-                    ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(34.dp))
+                    MochiCheckbox(agent.id in selected, onCheckedChange = null)
+                    AgentAvatarContent(agent.name, agent.avatar, Modifier.size(34.dp))
                     Text(agent.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (onSharedFiles != null) item(key = "shared") {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onSharedFiles) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_files)) }
+                MochiButton(
+                    onClick = onSharedFiles,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_files)) }
             }
             item(key = "save") {
-                GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
                     onClick = {
                         val title = name.trim().ifBlank { members.joinToString("、", transform = Assistant::name).take(80) }
                         onSave(title, members.map(Assistant::id))
@@ -156,14 +163,14 @@ internal fun GroupRoomHeader(
         ChatRoomHeader("${group.name} (${members.size})", onBack, onInfo) {
             GroupAvatar(members)
         }
-        ZeroLiquidActionMenu(
+        ActionMenu(
             icon = ZeroIcons.More,
             description = "群組選單",
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 8.dp, end = 16.dp),
             actions = listOf(
-                ZeroLiquidMenuAction("群組資訊", ZeroIcons.Info, onClick = onInfo),
-                ZeroLiquidMenuAction(if (group.pinned) "取消置頂" else "置頂對話", if (group.pinned) ZeroIcons.PinOff else ZeroIcons.Pin, onClick = onPin),
-                ZeroLiquidMenuAction("刪除群組", ZeroIcons.Trash, destructive = true, onClick = onDelete),
+                MenuCommand("群組資訊", ZeroIcons.Info, onClick = onInfo),
+                MenuCommand(if (group.pinned) "取消置頂" else "置頂對話", if (group.pinned) ZeroIcons.PinOff else ZeroIcons.Pin, onClick = onPin),
+                MenuCommand("刪除群組", ZeroIcons.Trash, destructive = true, onClick = onDelete),
             ),
         )
     }
@@ -178,7 +185,7 @@ internal fun GroupWorkStatus(members: List<Assistant>, status: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (speaker != null) ZeroFlowAvatar(speaker.name, speaker.avatar, Modifier.size(24.dp))
+        if (speaker != null) AgentAvatarContent(speaker.name, speaker.avatar, Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {
             Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

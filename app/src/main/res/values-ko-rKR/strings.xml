@@ -1798,11 +1798,11 @@
   <string name="workspace_detail_settings_save_failed">설정 저장에 실패했습니다.</string>
   <string name="chat_page_continuing">연결이 끊겼습니다 — 응답을 이어서 작성 중 (%1$d/%2$d)</string>
   <string name="chat_page_subagents_running">하위 에이전트 %1$d개 실행 중 · %2$s</string>
-    <string name="zeroflow_workspace_steps">작업 목록</string>
-    <string name="zeroflow_workspace_tools">도구 %1$d개 실행 · %2$s초</string>
-    <string name="zeroflow_workspace_running">실행 중</string>
-    <string name="zeroflow_workspace_done">완료</string>
-    <string name="zeroflow_workspace_failed">실패</string>
-    <string name="zeroflow_workspace_stopped">중지</string>
-    <string name="zeroflow_workspace_duration">%1$s초</string>
+    <string name="mochiui_workspace_steps">작업 목록</string>
+    <string name="mochiui_workspace_tools">도구 %1$d개 실행 · %2$s초</string>
+    <string name="mochiui_workspace_running">실행 중</string>
+    <string name="mochiui_workspace_done">완료</string>
+    <string name="mochiui_workspace_failed">실패</string>
+    <string name="mochiui_workspace_stopped">중지</string>
+    <string name="mochiui_workspace_duration">%1$s초</string>
 </resources>

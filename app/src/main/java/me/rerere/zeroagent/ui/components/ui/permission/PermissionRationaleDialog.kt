@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ui.permission
 
+import app.zeroagent.mochi.mochiRoundedShape
+
 import androidx.compose.material3.ButtonDefaults
 
 import androidx.compose.foundation.layout.Arrangement
@@ -13,13 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as Dialog
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ActionDialog as Dialog
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 
 /**
@@ -165,7 +165,7 @@ private fun PermissionItem(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         ),
-        shape = RoundedCornerShape(8.dp)
+        shape = mochiRoundedShape(8.dp)
     ) {
         Column(
             modifier = Modifier
@@ -190,7 +190,7 @@ private fun PermissionItem(
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer
                             ),
-                            shape = RoundedCornerShape(4.dp)
+                            shape = mochiRoundedShape(4.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.permission_required),
@@ -206,7 +206,7 @@ private fun PermissionItem(
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                             ),
-                            shape = RoundedCornerShape(4.dp)
+                            shape = mochiRoundedShape(4.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.permission_permanently_denied),

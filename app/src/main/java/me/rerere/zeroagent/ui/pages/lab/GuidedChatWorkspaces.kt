@@ -1,11 +1,11 @@
 package me.rerere.zeroagent.ui.pages.lab
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -32,11 +32,12 @@ internal fun PracticeWorkspace() {
     var feedback by remember { mutableStateOf("") }
     WorkspaceField(topic, { topic = it; feedback = "" }, "想練習的內容", minLines = 2, cap = 3_000)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        modes.forEach { item -> GlasmioButton(
+        modes.forEach { item -> MochiButton(
             onClick = { mode = item },
             modifier = Modifier.semantics { this.selected = item == mode },
-            emphasis = if (item == mode) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-            size = GlasmioButtonSize.Small,
+            style = if (item == mode) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
         ) { Text(item) } }
     }
     WorkspaceField(attempt, { attempt = it }, "目前的想法或作法（可留空）", minLines = 2, cap = 4_000)
@@ -102,12 +103,34 @@ internal fun RequirementsWorkspace() {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_suggested_assumption, question.suggestedAssumption))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlasmioButton(size = GlasmioButtonSize.Small, enabled = identified.indices.all { !answers[it].isNullOrBlank() }, onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_task_draft)) }
-            if (identified.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { preview = buildDraft(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_do_it_as_recommended_first)) }
+            MochiButton(
+                enabled = identified.indices.all { !answers[it].isNullOrBlank() },
+                onClick = { preview = buildDraft(false) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_task_draft)) }
+            if (identified.isNotEmpty()) MochiButton(
+                onClick = { preview = buildDraft(true) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_do_it_as_recommended_first)) }
         }
-    } else GlasmioButton(size = GlasmioButtonSize.Small, enabled = task.isNotBlank(), onClick = { preview = buildDraft(false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_draft_directly)) }
+    } else MochiButton(
+        enabled = task.isNotBlank(),
+        onClick = { preview = buildDraft(false) },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_the_draft_directly)) }
     if (preview.isNotBlank()) {
         WorkspaceField(preview, { preview = it }, "任務草稿", minLines = 3, cap = 16_000)
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_bringing_to_a_new_conversation)) }
+        MochiButton(
+            onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_bringing_to_a_new_conversation)) }
     }
 }

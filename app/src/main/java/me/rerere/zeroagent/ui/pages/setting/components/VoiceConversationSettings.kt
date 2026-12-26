@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting.components
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -113,12 +115,18 @@ fun VoiceConversationSettings(
         if (choices.none { it is ProviderSetting.OpenAI } || choices.none { it is ProviderSetting.Google }) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (choices.none { it is ProviderSetting.OpenAI }) {
-                    GlasmioButton(onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.OPENAI) } }) {
+                    MochiButton(
+                        onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.OPENAI) } },
+                        style = MochiButtonStyle.Tonal,
+                    ) {
                         Text(stringResource(R.string.zeroagent12_voice_add_provider, "OpenAI"))
                     }
                 }
                 if (choices.none { it is ProviderSetting.Google }) {
-                    GlasmioButton(onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.GEMINI) } }) {
+                    MochiButton(
+                        onClick = { update { it.withNativeVoiceProvider(RealtimeVoiceProtocol.GEMINI) } },
+                        style = MochiButtonStyle.Tonal,
+                    ) {
                         Text(stringResource(R.string.zeroagent12_voice_add_provider, "Gemini"))
                     }
                 }
@@ -145,7 +153,7 @@ fun VoiceConversationSettings(
                 supportingText = if (base.isNotBlank() && !validEndpoint) { { Text(stringResource(R.string.voice_connection_endpoint_hint)) } } else null,
             )
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (loading) MochiProgressBar(Modifier.fillMaxWidth())
         Text(
             text = when {
                 provider == null -> stringResource(R.string.voice_connection_choose_provider)
@@ -171,7 +179,13 @@ fun VoiceConversationSettings(
                 optionToString = { it.name }, label = { Text(stringResource(R.string.zeroagent8_voice_model)) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !loading && key.isNotBlank() && validEndpoint, onClick = { refresh++ }) {
+            MochiButton(
+                enabled = !loading && key.isNotBlank() && validEndpoint,
+                onClick = { refresh++ },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.zeroagent11_detect_models))
             }
             val voices = options.firstOrNull { it.id == config.modelId }?.voices.orEmpty().ifEmpty {

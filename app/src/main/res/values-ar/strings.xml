@@ -1949,11 +1949,11 @@
   <string name="table">جدول</string>
   <string name="chat_page_continuing">انقطع الاتصال — يتم متابعة الرد (%1$d/%2$d)</string>
   <string name="chat_page_subagents_running">الوكلاء الفرعيون قيد التشغيل: %1$d · %2$s</string>
-    <string name="zeroflow_workspace_steps">قائمة الإجراءات</string>
-    <string name="zeroflow_workspace_tools">تم تشغيل %1$d أداة · %2$s ث</string>
-    <string name="zeroflow_workspace_running">جارٍ التشغيل</string>
-    <string name="zeroflow_workspace_done">تم</string>
-    <string name="zeroflow_workspace_failed">فشل</string>
-    <string name="zeroflow_workspace_stopped">متوقف</string>
-    <string name="zeroflow_workspace_duration">%1$s ث</string>
+    <string name="mochiui_workspace_steps">قائمة الإجراءات</string>
+    <string name="mochiui_workspace_tools">تم تشغيل %1$d أداة · %2$s ث</string>
+    <string name="mochiui_workspace_running">جارٍ التشغيل</string>
+    <string name="mochiui_workspace_done">تم</string>
+    <string name="mochiui_workspace_failed">فشل</string>
+    <string name="mochiui_workspace_stopped">متوقف</string>
+    <string name="mochiui_workspace_duration">%1$s ث</string>
 </resources>

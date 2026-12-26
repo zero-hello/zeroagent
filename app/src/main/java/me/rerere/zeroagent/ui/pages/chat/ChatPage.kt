@@ -1,32 +1,33 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import me.rerere.zeroagent.ui.components.ai.ModelListSheet
 import me.rerere.zeroagent.ui.components.ai.rememberModelListState
 import me.rerere.ai.provider.ModelType
 
-import me.rerere.zeroagent.ui.designsystem.glass.frostedTopEdge
+import me.rerere.zeroagent.ui.mochi.frostedTopEdge
 
-import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
+import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiButton
+import me.rerere.zeroagent.ui.mochi.RoutePanel
+import me.rerere.zeroagent.ui.mochi.PanelKind
 
 import me.rerere.zeroagent.ui.motion.*
 
 import me.rerere.zeroagent.data.datastore.getCompactionContextLength
 import me.rerere.zeroagent.data.datastore.getContextCompactionTargetTokens
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -46,13 +47,12 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.graphics.Brush
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -91,7 +91,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -101,7 +101,7 @@ import me.rerere.ai.provider.Model
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.UIMessage
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.message.LocalPendingMessageReview
@@ -115,9 +115,9 @@ import me.rerere.zeroagent.data.datastore.findProvider
 import me.rerere.zeroagent.data.datastore.getCurrentAssistant
 import me.rerere.zeroagent.data.datastore.assistantForModel
 import me.rerere.zeroagent.data.ai.AssistantResolver
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarContent
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import me.rerere.zeroagent.ui.mochi.RouteLayers
 import androidx.compose.ui.semantics.Role
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.files.importComposerAttachment
@@ -158,7 +158,7 @@ internal fun ChatPage(
     nodeId: Uuid? = null,
     importId: String? = null,
     onImportConsumed: () -> Unit = {},
-    askDraft: me.rerere.zeroagent.ui.designsystem.ZeroAskDraft? = null,
+    askDraft: me.rerere.zeroagent.ui.mochi.ZeroAskDraft? = null,
     onAskDraftConsumed: () -> Unit = {},
 ) {
     val vm: ChatVM = koinViewModel(
@@ -316,7 +316,7 @@ private fun ChatPageContent(
     searchHighlight: Uuid?,
     currentChatModel: Model?,
     warmingModel: Boolean,
-    askDraft: me.rerere.zeroagent.ui.designsystem.ZeroAskDraft?,
+    askDraft: me.rerere.zeroagent.ui.mochi.ZeroAskDraft?,
     onAskDraftConsumed: () -> Unit,
     errors: List<ChatError>,
     onDismissError: (Uuid) -> Unit,
@@ -352,7 +352,7 @@ private fun ChatPageContent(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                toaster.show(error.message ?: "無法更新群組", type = com.dokar.sonner.ToastType.Error)
+                toaster.show(error.message ?: "無法更新群組", type = me.rerere.zeroagent.ui.components.ui.ToastType.Error)
             } finally {
                 savingGroup = false
             }
@@ -377,7 +377,7 @@ private fun ChatPageContent(
         val draft = inputState.getContents()
         val query = activeQuote ?: return draft
         if (inputState.isEditing()) return draft
-        val quote = me.rerere.zeroagent.ui.designsystem.quotedChatText(query)
+        val quote = me.rerere.zeroagent.ui.mochi.quotedChatText(query)
         val firstText = draft.firstOrNull() as? UIMessagePart.Text
         return if (firstText == null) listOf(UIMessagePart.Text(quote)) + draft
         else listOf(UIMessagePart.Text("$quote\n\n${firstText.text}")) + draft.drop(1)
@@ -411,7 +411,12 @@ private fun ChatPageContent(
     if (slashHelp) AlertDialog(onDismissRequest = { slashHelp = false },
         title = { Text(stringResource(R.string.zeroagent8_commands)) },
         text = { Column { ChatSlashCommand.entries.forEach { Text("/" + it.command + " — " + stringResource(it.description)) } } },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { slashHelp = false }) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
+        confirmButton = { MochiButton(
+            onClick = { slashHelp = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(R.string.zeroagent_voice_ok)) } })
     val completionProviders = remember(context, assistant.workspaceId, conversation.workspaceCwd, workspaceRepository) {
         listOf(SlashCommandCompletionProvider(context)) + (assistant.workspaceId?.let { workspaceId ->
             listOf(
@@ -442,7 +447,7 @@ private fun ChatPageContent(
 
     var composerAnchor by remember(conversation.id) { mutableStateOf<Offset?>(null) }
     var pendingOrigin by remember(conversation.id) { mutableStateOf<Offset?>(null) }
-    var sendMotion by remember(conversation.id) { mutableStateOf<me.rerere.zeroagent.ui.designsystem.ZeroSendMotion?>(null) }
+    var sendMotion by remember(conversation.id) { mutableStateOf<me.rerere.zeroagent.ui.mochi.ZeroSendMotion?>(null) }
     fun markOutgoingMessage() {
         pendingOrigin = composerAnchor
     }
@@ -463,7 +468,7 @@ private fun ChatPageContent(
     var observedUserId by remember(conversation.id) { mutableStateOf(lastSavedUserId) }
     LaunchedEffect(lastSavedUserId) {
         if (pendingOrigin != null && lastSavedUserId != null && lastSavedUserId != observedUserId) {
-            sendMotion = pendingOrigin?.let { me.rerere.zeroagent.ui.designsystem.ZeroSendMotion(lastSavedUserId, it) }
+            sendMotion = pendingOrigin?.let { me.rerere.zeroagent.ui.mochi.ZeroSendMotion(lastSavedUserId, it) }
             pendingOrigin = null
             delay(1300)
             sendMotion = null
@@ -484,7 +489,8 @@ private fun ChatPageContent(
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_regenerate_from_this_message)) },
             text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_zeroagent_will_start_a_new_branch_here)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     regenerateInBranch = null
                     scope.launch {
                         try {
@@ -496,18 +502,26 @@ private fun ChatPageContent(
                             toaster.show("無法從這則訊息建立分支，請稍後再試。", type = ToastType.Error)
                         }
                     }
-                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_branch_and_generate)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_branch_and_generate)) }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { regenerateInBranch = null }) { Text(stringResource(R.string.cancel)) }
+                MochiButton(
+                    onClick = { regenerateInBranch = null },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
 
-    Surface(
+    MochiSurface(
         color = MaterialTheme.colorScheme.background,
-        modifier = Modifier.fillMaxSize()
-    ) {
+        modifier = Modifier.fillMaxSize(), shape = androidx.compose.ui.graphics.RectangleShape) {
         Scaffold(containerColor = Color.Transparent) { innerPadding ->
             // Pad the transcript for resting position while allowing it to move under the controls.
             var composerHeightPx by remember { mutableIntStateOf(0) }
@@ -522,19 +536,20 @@ private fun ChatPageContent(
                 end = innerPadding.calculateRightPadding(layoutDirection),
                 bottom = maxOf(innerPadding.calculateBottomPadding(), composerHeight),
             )
-            ZeroGlassHost(
+            RouteLayers(
                 modifier = Modifier.fillMaxSize().imePadding(),
+                topEdge = listInset.calculateTopPadding(),
                 sampledContent = {
                     Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background))
                     AssistantBackground(setting = setting, modifier = Modifier)
                     CompositionLocalProvider(
-                        me.rerere.zeroagent.ui.designsystem.LocalSelectedTextAsk provides { selected ->
+                        me.rerere.zeroagent.ui.mochi.LocalSelectedTextAsk provides { selected ->
                             if (!inputState.isEditing()) {
                                 activeQuote = selected.take(4_000)
                                 quoteFocusRequest += 1
                             }
                         },
-                        me.rerere.zeroagent.ui.designsystem.LocalZeroSendMotion provides sendMotion.takeIf { motionEnabled },
+                        me.rerere.zeroagent.ui.mochi.LocalZeroSendMotion provides sendMotion.takeIf { motionEnabled },
                         LocalConversationReplyMotion provides liveReplyMotion,
                         LocalPendingMessageReview provides reviewStore,
                     ) {
@@ -668,7 +683,7 @@ private fun ChatPageContent(
 
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { composerHeightPx = it.height }) {
                         if (subAgentStatus != null) {
-                            ZeroCapsuleButton(onClick = onOpenSubAgentMonitor) {
+                            MochiButton(onClick = onOpenSubAgentMonitor) {
                                 Text(subAgentStatus)
                             }
                         }
@@ -690,7 +705,12 @@ private fun ChatPageContent(
                             val canContinue = me.rerere.zeroagent.data.ai.canContinueFromPartial(last)
                             val originalModel = last.modelId?.let { setting.findModelById(it) } ?: currentChatModel.takeIf { last.modelId == null }
                             if (canContinue && originalModel?.findProvider(setting.providers)?.enabled == true) {
-                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { vm.continueInterruptedReply(last.id) }) {
+                                MochiButton(
+                                    onClick = { vm.continueInterruptedReply(last.id) },
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                                ) {
                                     Text(stringResource(R.string.chat_resume_interrupted_reply))
                                 }
                             }
@@ -776,10 +796,15 @@ private fun ChatPageContent(
                         )
                     }
                     if (vm.pendingDelete != null) {
-                        me.rerere.zeroagent.ui.designsystem.ZeroToast(
+                        me.rerere.zeroagent.ui.mochi.Notice(
                             modifier = Modifier.align(Alignment.TopCenter).padding(top = listInset.calculateTopPadding() + 8.dp)
                                 .padding(horizontal = 12.dp).zIndex(3f),
-                            action = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::undoDeleteMessage) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_undo)) } },
+                            action = { MochiButton(
+                                onClick = vm::undoDeleteMessage,
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_undo)) } },
                         ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_message_will_be_deleted)) }
                     }
                 },
@@ -804,15 +829,27 @@ private fun ChatPageContent(
                 title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_group)) },
                 text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_group_and_its_conversation_will_be)) },
                 confirmButton = {
-                    GlasmioButton(size = GlasmioButtonSize.Small, enabled = !savingGroup, onClick = { changeGroup {
+                    MochiButton(
+                        enabled = !savingGroup,
+                        onClick = { changeGroup {
                         chatService.stopGeneration(group.id)
                         conversationRepository.deleteConversation(conversation)
                         groupStore.remove(group.id)
                         showDeleteGroup = false
                         exitRoom()
-                    } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete), color = MaterialTheme.colorScheme.error) }
+                    } },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !savingGroup, onClick = { showDeleteGroup = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+                dismissButton = { MochiButton(
+                    enabled = !savingGroup,
+                    onClick = { showDeleteGroup = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
             )
         }
         if (showSharedFiles) ChatSharedFilesSheet(conversation) { showSharedFiles = false }
@@ -832,7 +869,7 @@ internal fun ChatHeaderFade(modifier: Modifier) {
 @Composable
 internal fun ChatRoomHeader(agent: Assistant, onBack: () -> Unit, onSettings: () -> Unit) {
     ChatRoomHeader(agent.name, onBack, onSettings) {
-        ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
+        AgentAvatarContent(agent.name, agent.avatar, Modifier.size(44.dp).clip(mochiRoundedShape(12.dp)))
     }
 }
 
@@ -843,13 +880,13 @@ internal fun ChatRoomHeader(
     onSettings: () -> Unit,
     avatar: @Composable () -> Unit,
 ) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val interactions = remember { MutableInteractionSource() }
     Box(
         Modifier.fillMaxWidth().statusBarsPadding()
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp),
     ) {
-        ZeroGlassIconAction(onClick = onBack, role = GlassRole.Header, modifier = Modifier.align(Alignment.TopStart)) {
+        MochiIconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart)) {
             Icon(ZeroIcons.Back, stringResource(R.string.back), Modifier.size(22.dp))
         }
         Column(
@@ -859,7 +896,7 @@ internal fun ChatRoomHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             avatar()
-            ZeroGlassSurface(role = GlassRole.Header, onClick = onSettings) {
+            RoutePanel(role = PanelKind.Header, onClick = onSettings) {
                 Row(
                     Modifier.heightIn(min = 28.dp).padding(horizontal = 12.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),

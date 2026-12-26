@@ -1,8 +1,13 @@
 package me.rerere.zeroagent.ui.pages.setting.scheduledjobs
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 
 import androidx.compose.foundation.clickable
@@ -14,14 +19,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -34,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -56,7 +58,7 @@ import org.koin.androidx.compose.koinViewModel
 fun ScheduledJobsScreen(vm: ScheduledJobsViewModel = koinViewModel()) {
     val nav = LocalNavController.current
     val jobs by vm.jobs.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     var showHowItWorks by remember { mutableStateOf(false) }
 
     if (showHowItWorks) {
@@ -65,7 +67,12 @@ fun ScheduledJobsScreen(vm: ScheduledJobsViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works_title)) },
             text = { Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works_body)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showHowItWorks = false }) {
+                MochiButton(
+                    onClick = { showHowItWorks = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works_dismiss))
                 }
             },
@@ -74,14 +81,13 @@ fun ScheduledJobsScreen(vm: ScheduledJobsViewModel = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_page_scheduled_jobs)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_scheduled_jobs),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         if (jobs.isEmpty()) {
@@ -113,9 +119,12 @@ fun ScheduledJobsScreen(vm: ScheduledJobsViewModel = koinViewModel()) {
                     )
                 }
                 item {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = { showHowItWorks = true },
                         modifier = Modifier.padding(8.dp),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.setting_page_scheduled_jobs_how_it_works))
                     }
@@ -143,7 +152,7 @@ private fun ScheduledJobRow(
             stringResource(R.string.setting_page_scheduled_jobs_subtitle_ran, ago)
         }
     }
-    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+    RichListRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClickLabel = stringResource(R.string.edit)) { onTap() }
@@ -166,7 +175,7 @@ private fun ScheduledJobRow(
             )
         },
     )
-    HorizontalDivider()
+    MochiHorizontalDivider()
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.basic.MochiProgressBar
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.animation.core.animateFloatAsState
@@ -7,10 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.graphics.StrokeCap
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroMotion
-import androidx.compose.material3.LinearProgressIndicator
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import me.rerere.zeroagent.ui.mochi.AppMotion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,13 +33,13 @@ internal data class DownloadProgress(val bytes: Long, val total: Long?) {
 
 @Composable
 internal fun TransferProgress(fraction: Float?, modifier: Modifier = Modifier, detail: String? = null) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val bar = Modifier.fillMaxWidth().height(2.dp)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (fraction == null) LinearProgressIndicator(modifier = bar, color = colors.accentOlive, trackColor = colors.borderSubtle, strokeCap = StrokeCap.Round)
+        if (fraction == null) MochiProgressBar(modifier = bar, color = colors.accentOlive, trackColor = colors.borderSubtle)
         else {
-            val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), animationSpec = ZeroMotion.fluid(), label = "progress")
-            LinearProgressIndicator(progress = { animated.coerceIn(0f, 1f) }, modifier = bar, color = colors.accentOlive, trackColor = colors.borderSubtle, strokeCap = StrokeCap.Round)
+            val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), animationSpec = AppMotion.fluid(), label = "progress")
+            MochiProgressBar(progress = animated.coerceIn(0f, 1f), modifier = bar, color = colors.accentOlive, trackColor = colors.borderSubtle)
         }
         if (detail != null) Text(detail, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"))
     }

@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.github.difflib.DiffUtils
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 
 internal data class WorkspaceTextEdit(val line: Int, val removed: List<String>, val inserted: List<String>)
 
@@ -53,14 +54,14 @@ internal fun WorkspaceDraftReview(
     onApply: (List<WorkspaceTextEdit>) -> Unit,
 ) {
     var selected by remember(edits) { mutableStateOf(edits.indices.toSet()) }
-    ZeroAgentAlertDialog(
+    ActionDialog(
         onDismissRequest = onDismiss,
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_file_changes)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 edits.forEachIndexed { index, edit ->
                     Row {
-                        Checkbox(checked = index in selected, onCheckedChange = {
+                        MochiCheckbox(checked = index in selected, onCheckedChange = {
                             selected = if (it) selected + index else selected - index
                         })
                         Column {
@@ -75,10 +76,21 @@ internal fun WorkspaceDraftReview(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, enabled = selected.isNotEmpty(), onClick = { onApply(edits.filterIndexed { index, _ -> index in selected }) }) {
+            MochiButton(
+                enabled = selected.isNotEmpty(),
+                onClick = { onApply(edits.filterIndexed { index, _ -> index in selected }) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_apply_the_selected_changes))
             }
         },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        dismissButton = { MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }

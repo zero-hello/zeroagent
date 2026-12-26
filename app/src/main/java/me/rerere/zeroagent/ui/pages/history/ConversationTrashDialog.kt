@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.history
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import me.rerere.zeroagent.data.model.Conversation
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 
 @Composable
 internal fun ConversationTrashDialog(
@@ -45,7 +46,7 @@ internal fun ConversationTrashDialog(
             finally { busy = false }
         }
     }
-    ZeroAgentAlertDialog(
+    ActionDialog(
         onDismissRequest = { if (!busy) onClose() },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chat_trash)) },
         text = {
@@ -55,29 +56,59 @@ internal fun ConversationTrashDialog(
                 conversations.forEach { chat ->
                     Text(if (locked(chat)) "已上鎖的聊天室" else chat.title.ifBlank { "未命名聊天室" })
                     FlowRow {
-                        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { act { check(restore(chat)) } }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore_80)) }
-                        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy && !locked(chat), onClick = {
+                        MochiButton(
+                            enabled = !busy,
+                            onClick = { act { check(restore(chat)) } },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_restore_80)) }
+                        MochiButton(
+                            enabled = !busy && !locked(chat),
+                            onClick = {
                             act { pending = checkNotNull(loadDetails(chat)) }
-                        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) }
+                        },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) }
                     }
                 }
             }
         },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = onClose) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        confirmButton = { MochiButton(
+            enabled = !busy,
+            onClick = onClose,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
     pending?.let { chat ->
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = { if (!busy) pending = null },
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_permanently_delete_this_chat)) },
             text = {
                 val files = chat.files.distinct().count { it.scheme == "file" }
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_will_permanently_delete_this_conversation_and, files))
             },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = {
+            confirmButton = { MochiButton(
+                enabled = !busy,
+                onClick = {
                 pending = null
                 act { check(purge(chat)) }
-            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) } },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { pending = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_permanently)) } },
+            dismissButton = { MochiButton(
+                enabled = !busy,
+                onClick = { pending = null },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
 }

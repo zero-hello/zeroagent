@@ -1,6 +1,9 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +46,7 @@ import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.workspace.WorkspaceShellStatus
 import me.rerere.zeroagent.data.ai.mcp.McpManager
 import me.rerere.zeroagent.data.ai.mcp.McpStatus
@@ -59,11 +61,11 @@ import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.ui.components.ui.ExtensionSelector
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.basic.MochiIconButton as IconButton
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import org.koin.compose.koinInject
 
 @Composable
@@ -236,7 +238,7 @@ private fun WorkspacePickerListItem(
         workspaces.find { it.id == assistant.workspaceId?.toString() }
     }
 
-    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+    RichListRow(
         leading = {
             Icon(
                 imageVector = ZeroIcons.Code,
@@ -276,7 +278,7 @@ private fun WorkspacePickerListItem(
             }
         },
         modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
+            .clip(MochiTheme.shapes.large)
             .clickable { showSheet = true },
     )
 
@@ -313,7 +315,7 @@ private fun InjectionQuickConfigSheet(
     onDismiss: () -> Unit,
     onDismissAll: () -> Unit,
 ) {
-    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+    val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
     val navController = LocalNavController.current
 
     ModalBottomSheet(
@@ -365,9 +367,9 @@ internal fun ComposerPanelLayout(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ComposerMediaTile(ZeroIcons.Image, stringResource(R.string.zeroflow_media_images), Modifier.weight(1f), onPickImage)
-            ComposerMediaTile(ZeroIcons.Camera, stringResource(R.string.zeroflow_media_camera), Modifier.weight(1f), onTakePic)
-            ComposerMediaTile(ZeroIcons.File, stringResource(R.string.zeroflow_media_attachment), Modifier.weight(1f), onPickFile)
+            ComposerMediaTile(ZeroIcons.Image, stringResource(R.string.mochiui_media_images), Modifier.weight(1f), onPickImage)
+            ComposerMediaTile(ZeroIcons.Camera, stringResource(R.string.mochiui_media_camera), Modifier.weight(1f), onTakePic)
+            ComposerMediaTile(ZeroIcons.File, stringResource(R.string.mochiui_media_attachment), Modifier.weight(1f), onPickFile)
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
     }
@@ -375,9 +377,9 @@ internal fun ComposerPanelLayout(
 
 @Composable
 private fun ComposerMediaTile(icon: ImageVector, title: String, modifier: Modifier, onClick: () -> Unit) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     Column(
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).background(colors.surfaceElevated)
+        modifier = modifier.clip(mochiRoundedShape(16.dp)).background(colors.surfaceElevated)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -399,9 +401,9 @@ internal fun ComposerToolRow(
     showChevron: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        modifier = modifier.fillMaxWidth().clip(mochiRoundedShape(12.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

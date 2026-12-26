@@ -2,7 +2,7 @@ package me.rerere.zeroagent.ui.components.ai.completion
 
 import androidx.compose.ui.text.TextRange
 import kotlinx.coroutines.CancellationException
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
 import me.rerere.workspace.WorkspaceFileEntry
 import me.rerere.workspace.WorkspaceStorageArea

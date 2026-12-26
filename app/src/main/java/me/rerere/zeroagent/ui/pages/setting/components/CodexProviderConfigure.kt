@@ -1,7 +1,10 @@
 package me.rerere.zeroagent.ui.pages.setting.components
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -11,12 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
@@ -33,7 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.launch
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderManager
@@ -154,13 +156,14 @@ fun CodexProviderConfigure(
                 text = stringResource(R.string.codex_accounts_count, accounts.size),
                 style = MaterialTheme.typography.titleMedium,
             )
-            GlasmioButton(
+            MochiButton(
                 onClick = {
                     scope.launch {
                         repository.refreshAll()
                     }
                 },
                 enabled = accounts.isNotEmpty(),
+                style = MochiButtonStyle.Tonal,
             ) {
                 Text(stringResource(R.string.codex_check_status))
             }
@@ -249,11 +252,14 @@ private fun CodexAccountCard(
             title = { Text(stringResource(R.string.codex_remove_account_title)) },
             text = { Text(stringResource(R.string.codex_remove_account_message)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         showDeleteConfirmation = false
                         onDelete()
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(
                         stringResource(R.string.codex_remove),
@@ -262,7 +268,12 @@ private fun CodexAccountCard(
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirmation = false }) {
+                MochiButton(
+                    onClick = { showDeleteConfirmation = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -328,18 +339,33 @@ private fun CodexAccountCard(
                 )
             }
 
-            HorizontalDivider()
+            MochiHorizontalDivider()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onRefresh) {
+                MochiButton(
+                    onClick = onRefresh,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.codex_refresh))
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onReauthenticate) {
+                MochiButton(
+                    onClick = onReauthenticate,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.codex_reauthenticate))
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showDeleteConfirmation = true }) {
+                MochiButton(
+                    onClick = { showDeleteConfirmation = true },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(
                         stringResource(R.string.delete),
                         color = MaterialTheme.colorScheme.error,
@@ -374,8 +400,8 @@ private fun CodexUsageRow(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        LinearProgressIndicator(
-            progress = { (remaining / 100.0).toFloat() },
+        MochiProgressBar(
+            progress = (remaining / 100.0).toFloat(),
             modifier = Modifier.fillMaxWidth(),
         )
         window.resetsAt?.let { epochSeconds ->

@@ -1,13 +1,22 @@
 package me.rerere.zeroagent.ui.pages.search
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.MochiTheme
 
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+
+import me.rerere.zeroagent.ui.mochi.ActionMenu
+import me.rerere.zeroagent.ui.mochi.MenuCommand
+
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +27,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -77,7 +80,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
     }
     val focusRequester = remember { FocusRequester() }
     var showRebuildDialog by remember { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     val resultsListState = rememberLazyListState()
     var hasFocusedSearch by rememberSaveable { mutableStateOf(false) }
@@ -94,17 +97,25 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
             title = { Text(stringResource(R.string.search_page_rebuild_index)) },
             text = { Text(stringResource(R.string.search_page_rebuild_index_desc)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         showRebuildDialog = false
                         vm.rebuildIndex()
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showRebuildDialog = false }) {
+                MochiButton(
+                    onClick = { showRebuildDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -113,9 +124,10 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
+            MochiTitleBar(
+                title = stringResource(R.string.search_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                title = { Text(stringResource(R.string.search_page_title)) },
                 actions = {
                     SortMenuButton(
                         current = vm.sortOrder,
@@ -131,11 +143,9 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { contentPadding ->
         Column(
@@ -153,7 +163,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                 placeholder = { Text(stringResource(R.string.search_page_placeholder)) },
                 supportingText = { Text("可搭配更新日期 after:2026-01-01 before:2027-01-01（UTC）、model:GPT、type:document、tag:工作、project:\"專案名稱\"。舊附件檔名請先重建索引。") },
                 isError = vm.searchError != null,
-                shape = RoundedCornerShape(50),
+                shape = MochiCapsule,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -161,7 +171,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                 ),
             )
 
-            GlasmioSegmentedControl(
+            ChoiceSegments(
                 items = MessageSearchScope.entries.map { scope -> scope to stringResource(
                                 when (scope) {
                                     MessageSearchScope.CURRENT_ASSISTANT -> R.string.search_page_scope_current_assistant
@@ -175,7 +185,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
 
             Box(modifier = Modifier.weight(1f)) {
                 if (vm.isLoading || vm.isRebuilding) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    MochiProgressBar(modifier = Modifier.fillMaxWidth())
                 }
 
                 when {
@@ -265,7 +275,7 @@ private fun SortMenuButton(
     current: MessageSearchSort,
     onSortChange: (MessageSearchSort) -> Unit,
 ) {
-    ZeroLiquidActionMenu(
+    ActionMenu(
         icon = ZeroIcons.Sort,
         description = stringResource(R.string.search_page_sort),
         actions = MessageSearchSort.entries.map { sort ->
@@ -274,7 +284,7 @@ private fun SortMenuButton(
                 MessageSearchSort.NEWEST_FIRST -> R.string.search_page_sort_newest
                 MessageSearchSort.OLDEST_FIRST -> R.string.search_page_sort_oldest
             }
-            ZeroLiquidMenuAction(stringResource(label), ZeroIcons.Sort, checked = sort == current) {
+            MenuCommand(stringResource(label), ZeroIcons.Sort, checked = sort == current) {
                 onSortChange(sort)
             }
         },
@@ -316,10 +326,10 @@ private fun SearchResultItem(
         result.updateAt.toLocalDateTime()
     }
 
-    Surface(
+    MochiSurface(
         onClick = onClick,
         color = CustomColors.listItemColors.containerColor,
-        shape = MaterialTheme.shapes.large,
+        shape = MochiTheme.shapes.large,
     ) {
         Column(
             modifier = Modifier

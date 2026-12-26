@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,8 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,7 +40,7 @@ internal fun ModelPersonaPage(settings: Settings, vm: SettingVM, contentPadding:
             Text(stringResource(R.string.model_persona_hint), style = MaterialTheme.typography.bodyMedium)
         }
         items(ModelPersona.entries, key = { it.id }) { persona ->
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+            MochiSurface(shape = MochiTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Row(
                     modifier = Modifier.fillMaxWidth().selectable(selected == persona, role = Role.RadioButton) {
                         vm.updateSettings { it.copy(modelPersonaId = persona.id) }
@@ -46,7 +48,7 @@ internal fun ModelPersonaPage(settings: Settings, vm: SettingVM, contentPadding:
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = selected == persona, onClick = null)
+                    MochiRadioButton(selected = selected == persona, onClick = null)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(persona.title), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(persona.description), style = MaterialTheme.typography.bodyMedium)

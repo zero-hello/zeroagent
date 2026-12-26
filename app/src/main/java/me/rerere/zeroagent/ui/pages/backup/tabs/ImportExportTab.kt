@@ -1,10 +1,12 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -13,8 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.CircularWavyProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -206,7 +207,7 @@ fun ImportExportTab(
                     },
                     leadingContent = {
                         if (isExporting) {
-                            CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
+                            MochiActivityIndicator(modifier = Modifier.size(24.dp))
                         } else {
                             Icon(ZeroIcons.File, null)
                         }
@@ -231,7 +232,7 @@ fun ImportExportTab(
                     },
                     leadingContent = {
                         if (isRestoring) {
-                            CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
+                            MochiActivityIndicator(modifier = Modifier.size(24.dp))
                         } else {
                             Icon(ZeroIcons.Download, null)
                         }
@@ -259,7 +260,7 @@ fun ImportExportTab(
                     supportingContent = { Text(stringResource(R.string.backup_page_import_chatbox_desc)) },
                     leadingContent = {
                         if (isRestoring && importType == "chatbox") {
-                            CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
+                            MochiActivityIndicator(modifier = Modifier.size(24.dp))
                         } else {
                             Icon(ZeroIcons.Download, null)
                         }
@@ -277,7 +278,7 @@ fun ImportExportTab(
                     supportingContent = { Text(stringResource(R.string.backup_page_import_cherry_studio_desc)) },
                     leadingContent = {
                         if (isRestoring && importType == "cherry") {
-                            CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
+                            MochiActivityIndicator(modifier = Modifier.size(24.dp))
                         } else {
                             Icon(ZeroIcons.Download, null)
                         }
@@ -293,18 +294,26 @@ fun ImportExportTab(
             title = { Text(stringResource(R.string.backup_page_local_backup_import)) },
             text = { Text(stringResource(R.string.backup_page_import_overwrite_confirm)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         showImportConfirmDialog = false
                         importType = "local"
                         openDocumentLauncher.launch(arrayOf("application/zip"))
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showImportConfirmDialog = false }) {
+                MochiButton(
+                    onClick = { showImportConfirmDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },

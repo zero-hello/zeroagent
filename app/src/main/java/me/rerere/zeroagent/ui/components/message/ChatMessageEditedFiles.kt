@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.message
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.MochiTheme
+
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,12 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +39,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.repository.WorkspaceRepository
@@ -96,9 +98,9 @@ internal fun EditedFilesList(
     ) {
         visibleFiles.forEach { path ->
             val fileName = remember(path) { path.substringAfterLast('/') }
-            Surface(
+            MochiSurface(
                 onClick = { selectedPath = path },
-                shape = RoundedCornerShape(50),
+                shape = MochiCapsule,
                 color = MaterialTheme.colorScheme.tertiaryContainer,
             ) {
                 Row(
@@ -122,9 +124,9 @@ internal fun EditedFilesList(
             }
         }
         if (hasMore && !expanded) {
-            Surface(
+            MochiSurface(
                 onClick = { expanded = true },
-                shape = RoundedCornerShape(50),
+                shape = MochiCapsule,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Text(
@@ -141,7 +143,7 @@ internal fun EditedFilesList(
         val fileName = remember(path) { path.substringAfterLast('/') }
         ModalBottomSheet(
             onDismissRequest = { selectedPath = null },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
         ) {
             Column(
                 modifier = Modifier
@@ -160,7 +162,7 @@ internal fun EditedFilesList(
                         val p = selectedPath ?: return@Card
                         exportLauncher.launch(p.substringAfterLast('/'))
                     },
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MochiTheme.shapes.medium,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -206,7 +208,7 @@ internal fun EditedFilesList(
                             }
                         }
                     },
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MochiTheme.shapes.medium,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

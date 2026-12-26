@@ -1,11 +1,18 @@
 package me.rerere.zeroagent.ui.pages.lab
 
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.theme.MochiTheme
+
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
 import android.content.Context
 import android.net.Uri
@@ -16,7 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -76,12 +83,12 @@ internal fun LabWorkspace(key: String, modifier: Modifier, openArtifact: () -> U
 
 @Composable
 internal fun WorkspaceField(value: String, update: (String) -> Unit, label: String, minLines: Int = 1, maxLines: Int = if (minLines == 1) 1 else 7, cap: Int = 200_000) {
-    OutlinedTextField(value, { if (it.length <= cap) update(it) }, Modifier.fillMaxWidth(), label = { Text(label) }, minLines = minLines, maxLines = maxLines)
+    PreferenceField(value, { if (it.length <= cap) update(it) }, Modifier.fillMaxWidth(), label = { Text(label) }, minLines = minLines, maxLines = maxLines)
 }
 
 @Composable
 internal fun WorkspaceResult(title: String, value: String) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+    MochiSurface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MochiTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             SelectionContainer { Text(value, style = MaterialTheme.typography.bodyMedium) }
@@ -106,35 +113,77 @@ private fun RecipesWorkspace() {
     fun save(items: List<LabRecipe>) = LabPreferences.set(context, "recipes_data", kotlinx.serialization.json.Json.encodeToString(items))
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_mark_the_content_you_want_to_change))
     recipes.forEach { recipe ->
-        GlasmioListRow(showTopSeparator = false, showDisclosure = false,titleContent = { Text(recipe.name) }, subtitleContent = { Text(recipe.template.take(100), maxLines = 2) }, trailing = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { original = recipe.name; name = recipe.name; template = recipe.template; contentPreview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_loading)) }
-        })
+        RichListRow(
+            titleContent = { Text(recipe.name) },
+            subtitleContent = { Text(recipe.template.take(100), maxLines = 2) },
+            trailing = {
+            MochiButton(
+                onClick = { original = recipe.name; name = recipe.name; template = recipe.template; contentPreview = null },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_loading)) }
+        },
+        )
     }
     WorkspaceField(name, { name = it }, "配方名稱", cap = 80)
     WorkspaceField(template, { template = it; contentPreview = null }, "配方內容", 4, cap = 12_000)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = name.isNotBlank() && template.isNotBlank() && (recipes.size < 30 || recipes.any { it.name == original }), onClick = {
+        MochiButton(
+            style = MochiButtonStyle.Filled,
+            enabled = name.isNotBlank() && template.isNotBlank() && (recipes.size < 30 || recipes.any { it.name == original }),
+            onClick = {
             if (recipes.any { it.name == name.trim() && it.name != original }) confirmation = "replace" else {
                 save(recipes.filterNot { it.name == original } + LabRecipe(name.trim(), template)); original = name.trim()
             }
-        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save)) }
-        GlasmioButton(size = GlasmioButtonSize.Small, enabled = original != null, onClick = { original = null; name = ""; template = ""; contentPreview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_add_or_save_as)) }
-        GlasmioButton(size = GlasmioButtonSize.Small, enabled = original != null, onClick = { confirmation = "delete" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete)) }
+        },
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save)) }
+        MochiButton(
+            enabled = original != null,
+            onClick = { original = null; name = ""; template = ""; contentPreview = null },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_add_or_save_as)) }
+        MochiButton(
+            enabled = original != null,
+            onClick = { confirmation = "delete" },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete)) }
     }
     slots.forEach { slot -> WorkspaceField(values[slot].orEmpty(), { values[slot] = it; contentPreview = null }, slot, 2, cap = 12_000) }
-    GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = template.isNotBlank() && slots.all { !values[it].isNullOrBlank() }, onClick = { contentPreview = renderRecipe(template, values) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_this_command)) }
+    MochiButton(
+        style = MochiButtonStyle.Filled,
+        enabled = template.isNotBlank() && slots.all { !values[it].isNullOrBlank() },
+        onClick = { contentPreview = renderRecipe(template, values) },
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_this_command)) }
     contentPreview?.let { preview ->
         WorkspaceResult("送出前預覽", preview)
-        GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { navigator.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
+        MochiButton(
+            style = MochiButtonStyle.Filled,
+            onClick = { navigator.navigate(Screen.Chat(Uuid.random().toString(), text = preview)) },
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
     }
     confirmation?.let { action ->
         AlertDialog(onDismissRequest = { confirmation = null }, title = { Text(if (action == "delete") "刪除這個配方？" else "取代同名配方？") }, confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+            MochiButton(
+                onClick = {
                 if (action == "delete") { save(recipes.filterNot { it.name == original }); original = null; name = ""; template = ""; contentPreview = null }
                 else { save(recipes.filterNot { it.name == original || it.name == name.trim() } + LabRecipe(name.trim(), template)); original = name.trim() }
                 confirmation = null
-            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed)) }
-        }, dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmation = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
+            },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed)) }
+        }, dismissButton = { MochiButton(
+            onClick = { confirmation = null },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
     }
 }
 
@@ -164,16 +213,26 @@ internal fun ConfirmModelAction(label: String, details: String, enabled: Boolean
     var active by remember { mutableStateOf<Job?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = enabled && active == null, onClick = { confirmation = true }) { Text(label) }
+        MochiButton(
+            style = MochiButtonStyle.Filled,
+            enabled = enabled && active == null,
+            onClick = { confirmation = true },
+        ) { Text(label) }
         if (active != null) {
-            CircularProgressIndicator(Modifier.size(22.dp))
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { active?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop)) }
+            MochiActivityIndicator(Modifier.size(22.dp))
+            MochiButton(
+                onClick = { active?.cancel() },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop)) }
         }
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (confirmation) AlertDialog(onDismissRequest = { confirmation = false }, title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_using_the_current_default_model)) },
         text = { Text("$details\n這會呼叫你設定的模型，若使用付費服務可能產生費用。") },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+        confirmButton = { MochiButton(
+            onClick = {
             confirmation = false; error = null
             active = scope.launch {
                 try { run() }
@@ -181,7 +240,16 @@ internal fun ConfirmModelAction(label: String, details: String, enabled: Boolean
                 catch (failure: Exception) { error = context.localizedErrorMessage(failure) }
                 finally { active = null }
             }
-        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_the_delivery)) } }, dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmation = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
+        },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_the_delivery)) } }, dismissButton = { MochiButton(
+            onClick = { confirmation = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
 }
 
 @Composable
@@ -204,10 +272,23 @@ private fun DiffWorkspace() {
     }
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_paste_text_or_import_text_files_the))
     WorkspaceField(before, { update(it, true) }, "修改前", 4)
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { beforeFile.launch(arrayOf("text/*", "application/json")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_import_original_file)) }
+    MochiButton(
+        onClick = { beforeFile.launch(arrayOf("text/*", "application/json")) },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_import_original_file)) }
     WorkspaceField(after, { update(it, false) }, "修改後", 4)
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { afterFile.launch(arrayOf("text/*", "application/json")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_import_revised_file)) }
-    GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !busy && (before.isNotEmpty() || after.isNotEmpty()), onClick = {
+    MochiButton(
+        onClick = { afterFile.launch(arrayOf("text/*", "application/json")) },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_import_revised_file)) }
+    MochiButton(
+        style = MochiButtonStyle.Filled,
+        enabled = !busy && (before.isNotEmpty() || after.isNotEmpty()),
+        onClick = {
         val previous = before; val next = after
         busy = true; error = ""
         scope.launch {
@@ -217,7 +298,8 @@ private fun DiffWorkspace() {
             } catch (failure: IllegalArgumentException) { error = failure.message.orEmpty() }
             finally { busy = false }
         }
-    }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compare)) }
+    },
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_compare)) }
     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
     result?.let { lines ->
         val added = lines.count { it.kind == '+' }; val removed = lines.count { it.kind == '-' }
@@ -247,16 +329,21 @@ private fun ValidatorWorkspace() {
         .getOrElse { listOf(it.message?.lineSequence()?.firstOrNull()?.take(200) ?: "無法解析內容。") }
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_the_parser_on_the_device_to))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("JSON", "CSV").forEach { item -> GlasmioButton(
+        listOf("JSON", "CSV").forEach { item -> MochiButton(
             onClick = { format = item; checks = null; proposal = "" },
             modifier = Modifier.semantics { this.selected = format == item },
-            emphasis = if (format == item) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-            size = GlasmioButtonSize.Small,
+            style = if (format == item) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
         ) { Text(item) } }
     }
     WorkspaceField(schema, { schema = it; checks = null; proposal = "" }, "必要欄位，例如 id:number, name:string", 2, cap = 2000)
     WorkspaceField(text, { text = it; checks = null; proposal = "" }, "要驗證的 $format", 5)
-    GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = text.isNotBlank(), onClick = { checks = verify(text) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_perform_formatting_checks)) }
+    MochiButton(
+        style = MochiButtonStyle.Filled,
+        enabled = text.isNotBlank(),
+        onClick = { checks = verify(text) },
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_perform_formatting_checks)) }
     checks?.let { issues ->
         WorkspaceResult("檢查結果", if (issues.isEmpty()) "可解析，且符合目前指定的欄位與類型。" else issues.take(80).joinToString("\n"))
         if (issues.isNotEmpty()) {
@@ -272,7 +359,12 @@ private fun ValidatorWorkspace() {
         WorkspaceResult("修正預覽", proposal)
         val issues = remember(proposal, schema, format) { verify(proposal) }
         Text(if (issues.isEmpty()) "修正版已通過格式檢查" else "修正版仍有 ${issues.size} 項格式問題")
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { text = proposal; checks = issues; proposal = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_apply_to_editor)) }
+        MochiButton(
+            onClick = { text = proposal; checks = issues; proposal = "" },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_apply_to_editor)) }
     }
 }
 
@@ -299,7 +391,7 @@ private fun CalculatorWorkspace() {
     WorkspaceField(formula, { formula = it }, "公式，例如 price*2", cap = 240)
     WorkspaceField(unit, { unit = it }, "結果單位，例如 元", cap = 40)
     answer?.let { WorkspaceResult("計算結果", it) }
-    HorizontalDivider()
+    MochiHorizontalDivider()
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_date_interval), style = MaterialTheme.typography.titleMedium)
     WorkspaceField(startDate, { startDate = it }, "起始日期 YYYY-MM-DD", cap = 10)
     WorkspaceField(endDate, { endDate = it }, "結束日期 YYYY-MM-DD", cap = 10)
@@ -343,8 +435,18 @@ private fun ArtifactWorkspace() {
         } else notice = "草稿已有新的修改，因此保留你正在編輯的版本。"
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = draft != artifact.content, onClick = { reviewing = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_changes)) }
-        GlasmioButton(size = GlasmioButtonSize.Small, enabled = artifact.content.isNotEmpty(), onClick = { exporter.launch("zeroagent-artifact.txt") }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_final_draft)) }
+        MochiButton(
+            style = MochiButtonStyle.Filled,
+            enabled = draft != artifact.content,
+            onClick = { reviewing = true },
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_changes)) }
+        MochiButton(
+            enabled = artifact.content.isNotEmpty(),
+            onClick = { exporter.launch("zeroagent-artifact.txt") },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export_final_draft)) }
     }
     if (reviewing) {
         val diff by produceState<Result<List<DiffLine>>?>(null, artifact.content, draft) {
@@ -354,18 +456,42 @@ private fun ArtifactWorkspace() {
         if (diff == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_comparing_versions))
         else WorkspaceResult("預覽", diff?.getOrNull()?.filter { it.kind != ' ' }?.joinToString("\n") { "${it.kind} ${it.text}" }
             ?: "行數超出逐行比對上限。請在草稿欄手動核對。")
-        GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = diff != null && artifact.content != draft, onClick = { save(artifact.revise(draft)); reviewing = false; notice = "已保存正式版本。" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_apply_and_save)) }
+        MochiButton(
+            style = MochiButtonStyle.Filled,
+            enabled = diff != null && artifact.content != draft,
+            onClick = { save(artifact.revise(draft)); reviewing = false; notice = "已保存正式版本。" },
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_apply_and_save)) }
     }
     artifact.history.asReversed().forEachIndexed { index, content ->
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { draft = content; reviewing = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_and_restore_earlier_version, index + 1)) }
+        MochiButton(
+            onClick = { draft = content; reviewing = true },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_preview_and_restore_earlier_version, index + 1)) }
     }
     if (artifact.content.isNotBlank() || artifact.history.isNotEmpty()) {
         var deleting by remember { mutableStateOf(false) }
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { deleting = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_finished_products_and_all_versions)) }
+        MochiButton(
+            onClick = { deleting = true },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_finished_products_and_all_versions)) }
         if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_the_finished_product_with_all_versions)) },
             text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_operation_cannot_be_restored_the_exported)) },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { LabPreferences.remove(context, "artifact_data"); draft = ""; reviewing = false; deleting = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear)) } },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { deleting = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
+            confirmButton = { MochiButton(
+                onClick = { LabPreferences.remove(context, "artifact_data"); draft = ""; reviewing = false; deleting = false },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear)) } },
+            dismissButton = { MochiButton(
+                onClick = { deleting = false },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } })
     }
     if (notice.isNotBlank()) Text(notice)
 }

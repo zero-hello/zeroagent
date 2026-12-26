@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import ui.feice.mochi.basic.MochiProgressBar
+import app.zeroagent.mochi.mochiRoundedShape
+
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 import android.util.Log
@@ -13,8 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -307,7 +308,7 @@ private fun RenderImage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 400.dp)
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(mochiRoundedShape(8.dp)),
                 contentScale = ContentScale.Fit,
             )
         }
@@ -628,8 +629,8 @@ private fun RenderProgress(
         Modifier.fillMaxWidth()
     }
 
-    LinearProgressIndicator(
-        progress = { progress },
+    MochiProgressBar(
+        progress = progress,
         modifier = widthModifier,
     )
 }

@@ -1,8 +1,15 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
+
 
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -19,21 +26,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.foundation.clickable
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,9 +60,9 @@ import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivid
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.OpenRouterRouting
 import me.rerere.ai.provider.OpenAIProtocol
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import me.rerere.ai.provider.ClaudePromptCacheTtl
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.providers.AICoreProvider
@@ -198,7 +201,7 @@ private fun ProviderConfigureOpenAI(
                 stringResource(id = R.string.setting_provider_page_claude_prompt_caching),
                 modifier = Modifier.weight(1f)
             )
-            Checkbox(
+            MochiCheckbox(
                 checked = provider.promptCaching,
                 onCheckedChange = {
                     onEdit(provider.copy(promptCaching = it))
@@ -231,27 +234,17 @@ private fun OpenRouterRoutingSection(
     fun listToText(list: List<String>) = list.joinToString(", ")
     fun textToList(text: String) = text.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
-    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+    MochiHorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_router_title), style = MaterialTheme.typography.titleSmall)
 
     // Sort
     val sortOptions = listOf(null, "price", "throughput", "latency")
     val sortLabels = listOf("Auto", "Price", "Throughput", "Latency")
-    GlasmioSegmentedControl(
+    ChoiceSegments(
         items = sortLabels.mapIndexed { index, label -> index to label },
         selected = sortOptions.indexOf(routing.sort),
         onSelected = { index -> onChange(routing.copy(sort = sortOptions[index])) },
         modifier = Modifier.fillMaxWidth(),
-        itemContent = { index, _ -> Text(
-                        sortLabels[index],
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                        autoSize = TextAutoSize.StepBased(
-                            minFontSize = 9.sp,
-                            maxFontSize = 14.sp,
-                            stepSize = 1.sp,
-                        ),
-                    ) },
     )
 
     OutlinedTextField(
@@ -409,7 +402,7 @@ private fun ProviderConfigureClaude(
 
     if (provider.promptCaching) {
         Text(stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl))
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = ClaudePromptCacheTtl.entries.map { ttl -> ttl to when (ttl) {
                                 ClaudePromptCacheTtl.FIVE_MINUTES -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_5m)
                                 ClaudePromptCacheTtl.ONE_HOUR -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_1h)
@@ -525,9 +518,10 @@ internal fun ProviderVertexSettings(
     }
 
     if (provider.vertexAI && provider.useServiceAccount) {
-        GlasmioButton(
+        MochiButton(
             onClick = { serviceAccountJsonLauncher.launch(arrayOf("application/json", "*/*")) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            style = MochiButtonStyle.Tonal,
         ) {
             Text(stringResource(R.string.setting_provider_page_import_service_account_json))
         }
@@ -589,7 +583,7 @@ private fun ColumnScope.ProviderConfigureAICore(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(stringResource(id = R.string.setting_provider_page_enable), modifier = Modifier.weight(1f))
-        Checkbox(
+        MochiCheckbox(
             checked = provider.enabled,
             onCheckedChange = { onEdit(provider.copy(enabled = it)) },
         )
@@ -608,7 +602,7 @@ private fun ColumnScope.ProviderConfigureAICore(
     // docs/superpowers/specs/2026-05-04-aicore-provider-design.md.
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.setting_provider_aicore_release_stage), modifier = Modifier.weight(1f))
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = me.rerere.ai.provider.AICoreReleaseStage.entries.map { it to it.name },
             selected = provider.releaseStage,
             onSelected = { onEdit(provider.copy(releaseStage = it)) },
@@ -676,7 +670,7 @@ private fun ColumnScope.ProviderConfigureLiteRT(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(id = R.string.setting_provider_page_enable), modifier = Modifier.weight(1f))
-        Checkbox(
+        MochiCheckbox(
             checked = provider.enabled,
             onCheckedChange = { onEdit(provider.copy(enabled = it)) },
         )
@@ -756,12 +750,13 @@ private fun ColumnScope.ProviderConfigureLiteRT(
                 modifier = Modifier.weight(1f),
                 singleLine = true,
             )
-            GlasmioButton(
+            MochiButton(
                 onClick = {
                     maxTokensInput = ""
                     vm.setMaxNumTokensOverride(null)
                 },
                 enabled = maxNumTokensOverride != null,
+                style = MochiButtonStyle.Tonal,
             ) {
                 Text(stringResource(R.string.local_llm_max_tokens_reset))
             }
@@ -790,7 +785,7 @@ private fun ColumnScope.ProviderConfigureLiteRT(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 provider.models.forEach { model ->
-                    GlasmioButton(onClick = { vm.deleteModel(model.modelId) }) {
+                    MochiButton(onClick = { vm.deleteModel(model.modelId) }, style = MochiButtonStyle.Tonal) {
                         Text(
                             text = stringResource(R.string.local_llm_delete_model) +
                                 if (provider.models.size > 1) " ${model.modelId}" else "",
@@ -828,7 +823,7 @@ private fun ColumnScope.ProviderConfigureLlamaCpp(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(id = R.string.setting_provider_page_enable), modifier = Modifier.weight(1f))
-        Checkbox(
+        MochiCheckbox(
             checked = provider.enabled,
             onCheckedChange = { onEdit(provider.copy(enabled = it)) },
         )
@@ -849,9 +844,10 @@ private fun ColumnScope.ProviderConfigureLlamaCpp(
     )
 
     // Install a GGUF the user already has on-device, via the storage file picker.
-    GlasmioButton(
+    MochiButton(
         onClick = { filePicker.launch(arrayOf("application/octet-stream")) },
         enabled = downloadProgress == null,
+        style = MochiButtonStyle.Tonal,
     ) {
         Text(stringResource(R.string.local_llm_llamacpp_import_action))
     }
@@ -982,20 +978,7 @@ private fun LlamaCppCatalogEntryCard(
                             else -> null
                         }
                         val label = labelRes?.let { stringResource(it) } ?: tag
-                        SuggestionChip(
-                            onClick = {},
-                            enabled = false,
-                            label = {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                disabledContainerColor = MaterialTheme.colorScheme.surface,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
+                        MochiChip(label = label, selected = false, enabled = false, onClick = {})
                     }
                 }
             }
@@ -1068,7 +1051,7 @@ private fun LiteRtCatalogEntryCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier
-                            .clip(MaterialTheme.shapes.small)
+                            .clip(MochiTheme.shapes.small)
                             .background(MaterialTheme.colorScheme.secondaryContainer)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     )
@@ -1096,20 +1079,7 @@ private fun LiteRtCatalogEntryCard(
                             else -> null
                         }
                         val label = labelRes?.let { stringResource(it) } ?: tag
-                        SuggestionChip(
-                            onClick = {},
-                            enabled = false,
-                            label = {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                disabledContainerColor = MaterialTheme.colorScheme.surface,
-                                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
+                        MochiChip(label = label, selected = false, enabled = false, onClick = {})
                     }
                 }
             }
@@ -1175,7 +1145,12 @@ private fun InstalledModelRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { renaming = false }) {
+            MochiButton(
+                onClick = { renaming = false },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.cancel))
             }
             Spacer(Modifier.weight(1f))
@@ -1213,9 +1188,12 @@ private fun InstalledModelRow(
                             color = MaterialTheme.colorScheme.error,
                         )
                         if (allowVisionRetry) {
-                            GlasmioButton(size = GlasmioButtonSize.Small,
+                            MochiButton(
                                 onClick = onRetryVision,
-                                ) {
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) {
                                 Text(
                                     stringResource(R.string.local_llm_vision_retry),
                                     style = MaterialTheme.typography.labelSmall,
@@ -1253,15 +1231,25 @@ private fun InstalledModelRow(
             title = { Text(stringResource(R.string.local_llm_delete_confirm_title)) },
             text = { Text(stringResource(R.string.local_llm_delete_confirm_message, model.displayName)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     confirmDelete = false
                     onDelete()
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.local_llm_delete))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmDelete = false }) {
+                MochiButton(
+                    onClick = { confirmDelete = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },
@@ -1301,9 +1289,10 @@ fun ColumnScope.LocalModelDownloadContent(provider: ProviderSetting) {
         ) {
             Text(stringResource(R.string.local_llm_install_url_action))
         }
-        GlasmioButton(
+        MochiButton(
             onClick = { vm.startDefaultDownload() },
             enabled = downloadProgress == null,
+            style = MochiButtonStyle.Tonal,
         ) {
             Text(stringResource(R.string.local_llm_download_default))
         }
@@ -1400,7 +1389,7 @@ fun ColumnScope.LocalModelDownloadContent(provider: ProviderSetting) {
         )
 
         if (hfSearchInProgress) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            MochiProgressBar(modifier = Modifier.fillMaxWidth())
         }
 
         val selectedRepoId = hfSelectedRepoId
@@ -1430,16 +1419,22 @@ fun ColumnScope.LocalModelDownloadContent(provider: ProviderSetting) {
                 }
             }
             if (hfSearchHasMore) {
-                GlasmioButton(
+                MochiButton(
                     onClick = vm::loadMoreHuggingFace,
                     enabled = !hfSearchInProgress,
                     modifier = Modifier.fillMaxWidth(),
+                    style = MochiButtonStyle.Tonal,
                 ) {
                     Text(stringResource(R.string.local_llm_hf_load_more))
                 }
             }
         } else {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { vm.clearHuggingFaceSelection() }) {
+            MochiButton(
+                onClick = { vm.clearHuggingFaceSelection() },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.local_llm_hf_back_to_results))
             }
             when (val filesResult = hfSelectedRepoFiles) {

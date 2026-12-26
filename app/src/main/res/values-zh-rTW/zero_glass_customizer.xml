@@ -1,26 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zero_glass_clear">柔和 0%</string>
-    <string name="zero_glass_regular">平衡</string>
-    <string name="zero_glass_frosted">極致強效 100%</string>
-    <string name="zero_glass_tinted">著色</string>
-    <string name="zero_glass_preview_calendar">行程</string>
-    <string name="zero_glass_preview_photos">相片</string>
-    <string name="zero_glass_preview_messages">訊息</string>
-    <string name="zero_glass_preview_description">捲動看看文字和色塊經過材質時的效果。</string>
-    <string name="zero_glass_preview_share">分享</string>
-    <string name="zero_glass_preview_next">分頁</string>
-    <string name="zero_glass_preview_search">搜尋</string>
-    <string name="zero_glass_preview_city">城市燈火</string>
-    <string name="zero_glass_preview_garden">庭院花園</string>
-    <string name="zero_glass_preview_reading">閱讀清單</string>
-    <string name="zero_glass_preview_ocean">海邊午後</string>
-    <string name="zero_glass_preview_weekend">週末計畫</string>
-    <string name="zero_glass_preview_notes">隨手筆記</string>
-    <string name="zero_glass_preview_stars">夜空星圖</string>
-    <string name="zero_glass_preview_collection">色彩收藏</string>
-    <string name="zero_glass_preview_travel">旅行手記</string>
-    <string name="zero_glass_preview_chat">車站見，路上小心。</string>
-    <string name="zero_glass_strength">液態玻璃強度 · %1$d%%</string>
     <string name="zero_glass_dynamic_accent">跟隨系統強調色</string>
 </resources>

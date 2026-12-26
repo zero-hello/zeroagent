@@ -1,7 +1,11 @@
 package me.rerere.zeroagent.ui.pages.home
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.shape.MochiCapsule
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import me.rerere.zeroagent.R
 import androidx.compose.ui.res.stringResource
@@ -20,13 +24,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
-import com.kyant.capsule.ContinuousCapsule
 import me.rerere.zeroagent.service.CronJobWorker
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,13 +46,13 @@ import me.rerere.zeroagent.data.repository.ScheduledJobRepository
 import me.rerere.zeroagent.data.repository.ScheduledJobRunRepository
 import me.rerere.zeroagent.service.CronJobScheduler
 import me.rerere.zeroagent.ui.components.ui.Switch
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet
 import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.GlossyBadge
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.mochi.AutomationActivityChart
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.GlossyBadge
+import me.rerere.zeroagent.ui.mochi.PanelKind
+import me.rerere.zeroagent.ui.mochi.RoutePanel
 import me.rerere.zeroagent.ui.pages.assistant.detail.NewAgentScheduleDialog
 import org.koin.compose.koinInject
 import java.time.ZoneId
@@ -85,17 +87,17 @@ internal fun commandCountdown(next: Long?, now: Long): String {
 @Composable
 internal fun CommandCard(
     modifier: Modifier,
-    shape: Shape = ContinuousCapsule,
+    shape: Shape = MochiCapsule,
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    ZeroGlassSurface(modifier, onClick = onClick,
-        shape = shape, role = GlassRole.Card, content = content)
+    RoutePanel(modifier, onClick = onClick,
+        shape = shape, role = PanelKind.Card, content = content)
 }
 
 @Composable
 internal fun TeamCreateCard(modifier: Modifier, onCreate: () -> Unit) {
-    CommandCard(modifier.heightIn(min = 154.dp), shape = ContinuousRoundedRectangle(22.dp), onClick = onCreate) {
+    CommandCard(modifier.heightIn(min = 154.dp), shape = mochiRoundedShape(22.dp), onClick = onCreate) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(ZeroIcons.Add, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.ui_create_expert), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
@@ -106,7 +108,7 @@ internal fun TeamCreateCard(modifier: Modifier, onCreate: () -> Unit) {
 @Composable
 internal fun TeamJoinCard(agentCount: Int, onCreateAgent: () -> Unit, onGroup: () -> Unit) {
     val enough = agentCount >= 2
-    CommandCard(Modifier.fillMaxWidth(), shape = ContinuousRoundedRectangle(22.dp), onClick = if (enough) onGroup else onCreateAgent) {
+    CommandCard(Modifier.fillMaxWidth(), shape = mochiRoundedShape(22.dp), onClick = if (enough) onGroup else onCreateAgent) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(ZeroIcons.Chat, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
@@ -122,7 +124,7 @@ internal fun TeamJoinCard(agentCount: Int, onCreateAgent: () -> Unit, onGroup: (
 internal fun CommandGroupModePicker(
     group: AgentGroup, saving: Boolean, onDismiss: () -> Unit, onSelect: (GroupMode) -> Unit,
 ) {
-    ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
+    ContentSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text(group.name, style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.ui_use_collaboration_mode_on_the_next_message), style = MaterialTheme.typography.bodySmall,
@@ -131,7 +133,7 @@ internal fun CommandGroupModePicker(
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = !saving) {
                     if (group.mode == mode) onDismiss() else onSelect(mode)
                 }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RadioButton(selected = group.mode == mode, onClick = null)
+                    MochiRadioButton(selected = group.mode == mode, onClick = null)
                     Text(mode.title)
                 }
             }
@@ -246,7 +248,13 @@ internal fun CommandSchedulePanel(
                     Text(next.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (next.enabled) commandCountdown(next.nextRunAtMs, now) else stringResource(R.string.chrome_paused), style = MaterialTheme.typography.bodySmall)
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small, enabled = next.enabled && !busy, onClick = { change(next, null) }) { Text(stringResource(R.string.ui_run_now)) }
+                MochiButton(
+                    enabled = next.enabled && !busy,
+                    onClick = { change(next, null) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.ui_run_now)) }
                 Switch(next.enabled, { if (!busy) change(next, it) })
             }
         } else if (agents.isNotEmpty()) {
@@ -261,7 +269,12 @@ internal fun CommandSchedulePanel(
         AnimatedVisibility(expanded && hasActivity) {
             Column {
                 if (starts.isNotEmpty()) AutomationActivityChart()
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { navigator.navigate(Screen.SettingScheduledJobs) }) { Text(stringResource(R.string.ui_all_scheduled_tasks_and_runs)) }
+                MochiButton(
+                    onClick = { navigator.navigate(Screen.SettingScheduledJobs) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.ui_all_scheduled_tasks_and_runs)) }
             }
         }
     }
@@ -310,13 +323,28 @@ internal fun CommandSchedulePicker(agents: List<Assistant>, onDismiss: () -> Uni
         CommandNewSchedule(owner, null, onDismiss, onFailure)
         return
     }
-    ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
+    ContentSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.ui_add_schedule_or_workflow), style = MaterialTheme.typography.titleLarge)
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onDismiss(); navigator.navigate(Screen.SettingWorkflows) }) { Text(stringResource(R.string.ui_create_workflow)) }
+            MochiButton(
+                onClick = { onDismiss(); navigator.navigate(Screen.SettingWorkflows) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.ui_create_workflow)) }
             Text(stringResource(R.string.ui_choose_an_expert_to_run_the_schedule), style = MaterialTheme.typography.titleSmall)
-            agents.forEach { agent -> GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selected = agent.id.toString() }) { Text(agent.name) } }
-            if (agents.isEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = onCreateAgent) { Text(stringResource(R.string.ui_create_expert)) }
+            agents.forEach { agent -> MochiButton(
+                onClick = { selected = agent.id.toString() },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(agent.name) } }
+            if (agents.isEmpty()) MochiButton(
+                onClick = onCreateAgent,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.ui_create_expert)) }
         }
     }
 }

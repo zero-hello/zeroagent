@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.workflow.ui
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -10,9 +11,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -97,7 +98,12 @@ fun WorkflowSecretsCard(vm: WorkflowsViewModel) {
                         name,
                         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     )
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { scope.launch { vm.deleteSecret(name) } }) {
+                    MochiButton(
+                        onClick = { scope.launch { vm.deleteSecret(name) } },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(
                             stringResource(R.string.setting_page_workflow_detail_secret_delete),
                             color = MaterialTheme.colorScheme.error,
@@ -107,9 +113,12 @@ fun WorkflowSecretsCard(vm: WorkflowsViewModel) {
                 }
             }
         }
-        GlasmioButton(size = GlasmioButtonSize.Small,
+        MochiButton(
             onClick = { showAdd = true },
-            ) {
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) {
             Text(
                 stringResource(R.string.setting_page_workflow_detail_secret_add),
                 style = MaterialTheme.typography.bodySmall,
@@ -169,15 +178,23 @@ private fun AddSecretDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = { onSave(name, value) },
                 enabled = nameOk && value.isNotEmpty(),
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.setting_page_workflow_detail_secret_save))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.setting_page_workflow_detail_secret_cancel))
             }
         },

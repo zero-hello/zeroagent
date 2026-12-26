@@ -1,15 +1,16 @@
 package me.rerere.zeroagent.ui.pages.developer
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
+
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -50,28 +51,23 @@ internal fun ToolInspector() {
             (tool.id.contains(q, true) || tool.name.contains(q, true) || tool.description.contains(q, true)) }
     }
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_registered_tools, entries.size), style = MaterialTheme.typography.titleMedium)
-    OutlinedTextField(query, { query = it; selected = null }, modifier = Modifier.fillMaxWidth(),
+    PreferenceField(query, { query = it; selected = null }, modifier = Modifier.fillMaxWidth(),
         singleLine = true, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_search_for_name_codename_or_function)) })
     var menu by remember { mutableStateOf(false) }
     Box {
-        GlasmioMenu(
-            expanded = menu, onExpandedChange = { menu = it },
-            itemCount = categories.size + 1,
-            backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-            keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+        AnchoredActions(
+            expanded = menu,
+            onExpandedChange = { menu = it },
             anchor = { toggle ->
-                GlasmioButton(onClick = { toggle() }) { Text("${category ?: "全部分類"} · ${visible.size}") }
+                MochiButton(onClick = { toggle() }, style = MochiButtonStyle.Tonal) { Text("${category ?: "全部分類"} · ${visible.size}") }
             },
         ) { _, _ ->
-            GlasmioMenuItem(
+            MochiListRow(
                 title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_categories, entries.size),
                 onClick = { category = null; menu = false; selected = null },
             )
             categories.forEach { (name, count) ->
-                GlasmioMenuItem(
-                    title = "$name · $count",
-                    onClick = { category = name; menu = false; selected = null },
-                )
+                MochiListRow(title = "$name · $count", onClick = { category = name; menu = false; selected = null })
             }
         }
     }
@@ -81,7 +77,7 @@ internal fun ToolInspector() {
         items(visible, key = { it.id }) { tool ->
             Column(Modifier.fillMaxWidth().clickable { selected = tool }.padding(vertical = 9.dp)) {
                 Text(tool.name, style = MaterialTheme.typography.labelLarge,
-                    color = if (selected?.id == tool.id) me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.accentOlive else MaterialTheme.colorScheme.onSurface)
+                    color = if (selected?.id == tool.id) me.rerere.zeroagent.ui.mochi.AppPalette.colors.accentOlive else MaterialTheme.colorScheme.onSurface)
                 Text("${tool.id} · ${tool.risk}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -106,9 +102,12 @@ private fun InspectTool(tool: RegistryTool) {
         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_tool_requires_permission_checks_in_a), style = MaterialTheme.typography.bodySmall)
         return
     }
-    OutlinedTextField(arguments, { arguments = it; result = "" }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_json_parameters)) }, modifier = Modifier.fillMaxWidth(),
+    PreferenceField(arguments, { arguments = it; result = "" }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_json_parameters)) }, modifier = Modifier.fillMaxWidth(),
         maxLines = 5, enabled = !running)
-    GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !running, onClick = {
+    MochiButton(
+        style = MochiButtonStyle.Filled,
+        enabled = !running,
+        onClick = {
         running = true
         scope.launch {
             try {
@@ -120,6 +119,7 @@ private fun InspectTool(tool: RegistryTool) {
             catch (_: Exception) { result = "執行失敗，請檢查工具需求與裝置狀態。" }
             finally { running = false }
         }
-    }) { Text(if (running) "測試中" else "執行唯讀測試") }
+    },
+    ) { Text(if (running) "測試中" else "執行唯讀測試") }
     if (result.isNotEmpty()) Text(redact(result), style = MaterialTheme.typography.bodySmall)
 }

@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import android.content.Context
 import android.text.format.Formatter
@@ -26,7 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.locallm.ModelInstall
 import me.rerere.zeroagent.data.files.FileFolders
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -82,7 +83,7 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
             null
         }
     }
-    ZeroAgentAlertDialog(
+    ActionDialog(
         onDismissRequest = onDismiss,
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_storage_overview)) },
         text = {
@@ -96,25 +97,53 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
                     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_app_cache, Formatter.formatFileSize(context, breakdown.cache)))
 
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmClear = true }, enabled = !clearing) {
+                MochiButton(
+                    onClick = { confirmClear = true },
+                    enabled = !clearing,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(if (clearing) "正在清理…" else "清除圖片快取")
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmPartial = true }, enabled = !clearing && (breakdown?.partial ?: 0L) > 0) {
+                MochiButton(
+                    onClick = { confirmPartial = true },
+                    enabled = !clearing && (breakdown?.partial ?: 0L) > 0,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_partial_model_downloads))
                 }
                 result?.let { Text(it) }
             }
         },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onManageModels) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_manage_models)) } },
+        confirmButton = { MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        dismissButton = { MochiButton(
+            onClick = onManageModels,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_manage_models)) } },
     )
-    if (confirmPartial) ZeroAgentAlertDialog(
+    if (confirmPartial) ActionDialog(
         onDismissRequest = { confirmPartial = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_delete_partial_model_downloads)) },
         text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_clearing_the_model_that_has_not)) },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmPartial = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        dismissButton = { MochiButton(
+            onClick = { confirmPartial = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+            MochiButton(
+                onClick = {
                 confirmPartial = false
                 clearing = true
                 result = null
@@ -135,17 +164,27 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
                         clearing = false
                     }
                 }
-            }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cleared)) }
+            },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cleared)) }
         },
     )
     if (confirmClear) {
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_image_cache)) },
             text = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clears_a_temporary_copy_of_a_network)) },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { confirmClear = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { MochiButton(
+                onClick = { confirmClear = false },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     confirmClear = false
                     clearing = true
                     result = null
@@ -166,7 +205,11 @@ internal fun StorageOverview(onDismiss: () -> Unit, onManageModels: () -> Unit) 
                             clearing = false
                         }
                     }
-                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cleared)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cleared)) }
             },
         )
     }

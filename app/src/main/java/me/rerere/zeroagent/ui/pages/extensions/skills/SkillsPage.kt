@@ -1,16 +1,18 @@
 package me.rerere.zeroagent.ui.pages.extensions.skills
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,19 +30,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.fillMaxHeight
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -60,9 +59,9 @@ import androidx.compose.ui.text.font.FontWeight
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.data.files.SkillFrontmatterParser
 import me.rerere.zeroagent.data.files.SkillMetadata
 import me.rerere.zeroagent.Screen
@@ -80,7 +79,7 @@ fun SkillsPage() {
     val navController = LocalNavController.current
     val vm = koinViewModel<SkillsVM>()
     val skills by vm.skills.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val toaster = LocalToaster.current
     val context = LocalContext.current
     val localizedResources = androidx.compose.ui.platform.LocalResources.current
@@ -91,8 +90,9 @@ fun SkillsPage() {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.skills_page_title)) },
+            MochiTitleBar(
+                title = stringResource(R.string.skills_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
                 actions = {
                     IconButton(onClick = { showCatalog = true }) {
@@ -102,8 +102,6 @@ fun SkillsPage() {
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         floatingActionButton = {
@@ -122,7 +120,7 @@ fun SkillsPage() {
                 }
             }
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
@@ -310,7 +308,7 @@ private fun FeaturedCatalogSheet(
     onInstall: (CatalogEntry, onResult: () -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+    val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
     var installing by remember { mutableStateOf<Set<String>>(emptySet()) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -395,7 +393,8 @@ private fun CatalogRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
             )
-            GlasmioButton(emphasis = GlassEmphasis.Prominent,
+            MochiButton(
+                style = MochiButtonStyle.Filled,
                 onClick = onInstall,
                 enabled = !installed && !installing,
                 modifier = Modifier
@@ -464,11 +463,9 @@ private fun SkillCard(
                 }
             }
             Box {
-                GlasmioMenu(
-                    expanded = menuExpanded, onExpandedChange = { menuExpanded = it },
-                    itemCount = 1,
-                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                AnchoredActions(
+                    expanded = menuExpanded,
+                    onExpandedChange = { menuExpanded = it },
                     anchor = { toggle ->
                         IconButton(onClick = { toggle() }) {
                             Icon(
@@ -478,13 +475,13 @@ private fun SkillCard(
                         }
                     },
                 ) { _, _ ->
-                    GlasmioMenuItem(
+                    MochiListRow(
                         title = stringResource(R.string.delete),
                         onClick = {
                             menuExpanded = false
                             onDelete()
                         },
-                        icon = {
+                        leading = {
                             Icon(
                                 imageVector = ZeroIcons.Trash,
                                 contentDescription = null,
@@ -541,15 +538,23 @@ private fun AddSkillDialog(
             )
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = { onConfirm(name, content) },
                 enabled = name.isNotBlank() && !nameError,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.skills_page_save))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.cancel)) }
         },
     )
 }
@@ -588,19 +593,21 @@ private fun ImportSkillDialog(
                 // Phase 19C — secondary action that defers to the screen-level file
                 // launcher. The dialog passes through; SkillsPage handles the SAF
                 // OpenDocument result and routes to the VM.
-                GlasmioButton(
+                MochiButton(
                     onClick = onPickFile,
                     enabled = !loading,
                     modifier = Modifier.fillMaxWidth(),
+                    style = MochiButtonStyle.Tonal,
                 ) {
                     Text(stringResource(R.string.skill_import_from_file_label))
                 }
                 // Batch entry point: the picker allows selecting several bundles at once and
                 // the VM reports back how many landed / failed.
-                GlasmioButton(
+                MochiButton(
                     onClick = onPickMultipleFiles,
                     enabled = !loading,
                     modifier = Modifier.fillMaxWidth(),
+                    style = MochiButtonStyle.Tonal,
                 ) {
                     Text(stringResource(R.string.skills_page_import_batch))
                 }
@@ -619,18 +626,27 @@ private fun ImportSkillDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = {
                     loading = true
                     onConfirm(url)
                 },
                 enabled = url.isNotBlank() && !loading,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.skills_page_import_confirm))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss, enabled = !loading) { Text(stringResource(R.string.cancel)) }
+            MochiButton(
+                onClick = onDismiss,
+                enabled = !loading,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

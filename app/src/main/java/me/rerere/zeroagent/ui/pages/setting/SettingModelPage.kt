@@ -1,11 +1,15 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
 
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import me.rerere.zeroagent.data.datastore.findProvider
 
 import me.rerere.zeroagent.data.datastore.findModelById
@@ -24,14 +28,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import me.rerere.zeroagent.ui.designsystem.ZeroSlider as Slider
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
+import ui.feice.mochi.basic.MochiSlider as Slider
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,7 +54,7 @@ import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.AutoCompactionThresholdMode
 import me.rerere.zeroagent.data.datastore.Settings
@@ -71,23 +72,23 @@ import kotlin.uuid.Uuid
 @Composable
 fun SettingModelPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val pagerState = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
     val paging = remember { androidx.compose.runtime.mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     Scaffold(
+        hasDock = true,
         containerColor = CustomColors.topBarColors.containerColor,
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_model_page_title)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_model_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         bottomBar = {
-            me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.targetPage, { index ->
+            me.rerere.zeroagent.ui.mochi.PageDock(pagerState.targetPage, { index ->
                 paging.value?.cancel()
                 paging.value = scope.launch { pagerState.scrollToPage(index) }
             },
@@ -96,7 +97,7 @@ fun SettingModelPage(vm: SettingVM = koinViewModel()) {
                 stringResource(R.string.model_persona_title) to io.github.neoruaa.glasmio.icons.SfSymbol.PersonFilled,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
     ) { scaffoldInsets ->
         val contentPadding = scaffoldInsets + PaddingValues(bottom = 40.dp)
         HorizontalPager(
@@ -138,9 +139,24 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
                 me.rerere.zeroagent.ui.pages.setting.components.ModelGenerationControls(selectedModel, selectedModel.findProvider(settings.providers)) { edited ->
                     vm.updateSettings { state -> state.copy(providers = state.providers.map { provider -> if (provider.models.any { it.id == edited.id }) provider.editModel(edited) else provider }) }
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.ModelTools(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_tools)) }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.ModelMemory(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_memory)) }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.ModelMcp(selectedModel.id.toString())) }) { Text(stringResource(R.string.zeroagent11_model_mcp)) }
+                MochiButton(
+                    onClick = { nav.navigate(Screen.ModelTools(selectedModel.id.toString())) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.zeroagent11_model_tools)) }
+                MochiButton(
+                    onClick = { nav.navigate(Screen.ModelMemory(selectedModel.id.toString())) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.zeroagent11_model_memory)) }
+                MochiButton(
+                    onClick = { nav.navigate(Screen.ModelMcp(selectedModel.id.toString())) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.zeroagent11_model_mcp)) }
             }
         }
         item {
@@ -370,7 +386,7 @@ private fun AutoCompactionSettingItem(
                 supportingContent = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.setting_model_page_auto_compaction_threshold_desc))
-                        GlasmioSegmentedControl(
+                        ChoiceSegments(
                             items = listOf(
                                 AutoCompactionThresholdMode.PERCENT to
                                     stringResource(R.string.setting_model_page_auto_compaction_mode_percent),

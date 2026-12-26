@@ -1,10 +1,10 @@
 package me.rerere.zeroagent.ui.components.ui
 
 import androidx.compose.foundation.text.KeyboardOptions
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as TextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable

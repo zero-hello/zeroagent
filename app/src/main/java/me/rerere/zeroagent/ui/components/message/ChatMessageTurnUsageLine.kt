@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.message
 
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,8 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,12 +35,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.usage.TurnFooter
 import me.rerere.zeroagent.data.usage.UsageCallView
 import me.rerere.zeroagent.data.usage.UsagePurpose
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import me.rerere.zeroagent.ui.motion.MotionVisibility
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import me.rerere.zeroagent.utils.formatNumber
@@ -66,7 +67,7 @@ internal fun TurnUsageLine(
     modifier: Modifier = Modifier,
 ) {
     val usage = footer.usage
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier.padding(horizontal = 4.dp)) {
         if (usage == null) {
@@ -89,7 +90,7 @@ internal fun TurnUsageLine(
             contentAlignment = Alignment.CenterStart,
         ) {
             Row(
-                Modifier.border(1.dp, colors.borderSubtle, CircleShape)
+                Modifier.border(1.dp, colors.borderSubtle, MochiCapsule)
                     .padding(horizontal = 9.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -102,7 +103,7 @@ internal fun TurnUsageLine(
         MotionVisibility(visible = expanded) {
             Column(
                 Modifier.widthIn(max = 360.dp).fillMaxWidth()
-                    .background(colors.surface, RoundedCornerShape(12.dp)).padding(12.dp),
+                    .background(colors.surface, mochiRoundedShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 UsageMetric(stringResource(R.string.stats_page_ledger_summary_calls), usage.callCount.toString())
@@ -130,7 +131,7 @@ internal fun TurnUsageLine(
 
 @Composable
 private fun UsageMetric(label: String, value: String) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -175,7 +176,7 @@ private fun formatElapsed(ms: Long): String {
 @Composable
 private fun UsageCallSection(call: UsageCallView) {
     Text(stringResource(usagePurposeLabel(call.purpose)), Modifier.padding(top = 8.dp),
-        color = ZeroTheme.colors.textPrimary, style = MaterialTheme.typography.labelMedium)
+        color = AppPalette.colors.textPrimary, style = MaterialTheme.typography.labelMedium)
     UsageMetric(stringResource(R.string.accessibility_input_tokens), call.inputTokens.formatNumber())
     UsageMetric(stringResource(R.string.accessibility_output_tokens), call.outputTokens.formatNumber())
     if (call.cachedTokensReported && call.cachedTokens > 0) {

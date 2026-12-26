@@ -1,0 +1,213 @@
+package me.rerere.zeroagent.ui.mochiui
+
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.io.File
+import me.rerere.zeroagent.Screen
+import me.rerere.zeroagent.data.usage.TurnFooter
+import me.rerere.zeroagent.data.usage.TurnUsageView
+import me.rerere.zeroagent.data.usage.UsageCallView
+import me.rerere.zeroagent.data.usage.UsagePurpose
+import me.rerere.zeroagent.R
+import me.rerere.zeroagent.data.datastore.Settings
+import me.rerere.zeroagent.ui.context.LocalSettings
+import me.rerere.zeroagent.ui.components.ai.ComposerPanelLayout
+import me.rerere.zeroagent.ui.components.ai.ComposerToolRow
+import me.rerere.zeroagent.ui.components.message.TurnUsageLine
+import me.rerere.zeroagent.ui.components.ui.UpdateInstallDialog
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.junit.Test
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [35], qualifiers = "zh-rTW-w393dp-h800dp-mdpi")
+class MochiScreenshotTest {
+    private val compose = createMochiComposeRule()
+    @get:Rule val rules = withMochiTestActivity(compose)
+
+    @Test
+    fun usageAtPhoneWidth() = renderUsage(dark = true, name = "usage-dark")
+
+    @Test
+    @Config(qualifiers = "en-w320dp-h560dp-mdpi")
+    fun usageOnNarrowWindowWithLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        renderUsage(dark = false, name = "usage-light-narrow")
+    }
+
+    @Test
+    fun toolPanelUsesOneScrollRegionAndKeepsMediaOrder() {
+        var selected = ""
+        compose.setContent {
+            me.rerere.zeroagent.ui.mochi.AppStyle(isDark = true) {
+                Box(Modifier.fillMaxSize().background(AppPalette.colors.background).padding(12.dp),
+                    contentAlignment = Alignment.BottomCenter) {
+                    ComposerPanelLayout(
+                        onPickImage = { selected = "image" },
+                        onTakePic = { selected = "camera" },
+                        onPickFile = { selected = "attachment" },
+                        modifier = Modifier.heightIn(max = 390.dp).background(AppPalette.colors.surface),
+                    ) {
+                        listOf("影片", "音訊", "語音模式", "模型", "搜尋服務", "擴充功能", "壓縮歷史", "全螢幕編輯").forEach { label ->
+                            ComposerToolRow(ZeroIcons.Video, label, onClick = { selected = label })
+                        }
+                    }
+                }
+            }
+        }
+        val image = compose.onNodeWithText("圖片").assertIsDisplayed()
+        val camera = compose.onNodeWithText("相機").assertIsDisplayed()
+        val attachment = compose.onNodeWithText("附件").assertIsDisplayed()
+        check(image.fetchSemanticsNode().boundsInRoot.left < camera.fetchSemanticsNode().boundsInRoot.left)
+        check(camera.fetchSemanticsNode().boundsInRoot.left < attachment.fetchSemanticsNode().boundsInRoot.left)
+        camera.performClick()
+        check(selected == "camera")
+        capture("composer-tools-dark")
+        compose.onNodeWithText("全螢幕編輯").performScrollTo().assertIsDisplayed().performClick()
+        check(selected == "全螢幕編輯")
+        capture("composer-tools-scrolled-dark")
+    }
+
+    @Test
+    fun composerPanelAtPhoneWidth() = renderComposerPanel(dark = true, name = "composer-dark")
+
+    @Test
+    @Config(qualifiers = "zh-rTW-w320dp-h560dp-mdpi")
+    fun composerPanelOnNarrowWindow() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        renderComposerPanel(dark = false, name = "composer-light-narrow")
+    }
+
+    @Test
+    fun updateReadyDialog() {
+        var installs = 0
+        compose.setContent {
+            me.rerere.zeroagent.ui.mochi.AppStyle(isDark = true) {
+                CompositionLocalProvider(LocalSettings provides Settings()) {
+                    UpdateInstallDialog(
+                        version = "2.6.1", changelog = "更新檔已通過完整性檢查。",
+                        ready = true, downloading = false, transfer = null,
+                        onInstall = { installs++ }, onDismiss = {},
+                    )
+                }
+            }
+        }
+        val context = compose.activity
+        compose.onNodeWithText(context.getString(R.string.update_apk_ready)).assertIsDisplayed()
+        val install = compose.onNodeWithText(context.getString(R.string.update_install_ready_apk))
+        install.assertIsDisplayed()
+        capture("update-ready-dark", includeDialog = true)
+        install.performClick()
+        compose.runOnIdle { check(installs == 1) }
+    }
+
+    private fun renderComposerPanel(dark: Boolean, name: String) {
+        var imagePicks = 0
+        compose.setContent {
+            me.rerere.zeroagent.ui.mochi.AppStyle(isDark = dark) {
+                Box(Modifier.fillMaxSize().background(AppPalette.colors.background).padding(12.dp), contentAlignment = Alignment.BottomCenter) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+                        color = AppPalette.colors.surface, border = BorderStroke(1.dp, AppPalette.colors.borderSubtle),
+                    ) {
+                        ComposerPanelLayout(onPickImage = { imagePicks++ }, onTakePic = {}, onPickFile = {}, modifier = Modifier.heightIn(max = 530.dp)) {
+                            ComposerToolRow(ZeroIcons.Video, stringResource(R.string.video), onClick = {})
+                            ComposerToolRow(ZeroIcons.Wave, stringResource(R.string.audio), onClick = {})
+                            ComposerToolRow(ZeroIcons.Mic, stringResource(R.string.chat_page_voice_title), onClick = {})
+                            ComposerToolRow(ZeroIcons.Brain, stringResource(R.string.chat_page_input_model_label), status = "OpenAI: GPT", onClick = {})
+                            ComposerToolRow(ZeroIcons.Search, stringResource(R.string.chat_page_input_search_label), onClick = {})
+                            ComposerToolRow(ZeroIcons.Puzzle, stringResource(R.string.assistant_page_tab_extensions), onClick = {})
+                            ComposerToolRow(ZeroIcons.Box, stringResource(R.string.chat_page_compress_context), subtitle = stringResource(R.string.chat_page_compress_context_desc), onClick = {})
+                        }
+                    }
+                }
+            }
+        }
+        val context = compose.activity
+        val image = compose.onNodeWithText(context.getString(R.string.mochiui_media_images))
+        image.assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.mochiui_media_camera)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.mochiui_media_attachment)).assertIsDisplayed()
+        capture(name)
+        image.performClick()
+        compose.runOnIdle { check(imagePicks == 1) }
+    }
+
+    private fun renderUsage(dark: Boolean, name: String) {
+        val main = call(UsagePurpose.MAIN, 35_600, 35, 32_000, 1_750)
+        val tool = call(UsagePurpose.TOOL_LOOP, 36_500, 339, 34_000, 2_588)
+        val usage = TurnUsageView(listOf(main, tool), 72_100L, 374L, 66_000L, 72_100L, true, null, null)
+        compose.setContent {
+            me.rerere.zeroagent.ui.mochi.AppStyle(isDark = dark) {
+                Box(Modifier.fillMaxSize().background(AppPalette.colors.background).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    TurnUsageLine(TurnFooter(usage, 10_000L, 27_100L, running = false))
+                }
+            }
+        }
+        val toggle = compose.onNode(hasClickAction() and hasText("tok/s", substring = true))
+        toggle.assertIsDisplayed()
+        capture("$name-collapsed")
+        toggle.performClick()
+
+        capture("$name-expanded")
+        val speed = compose.onNodeWithText("131 tok/s")
+        if (name.contains("narrow")) {
+            speed.performScrollTo().assertIsDisplayed()
+            capture("$name-expanded-scrolled")
+            toggle.performScrollTo()
+        } else {
+            speed.assertIsDisplayed()
+        }
+        toggle.performClick()
+        compose.onNodeWithText("131 tok/s").assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun capture(name: String, includeDialog: Boolean = false) {
+        val output = System.getProperty("zeroagent.screenshot.dir") ?: return
+        val target = File(output, "$name.png")
+        require(target.isAbsolute) { "Use an absolute screenshot output directory" }
+        check(target.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
+        if (includeDialog) captureScreenRoboImage(target.absolutePath)
+        else compose.onRoot().captureRoboImage(target.absolutePath)
+        check(target.isFile && target.length() > 0) { "No PNG produced at $target" }
+    }
+
+    private fun call(purpose: UsagePurpose, input: Int, output: Int, cached: Int, latency: Long) =
+        UsageCallView(purpose.name, input, output, cached, true, null, null, latency, true, 10_000L)
+}

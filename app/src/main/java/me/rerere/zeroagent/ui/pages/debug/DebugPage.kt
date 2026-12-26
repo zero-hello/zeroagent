@@ -1,8 +1,12 @@
 package me.rerere.zeroagent.ui.pages.debug
 
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
 
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 
 
 import androidx.compose.foundation.background
@@ -22,13 +26,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
+import ui.feice.mochi.basic.MochiButton as Button
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +48,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.launch
 import me.rerere.common.android.Logging
 import me.rerere.zeroagent.data.model.Avatar
@@ -68,11 +71,12 @@ fun DebugPage(vm: DebugVM = koinViewModel()) {
     val context = LocalContext.current
     Scaffold(
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = "Debug Mode",
-                navigation = {
+                navigationIcon = {
                     BackButton()
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         }
     ) { contentPadding ->
@@ -82,7 +86,7 @@ fun DebugPage(vm: DebugVM = koinViewModel()) {
                 .fillMaxSize()
                 .padding(contentPadding)
         ) {
-            GlasmioSegmentedControl(
+            ChoiceSegments(
                 items = listOf(
                     0 to "Main",
                     1 to "Colors",
@@ -217,7 +221,7 @@ private fun MainPage(vm: DebugVM) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_create_a_chat_with_1_024_messages))
         }
 
-        HorizontalDivider()
+        MochiHorizontalDivider()
 
         Text("Launch Stats", style = MaterialTheme.typography.labelMedium)
 
@@ -385,7 +389,7 @@ private fun ColorsPage() {
 
 @Composable
 private fun ColorTokenItem(name: String, color: Color) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = mochiRoundedShape(8.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -399,9 +403,9 @@ private fun ColorTokenItem(name: String, color: Color) {
             modifier = Modifier
                 .height(40.dp)
                 .weight(1f)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(mochiRoundedShape(4.dp))
                 .background(color)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, mochiRoundedShape(4.dp))
         )
         Column(modifier = Modifier.weight(2f)) {
             Text(name, style = MaterialTheme.typography.bodyMedium)

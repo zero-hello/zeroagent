@@ -1,14 +1,23 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import app.zeroagent.mochi.mochiRoundedShape
+
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
-import me.rerere.zeroagent.ui.designsystem.ZeroToast
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.Notice
+import ui.feice.mochi.basic.MochiIconButton as IconButton
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import android.Manifest
 import android.os.Build
@@ -27,21 +36,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.getCurrentChatModel
 import me.rerere.zeroagent.data.datastore.findModelById
 import me.rerere.zeroagent.ui.components.ai.ReasoningButton
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,9 +85,9 @@ import me.rerere.zeroagent.data.repository.ScheduledJobRunRepository
 import me.rerere.zeroagent.data.repository.ensurePrimaryAgentChat
 import me.rerere.zeroagent.service.CronJobScheduler
 import me.rerere.zeroagent.ui.components.ai.matchesPickerType
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.AutomationActivityChart
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarContent
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.AutomationActivityChart
 import me.rerere.zeroagent.ui.pages.chat.ChatSharedFilesSheet
 import org.koin.compose.koinInject
 
@@ -163,8 +167,9 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
         snackbarHost = { me.rerere.zeroagent.ui.components.ui.TopSnackbar(snackbar) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(section?.title?.let { stringResource(it) } ?: stringResource(R.string.agent_profile_title)) },
+            MochiTitleBar(
+                title = section?.title?.let { stringResource(it) } ?: stringResource(R.string.agent_profile_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     IconButton(onClick = ::back) { Icon(ZeroIcons.Back, stringResource(R.string.agent_profile_back)) }
                 },
@@ -183,8 +188,13 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                 null -> {
                     item {
                         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            ZeroFlowAvatar(agent.name, agent.avatar, Modifier.size(84.dp), onUpdate = { avatar -> update { it.copy(avatar = avatar) } })
-                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { editName = true }) {
+                            AgentAvatarContent(agent.name, agent.avatar, Modifier.size(84.dp), onUpdate = { avatar -> update { it.copy(avatar = avatar) } })
+                            MochiButton(
+                                onClick = { editName = true },
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) {
                                 Text(agent.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -192,12 +202,12 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     item {
                         ProfileCard {
                             ProfileSection.entries.forEachIndexed { index, entry ->
-                                if (index > 0) HorizontalDivider(Modifier.padding(start = 52.dp))
+                                if (index > 0) MochiHorizontalDivider(Modifier.padding(start = 52.dp))
                                 if (entry == ProfileSection.Model) {
                                     ProfileRow(ZeroIcons.Folder, stringResource(R.string.agent_profile_shared_files)) {
                                         showSharedFiles = true
                                     }
-                                    HorizontalDivider(Modifier.padding(start = 52.dp))
+                                    MochiHorizontalDivider(Modifier.padding(start = 52.dp))
                                 }
                                 ProfileRow(entry.icon, stringResource(entry.title)) {
                                     section = entry
@@ -210,7 +220,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                             ProfileRow(ZeroIcons.Pin, stringResource(if (state.primaryChatAgentId == id) R.string.agent_profile_primary_selected else R.string.agent_profile_primary)) {
                                 act { settings.update { it.copy(primaryChatAgentId = id) } }
                             }
-                            HorizontalDivider(Modifier.padding(start = 52.dp))
+                            MochiHorizontalDivider(Modifier.padding(start = 52.dp))
                             ProfileRow(ZeroIcons.Trash, stringResource(R.string.agent_profile_delete), destructive = true) { delete = true }
                         }
                     }
@@ -218,10 +228,14 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                 ProfileSection.Instructions -> item {
                     val extraPrompt = remember(agent.systemPrompt) { agent.systemPrompt.withoutFactoryPrompt() }
                     var instructions by rememberSaveable(id.toString(), extraPrompt) { mutableStateOf(extraPrompt) }
-                    OutlinedTextField(instructions, { instructions = it.take(12000) }, Modifier.fillMaxWidth(),
+                    PreferenceField(instructions, { instructions = it.take(12000) }, Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(R.string.extra_prompt_placeholder)) },
                         label = { Text(stringResource(R.string.agent_profile_instructions)) }, minLines = 5, maxLines = 12)
-                    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { update { it.copy(systemPrompt = instructions) } }, enabled = instructions != extraPrompt) {
+                    MochiButton(
+                        style = MochiButtonStyle.Filled,
+                        onClick = { update { it.copy(systemPrompt = instructions) } },
+                        enabled = instructions != extraPrompt,
+                    ) {
                         Text(stringResource(R.string.agent_profile_save))
                     }
                 }
@@ -234,7 +248,7 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     }
                     val memoryFlow = remember(id) { memories.getMemoriesOfAssistantFlow(id.toString()) }
                     val records by memoryFlow.collectAsStateWithLifecycle(emptyList())
-                    GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { editMemory = null to "" }) { Text(stringResource(R.string.agent_profile_memory_new)) }
+                    MochiButton(style = MochiButtonStyle.Filled, onClick = { editMemory = null to "" }) { Text(stringResource(R.string.agent_profile_memory_new)) }
                     if (records.isEmpty()) Text(stringResource(R.string.agent_profile_memory_empty), Modifier.padding(vertical = 12.dp))
                     records.forEach { record ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -248,9 +262,14 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                 ProfileSection.Automations -> {
                     item("automation-activity") { AutomationActivityChart(agentId = id.toString()) }
                     item {
-                        GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { createSchedule = true }) { Text(stringResource(R.string.agent_profile_automation_new)) }
+                        MochiButton(style = MochiButtonStyle.Filled, onClick = { createSchedule = true }) { Text(stringResource(R.string.agent_profile_automation_new)) }
                         if (!notificationsGranted) {
-                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                            MochiButton(
+                                onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) {
                                 Text(stringResource(R.string.agent_profile_allow_notifications))
                             }
                         }
@@ -340,7 +359,8 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
     if (delete) AlertDialog(
         onDismissRequest = { delete = false }, title = { Text(stringResource(R.string.agent_profile_delete)) },
         text = { Text(stringResource(R.string.agent_profile_delete_body, agent.name)) },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+        confirmButton = { MochiButton(
+            onClick = {
             act {
                 jobs.getAll().filter { it.assistantId == id.toString() }.forEach { job ->
                     jobs.deleteById(job.id)
@@ -353,8 +373,17 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                 onBack()
             }
             delete = false
-        }) { Text(stringResource(R.string.agent_profile_remove), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { delete = false }) { Text(stringResource(R.string.agent_profile_cancel)) } },
+        },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(R.string.agent_profile_remove), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { MochiButton(
+            onClick = { delete = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(R.string.agent_profile_cancel)) } },
     )
     if (createSchedule || editingSchedule != null) {
         val original = editingSchedule
@@ -376,7 +405,12 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     job.prompt?.let { Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                    if (job.mode == "llm") GlasmioButton(size = GlasmioButtonSize.Small, onClick = { editingSchedule = job; selectedJob = null }) {
+                    if (job.mode == "llm") MochiButton(
+                        onClick = { editingSchedule = job; selectedJob = null },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.agent_profile_edit_automation))
                     }
                     Text(stringResource(R.string.agent_profile_automation_history))
@@ -405,14 +439,24 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
                     }
                 }
             },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { act { scheduler.triggerNow(job.id); selectedJob = null } }) {
+            confirmButton = { MochiButton(
+                onClick = { act { scheduler.triggerNow(job.id); selectedJob = null } },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.agent_profile_automation_test))
             } },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { act {
+            dismissButton = { MochiButton(
+                onClick = { act {
                 jobs.deleteById(job.id)
                 scheduler.cancelIncludingManual(job.id)
                 selectedJob = null
-            } }) { Text(stringResource(R.string.agent_profile_remove), color = MaterialTheme.colorScheme.error) } },
+            } },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.agent_profile_remove), color = MaterialTheme.colorScheme.error) } },
         )
     }
 }
@@ -420,8 +464,8 @@ internal fun ChatAgentProfilePage(rawId: String, onBack: () -> Unit) {
 
 @Composable
 private fun ProfileCard(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Surface(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+    val shape = mochiRoundedShape(22.dp)
+    MochiSurface(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
         shape = shape, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column { content() }
     }
@@ -443,9 +487,18 @@ private fun ProfileRow(icon: ImageVector, name: String, checked: Boolean = false
 private fun ProfileTextDialog(title: Int, value: String, limit: Int, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(value) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(title)) },
-        text = { OutlinedTextField(text, { text = it.take(limit) }, singleLine = limit <= 80) },
-        confirmButton = { GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = text.isNotBlank(), onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.agent_profile_save)) } },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.agent_profile_cancel)) } })
+        text = { PreferenceField(text, { text = it.take(limit) }, singleLine = limit <= 80) },
+        confirmButton = { MochiButton(
+            style = MochiButtonStyle.Filled,
+            enabled = text.isNotBlank(),
+            onClick = { onSave(text.trim()) },
+        ) { Text(stringResource(R.string.agent_profile_save)) } },
+        dismissButton = { MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(R.string.agent_profile_cancel)) } })
 }
 
 @Composable
@@ -466,15 +519,16 @@ internal fun NewAgentScheduleDialog(
         title = { Text(stringResource(if (original == null) R.string.agent_profile_automation_new else R.string.agent_profile_edit_automation)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it.take(80) }, label = { Text(stringResource(R.string.agent_profile_name)) }, singleLine = true)
+                PreferenceField(title, { title = it.take(80) }, label = { Text(stringResource(R.string.agent_profile_name)) }, singleLine = true)
                 kindOptions.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { (value, label) ->
-                            GlasmioButton(
+                            MochiButton(
                                 onClick = { if (kind != value) { kind = value; time = ""; invalid = false } },
                                 modifier = Modifier.semantics { this.selected = kind == value },
-                                emphasis = if (kind == value) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                                size = GlasmioButtonSize.Small,
+                                style = if (kind == value) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
                             ) { Text(stringResource(label)) }
                         }
                     }
@@ -485,16 +539,25 @@ internal fun NewAgentScheduleDialog(
                     "once" -> "2027-01-01T08:30:00+08:00"
                     else -> "08:30"
                 }
-                OutlinedTextField(time, { time = it; invalid = false }, label = { Text(stringResource(R.string.agent_run_time)) }, placeholder = { Text(example) }, isError = invalid, singleLine = true,
+                PreferenceField(time, { time = it; invalid = false }, label = { Text(stringResource(R.string.agent_run_time)) }, placeholder = { Text(example) }, isError = invalid, singleLine = true,
                     supportingText = if (invalid) { { Text(stringResource(R.string.agent_profile_timing_invalid)) } } else null)
-                OutlinedTextField(prompt, { prompt = it.take(4000) }, label = { Text(stringResource(R.string.agent_profile_automation_prompt)) }, maxLines = 3)
+                PreferenceField(prompt, { prompt = it.take(4000) }, label = { Text(stringResource(R.string.agent_profile_automation_prompt)) }, maxLines = 3)
             }
         },
-        confirmButton = { GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = title.isNotBlank() && time.isNotBlank() && prompt.isNotBlank(), onClick = {
+        confirmButton = { MochiButton(
+            style = MochiButtonStyle.Filled,
+            enabled = title.isNotBlank() && time.isNotBlank() && prompt.isNotBlank(),
+            onClick = {
             runCatching { createAgentScheduledJob(id, title, kind, time.trim(), prompt) }
                 .onSuccess(onSave).onFailure { invalid = true }
-        }) { Text(stringResource(R.string.agent_profile_save)) } },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(stringResource(R.string.agent_profile_cancel)) } })
+        },
+        ) { Text(stringResource(R.string.agent_profile_save)) } },
+        dismissButton = { MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(R.string.agent_profile_cancel)) } })
 }
 
 private fun agentScheduleForm(job: ScheduledJobEntity?): Pair<String, String> {

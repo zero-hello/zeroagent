@@ -1,5 +1,6 @@
 package me.rerere.zeroagent.ui.components.webview
 
+import ui.feice.mochi.basic.MochiProgressBar
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.util.Log
@@ -13,7 +14,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -190,8 +190,8 @@ fun WebView(
 
         // Loading Progress Indicator
         if (state.isLoading) {
-            LinearProgressIndicator(
-                progress = { state.loadingProgress },
+            MochiProgressBar(
+                progress = state.loadingProgress,
                 modifier = Modifier.fillMaxWidth()
             )
         }

@@ -1,14 +1,15 @@
 package me.rerere.zeroagent.ui.pages.chat
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.RichListRow
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +24,7 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.util.HttpException
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.datastore.findProvider
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 import java.io.IOException
 
 internal data class FallbackModel(val model: Model, val provider: ProviderSetting)
@@ -46,11 +47,16 @@ internal fun canSuggestFallback(error: Throwable): Boolean = generateSequence(er
 @Composable
 internal fun FallbackSettings(model: Model, settings: Settings, onUpdate: (Set<String>) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models, model.generation.fallbackModelIds.size)) }
+    MochiButton(
+        onClick = { open = true },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models, model.generation.fallbackModelIds.size)) }
     if (!open) return
     val candidates = remember(model, settings.providers) { fallbackCandidates(model, settings) }
     var selected by remember(model.id) { mutableStateOf(model.generation.fallbackModelIds) }
-    ZeroAgentAlertDialog(
+    ActionDialog(
         onDismissRequest = { open = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_a_backup_model)) },
         text = {
@@ -59,18 +65,28 @@ internal fun FallbackSettings(model: Model, settings: Settings, onUpdate: (Set<S
                 if (candidates.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_other_chat_models_are_enabled))
                 candidates.forEach { item ->
                     val id = item.model.id.toString()
-                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                    RichListRow(
                         titleContent = { Text(item.model.displayName.ifBlank { item.model.modelId }) },
                         subtitleContent = { Text(item.provider.name) },
-                        trailing = { Checkbox(checked = id in selected, onCheckedChange = {
+                        trailing = { MochiCheckbox(checked = id in selected, onCheckedChange = {
                             selected = if (it) selected + id else selected - id
                         }) },
                     )
                 }
             }
         },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { onUpdate(selected.intersect(candidates.map { it.model.id.toString() }.toSet())); open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save)) } },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        confirmButton = { MochiButton(
+            onClick = { onUpdate(selected.intersect(candidates.map { it.model.id.toString() }.toSet())); open = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_save)) } },
+        dismissButton = { MochiButton(
+            onClick = { open = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }
 
@@ -82,34 +98,64 @@ internal fun FallbackModelButton(current: Model, settings: Settings, hasAttachme
     if (candidates.isEmpty()) return
     var open by remember(current.id) { mutableStateOf(false) }
     var selection by remember(current.id) { mutableStateOf<FallbackModel?>(null) }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models_37)) }
-    if (open) ZeroAgentAlertDialog(
+    MochiButton(
+        onClick = { open = true },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_backup_models_37)) }
+    if (open) ActionDialog(
         onDismissRequest = { open = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_backup_model)) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
                 candidates.forEach { item ->
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false; selection = item }) {
+                    MochiButton(
+                        onClick = { open = false; selection = item },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text("${item.model.displayName.ifBlank { item.model.modelId }} · ${item.provider.name}")
                     }
                 }
             }
         },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        confirmButton = { MochiButton(
+            onClick = { open = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
     selection?.let { item ->
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = { selection = null },
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_to, item.provider.name)) },
             text = {
                 val data = if (hasAttachments) "對話、適用的背景資料和附件" else "對話和適用的背景資料"
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_when_you_continue_will_be_sent_to, data, item.provider.name))
             },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selection = null; onSwitch(item.model, true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_and_continue)) } },
+            confirmButton = { MochiButton(
+                onClick = { selection = null; onSwitch(item.model, true) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_and_continue)) } },
             dismissButton = {
                 androidx.compose.foundation.layout.Row {
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selection = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selection = null; onSwitch(item.model, false) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_only)) }
+                    MochiButton(
+                        onClick = { selection = null },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
+                    MochiButton(
+                        onClick = { selection = null; onSwitch(item.model, false) },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_switch_only)) }
                 }
             },
         )

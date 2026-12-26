@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.lab
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,8 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.Checkbox
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +40,7 @@ internal fun ReplyContextDialog(
                 if (onRetry != null && snapshot.entries.isNotEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_items_to_be_skipped_re), style = MaterialTheme.typography.bodyMedium)
                 snapshot.entries.forEach { entry ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (onRetry != null) Checkbox(entry.key in excluded, { checked ->
+                        if (onRetry != null) MochiCheckbox(entry.key in excluded, { checked ->
                             excluded = if (checked) excluded + entry.key else excluded - entry.key
                         })
                         Column {
@@ -51,9 +52,25 @@ internal fun ReplyContextDialog(
             }
         },
         confirmButton = {
-            if (onRetry != null && snapshot.entries.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, enabled = excluded.isNotEmpty(), onClick = { onRetry(excluded) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_skip_and_regenerate)) }
-            else GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
+            if (onRetry != null && snapshot.entries.isNotEmpty()) MochiButton(
+                enabled = excluded.isNotEmpty(),
+                onClick = { onRetry(excluded) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_skip_and_regenerate)) }
+            else MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) }
         },
-        dismissButton = { if (onRetry != null && snapshot.entries.isNotEmpty()) GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+        dismissButton = { if (onRetry != null && snapshot.entries.isNotEmpty()) MochiButton(
+            onClick = onDismiss,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
     )
 }

@@ -1,10 +1,13 @@
 package me.rerere.zeroagent.ui.pages.gettingstarted
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import app.zeroagent.mochi.mochiRoundedShape
 
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -12,7 +15,6 @@ import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
 import androidx.core.app.ActivityCompat
-import androidx.compose.material3.OutlinedTextField
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import me.rerere.zeroagent.ui.components.ui.UserContactAvatar
@@ -37,8 +39,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,13 +70,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
-import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
+import me.rerere.zeroagent.ui.mochi.ZeroAgentMark
 import androidx.compose.ui.text.style.TextAlign
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentBlue
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentMint
-import me.rerere.zeroagent.ui.designsystem.ZeroAccentLavender
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import me.rerere.zeroagent.ui.mochi.ZeroAccentBlue
+import me.rerere.zeroagent.ui.mochi.ZeroAccentMint
+import me.rerere.zeroagent.ui.mochi.ZeroAccentLavender
 import kotlinx.coroutines.delay
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -90,8 +90,8 @@ import me.rerere.zeroagent.data.datastore.verifiedChatModel
 import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.ensurePrimaryAgentChat
 import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.designsystem.ZeroMessageBlue
-import me.rerere.zeroagent.ui.designsystem.ZeroOnAccentBlue
+import me.rerere.zeroagent.ui.mochi.ZeroMessageBlue
+import me.rerere.zeroagent.ui.mochi.ZeroOnAccentBlue
 import me.rerere.zeroagent.ui.hooks.readStringPreference
 import me.rerere.zeroagent.ui.hooks.writeBooleanPreference
 import me.rerere.zeroagent.ui.hooks.writeStringPreference
@@ -275,8 +275,13 @@ internal fun ThreeStepOnboarding(
             .padding(top = bannerHeight).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (step == 3) GlasmioButton(size = GlasmioButtonSize.Small,
-            modifier = Modifier.align(Alignment.End), enabled = !saving && !settings.init, onClick = onSkip,
+        if (step == 3) MochiButton(
+            modifier = Modifier.align(Alignment.End),
+            enabled = !saving && !settings.init,
+            onClick = onSkip,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
         ) { Text(stringResource(R.string.zero_setup_skip)) }
         val heading = when (step) {
             0 -> R.string.zero_setup_welcome
@@ -312,11 +317,11 @@ internal fun ThreeStepOnboarding(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 UserContactAvatar(Modifier.padding(vertical = 20.dp).size(120.dp), editable = true)
-                OutlinedTextField(
+                PreferenceField(
                     value = nickname,
                     onValueChange = onNickname,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = ContinuousRoundedRectangle(24.dp),
+                    shape = mochiRoundedShape(24.dp),
                     label = { Text(stringResource(R.string.agent_hub_name)) },
                     singleLine = true,
                 )
@@ -351,7 +356,7 @@ internal fun ThreeStepOnboarding(
                         stringResource(R.string.provider_reply_success, model.displayName, latency)
                     } else stringResource(R.string.zero_setup_unverified)
                     Column(
-                        Modifier.fillMaxWidth().clip(ContinuousRoundedRectangle(20.dp)).background(palette.surfaceContainer)
+                        Modifier.fillMaxWidth().clip(mochiRoundedShape(20.dp)).background(palette.surfaceContainer)
                             .clickable { onProvider(provider.id) }.padding(16.dp),
                     ) {
                         Text(provider.name, style = MaterialTheme.typography.titleMedium)
@@ -365,16 +370,27 @@ internal fun ThreeStepOnboarding(
         if (step == 2) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                GlasmioButton(size = GlasmioButtonSize.Small, modifier = Modifier.weight(1f), onClick = onPermissionsLater) {
+                MochiButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = onPermissionsLater,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.zero_setup_permissions_later))
                 }
-                GlasmioButton(emphasis = GlassEmphasis.Prominent, modifier = Modifier.weight(1f), enabled = !saving, onClick = onNext,
-                    ) {
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
+                    modifier = Modifier.weight(1f),
+                    enabled = !saving,
+                    onClick = onNext,
+                ) {
                     Text(stringResource(R.string.zero_setup_continue))
                 }
             }
         } else {
-            GlasmioButton(emphasis = GlassEmphasis.Prominent,
+            MochiButton(
+                style = MochiButtonStyle.Filled,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !saving && when (step) {
                     1 -> nickname.isNotBlank()
@@ -413,7 +429,7 @@ internal fun Modifier.onboardingScrollFade(
 
 @Composable
 private fun PermissionGranted() {
-    Text(stringResource(R.string.zero_setup_permission_granted), color = me.rerere.zeroagent.ui.designsystem.ZeroAccentMint,
+    Text(stringResource(R.string.zero_setup_permission_granted), color = me.rerere.zeroagent.ui.mochi.ZeroAccentMint,
         modifier = Modifier.padding(vertical = 8.dp))
 }
 
@@ -423,9 +439,14 @@ private fun SetupPermission(icon: ImageVector, title: Int, granted: Boolean, req
     val compact = configuration.screenWidthDp / configuration.fontScale < 320f
     val actionContent: @Composable () -> Unit = {
         if (granted) PermissionGranted()
-        else if (request != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = request) { Text(stringResource(action)) }
+        else if (request != null) MochiButton(
+            onClick = request,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(stringResource(action)) }
     }
-    val card = Modifier.fillMaxWidth().clip(ContinuousRoundedRectangle(20.dp))
+    val card = Modifier.fillMaxWidth().clip(mochiRoundedShape(20.dp))
         .background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 12.dp, vertical = 8.dp)
     if (compact) {
         Column(card) {
@@ -446,7 +467,7 @@ private fun SetupPermission(icon: ImageVector, title: Int, granted: Boolean, req
 
 @Composable
 private fun OnboardingGlyph(icon: ImageVector, tint: Color) {
-    Box(Modifier.size(38.dp).background(tint.copy(alpha = .17f), ContinuousRoundedRectangle(13.dp)),
+    Box(Modifier.size(38.dp).background(tint.copy(alpha = .17f), mochiRoundedShape(13.dp)),
         contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
     }
@@ -459,12 +480,12 @@ private fun WelcomeHighlight(index: Int, icon: ImageVector, tint: Color, title: 
         delay(45L * index)
         entry.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .82f, stiffness = 370f))
     }
-    val shape = ContinuousRoundedRectangle(18.dp)
+    val shape = mochiRoundedShape(18.dp)
     Row(Modifier.fillMaxWidth().graphicsLayer {
         translationY = (1f - entry.value) * 15.dp.toPx()
         alpha = .65f + .35f * entry.value.coerceIn(0f, 1f)
     }.background(MaterialTheme.colorScheme.surfaceContainer, shape)
-        .border(1.dp, ZeroTheme.colors.borderSubtle, shape).padding(horizontal = 14.dp, vertical = 10.dp),
+        .border(1.dp, AppPalette.colors.borderSubtle, shape).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OnboardingGlyph(icon, tint)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

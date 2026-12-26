@@ -1,9 +1,14 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiSuperellipse
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,15 +26,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,7 +59,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import me.rerere.common.android.appTempFolder
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.files.FilesManager
@@ -96,10 +99,10 @@ fun TextAvatar(
     }
 }
 
-private val zeroFlowAvatarShape = RoundedCornerShape(percent = 28)
+private val mochiAvatarShape = MochiSuperellipse()
 
 @Composable
-internal fun ZeroFlowAvatar(
+internal fun AgentAvatarContent(
     name: String,
     avatar: Avatar,
     modifier: Modifier = Modifier,
@@ -113,8 +116,8 @@ internal fun ZeroFlowAvatar(
 }
 
 @Composable
-internal fun ZeroFlowAvatarMark() {
-    me.rerere.zeroagent.ui.designsystem.ZeroAgentMark(Modifier.fillMaxSize())
+internal fun AgentAvatarContentMark() {
+    me.rerere.zeroagent.ui.mochi.ZeroAgentMark(Modifier.fillMaxSize())
 }
 
 @Composable
@@ -130,9 +133,9 @@ fun UIAvatar(
      * when [value] is [Avatar.Dummy]. Null keeps the generated letter/gradient avatar.
      */
     modelIconName: String? = null,
-    useZeroFlowBadge: Boolean = false,
+    useMochiBadge: Boolean = false,
 ) {
-    val isZeroFlowBadge = useZeroFlowBadge && value == Avatar.Dummy
+    val isMochiBadge = useMochiBadge && value == Avatar.Dummy
     val filesManager: FilesManager = koinInject()
     val context = LocalContext.current
     var showPickOption by remember { mutableStateOf(false) }
@@ -180,15 +183,14 @@ fun UIAvatar(
     }
 
     Box(modifier = modifier.then(Modifier.size(32.dp))) {
-        Surface(
-            shape = if (isZeroFlowBadge) zeroFlowAvatarShape else rememberAvatarShape(loading),
+        MochiSurface(
+            shape = if (isMochiBadge) mochiAvatarShape else rememberAvatarShape(loading),
             modifier = Modifier.fillMaxSize(),
             onClick = {
                 onClick?.invoke()
                 if (onUpdate != null) showPickOption = true
             },
-            tonalElevation = 0.dp,
-            color = if (isZeroFlowBadge) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer,
+            color = if (isMochiBadge) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -218,11 +220,11 @@ fun UIAvatar(
                         )
                     }
 
-                    is Avatar.Character -> ZeroFlowAvatarMark()
+                    is Avatar.Character -> AgentAvatarContentMark()
 
                     is Avatar.Dummy -> {
-                        if (isZeroFlowBadge) {
-                            ZeroFlowAvatarMark()
+                        if (isMochiBadge) {
+                            AgentAvatarContentMark()
                         } else if (modelIconName != null) {
                             AutoAIIconFill(
                                 name = modelIconName,
@@ -246,7 +248,7 @@ fun UIAvatar(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(14.dp)
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(MochiTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.tertiaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -314,10 +316,13 @@ fun UIAvatar(
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         showPickOption = false
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(id = R.string.avatar_cancel))
                 }
@@ -330,7 +335,7 @@ fun UIAvatar(
             onDismissRequest = {
                 showEmojiPicker = false
             },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         ) {
             EmojiPicker(
                 onEmojiSelected = { emoji ->
@@ -363,22 +368,28 @@ fun UIAvatar(
                 )
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         if (urlInput.isNotBlank()) {
                             onUpdate?.invoke(Avatar.Image(urlInput.trim()))
                             showUrlInput = false
                         }
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(id = R.string.avatar_url_confirm))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         showUrlInput = false
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(id = R.string.avatar_cancel))
                 }
@@ -404,7 +415,7 @@ fun AssistantAvatar(
 ) {
     if (assistant.isChatAgent) {
         val target = if (onClick != null && onUpdate == null) modifier.clickable(onClick = onClick) else modifier
-        ZeroFlowAvatar(name, assistant.avatar, target, onUpdate)
+        AgentAvatarContent(name, assistant.avatar, target, onUpdate)
         return
     }
     val settingsStore: SettingsStore = koinInject()

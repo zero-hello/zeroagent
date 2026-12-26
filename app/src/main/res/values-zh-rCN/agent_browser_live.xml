@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="zeroflow_browser_ai_control">Agent 操作中</string>
-    <string name="zeroflow_browser_manual_control">手动接管中</string>
-    <string name="zeroflow_browser_collapse_view">收起浏览器</string>
+    <string name="mochiui_browser_ai_control">Agent 操作中</string>
+    <string name="mochiui_browser_manual_control">手动接管中</string>
+    <string name="mochiui_browser_collapse_view">收起浏览器</string>
 </resources>

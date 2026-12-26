@@ -1,17 +1,17 @@
 package me.rerere.zeroagent.ui.components.ai
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,25 +33,27 @@ internal fun ComposerShortcutRow(state: ChatInputState, hasWorkspace: Boolean, o
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        GlasmioButton(
+        MochiButton(
             onClick = { expanded = !expanded },
             modifier = Modifier.semantics { this.selected = expanded },
-            emphasis = if (expanded) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-            size = GlasmioButtonSize.Small,
+            style = if (expanded) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
         ) { Text(stringResource(R.string.chat_composer_shortcuts)) }
         if (expanded) {
             for (command in listOf(ChatSlashCommand.PLAN, ChatSlashCommand.GOAL, ChatSlashCommand.COMPACT, ChatSlashCommand.HELP)) {
-                AssistChip(
+                MochiChip(
                     enabled = text.isBlank(),
                     onClick = {
                         state.setMessageText("/${command.command} ")
                         onFocus()
                     },
-                    label = { Text("/${command.command}") },
+                    label = "/${command.command}",
+                    selected = false,
                 )
             }
             if (hasWorkspace) {
-                AssistChip(
+                MochiChip(
                     onClick = {
                         val draft = state.textContent.text
                         if (draft.lastOrNull() != '@') {
@@ -59,7 +61,8 @@ internal fun ComposerShortcutRow(state: ChatInputState, hasWorkspace: Boolean, o
                         }
                         onFocus()
                     },
-                    label = { Text(stringResource(R.string.chat_composer_workspace)) },
+                    label = stringResource(R.string.chat_composer_workspace),
+                    selected = false,
                 )
             }
         }

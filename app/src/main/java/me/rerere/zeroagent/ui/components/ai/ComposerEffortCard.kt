@@ -1,4 +1,5 @@
 package me.rerere.zeroagent.ui.components.ai
+import ui.feice.mochi.basic.MochiSlider
 
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.clip
@@ -8,14 +9,11 @@ import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.github.neoruaa.glasmio.ui.GlasmioSlider
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -30,8 +28,8 @@ import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.zeroagent.data.datastore.findProvider
-import me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent
-import me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback
+import me.rerere.zeroagent.ui.mochi.ZeroFeedbackEvent
+import me.rerere.zeroagent.ui.mochi.rememberZeroFeedback
 import kotlin.math.roundToInt
 
 internal fun ReasoningLevel.effortName() = when (this) {
@@ -76,20 +74,20 @@ internal fun ComposerEffortCard(
                 style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("  ›", style = MaterialTheme.typography.titleMedium)
         }
-        GlasmioSlider(value = index.toFloat(), onValueChange = { raw ->
+        MochiSlider(
+            value = index.toFloat(),
+            onValueChange = { raw ->
             positions.getOrNull(raw.roundToInt())?.takeIf { it != level }?.let {
                 preview = it
                 feedback(ZeroFeedbackEvent.Select)
             }
-        }, onValueChangeFinished = { preview?.let(onCommit) },
+        },
+            onValueChangeFinished = { preview?.let(onCommit) },
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("composer_effort")
                 .semantics { stateDescription = level.effortName() },
             enabled = enabled && positions.size > 1,
             valueRange = 0f..positions.lastIndex.coerceAtLeast(1).toFloat(),
-            backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-            trackConfiguration = androidx.compose.runtime.remember(positions.size) {
-                io.github.neoruaa.glasmio.ui.GlasmioSliderTrackConfiguration(numberOfTicks = positions.size.coerceAtLeast(2))
-            },
+            steps = (positions.size - 2).coerceAtLeast(0),
         )
     }
 }

@@ -1,7 +1,14 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.shape.MochiCapsule
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 
 import android.content.Intent
@@ -22,17 +29,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import me.rerere.zeroagent.ui.designsystem.ZeroSlider as Slider
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
+import ui.feice.mochi.basic.MochiSlider as Slider
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -80,7 +82,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var showIdleDialog by remember { mutableStateOf(false) }
@@ -154,14 +156,13 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_floating_ball_page_title)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_floating_ball_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { contentPadding ->
         LazyColumn(
@@ -205,7 +206,12 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                         },
                         trailingContent = {
                             if (!overlayGranted) {
-                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { context.startActivity(overlaySettingsIntent()) }) {
+                                MochiButton(
+                                    onClick = { context.startActivity(overlaySettingsIntent()) },
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                                ) {
                                     Text(stringResource(R.string.setting_floating_ball_overlay_grant))
                                 }
                             }
@@ -237,7 +243,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
-                                    .clip(CircleShape)
+                                    .clip(MochiCapsule)
                                     .background(ballColor)
                             )
                         },
@@ -256,11 +262,14 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                             )
                         },
                         trailingContent = {
-                            GlasmioButton(size = GlasmioButtonSize.Small,
+                            MochiButton(
                                 onClick = {
                                     colorDraft = settings.floatingBallColor
                                     showColorDialog = true
-                                }
+                                },
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
                             ) {
                                 Text(stringResource(R.string.setting_floating_ball_change))
                             }
@@ -309,7 +318,12 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                             Text(stringResource(R.string.setting_floating_ball_idle_desc))
                         },
                         trailingContent = {
-                            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showIdleDialog = true }) {
+                            MochiButton(
+                                onClick = { showIdleDialog = true },
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = MochiButtonDefaults.IconSizeSmall,
+                                contentPadding = MochiButtonDefaults.BarContentPadding,
+                            ) {
                                 Text(idleSecondsLabel(settings.floatingBallIdleSeconds))
                             }
                         },
@@ -385,7 +399,12 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showIconDialog = false }) {
+                MochiButton(
+                    onClick = { showIconDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
@@ -405,7 +424,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                             .clickable { colorDraft = null },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = !custom, onClick = { colorDraft = null })
+                        MochiRadioButton(selected = !custom, onClick = { colorDraft = null })
                         Text(stringResource(R.string.setting_floating_ball_color_follow_theme))
                     }
                     Row(
@@ -416,14 +435,14 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(
+                        MochiRadioButton(
                             selected = custom,
                             onClick = { if (colorDraft == null) colorDraft = themePrimary.toArgb() },
                         )
                         Text(stringResource(R.string.setting_floating_ball_color_custom))
                     }
                     colorDraft?.let { draft ->
-                        me.rerere.zeroagent.ui.designsystem.ZeroColorPicker(
+                        me.rerere.zeroagent.ui.mochi.ZeroColorPicker(
                             color = Color(draft),
                             onColorChange = { colorDraft = it.toArgb() },
                         )
@@ -431,18 +450,26 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         val value = colorDraft
                         vm.updateSettings { it.copy(floatingBallColor = value) }
                         showColorDialog = false
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(android.R.string.ok))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showColorDialog = false }) {
+                MochiButton(
+                    onClick = { showColorDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },
@@ -467,7 +494,7 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                                 },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(
+                            MochiRadioButton(
                                 selected = settings.floatingBallIdleSeconds == option,
                                 onClick = {
                                     vm.updateSettings {
@@ -482,7 +509,12 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showIdleDialog = false }) {
+                MochiButton(
+                    onClick = { showIdleDialog = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(android.R.string.ok))
                 }
             },
@@ -509,7 +541,7 @@ private fun FloatingBallPreview(
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(CircleShape),
+                    .clip(MochiCapsule),
                 contentScale = ContentScale.Crop,
             )
         } else {

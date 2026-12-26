@@ -1,10 +1,10 @@
 package me.rerere.zeroagent.ui.components.message
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +24,12 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import me.rerere.zeroagent.data.ai.tools.local.isShoppingPlatformChoice
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -57,7 +57,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.common.http.jsonObjectOrNull
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.message.tools.ToolUIContext
 import me.rerere.zeroagent.ui.components.message.tools.ToolUIRegistry
@@ -154,15 +154,15 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
 
     var showResult by remember { mutableStateOf(false) }
     var expanded by remember(tool.toolCallId) { mutableStateOf(false) }
-    val feedback = me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback()
+    val feedback = me.rerere.zeroagent.ui.mochi.rememberZeroFeedback()
     var heardStart by remember(tool.toolCallId) { mutableStateOf(false) }
     val executing = loading && tool.executionStartedAt != null && !tool.isExecuted
     LaunchedEffect(executing, tool.isExecuted) {
         if (executing && !heardStart) {
-            feedback(me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent.ToolStart)
+            feedback(me.rerere.zeroagent.ui.mochi.ZeroFeedbackEvent.ToolStart)
             heardStart = true
         } else if (heardStart && tool.isExecuted) {
-            feedback(me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent.ToolComplete)
+            feedback(me.rerere.zeroagent.ui.mochi.ZeroFeedbackEvent.ToolComplete)
             heardStart = false
         }
     }
@@ -276,7 +276,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
 
     if (showResult) {
         ModalBottomSheet(
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
             onDismissRequest = { showResult = false },
             content = {
                 Column {
@@ -299,7 +299,7 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                         // Context separately.
                         val localizedResources = androidx.compose.ui.platform.LocalResources.current
                         var rerunInFlight by remember(tool.toolCallId) { mutableStateOf(false) }
-                        // The sonner toast host lives in the activity window, below the sheet's
+                        // The activity toast host lives in the activity window, below the sheet's
                         // own dialog window, so a toast fired while this sheet is open is never
                         // seen. Surface the failure in-sheet too (toast still fires for the
                         // moment right after dismissal).
@@ -326,20 +326,30 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                             }
                         }
                         if (showRerunConfirmation) {
-                            me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog(
+                            me.rerere.zeroagent.ui.mochi.ActionDialog(
                                 onDismissRequest = { showRerunConfirmation = false },
                                 title = { Text(stringResource(R.string.confirm_tool_rerun_title)) },
                                 text = { Text(stringResource(R.string.confirm_tool_rerun_body, tool.toolName)) },
                                 confirmButton = {
-                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                                    MochiButton(
+                                        onClick = {
                                         showRerunConfirmation = false
                                         rerun()
-                                    }) { Text(stringResource(R.string.imggen_page_confirm)) }
+                                    },
+                                        style = MochiButtonStyle.Tonal,
+                                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                                    ) { Text(stringResource(R.string.imggen_page_confirm)) }
                                 },
                                 dismissButton = {
-                                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                                    MochiButton(
+                                        onClick = {
                                         showRerunConfirmation = false
-                                    }) { Text(stringResource(R.string.imggen_page_cancel)) }
+                                    },
+                                        style = MochiButtonStyle.Tonal,
+                                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                                    ) { Text(stringResource(R.string.imggen_page_cancel)) }
                                 },
                             )
                         }
@@ -362,11 +372,14 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.End,
                             ) {
-                                GlasmioButton(size = GlasmioButtonSize.Small,
+                                MochiButton(
                                     onClick = {
                                         showRerunConfirmation = true
                                     },
                                     enabled = !rerunInFlight,
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
                                 ) {
                                     if (rerunInFlight) {
                                         CircularProgressIndicator(
@@ -401,15 +414,15 @@ private fun ChainOfThoughtScope.AskUserToolStep(
     loading: Boolean,
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)?,
 ) {
-    val feedback = me.rerere.zeroagent.ui.designsystem.rememberZeroFeedback()
+    val feedback = me.rerere.zeroagent.ui.mochi.rememberZeroFeedback()
     var heardStart by remember(tool.toolCallId) { mutableStateOf(false) }
     val executing = loading && tool.executionStartedAt != null && !tool.isExecuted
     LaunchedEffect(executing, tool.isExecuted) {
         if (executing && !heardStart) {
-            feedback(me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent.ToolStart)
+            feedback(me.rerere.zeroagent.ui.mochi.ZeroFeedbackEvent.ToolStart)
             heardStart = true
         } else if (heardStart && tool.isExecuted) {
-            feedback(me.rerere.zeroagent.ui.designsystem.ZeroFeedbackEvent.ToolComplete)
+            feedback(me.rerere.zeroagent.ui.mochi.ZeroFeedbackEvent.ToolComplete)
             heardStart = false
         }
     }
@@ -491,7 +504,7 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                                 ) {
                                     q.options.forEach { option ->
                                         val selectedOptions = multiAnswers[q.id] ?: emptySet()
-                                        GlasmioButton(
+                                        MochiButton(
                                             onClick = {
                                                 if (q.selectionType == "multi") {
                                                     multiAnswers[q.id] = if (option in selectedOptions) {
@@ -508,12 +521,13 @@ private fun ChainOfThoughtScope.AskUserToolStep(
                                             } else {
                                                 answers[q.id] == option
                                             } },
-                                            emphasis = if (if (q.selectionType == "multi") {
+                                            style = if (if (q.selectionType == "multi") {
                                                 option in selectedOptions
                                             } else {
                                                 answers[q.id] == option
-                                            }) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                                            size = GlasmioButtonSize.Small,
+                                            }) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                                            contentPadding = MochiButtonDefaults.BarContentPadding,
                                         ) {
                                                 Text(
                                                     text = option,
@@ -555,7 +569,8 @@ private fun ChainOfThoughtScope.AskUserToolStep(
 
                 // Submit button
                 if (isPending && onToolAnswer != null) {
-                    GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                    MochiButton(
+                        style = MochiButtonStyle.Filled,
                         onClick = {
                             val answerPayload = buildJsonObject {
                                 put("answers", buildJsonObject {

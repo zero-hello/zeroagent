@@ -41,8 +41,8 @@ android {
         minSdk = 31
         // Package all existing translations for the language selector.
         targetSdk = 37
-        versionCode = 86
-        versionName = "3.4.4"
+        versionCode = 87
+        versionName = "3.4.5"
 
         val providerOAuthProperties = listOf(
             "CODEX_OAUTH_CLIENT_ID",
@@ -280,12 +280,6 @@ val sherpaKws by tasks.registering {
     }
 }
 
-// Glasmio's Navigation3 variant exports the same androidx.navigation3.ui and scene classes.
-configurations.configureEach {
-    exclude(group = "androidx.navigation3", module = "navigation3-ui")
-    exclude(group = "androidx.navigation3", module = "navigation3-ui-android")
-}
-
 dependencies {
     // Host tests traverse real Glasmio paths. AndroidX 1.1 supports conics without Android JNI on the JVM.
     testImplementation("androidx.graphics:graphics-path:1.1.0")
@@ -307,8 +301,9 @@ dependencies {
     // Compose
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
-    implementation(project(":glasmio-scaffold"))
-    implementation(project(":glasmio-preference"))
+    implementation(project(":mochi-android"))
+    implementation(libs.androidx.navigation3.ui)
+    implementation(project(":glasmio-ui"))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
@@ -407,7 +402,6 @@ dependencies {
     implementation(libs.commons.text)
 
     // Toast (Sonner)
-    implementation(libs.sonner)
 
     // Reorderable (https://github.com/Calvin-LL/Reorderable/)
     implementation(libs.reorderable)
@@ -498,3 +492,5 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 }
+
+apply(from = rootProject.file("gradle/ui-boundary.gradle"))

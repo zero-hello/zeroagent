@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.android.test) apply false
 }
 
-// Shared Android configuration for the unmodified Glasmio sources.
+// Shared Android configuration for the two Glasmio controls and their rendering backend.
 subprojects {
     if (name.startsWith("glasmio-")) {
         plugins.withId("com.android.library") {

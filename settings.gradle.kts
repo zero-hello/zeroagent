@@ -39,6 +39,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "ZeroAgent"
 include(":app")
+include(":mochi-android")
 include(":highlight")
 include(":ai")
 include(":local-llm")
@@ -52,7 +53,7 @@ include(":workspace")
 include(":oauth")
 
 // Pin source alongside the app. A clean checkout never needs a neighboring clone.
-for (component in listOf("core", "glass", "ui", "scaffold", "preference", "icons")) {
+for (component in listOf("core", "glass", "ui", "icons")) {
     val name = "glasmio-$component"
     include(":$name")
     project(":$name").apply {

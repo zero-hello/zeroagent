@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,8 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,7 +39,7 @@ import me.rerere.zeroagent.data.sync.ConversationTransfer
 import me.rerere.zeroagent.data.sync.PortableLabSection
 import me.rerere.zeroagent.service.ChatService
 import me.rerere.zeroagent.ui.components.ui.ChatPrivacy
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 import org.koin.compose.koinInject
 import kotlin.uuid.Uuid
 
@@ -122,8 +123,20 @@ internal fun PortableBackupActions() {
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_the_chat_rooms_and_preferences_you))
-        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { choosingExport = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_and_export)) }
-        GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+        MochiButton(
+            enabled = !busy,
+            onClick = { choosingExport = true },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_and_export)) }
+        MochiButton(
+            enabled = !busy,
+            onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_open_the_backup_and_preview))
         }
         if (busy) CircularProgressIndicator()
@@ -134,7 +147,7 @@ internal fun PortableBackupActions() {
         val conversations = remember(repository) { repository.getAllConversations() }
             .collectAsStateWithLifecycle(initialValue = emptyList()).value
         val available = conversations.filterNot { ChatPrivacy.chatLocked(context, it.id) }
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = { choosingExport = false },
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_data_to_export)) },
             text = {
@@ -163,17 +176,28 @@ internal fun PortableBackupActions() {
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, enabled = available.any { it.id in selected } || includeDisplay || includePreferences || selectedFeatures.any { it.available(context) }, onClick = {
+                MochiButton(
+                    enabled = available.any { it.id in selected } || includeDisplay || includePreferences || selectedFeatures.any { it.available(context) },
+                    onClick = {
                     selected = selected.intersect(available.map { it.id }.toSet())
                     choosingExport = false
                     export.launch("ZeroAgent-聊天備份.zip")
-                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_export)) }
             },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { choosingExport = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
+            dismissButton = { MochiButton(
+                onClick = { choosingExport = false },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) } },
         )
     }
     preview?.let { backup ->
-        ZeroAgentAlertDialog(
+        ActionDialog(
             onDismissRequest = { if (!busy) preview = null },
             title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirm_import)) },
             text = {
@@ -189,14 +213,31 @@ internal fun PortableBackupActions() {
                     if (restoreChats && backup.matches > 0) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_the_merger_will_save_a_duplicate_chat))
                     if (restoreChats && backup.lockedMatches > 0) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_locked_matching_chats_you_can_merge_as, backup.lockedMatches))
                     if (busy) CircularProgressIndicator()
-                    if (!busy) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { preview = null }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
+                    if (!busy) MochiButton(
+                        onClick = { preview = null },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel)) }
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { applyImport(false) }) { Text(if (restoreChats && backup.matches > 0) "合併" else "匯入") }
+                MochiButton(
+                    enabled = !busy,
+                    onClick = { applyImport(false) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(if (restoreChats && backup.matches > 0) "合併" else "匯入") }
             },
             dismissButton = if ((!restoreChats || backup.lockedMatches == 0) && ((restoreChats && backup.matches > 0) || backup.payload.featureData != null)) {
-                { GlasmioButton(size = GlasmioButtonSize.Small, enabled = !busy, onClick = { applyImport(true) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_matching_data)) } }
+                { MochiButton(
+                    enabled = !busy,
+                    onClick = { applyImport(true) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_matching_data)) } }
             } else null,
         )
     }
@@ -205,7 +246,7 @@ internal fun PortableBackupActions() {
 @Composable
 private fun BackupChoice(title: String, checked: Boolean, setChecked: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = setChecked)
+        MochiCheckbox(checked = checked, onCheckedChange = setChecked)
         Text(title)
     }
 }

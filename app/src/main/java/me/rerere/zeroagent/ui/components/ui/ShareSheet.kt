@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import app.zeroagent.mochi.mochiRoundedShape
+
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,11 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,7 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.sync.PortableTemplateCodec
@@ -51,7 +52,7 @@ fun ShareSheet(
             onDismissRequest = {
                 state.dismiss()
             },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
             dragHandle = null,
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -99,9 +100,9 @@ fun ShareSheet(
                                 .widthIn(max = qrMaxSize)
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(8.dp)),
-                            color = me.rerere.zeroagent.ui.designsystem.ZeroTheme.qrInk,
-                            backgroundColor = me.rerere.zeroagent.ui.designsystem.ZeroTheme.qrPaper,
+                                .clip(mochiRoundedShape(8.dp)),
+                            color = me.rerere.zeroagent.ui.mochi.AppPalette.qrInk,
+                            backgroundColor = me.rerere.zeroagent.ui.mochi.AppPalette.qrPaper,
                             description = stringResource(R.string.template_qr_title),
                         )
                         Text(stringResource(R.string.template_summary))

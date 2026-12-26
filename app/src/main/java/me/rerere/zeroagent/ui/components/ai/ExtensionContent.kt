@@ -1,8 +1,9 @@
 package me.rerere.zeroagent.ui.components.ai
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.RichListRow
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.files.SkillMetadata
 import me.rerere.zeroagent.data.model.Lorebook
@@ -46,7 +47,7 @@ fun ModeInjectionsContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(modeInjections, key = { it.id }) { injection ->
-            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+            RichListRow(
                 titleContent = {
                     Text(injection.name.ifBlank { stringResource(R.string.extension_content_unnamed) })
                 },
@@ -56,7 +57,7 @@ fun ModeInjectionsContent(
                         onCheckedChange = { checked -> onToggle(injection.id, checked) }
                     )
                 },
-                )
+            )
         }
         if (onManage != null) {
             item {
@@ -79,7 +80,7 @@ fun LorebooksContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(lorebooks, key = { it.id }) { lorebook ->
-            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+            RichListRow(
                 titleContent = {
                     Text(lorebook.name.ifBlank { stringResource(R.string.extension_content_unnamed_lorebook) })
                 },
@@ -98,7 +99,7 @@ fun LorebooksContent(
                         onCheckedChange = { checked -> onToggle(lorebook.id, checked) }
                     )
                 },
-                )
+            )
         }
         if (onManage != null) {
             item {
@@ -121,7 +122,7 @@ fun SkillsContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(skills, key = { it.skillDir.absolutePath }) { skill ->
-            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+            RichListRow(
                 titleContent = { Text(skill.name) },
                 subtitleContent = if (skill.description.isNotBlank()) {
                     {
@@ -138,7 +139,7 @@ fun SkillsContent(
                         onCheckedChange = { checked -> onToggle(skill.name, checked) }
                     )
                 },
-                )
+            )
         }
         if (onManage != null) {
             item {
@@ -161,7 +162,7 @@ fun QuickMessagesContent(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(quickMessages, key = { it.id }) { quickMessage ->
-            GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+            RichListRow(
                 titleContent = {
                     Text(quickMessage.title.ifBlank { stringResource(R.string.extension_content_unnamed) })
                 },
@@ -181,7 +182,7 @@ fun QuickMessagesContent(
                         onCheckedChange = { checked -> onToggle(quickMessage.id, checked) }
                     )
                 },
-                )
+            )
         }
     }
 }
@@ -194,7 +195,12 @@ private fun ManageButton(onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.End,
     ) {
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClick) {
+        MochiButton(
+            onClick = onClick,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) {
             Icon(Lucide.ExternalLink, contentDescription = null, modifier = Modifier.size(16.dp))
             Text(
                 text = stringResource(R.string.extension_content_manage),
@@ -224,7 +230,12 @@ fun ExtensionEmptyState(
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         )
         if (buttonText != null && onAction != null) {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onAction) {
+            MochiButton(
+                onClick = onAction,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Icon(ZeroIcons.Link, contentDescription = null)
                 Text(buttonText)
             }

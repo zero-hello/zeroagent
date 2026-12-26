@@ -1,7 +1,13 @@
 package me.rerere.zeroagent.ui.pages.assistant.detail
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.shape.MochiCapsule
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 
 import android.Manifest
@@ -32,15 +38,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,14 +51,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.agentdef.LocalToolGroups
 import me.rerere.zeroagent.data.ai.tools.LocalToolOption
@@ -77,22 +79,19 @@ fun AssistantLocalToolPage(id: String) {
         }
     )
     val assistant by vm.assistant.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(R.string.assistant_page_tab_local_tools))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.assistant_page_tab_local_tools),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         AssistantLocalToolContent(
@@ -257,10 +256,22 @@ private fun AssistantLocalToolContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { setAllEnabled(true) }, modifier = Modifier.weight(1f)) {
+                    MochiButton(
+                        onClick = { setAllEnabled(true) },
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.zeroagent6_select_all_tools))
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { setAllEnabled(false) }, modifier = Modifier.weight(1f)) {
+                    MochiButton(
+                        onClick = { setAllEnabled(false) },
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.zeroagent6_clear_all_tools))
                     }
                 }
@@ -274,7 +285,7 @@ private fun AssistantLocalToolContent(
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.assistant_page_local_tools_search_hint)) },
-                    shape = RoundedCornerShape(50),
+                    shape = MochiCapsule,
                     singleLine = true,
                 )
             }
@@ -363,7 +374,8 @@ private fun AssistantLocalToolContent(
                                 Text(stringResource(R.string.permission_tool_access_detail), Modifier.padding(start = 12.dp))
                             },
                             trailingContent = {
-                                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                                MochiButton(
+                                    onClick = {
                                     val settings = when {
                                         requiredPermission == Manifest.permission.MANAGE_EXTERNAL_STORAGE ->
                                             PermissionHelper.allFilesAccessIntent(ctx)
@@ -384,7 +396,11 @@ private fun AssistantLocalToolContent(
                                             me.rerere.zeroagent.ui.components.ui.TopNotice.post(ctx, R.string.zeroagent_permission_open_failed, Toast.LENGTH_LONG)
                                         }
                                     }
-                                }) { Text(stringResource(R.string.permission_tool_access_action)) }
+                                },
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                                ) { Text(stringResource(R.string.permission_tool_access_action)) }
                             },
                         )
                     }

@@ -1,10 +1,16 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import org.koin.compose.koinInject
@@ -12,7 +18,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 
 import android.net.Uri
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.ui.pages.setting.components.ProviderRequirement
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,24 +46,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentFloatingToolSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.ToolSheet
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -68,7 +70,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -78,7 +79,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import io.github.g00fy2.quickie.QRResult
 import io.github.g00fy2.quickie.ScanQRCode
 import me.rerere.ai.provider.ProviderSetting
@@ -93,7 +94,7 @@ import me.rerere.zeroagent.ui.components.ui.Tag
 import me.rerere.zeroagent.ui.components.ui.decodeProviderSetting
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalToaster
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import me.rerere.zeroagent.ui.hooks.useEditState
 import me.rerere.zeroagent.ui.pages.setting.components.ProviderConfigure
 import me.rerere.zeroagent.ui.theme.CustomColors
@@ -109,7 +110,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
     val scope = rememberCoroutineScope()
     val store = koinInject<SettingsStore>()
     val showAICore = remember { supportsPixelAICore() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     var searchQuery by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(0) }
     val lazyListState = rememberLazyListState()
@@ -139,10 +140,9 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(text = stringResource(R.string.setting_provider_page_title))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_provider_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
@@ -168,11 +168,9 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                         }
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         Column(
@@ -185,11 +183,12 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                 style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(R.string.zeroagent_cloud, R.string.zeroagent_on_device, R.string.zeroagent_connections).forEachIndexed { index, label ->
-                    GlasmioButton(
+                    MochiButton(
                         onClick = { category = index },
                         modifier = Modifier.semantics { this.selected = category == index },
-                        emphasis = if (category == index) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                        size = GlasmioButtonSize.Small,
+                        style = if (category == index) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) { Text(stringResource(label)) }
                 }
             }
@@ -212,7 +211,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     }
                 },
                 singleLine = true,
-                shape = CircleShape,
+                shape = MochiCapsule,
             )
 
 
@@ -244,7 +243,7 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     Text(stringResource(R.string.setting_provider_delete_body, target.name))
                 },
                 confirmButton = {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             vm.updateSettings(
                                 settings.copy(
@@ -259,7 +258,10 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                                 )
                             )
                             providerToDelete = null
-                        }
+                        },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(
                             text = stringResource(R.string.setting_provider_delete_confirm),
@@ -268,7 +270,12 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
                     }
                 },
                 dismissButton = {
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { providerToDelete = null }) {
+                    MochiButton(
+                        onClick = { providerToDelete = null },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.setting_provider_delete_cancel))
                     }
                 },
@@ -293,9 +300,9 @@ private fun RecommendProviderButton(
     }
 
     if (showSheet) {
-        ZeroAgentFloatingToolSheet(
+        ToolSheet(
             onDismissRequest = { showSheet = false },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
 
         ) {
             Text(
@@ -401,14 +408,24 @@ private fun ImportProviderButton(
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     onAdd(provider.copyProvider(enabled = false))
                     pendingProvider = null
                     toaster.show(resources.getString(R.string.setting_provider_page_import_success), type = ToastType.Success)
-                }) { Text(stringResource(R.string.template_confirm_import)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.template_confirm_import)) }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingProvider = null }) { Text(stringResource(R.string.cancel)) }
+                MochiButton(
+                    onClick = { pendingProvider = null },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -485,7 +502,7 @@ private fun ImportProviderButton(
                         }
 
                         // 次要操作：从相册选择
-                        GlasmioButton(
+                        MochiButton(
                             onClick = {
                                 showImportDialog = false
                                 pickImageLauncher.launch(
@@ -497,6 +514,7 @@ private fun ImportProviderButton(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp),
+                            style = MochiButtonStyle.Tonal,
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.Center,
@@ -520,9 +538,11 @@ private fun ImportProviderButton(
             },
             confirmButton = {},
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = { showImportDialog = false },
-
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(
                         text = stringResource(R.string.cancel),
@@ -537,7 +557,7 @@ private fun ImportProviderButton(
 private fun handleQRResult(
     result: QRResult,
     onAdd: (ProviderSetting) -> Unit,
-    toaster: com.dokar.sonner.ToasterState,
+    toaster: me.rerere.zeroagent.ui.components.ui.ToasterState,
     context: android.content.Context
 ) {
     runCatching {
@@ -576,7 +596,7 @@ private fun handleQRResult(
 private fun handleImageQRCode(
     uri: Uri,
     onAdd: (ProviderSetting) -> Unit,
-    toaster: com.dokar.sonner.ToasterState,
+    toaster: me.rerere.zeroagent.ui.components.ui.ToasterState,
     context: android.content.Context
 ) {
     runCatching {
@@ -673,14 +693,14 @@ internal fun ProviderItem(
 
 @Composable
 private fun ProviderStatusSummary(enabled: Boolean, modelCount: Int) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = stringResource(if (enabled) R.string.setting_provider_page_enabled else R.string.setting_provider_page_disabled),
             modifier = Modifier.alignByBaseline()
                 .background(
                     color = if (enabled) colors.positiveStatusFill else colors.negativeStatusFill,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = mochiRoundedShape(6.dp),
                 )
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             color = if (enabled) colors.positiveStatusInk else colors.negativeStatusInk,

@@ -44,12 +44,16 @@ motion_empty、motion_success、motion_selection 是本次為專案建立的原�
 
 ## 高級材質
 
-ZeroAgent v3.2.2 的浮動控制項採用以下四個來源。完整授權隨 APK 存放於 `assets/third-party/` 的各專案目錄，改寫的渲染程式碼保留上游著作權與來源。先前版本的第三方紀錄保留於對應的 Git 版本。
+本版使用下列介面來源。完整授權隨 APK 存放於 `assets/third-party/` 的各專案目錄，改寫的渲染程式碼保留上游著作權與來源。先前版本的第三方紀錄保留於對應的 Git 版本。
 
 ### Glasmio
 
-[NEORUAA/Glasmio](https://github.com/NEORUAA/Glasmio/tree/07832192ffc83ca268d17aa97f5efbde59a4ae33) 使用 Apache-2.0。Copyright 2026 NEORUAA。來源樹為 c90f4179ed44a6004014800da5c9722257c84d6f。完整來源見 [vendor/glasmio](vendor/glasmio/)，包含原作者、第三方聲明與授權。APK 另附 third-party/glasmio/LICENSE 及 THIRD_PARTY_NOTICES.md。
+[NEORUAA/Glasmio](https://github.com/NEORUAA/Glasmio/tree/07832192ffc83ca268d17aa97f5efbde59a4ae33) 使用 Apache-2.0。Copyright 2026 NEORUAA。來源樹為 c90f4179ed44a6004014800da5c9722257c84d6f。開關、導航及共用後端的子集見 [vendor/glasmio](vendor/glasmio/)，包含原作者、第三方聲明與授權。APK 另附 third-party/glasmio/LICENSE 及 THIRD_PARTY_NOTICES.md。
 
-- 直接使用 glasmio-core、glass、icons、ui、scaffold、preference。上游保留原路徑、程式與著作權。示範、測試及上游 CI 只隨原始碼保存。
+- 保留 core、glass、icons、ui。從 GlassControls.kt 擷取開關及依賴，GlassBottomBar.kt 僅調整空標籤與置中圖標；底欄共用原生 SDF，未替換折射與彈簧。
 - [建置適配](gradle/glasmio/) 使用宿主 SDK、NDK、官方 SFCompose 圖示封裝程式及上游 liquid_menu_sdf.cpp。兩個 ABI 都指定 16 KB 原生連結對齊。依賴 SFCompose 0.1.2，詳見上游圖示模組與 [第三方授權](vendor/glasmio/THIRD_PARTY_NOTICES.md)。
-- 舊版採用的 AndroidLiquidGlass、PrismalAGSL、LiquidGlass 第三方授權仍隨附供追溯，相關舊版客製化說明見歷史版本。
+- 過往版本的獨立玻璃庫授權見對應版本；現用 Glasmio 衍生程式保留上游第三方聲明及捕捉管線授權。
+
+### Mochi Compose
+
+[feice11/mochi-compose，d26eb259807aa6c4154eec2c76f7cd193d2555c5](https://github.com/feice11/mochi-compose/tree/d26eb259807aa6c4154eec2c76f7cd193d2555c5)，Copyright 2026 mochi-compose contributors。採用 [Apache-2.0](vendor/mochi-compose/LICENSE)，保留 [第三方聲明](vendor/mochi-compose/THIRD_PARTY_NOTICES.md)。本地來源排除選用的點陣外觀模組及專用資產，並從範例、建置、測試與說明檔移除對應接入。Android 與共用元件實作依照上游保留。由 :mochi-android 直接編譯正式來源，作為應用程式預設元件庫。庫內底層依賴為 backdrop 1.0.6、capsule 2.1.3、shapes 1.2.1。

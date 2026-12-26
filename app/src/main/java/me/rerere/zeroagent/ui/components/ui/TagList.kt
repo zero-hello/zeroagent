@@ -1,10 +1,13 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
 
-import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,13 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,12 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.model.Tag
 import kotlin.uuid.Uuid
@@ -58,31 +57,16 @@ fun TagsInput(
     ) {
         // 显示已选择的tags
         selectedTags.fastForEach { tag ->
-            InputChip(onClick = {}, label = {
-                Text(tag.name)
-            }, selected = false, trailingIcon = {
-                Icon(
-                    imageVector = ZeroIcons.Close,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .clickable {
-                            onValueChange(
-                                value.filter { it != tag.id }, tags
-                            )
-                        },
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            })
+            MochiChip(
+                label = tag.name,
+                selected = true,
+                onClick = { onValueChange(value.filter { it != tag.id }, tags) },
+                leadingIcon = { Icon(ZeroIcons.Close, stringResource(R.string.delete), Modifier.size(16.dp)) },
+            )
         }
 
         // 添加按钮
-        Surface(
-            shape = CircleShape,
-            tonalElevation = 0.dp,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable { showAddDialog = true }) {
+        MochiIconButton(onClick = { showAddDialog = true }) {
             Icon(
                 imageVector = ZeroIcons.Add,
                 contentDescription = stringResource(R.string.add),
@@ -126,13 +110,13 @@ fun TagsInput(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         unselectedTags.forEach { tag ->
-                            InputChip(
+                            MochiChip(
                                 onClick = {
                                     onValueChange(value + tag.id, tags)
                                     showAddDialog = false
                                     tagName = ""
                                     showError = false
-                                }, label = { Text(tag.name) }, selected = false
+                                }, label = tag.name, selected = false
                             )
                         }
                     }
@@ -173,7 +157,7 @@ fun TagsInput(
                 }
             }
         }, confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = {
                     if (tagName.isNotBlank()) {
                         val trimmedName = tagName.trim()
@@ -192,17 +176,25 @@ fun TagsInput(
                             showError = false
                         }
                     }
-                }, enabled = tagName.isNotBlank()
+                },
+                enabled = tagName.isNotBlank(),
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.confirm))
             }
         }, dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = {
                     showAddDialog = false
                     tagName = ""
                     showError = false
-                }) {
+                },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.cancel))
             }
         })

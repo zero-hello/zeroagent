@@ -1,5 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -8,11 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -37,7 +40,7 @@ import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.theme.CustomColors
 import me.rerere.zeroagent.ui.context.LocalToaster
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -57,7 +60,7 @@ fun SettingPermissionsPage() {
     val resources = androidx.compose.ui.platform.LocalResources.current
     val configuration = LocalConfiguration.current
     val toaster = LocalToaster.current
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     var rows by remember(context, configuration) { mutableStateOf(PermissionInventory.build(context)) }
 
@@ -100,14 +103,13 @@ fun SettingPermissionsPage() {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_page_permissions)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_permissions),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         Column(
@@ -161,9 +163,9 @@ fun SettingPermissionsPage() {
                                     Status.AUTO_GRANTED, Status.SESSION_CONSENT -> MaterialTheme.colorScheme.onSurfaceVariant
                                     Status.DENIED -> MaterialTheme.colorScheme.error
                                 }
-                                androidx.compose.material3.Surface(
+                                MochiSurface(
                                     color = tint.copy(alpha = .1f),
-                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    shape = MochiCapsule,
                                 ) {
                                     Text(text = statusText, color = tint,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

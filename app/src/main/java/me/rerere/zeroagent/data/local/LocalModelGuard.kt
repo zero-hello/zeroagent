@@ -1,10 +1,11 @@
 package me.rerere.zeroagent.data.local
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import android.content.Context
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.lifecycle.Lifecycle
@@ -118,10 +119,20 @@ internal object LocalModelGuard {
         AlertDialog(onDismissRequest = { if (!current.glass) answer(false) },
             title = { Text(if (current.glass) "關閉液態玻璃以提升效能？" else "本機模型載入警告") },
             text = { Text(current.message) },
-            confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { answer(true) }) {
+            confirmButton = { MochiButton(
+                onClick = { answer(true) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(if (current.glass) "關閉液態玻璃" else "強制載入")
             } },
-            dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { answer(false) }) {
+            dismissButton = { MochiButton(
+                onClick = { answer(false) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(if (current.glass) "忽略" else "取消")
             } })
     }

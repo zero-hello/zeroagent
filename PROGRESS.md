@@ -1,3 +1,13 @@
+## v3.4.5（87）Mochi Compose
+
+- `backup/pre-mochi-ui-rebuild` 與 `pre-mochi-ui-rebuild` 指向 4d10181c2ba439496d4c23b19a5c8ee852a76032；llama.cpp 模式差異及工作樹未追蹤檔已另存核對。
+- vendor/mochi-compose 來源固定在 d26eb259807aa6c4154eec2c76f7cd193d2555c5。排除指定外觀與專用資源，保留 1,397 檔，445 份元件庫 commonMain / androidMain 原碼和資源逐檔吻合。
+- 暫時 Gradle 設定排除 io.github.kyant0 後，Mochi 的 Backdrop 與 Glasmio 的 ContinuousRoundedRectangle 均無法編譯。原生毛玻璃和原生開關／導覽直接使用這些類別。詳見 deliverables/v3.4.5/PREFLIGHT.md。後續裁定：允許三項固定版本的庫內必要依賴，app 不得直接引用。已完成介面替換並納入 Gradle 檢查。
+- 引導、首頁、團隊、聊天室、模型與供應商、設定和 Hey Zero 使用 Mochi Compose。按鈕與圖標按鈕接 Mochi，玻璃只使用 MochiGlassStyle.Frosted，移除強度控制和預覽。Glasmio 限開關與保留讀屏名稱的純圖標導航。Gradle 核對 1,807 份 app 原始碼，Kyant 直接引用為 0，僅解析三個庫內核准版本和同版本平台變體。
+- 完整 testDebugUnitTest：3,988 項，3,984 通過、4 略過（3 項主機原生庫條件、1 項符號連結），無失敗或錯誤。app 2,992 項全過；相容測試包含舊強度偏好略過、語音模型安裝、更新續傳與串流狀態。
+- arm64-v8a 與 x86_64 Release 均完成。每包 28 個原生庫含 Sherpa JNI，全部通過 ZIP／ELF 16 KB 對齊，無除錯段與靜態符號表。resources.arsc 未壓縮且 4-byte 對齊，原憑證 v2／v3，APK 掃描零警示。沿用外部簽章、略過 Release lint、停用 Release 最佳化的建置流程。
+- 驗收目錄 deliverables/v3.4.5。僅使用文字測試與日誌，未驗證實機覆蓋安裝、實際幀耗時、GPU 顯示、深淺模式遮擋、三星返回手勢或真人喚醒率。
+
 ## v3.4.4（86）
 
 - 備份分支 backup/pre-glasmio-full-migration 與標籤 pre-glasmio-full-migration 均指向 04458ddfb8670f03f73f42302f97862f64df7e47。Glasmio 07832192ffc83ca268d17aa97f5efbde59a4ae33 全部 331 檔逐檔核對，Git 樹 c90f4179ed44a6004014800da5c9722257c84d6f 相符。六個函式庫由專案建置設定接入，適配不寫入上游樹。
@@ -696,3 +706,9 @@ arm64-v8a 與 x86_64 分別完成正式建置。每份 27 個原生庫均通過 
 - 兩輪各 19 項定向測試通過，0 跳過。包括 HDR／SDR 漸層繪製、AGSL 綁定、版面相對位移、預覽上下界與控制區手勢、導覽、選單、開關及列表清洗。每輪只查看六類畫面，詳見 CRITIQUE.md。
 - 未執行全站測試及新版實機 GPU 驗證。相對座標斷言量測 Compose 版面，無法代表每個裝置的實際光學取樣誤差。
 - arm64-v8a 與 x86_64 逐一建置。各 27 個原生函式庫的 16 KB ZIP／ELF 檢查通過，先對齊再簽署。兩包均通過 v2、v3、預期憑證、aapt2、ABI、版本與已知 OAuth secret 檢查。
+
+## v3.4.5 / 87 · 整合
+
+備份分支、標籤與 dev 再核對為 4d10181c2ba439496d4c23b19a5c8ee852a76032。Zero 已核准三項庫內底層依賴，解除前階段阻塞；app 禁止直接引用。開始接入 Mochi 原版 commonMain / androidMain。
+
+Mochi Android 原始碼獨立編譯成功。已移除舊設計系統、Glasmio Scaffold / Preference 與多餘元件，保留導航共用的 JNI SDF 與 LoupeMotion。開始驗證全站接線。

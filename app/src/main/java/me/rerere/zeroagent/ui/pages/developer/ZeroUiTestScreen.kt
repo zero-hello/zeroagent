@@ -1,5 +1,10 @@
 package me.rerere.zeroagent.ui.pages.developer
 
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiSlider
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,7 +13,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -22,10 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold
-import me.rerere.zeroagent.ui.designsystem.*
+import me.rerere.zeroagent.ui.mochi.ActionDialog
+import me.rerere.zeroagent.ui.mochi.ContentSheet
+import me.rerere.zeroagent.ui.mochi.RouteScaffold
+import me.rerere.zeroagent.ui.mochi.*
 import me.rerere.zeroagent.ui.theme.LocalDarkMode
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 
@@ -41,26 +45,26 @@ internal fun ZeroUiTestScreen(onBack: () -> Unit) {
     var sheet by rememberSaveable { mutableStateOf(false) }
     var sampleKey by remember { mutableStateOf("") }
     var hidden by rememberSaveable { mutableStateOf(true) }
-    var toast by remember { mutableStateOf<ZeroToastTone?>(null) }
-    var lastToast by remember { mutableStateOf(ZeroToastTone.Neutral) }
+    var toast by remember { mutableStateOf<NoticeTone?>(null) }
+    var lastToast by remember { mutableStateOf(NoticeTone.Neutral) }
     val feedback = rememberZeroFeedback()
     LaunchedEffect(toast) { if (toast != null) { delay(2200); toast = null } }
     val back = rememberZeroPredictiveDismiss(enabled = !dialog && !sheet, onDismiss = onBack)
-    ZeroTheme.Provide(dark) {
-        val colors = ZeroTheme.colors
-        ZeroAgentScaffold(modifier = Modifier.graphicsLayer {
+    AppStyle(dark) {
+        val colors = AppPalette.colors
+        RouteScaffold(modifier = Modifier.graphicsLayer {
             translationX = size.width * .56f * back.value
             scaleX = 1f - .045f * back.value
             scaleY = scaleX
         }, topBar = {
-            ZeroTopFloatingBar(navigation = { ZeroIconButton(onBack) { Text("‹") } },
+            TopActions(navigation = { MochiIconButton(onBack) { Text("‹") } },
                 title = { Text(stringResource(R.string.zero_v6_showcase), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                actions = { ZeroAnimatedSwitch(dark, { dark = it }) })
+                actions = { PreferenceSwitch(dark, { dark = it }) })
         }) { insets ->
             Box(Modifier.fillMaxSize().padding(insets)) {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item {
-                        ZeroHairlineCard(Modifier.fillMaxWidth()) {
+                        ContentCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val samples = listOf("background" to colors.background, "surface" to colors.surface,
                                     "surfaceElevated" to colors.surfaceElevated, "textPrimary" to colors.textPrimary,
@@ -70,7 +74,7 @@ internal fun ZeroUiTestScreen(onBack: () -> Unit) {
                                     "destructive" to colors.destructive, "destructiveSubtle" to colors.destructiveSubtle)
                                 samples.forEach { (label, color) ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Box(Modifier.size(16.dp).background(color, CircleShape))
+                                        Box(Modifier.size(16.dp).background(color, MochiCapsule))
                                         Text(label, style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
@@ -78,19 +82,19 @@ internal fun ZeroUiTestScreen(onBack: () -> Unit) {
                         }
                     }
                     item {
-                        ZeroHairlineCard(Modifier.fillMaxWidth()) {
+                        ContentCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    ZeroAnimatedSwitch(toggle, { toggle = it })
+                                    PreferenceSwitch(toggle, { toggle = it })
                                     ZeroStatusDot(animated = toggle)
                                 }
-                                ZeroTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_type_sample)) })
-                                ZeroTextField(sampleKey, { sampleKey = it }, Modifier.fillMaxWidth(), label = { Text("API Key (sample)") },
+                                PreferenceField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_type_sample)) })
+                                PreferenceField(sampleKey, { sampleKey = it }, Modifier.fillMaxWidth(), label = { Text("API Key (sample)") },
                                     singleLine = true, visualTransformation = if (hidden) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-                                    trailingIcon = { ZeroIconButton({ hidden = !hidden }) { Text(if (hidden) "●" else "○") } })
+                                    trailingIcon = { MochiIconButton({ hidden = !hidden }) { Text(if (hidden) "●" else "○") } })
                                 val percentage = "${(slider * 100).toInt()}%"
                                 Text(percentage, style = MaterialTheme.typography.labelMedium)
-                                ZeroSlider(slider, { slider = it }, Modifier.fillMaxWidth(), steps = 19)
+                                MochiSlider(slider, { slider = it }, Modifier.fillMaxWidth(), steps = 19)
                                 if (quote) ZeroQuotePreviewCard("ZeroAgent · 選取一段內容來追問。", stringResource(R.string.quick_chat_close), { quote = false })
                                 Text("val answer = 42", fontFamily = JetbrainsMono)
                                 me.rerere.zeroagent.ui.components.richtext.LatexText(
@@ -101,34 +105,34 @@ internal fun ZeroUiTestScreen(onBack: () -> Unit) {
                     }
                     item {
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ZeroCapsuleButton({ dialog = true }) { Text("Dialog") }
-                            ZeroCapsuleButton({ sheet = true }) { Text("Sheet") }
-                            ZeroToastTone.entries.forEach { tone ->
-                                ZeroCapsuleButton({ lastToast = tone; toast = tone }) { Text(tone.name) }
+                            MochiButton({ dialog = true }) { Text("Dialog") }
+                            MochiButton({ sheet = true }) { Text("Sheet") }
+                            NoticeTone.entries.forEach { tone ->
+                                MochiButton({ lastToast = tone; toast = tone }) { Text(tone.name) }
                             }
                         }
                     }
                     items(ZeroFeedbackEvent.entries.size) { index ->
                         val event = ZeroFeedbackEvent.entries[index]
-                        ZeroCapsuleButton({ feedback(event) }) { Text(event.name) }
+                        MochiButton({ feedback(event) }) { Text(event.name) }
                     }
                 }
                 AnimatedVisibility(
                     visible = toast != null,
                     modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
-                    enter = fadeIn() + slideInVertically(ZeroMotion.snappy()) { -it / 3 },
-                    exit = fadeOut() + slideOutVertically(ZeroMotion.fluid()) { -it / 3 },
+                    enter = fadeIn() + slideInVertically(AppMotion.snappy()) { -it / 3 },
+                    exit = fadeOut() + slideOutVertically(AppMotion.fluid()) { -it / 3 },
                 ) {
-                    ZeroToast(tone = lastToast) { Text(lastToast.name) }
+                    Notice(tone = lastToast) { Text(lastToast.name) }
                 }
             }
         }
-        if (dialog) ZeroAgentAlertDialog(onDismissRequest = { dialog = false }, title = { Text("ZeroAgent") },
-            confirmButton = { ZeroCapsuleButton({ dialog = false }) { Text(stringResource(android.R.string.ok)) } })
-        if (sheet) ZeroAgentModalBottomSheet({ sheet = false }) {
+        if (dialog) ActionDialog(onDismissRequest = { dialog = false }, title = { Text("ZeroAgent") },
+            confirmButton = { MochiButton({ dialog = false }) { Text(stringResource(android.R.string.ok)) } })
+        if (sheet) ContentSheet({ sheet = false }) {
             Column(Modifier.fillMaxWidth().padding(24.dp)) {
                 ZeroQuotePreviewCard("問問ZeroAgent", stringResource(R.string.quick_chat_close), { sheet = false })
-                ZeroTextField(text, { text = it }, Modifier.fillMaxWidth())
+                PreferenceField(text, { text = it }, Modifier.fillMaxWidth())
             }
         }
     }

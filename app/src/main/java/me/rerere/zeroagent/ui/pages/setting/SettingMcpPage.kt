@@ -3,10 +3,21 @@
 
 package me.rerere.zeroagent.ui.pages.setting
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
+import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
+import ui.feice.mochi.basic.rememberMochiRefreshState
+import ui.feice.mochi.basic.mochiRefreshHold
+import ui.feice.mochi.basic.MochiRefreshIndicator
+import ui.feice.mochi.list.MochiSwipeAction
+import ui.feice.mochi.list.MochiSwipeRow
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
+
 
 import me.rerere.zeroagent.ui.motion.contentReveal
 
@@ -39,24 +50,18 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.SwipeToDismissBox
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +73,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -83,7 +87,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.core.InputSchema
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.ai.mcp.McpCommonOptions
 import me.rerere.zeroagent.data.ai.mcp.McpManager
@@ -129,13 +133,12 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
             ))
     }
     var showImportDialog by remember { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(stringResource(R.string.setting_mcp_page_title))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_mcp_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
@@ -155,32 +158,24 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
                         Icon(ZeroIcons.Add, stringResource(R.string.add))
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor
     ) { innerPadding ->
         val mcpManager = koinInject<McpManager>()
         val status by mcpManager.syncingStatus.collectAsStateWithLifecycle()
-        val scope = rememberCoroutineScope()
-        val state = rememberPullToRefreshState()
         val loading = status.values.any { it == McpStatus.Connecting || it is McpStatus.Reconnecting }
         val layoutDirection = LocalLayoutDirection.current
-        PullToRefreshBox(
-            isRefreshing = loading,
-            onRefresh = {
-                scope.launch {
-                    mcpManager.syncAll()
-                }
-            },
-            state = state,
-            modifier = Modifier.fillMaxSize()
-        ) {
+        val overscroll = rememberMochiOverscrollEffect()
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        val refresh = rememberMochiRefreshState(overscroll, list) { mcpManager.syncAll() }
+        Box(Modifier.fillMaxSize()) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize(),
+                modifier = Modifier.fillMaxSize().mochiRefreshHold(refresh),
+                state = list,
+                overscrollEffect = overscroll,
+                flingBehavior = MochiScrollDefaults.flingBehavior(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
@@ -220,6 +215,12 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
                     )
                 }
             }
+            val indicator = Modifier.align(Alignment.TopCenter).padding(top = innerPadding.calculateTopPadding())
+            if (loading && !refresh.isRefreshing) {
+                ui.feice.mochi.basic.MochiActivityIndicator(modifier = indicator)
+            } else {
+                MochiRefreshIndicator(refresh, indicator)
+            }
         }
     }
     McpServerConfigModal(creationState)
@@ -246,8 +247,6 @@ private fun McpServerItem(
 ) {
     val mcpManager = koinInject<McpManager>()
     val status by mcpManager.getStatus(item).collectAsStateWithLifecycle(McpStatus.Idle)
-    val dismissBoxState = rememberSwipeToDismissBoxState()
-    val scope = rememberCoroutineScope()
     var errorDetail by remember { mutableStateOf<McpStatus.Error?>(null) }
 
     errorDetail?.let { error ->
@@ -268,47 +267,42 @@ private fun McpServerItem(
                 }
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         context.writeClipboardText(fullText)
                         errorDetail = null
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.copy))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { errorDetail = null }) {
+                MochiButton(
+                    onClick = { errorDetail = null },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },
         )
     }
-    SwipeToDismissBox(
-        state = dismissBoxState,
-        backgroundContent = {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                IconButton(onClick = {
-                        scope.launch { dismissBoxState.reset() }
-                    }
-                ) {
-                    Icon(ZeroIcons.Close, null)
-                }
-                IconButton(onClick = {
-                        onDelete()
-                    }
-                ) {
-                    Icon(ZeroIcons.Trash, stringResource(R.string.delete))
-                }
-            }
-        },
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        modifier = modifier
+    MochiSwipeRow(
+        modifier = modifier,
+        fullSwipe = false,
+        actions = listOf(
+            MochiSwipeAction(
+                label = stringResource(R.string.delete),
+                color = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+                onClick = onDelete,
+                icon = { tint -> Icon(ZeroIcons.Trash, contentDescription = null, tint = tint) },
+            ),
+        ),
     ) {
         Card(
             colors = CardDefaults.cardColors(
@@ -394,9 +388,7 @@ private fun McpServerItem(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        GlasmioButton(emphasis = GlassEmphasis.Prominent,
-                            onClick = { mcpManager.startAuthorization(item, context) },
-                            ) {
+                        MochiButton(style = MochiButtonStyle.Filled, onClick = { mcpManager.startAuthorization(item, context) }) {
                             Text(stringResource(R.string.zeroagent6_mcp_connect))
                         }
                     }
@@ -405,9 +397,12 @@ private fun McpServerItem(
                             text = stringResource(R.string.zeroagent6_mcp_browser),
                             style = MaterialTheme.typography.labelSmall,
                         )
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = { mcpManager.cancelAuthorization(item) },
-                            ) {
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                        ) {
                             Text(stringResource(R.string.zeroagent6_mcp_cancel))
                         }
                     }
@@ -437,7 +432,7 @@ private fun McpServerConfigModal(state: EditState<McpServerConfig>) {
             onDismissRequest = {
                 state.dismiss()
             },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         ) {
             Column(
                 modifier = Modifier
@@ -446,7 +441,7 @@ private fun McpServerConfigModal(state: EditState<McpServerConfig>) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                GlasmioSegmentedControl(
+                ChoiceSegments(
                     items = listOf(
                         0 to stringResource(R.string.setting_mcp_page_basic_settings),
                         1 to stringResource(R.string.setting_mcp_page_tools),
@@ -481,12 +476,15 @@ private fun McpServerConfigModal(state: EditState<McpServerConfig>) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             if (config.commonOptions.name.isNotBlank() && isValidMcpName(config.commonOptions.name)) {
                                 state.confirm()
                             }
-                        }
+                        },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.setting_mcp_page_save))
                     }
@@ -544,7 +542,7 @@ private fun McpCommonOptionsConfigure(
             }
         }
 
-        HorizontalDivider()
+        MochiHorizontalDivider()
 
         // 名称输入框
         FormItem(
@@ -581,7 +579,7 @@ private fun McpCommonOptionsConfigure(
             )
         }
 
-        HorizontalDivider()
+        MochiHorizontalDivider()
 
         // 传输类型选择
         FormItem(
@@ -601,7 +599,7 @@ private fun McpCommonOptionsConfigure(
                 is McpServerConfig.SseTransportServer -> 1
             }
 
-            GlasmioSegmentedControl(
+            ChoiceSegments(
                 items = transportTypes.mapIndexed { index, label -> index to label },
                 selected = currentTypeIndex,
                 onSelected = { index ->
@@ -634,7 +632,7 @@ private fun McpCommonOptionsConfigure(
             )
         }
 
-        HorizontalDivider()
+        MochiHorizontalDivider()
 
         // 服务器地址配置
         FormItem(
@@ -676,7 +674,7 @@ private fun McpCommonOptionsConfigure(
             )
         }
 
-        HorizontalDivider()
+        MochiHorizontalDivider()
 
         // 请求头配置
         FormItem(
@@ -781,7 +779,8 @@ private fun McpCommonOptionsConfigure(
                     }
                 }
 
-                GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
                     onClick = {
                         val updatedHeaders = config.commonOptions.headers.toMutableList()
                         updatedHeaders.add("" to "")
@@ -797,7 +796,7 @@ private fun McpCommonOptionsConfigure(
                             }
                         )
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
                         ZeroIcons.Add,
@@ -1008,7 +1007,7 @@ private fun McpImportModal(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
     ) {
         Column(
             modifier = Modifier
@@ -1041,10 +1040,16 @@ private fun McpImportModal(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
-                GlasmioButton(emphasis = GlassEmphasis.Prominent,
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
                     onClick = {
                         try {
                             val configs = parseMcpServersFromJson(jsonText.trim())
@@ -1056,7 +1061,7 @@ private fun McpImportModal(
                         } catch (e: Exception) {
                             errorMessage = parseErrorMsg.format(e.message ?: "")
                         }
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.setting_mcp_page_import_confirm))
                 }

@@ -1,7 +1,7 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.basic.MochiHorizontalDivider
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,7 +17,7 @@ fun ExpressiveDivider(
     color: Color = MaterialTheme.colorScheme.outline,
     horizontalInset: Dp = 16.dp,
 ) {
-    HorizontalDivider(
+    MochiHorizontalDivider(
         modifier = modifier.padding(horizontal = horizontalInset),
         thickness = thickness,
         color = color,

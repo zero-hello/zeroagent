@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +34,7 @@ internal fun WorkspaceDiffDialog(
     onRestore: () -> Unit,
 ) {
     val lines = remember(diff) { diff.lines() }
-    val added = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.diffAdded
+    val added = me.rerere.zeroagent.ui.mochi.AppPalette.colors.diffAdded
     val scroll = rememberScrollState()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -56,12 +57,24 @@ internal fun WorkspaceDiffDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onRestore, enabled = !restoring) {
+            MochiButton(
+                onClick = onRestore,
+                enabled = !restoring,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.workspace_diff_restore))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss, enabled = !restoring) {
+            MochiButton(
+                onClick = onDismiss,
+                enabled = !restoring,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(android.R.string.cancel))
             }
         },

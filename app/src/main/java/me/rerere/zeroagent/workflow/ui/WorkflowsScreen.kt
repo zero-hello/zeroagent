@@ -1,8 +1,13 @@
 package me.rerere.zeroagent.workflow.ui
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -23,14 +28,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -43,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -68,7 +69,7 @@ import org.koin.androidx.compose.koinViewModel
 fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
     val nav = LocalNavController.current
     val workflows by vm.workflows.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     var showHowItWorks by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
@@ -101,7 +102,8 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
                 }))
             },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     geofenceRequirement = null
                     if (requirement == GeofenceRequirement.Foreground) {
                         requestLocation.launch(arrayOf(
@@ -111,7 +113,11 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
                     } else {
                         openAppPermissionSettings()
                     }
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(if (requirement == GeofenceRequirement.Foreground) {
                         R.string.permission_geofence_request
                     } else R.string.settings))
@@ -120,12 +126,22 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
             dismissButton = {
                 Row {
                     if (requirement == GeofenceRequirement.Foreground) {
-                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                        MochiButton(
+                            onClick = {
                             geofenceRequirement = null
                             openAppPermissionSettings()
-                        }) { Text(stringResource(R.string.settings)) }
+                        },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                        ) { Text(stringResource(R.string.settings)) }
                     }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { geofenceRequirement = null }) {
+                    MochiButton(
+                        onClick = { geofenceRequirement = null },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(stringResource(R.string.cancel))
                     }
                 }
@@ -139,7 +155,12 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_page_workflows_how_it_works_dialog_title)) },
             text = { Text(stringResource(R.string.setting_page_workflows_how_it_works_dialog_body)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { showHowItWorks = false }) {
+                MochiButton(
+                    onClick = { showHowItWorks = false },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_page_workflows_how_it_works_dialog_dismiss))
                 }
             },
@@ -148,14 +169,13 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.setting_page_workflows)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_page_workflows),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         if (workflows.isEmpty()) {
@@ -199,9 +219,12 @@ fun WorkflowsScreen(vm: WorkflowsViewModel = koinViewModel()) {
                     )
                 }
                 item {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = { showHowItWorks = true },
                         modifier = Modifier.padding(8.dp),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.setting_page_workflows_how_it_works))
                     }
@@ -239,7 +262,7 @@ private fun WorkflowRow(
         }
     }
 
-    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+    RichListRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onTap() }
@@ -256,7 +279,7 @@ private fun WorkflowRow(
             Switch(checked = loaded.entity.enabled, onCheckedChange = onToggle)
         },
     )
-    HorizontalDivider()
+    MochiHorizontalDivider()
 }
 
 internal fun oneLineTriggerSummary(def: WorkflowDefinition): String = when (val t = def.trigger) {

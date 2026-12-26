@@ -1,6 +1,12 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import androidx.compose.foundation.border
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 import androidx.compose.foundation.BorderStroke
 
@@ -8,7 +14,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -22,17 +28,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.OutlinedContentCard as OutlinedCard
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,9 +62,9 @@ import androidx.core.content.FileProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.navigation3.runtime.NavKey
 import me.rerere.zeroagent.Screen
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
-import me.rerere.zeroagent.ui.designsystem.ZeroFoldedLogo
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.basic.MochiButton
+import me.rerere.zeroagent.ui.mochi.ZeroFoldedLogo
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import me.rerere.zeroagent.utils.stripMarkdown
 import me.rerere.zeroagent.utils.writeClipboardText
 import me.rerere.zeroagent.ui.context.Navigator
@@ -68,7 +72,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,7 +101,7 @@ import me.rerere.zeroagent.ui.components.ui.ChainOfThought
 import me.rerere.zeroagent.ui.components.ui.ChainOfThoughtScope
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
-import com.dokar.sonner.rememberToasterState
+import me.rerere.zeroagent.ui.components.ui.rememberToasterState
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.theme.ZeroAgentTheme
 import me.rerere.zeroagent.utils.exportImage
@@ -128,7 +132,7 @@ fun ChatExportSheet(
     if (visible) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
         ) {
             Column(
                 modifier = Modifier
@@ -144,14 +148,16 @@ fun ChatExportSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf(false, true).forEach { markdown ->
-                        ZeroCapsuleButton(onClick = {
+                        MochiButton(
+                            onClick = {
                             val text = selectedMessages.joinToString("\n\n") { message ->
                                 val body = message.parts.filterIsInstance<UIMessagePart.Text>().joinToString("\n\n") { it.text }
                                 if (markdown) body else body.stripMarkdown()
                             }
                             context.writeClipboardText(text)
                             onDismissRequest()
-                        }) { Text(stringResource(if (markdown) R.string.zero_v6_copy_markdown else R.string.zero_v6_copy_plain)) }
+                        },
+                        ) { Text(stringResource(if (markdown) R.string.zero_v6_copy_markdown else R.string.zero_v6_copy_plain)) }
                     }
                 }
 
@@ -168,7 +174,7 @@ fun ChatExportSheet(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                    RichListRow(
                         titleContent = {
                             Text(stringResource(id = R.string.chat_page_export_markdown))
                         },
@@ -177,7 +183,7 @@ fun ChatExportSheet(
                         },
                         leading = {
                             Icon(ZeroIcons.File, contentDescription = null)
-                        }
+                        },
                     )
                 }
 
@@ -188,7 +194,7 @@ fun ChatExportSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
-                        GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                        RichListRow(
                             titleContent = {
                                 Text(stringResource(id = R.string.chat_page_export_image))
                             },
@@ -197,12 +203,12 @@ fun ChatExportSheet(
                             },
                             leading = {
                                 Icon(ZeroIcons.Image, contentDescription = null)
-                            }
+                            },
                         )
 
-                        HorizontalDivider()
+                        MochiHorizontalDivider()
 
-                        GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                        RichListRow(
                             titleContent = { Text(stringResource(R.string.chat_page_export_image_expand_reasoning)) },
                             trailing = {
                                 Switch(
@@ -211,7 +217,7 @@ fun ChatExportSheet(
                                         imageExportOptions = imageExportOptions.copy(expandReasoning = it)
                                     }
                                 )
-                            }
+                            },
                         )
 
                         Row(
@@ -469,10 +475,9 @@ private fun ExportedChatImage(
             LocalNavController provides navigator,
             LocalToaster provides toasterState
         ) {
-            Surface(
-                modifier = Modifier.width(540.dp),
-                border = BorderStroke(1.dp, ZeroTheme.colors.borderSubtle),
-            ) {
+            MochiSurface(
+                modifier = Modifier.width(540.dp).border(BorderStroke(1.dp, AppPalette.colors.borderSubtle), androidx.compose.ui.graphics.RectangleShape),
+                 shape = androidx.compose.ui.graphics.RectangleShape) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -509,7 +514,7 @@ private fun ExportedChatImage(
                         )
                     }
 
-                    HorizontalDivider()
+                    MochiHorizontalDivider()
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ZeroFoldedLogo(Modifier.size(22.dp), animate = false)
                         Text(
@@ -590,7 +595,7 @@ private fun ExportedChatMessage(
                                     ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
                                         if (message.role == MessageRole.USER) {
                                             Card(
-                                                shape = MaterialTheme.shapes.medium,
+                                                shape = MochiTheme.shapes.medium,
                                             ) {
                                                 MarkdownBlock(
                                                     content = part.text,
@@ -600,7 +605,7 @@ private fun ExportedChatMessage(
                                         } else {
                                             if (settings.displaySetting.showAssistantBubble) {
                                                 Card(
-                                                    shape = MaterialTheme.shapes.medium,
+                                                    shape = MochiTheme.shapes.medium,
                                                     colors = CardDefaults.cardColors(
                                                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                                     )
@@ -630,7 +635,7 @@ private fun ExportedChatMessage(
                                     contentDescription = null,
                                     modifier = Modifier
                                         .sizeIn(maxHeight = 300.dp)
-                                        .clip(RoundedCornerShape(12.dp)),
+                                        .clip(mochiRoundedShape(12.dp)),
                                 )
                             }
 

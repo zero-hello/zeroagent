@@ -1,15 +1,18 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+
 
 
 import androidx.compose.foundation.clickable
@@ -24,16 +27,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,11 +43,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
 import androidx.compose.ui.res.stringResource
@@ -62,18 +62,17 @@ import org.koin.androidx.compose.koinViewModel
 fun WorkspacePage(vm: WorkspaceVM = koinViewModel()) {
     val navController = LocalNavController.current
     val workspaces by vm.workspaces.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<WorkspaceEntity?>(null) }
     var deleteTarget by remember { mutableStateOf<WorkspaceEntity?>(null) }
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.workspace_page_title)) },
+            MochiTitleBar(
+                title = stringResource(R.string.workspace_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors,
             )
         },
         floatingActionButton = {
@@ -81,7 +80,7 @@ fun WorkspacePage(vm: WorkspaceVM = koinViewModel()) {
                 Icon(ZeroIcons.Add, contentDescription = stringResource(R.string.accessibility_add_workspace))
             }
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
@@ -226,32 +225,30 @@ private fun WorkspaceCard(
                     )
                 }
                 Box {
-                    GlasmioMenu(
-                        expanded = menuExpanded, onExpandedChange = { menuExpanded = it },
-                        itemCount = 2,
-                        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                        keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                    AnchoredActions(
+                        expanded = menuExpanded,
+                        onExpandedChange = { menuExpanded = it },
                         anchor = { toggle ->
                             IconButton(onClick = { toggle() }) {
                                 Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
                             }
                         },
                     ) { _, _ ->
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.common_rename),
                             onClick = {
                                 menuExpanded = false
                                 onRename()
                             },
-                            icon = { Icon(ZeroIcons.Edit, contentDescription = null) },
+                            leading = { Icon(ZeroIcons.Edit, contentDescription = null) },
                         )
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.common_delete),
                             onClick = {
                                 menuExpanded = false
                                 onDelete()
                             },
-                            icon = {
+                            leading = {
                                 Icon(
                                     imageVector = ZeroIcons.Trash,
                                     contentDescription = null,
@@ -296,15 +293,23 @@ private fun EditWorkspaceDialog(
             )
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = { onConfirm(trimmedName) },
                 enabled = name.isNotBlank() && !isDuplicate,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.common_save))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.common_cancel))
             }
         },

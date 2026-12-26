@@ -3,7 +3,7 @@ package me.rerere.zeroagent.ui.components.ui
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 
 private val softHighlight = Color(0xFFF9F4EC)
 private val emojiTints = listOf(

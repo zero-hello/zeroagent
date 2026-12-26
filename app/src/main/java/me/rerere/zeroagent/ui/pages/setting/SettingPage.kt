@@ -1,8 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 
-import me.rerere.zeroagent.ui.designsystem.BadgeTone
+import me.rerere.zeroagent.ui.mochi.BadgeTone
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.motion.*
 import android.content.ActivityNotFoundException
@@ -31,8 +34,8 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.context.LocalNavController
-import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroAgentMark
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.runtime.saveable.rememberSaveable
 import me.rerere.zeroagent.ui.hooks.rememberIsPlayStoreVersion
 import me.rerere.zeroagent.ui.theme.CustomColors
@@ -42,7 +45,7 @@ import me.rerere.zeroagent.utils.UpdateChecker
 import me.rerere.zeroagent.utils.Version
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 
 @Composable
 fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false) {
@@ -84,10 +87,9 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            io.github.neoruaa.glasmio.ui.GlasmioTopBar(
+            MochiTitleBar(
                 title = if (atTop) "" else stringResource(R.string.settings),
-                modifier = Modifier.statusBarsPadding(),
-                navigation = {
+                navigationIcon = {
                     if (showBackButton) {
                         BackButton()
                     }
@@ -97,6 +99,7 @@ fun SettingPage(vm: SettingVM = koinViewModel(), showBackButton: Boolean = false
                         Icon(ZeroIcons.Search, stringResource(R.string.accessibility_search))
                     }
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         },
     ) { insets ->
@@ -220,14 +223,14 @@ private fun ManualUpdateSetting(checker: UpdateChecker = koinInject()) {
             supportingContent = {
                 Text(stringResource(status), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             },
-            trailingContent = if (checking) {{ CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }} else null,
+            trailingContent = if (checking) {{ MochiActivityIndicator(Modifier.size(20.dp)) }} else null,
         )
     }
 }
 
 @Composable
-internal fun SettingsGlyph(icon: ImageVector, tone: BadgeTone = me.rerere.zeroagent.ui.designsystem.badgeTone(icon)) =
-    me.rerere.zeroagent.ui.designsystem.GlossyBadge(icon, tone = tone)
+internal fun SettingsGlyph(icon: ImageVector, tone: BadgeTone = me.rerere.zeroagent.ui.mochi.badgeTone(icon)) =
+    me.rerere.zeroagent.ui.mochi.GlossyBadge(icon, tone = tone)
 
 internal fun settingsTone(route: Screen) = when (route) {
     Screen.SettingHome -> BadgeTone.Cobalt
@@ -262,7 +265,7 @@ internal fun settingsTone(route: Screen) = when (route) {
     Screen.Favorite -> BadgeTone.Rose
     Screen.Stats -> BadgeTone.Sky
     Screen.Log -> BadgeTone.Graphite
-    else -> me.rerere.zeroagent.ui.designsystem.badgeTone(settingsEntryIcon(route))
+    else -> me.rerere.zeroagent.ui.mochi.badgeTone(settingsEntryIcon(route))
 }
 
 internal fun settingsEntryIcon(route: Screen) = when (route) {

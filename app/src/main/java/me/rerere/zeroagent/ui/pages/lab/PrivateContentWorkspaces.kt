@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.pages.lab
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -13,8 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.Checkbox
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,13 +70,24 @@ internal fun RedactionWorkspace() {
         }
     }
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_all_comparisons_are_carried_out_on_this))
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { importer.launch(arrayOf("text/*", "application/json")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_text_file)) }
+    MochiButton(
+        onClick = { importer.launch(arrayOf("text/*", "application/json")) },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_text_file)) }
     if (notice.isNotBlank()) Text(notice)
     WorkspaceField(raw, { raw = it }, "原始內容", minLines = 5, cap = 50_000)
     RedactionPreview(raw) { masked ->
         Button(onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = masked)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_send_preview_to_a_new_chat)) }
     }
-    GlasmioButton(size = GlasmioButtonSize.Small, enabled = raw.isNotBlank(), onClick = { raw = ""; notice = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_the_content)) }
+    MochiButton(
+        enabled = raw.isNotBlank(),
+        onClick = { raw = ""; notice = "" },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_the_content)) }
 }
 
 @Composable
@@ -85,12 +97,22 @@ private fun RedactionPreview(raw: String, actions: @Composable (String) -> Unit)
     var selected by remember(raw) { mutableStateOf(spans.toSet()) }
     Text(if (spans.isEmpty()) "沒有找到符合規則的片段，請手動檢查。" else "找到 ${spans.size} 個可能的私人片段。以下是前 30 筆，可調整要遮蔽的項目。")
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selected = spans.toSet() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_mask_all)) }
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selected = emptySet<SensitiveSpan>() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_deselect_all)) }
+        MochiButton(
+            onClick = { selected = spans.toSet() },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_mask_all)) }
+        MochiButton(
+            onClick = { selected = emptySet<SensitiveSpan>() },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_deselect_all)) }
     }
     spans.take(30).forEach { span ->
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Checkbox(span in selected, { checked -> selected = if (checked) selected + span else selected - span })
+            MochiCheckbox(span in selected, { checked -> selected = if (checked) selected + span else selected - span })
             Text("${span.type} · ${raw.substring(span.range).take(120)}", Modifier.weight(1f))
         }
     }
@@ -143,14 +165,24 @@ internal fun ProblemReportWorkspace() {
     WorkspaceField(actual, { actual = it }, "實際結果", 2, cap = 4000)
     WorkspaceField(logs, { logs = it }, "自願提供的錯誤紀錄", 3, cap = 10_000)
     WorkspaceField(notes, { notes = it }, "可能原因（選填）", 2, cap = 4000)
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { screenshotPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_screenshot_to_be_attached)) }
+    MochiButton(
+        onClick = { screenshotPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_select_the_screenshot_to_be_attached)) }
     screenshot?.let { uri ->
         coil3.compose.AsyncImage(model = uri, contentDescription = "回報附件預覽", modifier = Modifier.fillMaxWidth())
         Row {
-            Checkbox(screenshotConfirmed, { screenshotConfirmed = it })
+            MochiCheckbox(screenshotConfirmed, { screenshotConfirmed = it })
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_i_have_checked_the_screenshots_to_confirm))
         }
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { screenshot = null; screenshotConfirmed = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_screenshot)) }
+        MochiButton(
+            onClick = { screenshot = null; screenshotConfirmed = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_screenshot)) }
     }
     if (screenshot != null || listOf(title, steps, actual, logs, expected, notes).any(String::isNotBlank)) {
         val report = """
@@ -231,10 +263,20 @@ internal fun ImageExtractWorkspace() {
         notice = ""
     }
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_only_the_pictures_you_choose_confirm))
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_image)) }
+    MochiButton(
+        onClick = { open.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_image)) }
     file?.let { uri ->
         coil3.compose.AsyncImage(model = uri, contentDescription = "你選的圖片", modifier = Modifier.fillMaxWidth())
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { file = null; notice = ""; output = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_image)) }
+        MochiButton(
+            onClick = { file = null; notice = ""; output = "" },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_remove_image)) }
     }
     if (model == null || provider == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_first_select_the_default_model_that_supports))
     ConfirmModelAction("辨識圖片", "會送出所選的一張圖片與辨識要求。", file != null && model != null && provider != null) {

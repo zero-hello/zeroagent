@@ -1,5 +1,9 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import androidx.compose.foundation.border
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.theme.MochiTheme
+
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
@@ -7,10 +11,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalContext
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -47,7 +50,7 @@ fun LatexText(
 ) {
     val style = style.merge(
         fontSize = fontSize,
-        color = if (color == Color.Unspecified) ZeroTheme.colors.textPrimary else color
+        color = if (color == Color.Unspecified) AppPalette.colors.textPrimary else color
     )
     val density = LocalDensity.current
 
@@ -66,13 +69,13 @@ fun LatexText(
         }.getOrNull()
     }
 
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val context = LocalContext.current
-    Surface(onClick = {
+    MochiSurface(onClick = {
         context.getSystemService(android.content.ClipboardManager::class.java)
             ?.setPrimaryClip(android.content.ClipData.newPlainText("LaTeX", latex))
-    }, modifier = modifier, border = BorderStroke(1.dp, colors.borderSubtle),
-        shape = MaterialTheme.shapes.small, color = colors.surface) {
+    }, modifier = modifier.border(BorderStroke(1.dp, colors.borderSubtle), MochiTheme.shapes.small),
+        shape = MochiTheme.shapes.small, color = colors.surface) {
         Box(Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
             if (drawable != null) {
                 with(density) { Canvas(Modifier.size(drawable.bounds.width().toDp(), drawable.bounds.height().toDp())) {

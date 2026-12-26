@@ -1,7 +1,10 @@
 package me.rerere.zeroagent.ui.components.message
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+
 
 import android.content.Context
 import android.net.Uri
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -69,10 +71,9 @@ internal fun SkillWebviewCardOrNull(
     val webview = remember(part.metadata) { extractWebviewMeta(part.metadata) } ?: return false
     val context = LocalContext.current
 
-    Surface(
+    MochiSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        tonalElevation = 0.dp,
+        shape = MochiTheme.shapes.medium,
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             // Overline: tells the user whether the skill expected an iframe (embedded) or
@@ -108,7 +109,9 @@ internal fun SkillWebviewCardOrNull(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
+                    onClick = {
                     // Routes through the in-app browser so the persistent profile, tool
                     // toggles, and HARDLINE all apply uniformly. Falls back to about:blank
                     // if the URL was somehow lost between metadata write + render.
@@ -133,7 +136,8 @@ internal fun SkillWebviewCardOrNull(
                             "http", "https" -> context.startActivity(Intent(Intent.ACTION_VIEW, target))
                         }
                     }
-                }) {
+                },
+                ) {
                     Text(stringResource(R.string.skill_webview_card_open))
                 }
             }

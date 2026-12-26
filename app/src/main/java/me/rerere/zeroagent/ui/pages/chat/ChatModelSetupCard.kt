@@ -1,12 +1,12 @@
 package me.rerere.zeroagent.ui.pages.chat
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
 
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,8 +40,8 @@ import me.rerere.locallm.LocalRuntime
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.ui.DownloadProgress
 import me.rerere.zeroagent.ui.components.ui.DownloadProgressIndicator
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.ContentCard
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import me.rerere.zeroagent.ui.pages.setting.locallm.LocalDownloadControls
 import me.rerere.zeroagent.ui.pages.setting.locallm.SettingLocalLlmViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -72,21 +72,19 @@ internal fun ChatModelSetupCard(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-        ZeroAgentCard(modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+        ContentCard(modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                me.rerere.zeroagent.ui.designsystem.ZeroFoldedLogo(Modifier.align(Alignment.CenterHorizontally).size(64.dp))
+                me.rerere.zeroagent.ui.mochi.ZeroFoldedLogo(Modifier.align(Alignment.CenterHorizontally).size(64.dp))
                 Text(stringResource(R.string.chat_setup_title), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.chat_setup_body), style = MaterialTheme.typography.bodyMedium)
                 var choosingProvider by remember { mutableStateOf(false) }
                 Box {
-                    GlasmioMenu(
-                        expanded = choosingProvider, onExpandedChange = { choosingProvider = it },
-                        itemCount = providers.size + 1,
-                        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                        keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                    AnchoredActions(
+                        expanded = choosingProvider,
+                        onExpandedChange = { choosingProvider = it },
                         anchor = { toggle ->
                             Button(
                                 onClick = { if (providers.isEmpty()) onAllProvidersClick() else toggle() },
@@ -94,7 +92,7 @@ internal fun ChatModelSetupCard(
                         },
                     ) { _, _ ->
                         providers.forEach { provider ->
-                            GlasmioMenuItem(
+                            MochiListRow(
                                 title = provider.name,
                                 onClick = {
                                 choosingProvider = false
@@ -102,7 +100,7 @@ internal fun ChatModelSetupCard(
                             },
                             )
                         }
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.chat_setup_all_providers),
                             onClick = {
                             choosingProvider = false
@@ -136,9 +134,10 @@ private fun StarterGgufDownload() {
         return
     }
     if (starter.file !in installedModels) {
-        GlasmioButton(
+        MochiButton(
             onClick = { vm.startManualDownload(starter.resolveUrl()) },
             enabled = progress == null && !paused && capabilities?.cpuAvailable == true,
+            style = MochiButtonStyle.Tonal,
         ) {
             Text(stringResource(R.string.chat_setup_local, starter.displayName, Formatter.formatFileSize(context, starter.sizeBytes)))
         }

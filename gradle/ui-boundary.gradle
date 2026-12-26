@@ -1,0 +1,46 @@
+// Verify the dependency boundary outside the app source set, including fully qualified references.
+def uiSources = fileTree('src') { include '**/*.kt', '**/*.java', '**/*.xml', '**/*.kts' }
+def classpaths = configurations
+def verifyUi = tasks.register('verifyMochiBoundary') {
+    group = 'verification'
+    inputs.files(uiSources, project.buildFile)
+    doLast {
+        def blocked = ~/(?i)\b(?:com\.kyant|io\.github\.kyant0|AndroidLiquidGlass\w*|PrismalAGSL|ZeroFlow\w*|mochi[-_.]nothing)\b/
+        // Detect direct imports, aliases, fully-qualified calls and unqualified controls from wildcard imports.
+        def retiredControls = '(?:(?:Icon|Text|Filled|FilledTonal|Outlined|Tonal|Elevated|FloatingAction|ExtendedFloatingAction|IconToggle|OutlinedIcon|FilledIcon|FilledTonalIcon|Radio)?Button|(?:Input|Assist|Suggestion|Filter)?Chip|Checkbox|TriStateCheckbox|Switch|Slider|Surface|Badge|BadgedBox|ListItem|Tab|SecondaryScrollableTabRow|HorizontalDivider|VerticalDivider|\\w*ProgressIndicator|\\w*LoadingIndicator|TooltipBox|PlainTooltip|SwipeToDismissBox|PullToRefreshBox|OutlinedTextField|TextField|AlertDialog|ModalBottomSheet|DropdownMenu|DropdownMenuItem|Card|OutlinedCard|ElevatedCard|TopAppBar)'
+        def directControl = java.util.regex.Pattern.compile('androidx\\.compose\\.material3\\.(?:pulltorefresh\\.)?' + retiredControls + '\\b')
+        def wildcardCall = java.util.regex.Pattern.compile('(?<![.\\w])(' + retiredControls + ')\\s*[(\\{]')
+        def found = []
+        (uiSources.files + [project.buildFile]).each { file ->
+            def text = file.getText('UTF-8')
+            if (text =~ blocked) found.add(file.name)
+            // The upstream function exposes the concrete dependency in its JVM return type.
+            if (text =~ /\bMochiRoundedRectangle\b/) found.add(file.name + ': use mochiRoundedShape')
+            if (file.name.endsWith('.kt') && file.toPath().startsWith(project.file('src/main').toPath())) {
+                if (directControl.matcher(text).find()) found.add(file.name)
+                if (text.contains('import androidx.compose.material3.*')) {
+                    def calls = wildcardCall.matcher(text)
+                    while (calls.find()) {
+                        def symbol = calls.group(1)
+                        if (symbol.startsWith('Mochi')) continue
+                        if (text.readLines().any { line -> line.startsWith('import ') && (line.endsWith(' as ' + symbol) || line.endsWith('.' + symbol)) }) continue
+                        if (text.contains('fun ' + symbol + '(')) continue
+                        found.add(file.name + ':' + symbol)
+                    }
+                }
+            }
+            if (file.name != 'NavigationBindings.kt' && text =~ /io\.github\.neoruaa\.glasmio\.(?!icons\.SfSymbol)/) found.add(file.name)
+            if (text =~ /MochiGlassStyle\.(?!Frosted)\w+/) found.add(file.name)
+        }
+        if (!found.empty) throw new GradleException('Unexpected UI references: ' + found.unique().sort())
+        def allowed = [backdrop:'1.0.6', capsule:'2.1.3', shapes:'1.2.1']
+        def modules = classpaths.getByName('releaseRuntimeClasspath').incoming.resolutionResult.allComponents.collect { it.moduleVersion }
+            .findAll { it?.group == 'io.github.kyant0' }
+        def normalize = { it.name.replaceFirst(/-android$/, '') }
+        if (modules.any { allowed[normalize(it)] != it.version } || modules.collect(normalize).toSet() != allowed.keySet()) {
+            throw new GradleException('Unexpected rendering dependencies: ' + modules)
+        }
+        logger.lifecycle('Mochi boundary: ' + uiSources.files.size() + ' files, 0 direct calls; runtime=' + modules.sort { it.name })
+    }
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn verifyUi }

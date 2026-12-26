@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.components.ui
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentOutlinedCard as OutlinedCard
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.OutlinedContentCard as OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.components.ui.ToastType
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.context.LocalToaster
@@ -155,7 +156,7 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                 onDismissRequest = { if (!downloading) showDetail = false },
                 properties = androidx.compose.material3.ModalBottomSheetProperties(
                     shouldDismissOnBackPress = !downloading, shouldDismissOnClickOutside = !downloading),
-                sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = !downloading),
+                sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
             ) {
                 Column(
                     modifier = Modifier
@@ -175,13 +176,18 @@ fun UpdateCard(updateChecker: UpdateChecker) {
                     }
                     transfer?.let { active ->
                         UpdateDownloadProgress(active)
-                        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                        MochiButton(
+                            onClick = {
                             downloads.firstOrNull()?.let { asset ->
                                 context.getSharedPreferences("version_notice", android.content.Context.MODE_PRIVATE)
                                     .edit().putString("hidden_update", asset.name).apply()
                             }
                             showDetail = false
-                        }) { Text(stringResource(R.string.update_in_background)) }
+                        },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
+                        ) { Text(stringResource(R.string.update_in_background)) }
                     }
                     ReleaseNotes(
                         content = info.changelog,

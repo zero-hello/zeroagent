@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.shape.MochiCapsule
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -8,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +47,6 @@ fun DotLoading(
             .size(size)
             .then(modifier)
             .alpha(alpha)
-            .background(color = color, shape = CircleShape)
+            .background(color = color, shape = MochiCapsule)
     )
 }

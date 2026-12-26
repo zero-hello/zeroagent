@@ -1,5 +1,5 @@
 <resources>
-    <string name="zero_ui_version_name" translatable="false">ZeroFlow UI</string>
+    <string name="zero_ui_version_name" translatable="false">Mochi UI</string>
     <string name="zero_v6_sound">Interaction sounds</string>
     <string name="zero_v6_quick_ask" translatable="false">問問ZeroAgent</string>
     <string name="zero_v6_explain">Explain</string>

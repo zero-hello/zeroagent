@@ -1,18 +1,22 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
-
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
-
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
-
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+
+
+
+
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,19 +32,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.BottomSheetDefaults
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -76,14 +76,13 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
     var editingProvider by remember { mutableStateOf<TTSProviderSetting?>(null) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(text = stringResource(R.string.setting_tts_page_title))
-                },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_tts_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
@@ -96,11 +95,9 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         val lazyListState = rememberLazyListState()
@@ -175,7 +172,7 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
 
     // Edit TTS Provider Bottom Sheet
     editingProvider?.let { provider ->
-        val bottomSheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+        val bottomSheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         var currentProvider by remember(provider) { mutableStateOf(provider) }
 
         ModalBottomSheet(
@@ -211,16 +208,19 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             editingProvider = null
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
 
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             val newProviders = settings.ttsProviders.map {
                                 if (it.id == provider.id) currentProvider else it
@@ -228,7 +228,10 @@ fun SettingTTSPage(vm: SettingVM = koinViewModel()) {
                             vm.updateSettings(settings.copy(ttsProviders = newProviders))
                             editingProvider = null
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.chat_page_save))
                     }
@@ -253,7 +256,7 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
     }
 
     if (showBottomSheet) {
-        val bottomSheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+        val bottomSheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
         ModalBottomSheet(
             onDismissRequest = {
                 showBottomSheet = false
@@ -287,21 +290,27 @@ private fun AddTTSProviderButton(onAdd: (TTSProviderSetting) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             showBottomSheet = false
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
 
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             onAdd(currentProvider)
                             showBottomSheet = false
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) {
                         Text(stringResource(R.string.setting_tts_page_add))
                     }
@@ -382,7 +391,7 @@ private fun TTSProviderItem(
                     )
                 }
 
-                RadioButton(
+                MochiRadioButton(
                     selected = isSelected,
                     onClick = onSelect
                 )
@@ -423,11 +432,9 @@ private fun TTSProviderItem(
                     }
                 }
 
-                GlasmioMenu(
-                    expanded = showDropdownMenu, onExpandedChange = { showDropdownMenu = it },
-                    itemCount = 2,
-                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                AnchoredActions(
+                    expanded = showDropdownMenu,
+                    onExpandedChange = { showDropdownMenu = it },
                     anchor = { toggle ->
                         IconButton(
                             onClick = { toggle() }
@@ -439,23 +446,23 @@ private fun TTSProviderItem(
                         }
                     },
                 ) { _, _ ->
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.edit),
                             onClick = {
                                 showDropdownMenu = false
                                 onEdit()
                             },
-                            icon = {
+                            leading = {
                                 Icon(ZeroIcons.Edit, contentDescription = null)
                             },
                         )
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.delete),
                             onClick = {
                                 showDropdownMenu = false
                                 onDelete()
                             },
-                            icon = {
+                            leading = {
                                 Icon(ZeroIcons.Trash, contentDescription = null)
                             },
                             enabled = provider.id != DEFAULT_SYSTEM_TTS_ID,

@@ -2,6 +2,9 @@
 
 package me.rerere.zeroagent.ui.components.table
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,7 +62,7 @@ fun DataTable(
     columnMaxWidths: List<Dp> = emptyList(),
     cellAlignment: Alignment = Alignment.CenterStart,
     outerBorder: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = MochiTheme.shapes.small,
     stretchToFillWidth: Boolean = true,
 ) {
     val hScroll = rememberScrollState()
@@ -292,7 +294,7 @@ private fun CellBox(
 @Composable
 private fun DataTablePreview() {
     CompositionLocalProvider(LocalSettings provides Settings()) {
-        Surface {
+        MochiSurface {
             val headers = listOf<@Composable () -> Unit>(
                 { Text("Semester", style = MaterialTheme.typography.labelLarge) },
                 { Text("Attendance", style = MaterialTheme.typography.labelLarge) },

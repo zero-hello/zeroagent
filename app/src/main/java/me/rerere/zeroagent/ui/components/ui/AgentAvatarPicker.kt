@@ -1,8 +1,13 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.MochiSuperellipse
+import me.rerere.zeroagent.ui.mochi.ContentSheet
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -10,8 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,16 +35,16 @@ import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.data.model.Avatar
 import me.rerere.zeroagent.ui.components.ai.useCropLauncher
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import org.koin.compose.koinInject
 
-private val avatarShape = RoundedCornerShape(percent = 27)
+private val avatarShape = MochiSuperellipse()
 @Composable
 internal fun AgentAvatarBadge(name: String, avatar: Avatar, modifier: Modifier) {
-    Surface(modifier.then(Modifier.size(32.dp)), shape = avatarShape, color = MaterialTheme.colorScheme.surfaceVariant) {
+    MochiSurface(modifier.then(Modifier.size(32.dp)), shape = avatarShape, color = MaterialTheme.colorScheme.surfaceVariant) {
         when (avatar) {
             is Avatar.Image -> AsyncImage(avatar.url, name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> ZeroFlowAvatarMark()
+            else -> AgentAvatarContentMark()
         }
     }
 }
@@ -72,27 +75,37 @@ internal fun EditableAgentAvatar(name: String, avatar: Avatar, modifier: Modifie
     Box(modifier.then(Modifier.size(52.dp)).clip(avatarShape).semantics { contentDescription = editLabel }
         .clickable(role = Role.Button) { open = true }) {
         AgentAvatarBadge(name, avatar, Modifier.fillMaxSize())
-        Surface(Modifier.size(24.dp).align(Alignment.BottomEnd), CircleShape,
+        MochiSurface(Modifier.size(24.dp).align(Alignment.BottomEnd), shape = MochiCapsule,
             color = MaterialTheme.colorScheme.surface) {
             Box(contentAlignment = Alignment.Center) { Icon(ZeroIcons.Edit, null, Modifier.size(13.dp)) }
         }
     }
     if (!open) return
-    ZeroAgentModalBottomSheet(
+    ContentSheet(
         onDismissRequest = { open = false },
-        sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+        sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
     ) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(editLabel, style = MaterialTheme.typography.titleLarge)
-            GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
+            MochiButton(
+                style = MochiButtonStyle.Filled,
+                onClick = {
                 importFailed = false
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.agent_avatar_photo)) }
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+            },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.agent_avatar_photo)) }
+            MochiButton(
+                onClick = {
                 onUpdate(Avatar.Dummy)
                 open = false
-            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.agent_avatar_restore)) }
+            },
+                modifier = Modifier.fillMaxWidth(),
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.agent_avatar_restore)) }
             if (importFailed) Text(stringResource(R.string.agent_hub_save_error), color = MaterialTheme.colorScheme.error)
         }
     }

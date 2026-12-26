@@ -1,7 +1,9 @@
 package me.rerere.zeroagent.ui.components.ui
+import me.rerere.zeroagent.ui.mochi.ContentSheet
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import android.net.Uri
@@ -17,16 +19,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiIconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,18 +35,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.context.LocalToaster
-import me.rerere.zeroagent.ui.modifier.onClick
 
 /**
  * A multi-line text input component with a header and file import functionality.
@@ -131,31 +129,18 @@ fun TextArea(
                     modifier = Modifier.weight(1f)
                 ) {
                     if (enableFullscreen) {
-                        Icon(
-                            imageVector = ZeroIcons.Expand,
-                            contentDescription = stringResource(R.string.text_area_fullscreen_edit),
-                            modifier = Modifier
-                                .onClick(onClick = {
-                                    isFullScreen = true
-                                })
-                                .size(24.dp)
-                        )
+                        MochiIconButton(onClick = { isFullScreen = true }) {
+                            Icon(ZeroIcons.Expand, stringResource(R.string.text_area_fullscreen_edit), Modifier.size(24.dp))
+                        }
                     }
-
-                    Icon(
-                        imageVector = ZeroIcons.Download,
-                        contentDescription = stringResource(R.string.text_area_import_from_file),
-                        modifier = Modifier
-                            .onClick(onClick = {
-                                filePickerLauncher.launch(supportedFileTypes)
-                            })
-                            .size(24.dp)
-                    )
+                    MochiIconButton(onClick = { filePickerLauncher.launch(supportedFileTypes) }, enabled = enabled && !readOnly) {
+                        Icon(ZeroIcons.Download, stringResource(R.string.text_area_import_from_file), Modifier.size(24.dp))
+                    }
                 }
             }
 
             // Multi-line text input
-            OutlinedTextField(
+            PreferenceField(
                 state = state,
                 modifier = Modifier
                     .fillMaxWidth(),
@@ -194,40 +179,36 @@ private fun FullScreenTextEditor(
         mutableStateOf(state.text.toString())
     }
 
-    ZeroAgentModalBottomSheet(onDismissRequest = onDismiss) {
+    ContentSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.widthIn(max = 800.dp).fillMaxHeight(0.9f).padding(8.dp),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row {
-                GlasmioButton(size = GlasmioButtonSize.Small,
+                MochiButton(
                     onClick = {
                         state.setTextAndPlaceCursorAtEnd(editingText)
                         onDismiss()
-                    }
+                    },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) {
                     Text(stringResource(R.string.text_area_save))
                 }
             }
-            TextField(
+            PreferenceField(
                 value = editingText,
                 onValueChange = { editingText = it },
                 modifier = Modifier
                     .imePadding()
                     .fillMaxSize(),
-                shape = RoundedCornerShape(16.dp),
                 placeholder = if (placeholder.isNotEmpty()) {
                     { Text(placeholder) }
                 } else if (label.isNotEmpty()) {
                     { Text(label) }
                 } else null,
-                colors = TextFieldDefaults.colors().copy(
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                ),
             )
         }
     }

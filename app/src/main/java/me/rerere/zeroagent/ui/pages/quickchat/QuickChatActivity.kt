@@ -24,7 +24,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import me.rerere.zeroagent.ui.components.ui.ZeroAgentToaster
-import com.dokar.sonner.rememberToasterState
+import me.rerere.zeroagent.ui.components.ui.rememberToasterState
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.service.FloatingBallService
 import me.rerere.zeroagent.ui.context.LocalSettings

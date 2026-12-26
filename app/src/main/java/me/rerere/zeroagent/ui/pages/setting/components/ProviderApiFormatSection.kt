@@ -1,14 +1,15 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
+import ui.feice.mochi.basic.MochiSurface
+import app.zeroagent.mochi.mochiRoundedShape
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,18 +25,18 @@ import me.rerere.zeroagent.data.provider.ProviderApiFormat
 import me.rerere.zeroagent.data.provider.withApiFormat
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider
 import me.rerere.zeroagent.ui.components.ui.SelectableOptionRow
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
 @Composable
 internal fun ProviderFieldGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
+    MochiSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = mochiRoundedShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            ExpressiveDivider(color = ZeroTheme.colors.borderSubtle, horizontalInset = 0.dp)
+            ExpressiveDivider(color = AppPalette.colors.borderSubtle, horizontalInset = 0.dp)
             content()
         }
     }

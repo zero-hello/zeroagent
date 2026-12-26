@@ -1,5 +1,10 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiProgressBar
+import app.zeroagent.mochi.mochiRoundedShape
+
 import androidx.compose.runtime.CompositionLocalProvider
 import me.rerere.zeroagent.ui.motion.LocalReplyMotion
 import me.rerere.zeroagent.ui.motion.ReplyStructuredBlock
@@ -17,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
@@ -25,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
@@ -70,7 +72,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.ui.context.LocalSettings
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import me.rerere.zeroagent.utils.toDp
@@ -265,7 +267,7 @@ private fun HtmlBlockElement(
             HtmlTable(element = element, onClickCitation = onClickCitation)
         }
 
-        "hr" -> HorizontalDivider(
+        "hr" -> MochiHorizontalDivider(
             modifier = Modifier.padding(vertical = 16.dp),
         )
 
@@ -478,8 +480,8 @@ private fun HtmlListItem(
             ) {
                 if (isTaskItem && checkboxInput != null) {
                     // Checkbox indicator
-                    Surface(
-                        shape = RoundedCornerShape(2.dp),
+                    MochiSurface(
+                        shape = mochiRoundedShape(2.dp),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                         modifier = Modifier.padding(end = 4.dp, top = 2.dp),
                     ) {
@@ -707,8 +709,8 @@ private fun HtmlProgress(element: Element) {
         else -> Modifier.fillMaxWidth()
     }
 
-    androidx.compose.material3.LinearProgressIndicator(
-        progress = { progress },
+    MochiProgressBar(
+        progress = progress,
         modifier = widthModifier.padding(vertical = 4.dp),
     )
 }

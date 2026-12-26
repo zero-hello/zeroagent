@@ -18,7 +18,7 @@ import me.rerere.zeroagent.data.ai.tools.TOOL_REVIEW_METADATA
 import me.rerere.zeroagent.ui.components.message.ToolReviewSummary
 import me.rerere.zeroagent.ui.components.message.ChatMessageToolStep
 import me.rerere.zeroagent.ui.components.ui.ChainOfThought
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +43,7 @@ class ChatToolApprovalControlTest {
 
     @Composable
     private fun Theme(dark: Boolean = false, content: @Composable () -> Unit) {
-        ZeroTheme.Provide(isDark = dark) {
+        me.rerere.zeroagent.ui.mochi.AppStyle(isDark = dark) {
             Surface(Modifier.fillMaxSize()) { content() }
         }
     }

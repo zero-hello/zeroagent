@@ -1,7 +1,11 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -17,18 +21,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,16 +40,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.launch
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.db.entity.SshHostEntity
 import me.rerere.zeroagent.data.ssh.KnownHostEntry
@@ -75,7 +76,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
     val knownHosts by vm.knownHosts.collectAsStateWithLifecycle()
     val testingName by vm.testingName.collectAsStateWithLifecycle()
     val testResult by vm.testResult.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
 
@@ -91,11 +92,10 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                colors = me.rerere.zeroagent.ui.theme.CustomColors.topBarColors,
-                title = { Text(stringResource(R.string.setting_ssh_page_title)) },
+            MochiTitleBar(
+                title = stringResource(R.string.setting_ssh_page_title),
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = { BackButton() },
-                scrollBehavior = scrollBehavior,
             )
         },
         floatingActionButton = {
@@ -104,7 +104,7 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
                 Text(stringResource(R.string.setting_ssh_page_add))
             }
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
@@ -256,16 +256,26 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_ssh_page_delete_confirm_title)) },
             text = { Text(stringResource(R.string.setting_ssh_page_delete_confirm_message, host.name)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     vm.delete(host)
                     pendingDelete = null
                     scope.launch { toaster.show(deletedMessage, type = ToastType.Success) }
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_ssh_page_delete))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingDelete = null }) {
+                MochiButton(
+                    onClick = { pendingDelete = null },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_ssh_page_cancel))
                 }
             },
@@ -278,16 +288,26 @@ fun SettingSshPage(vm: SettingSshViewModel = koinViewModel()) {
             title = { Text(stringResource(R.string.setting_ssh_page_forget_key_confirm_title)) },
             text = { Text(stringResource(R.string.setting_ssh_page_forget_key_confirm_message, entry.pattern)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     vm.forgetKey(entry)
                     pendingForget = null
                     scope.launch { toaster.show(forgottenMessage, type = ToastType.Success) }
-                }) {
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_ssh_page_forget_key))
                 }
             },
             dismissButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { pendingForget = null }) {
+                MochiButton(
+                    onClick = { pendingForget = null },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_ssh_page_cancel))
                 }
             },
@@ -471,7 +491,12 @@ private fun SshHostEditorSheet(
                     .padding(bottom = 24.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.setting_ssh_page_cancel))
                 }
                 Button(

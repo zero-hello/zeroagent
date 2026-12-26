@@ -1798,15 +1798,15 @@
   <string name="workspace_detail_settings_save_failed">設定の保存に失敗しました</string>
   <string name="chat_page_continuing">接続が切れました — 返信の続きを生成中（%1$d/%2$d）</string>
   <string name="chat_page_subagents_running">サブエージェント %1$d 件実行中 · %2$s</string>
-    <string name="zeroflow_browser_ai_control">Agent が操作中</string>
-    <string name="zeroflow_browser_manual_control">手動操作中</string>
-    <string name="zeroflow_browser_collapse_view">ブラウザを閉じる</string>
-    <string name="zeroflow_browser_paused">手動操作後に一時停止中</string>
-    <string name="zeroflow_workspace_steps">操作一覧</string>
-    <string name="zeroflow_workspace_tools">%1$d 個のツールを実行 · %2$s 秒</string>
-    <string name="zeroflow_workspace_running">実行中</string>
-    <string name="zeroflow_workspace_done">完了</string>
-    <string name="zeroflow_workspace_failed">失敗</string>
-    <string name="zeroflow_workspace_stopped">停止</string>
-    <string name="zeroflow_workspace_duration">%1$s 秒</string>
+    <string name="mochiui_browser_ai_control">Agent が操作中</string>
+    <string name="mochiui_browser_manual_control">手動操作中</string>
+    <string name="mochiui_browser_collapse_view">ブラウザを閉じる</string>
+    <string name="mochiui_browser_paused">手動操作後に一時停止中</string>
+    <string name="mochiui_workspace_steps">操作一覧</string>
+    <string name="mochiui_workspace_tools">%1$d 個のツールを実行 · %2$s 秒</string>
+    <string name="mochiui_workspace_running">実行中</string>
+    <string name="mochiui_workspace_done">完了</string>
+    <string name="mochiui_workspace_failed">失敗</string>
+    <string name="mochiui_workspace_stopped">停止</string>
+    <string name="mochiui_workspace_duration">%1$s 秒</string>
 </resources>

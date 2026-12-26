@@ -1,10 +1,11 @@
 package me.rerere.zeroagent.ui.pages.webview
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidActionMenu
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroLiquidMenuAction
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ActionMenu
+import me.rerere.zeroagent.ui.mochi.MenuCommand
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,7 +71,7 @@ fun WebViewPage(url: String, contentId: String) {
     }
 
     var showConsoleSheet by remember { mutableStateOf(false) }
-    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+    val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
 
     BackHandler(state.canGoBack) {
         state.goBack()
@@ -78,10 +79,10 @@ fun WebViewPage(url: String, contentId: String) {
 
     Scaffold(
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = state.pageTitle?.takeIf { it.isNotEmpty() } ?: state.currentUrl
                         ?: "",
-                navigation = {
+                navigationIcon = {
                     BackButton()
                 },
                 actions = {
@@ -97,19 +98,20 @@ fun WebViewPage(url: String, contentId: String) {
                     }
 
                     val urlHandler = LocalUriHandler.current
-                    ZeroLiquidActionMenu(
+                    ActionMenu(
                         icon = ZeroIcons.More,
                         description = stringResource(R.string.accessibility_more_options),
                         actions = listOf(
-                            ZeroLiquidMenuAction(stringResource(R.string.zeroagent6s_open_browser), ZeroIcons.Globe) {
+                            MenuCommand(stringResource(R.string.zeroagent6s_open_browser), ZeroIcons.Globe) {
                                 state.currentUrl?.takeIf { it.isNotBlank() }?.let { urlHandler.openUri(it) }
                             },
-                            ZeroLiquidMenuAction(stringResource(R.string.zeroagent6s_console_logs), ZeroIcons.Alert) {
+                            MenuCommand(stringResource(R.string.zeroagent6s_console_logs), ZeroIcons.Alert) {
                                 showConsoleSheet = true
                             },
                         ),
                     )
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         }
     ) {

@@ -1,10 +1,15 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiProgressBar
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
+import me.rerere.zeroagent.ui.mochi.ContentCard
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -25,7 +30,7 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.zeroagent.data.productivity.ComparisonRunner
 import me.rerere.zeroagent.ui.components.nav.BackButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.context.LocalSettings
 import org.koin.compose.koinInject
 
@@ -48,9 +53,10 @@ fun ModelComparePage() {
     var running by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
-    Scaffold(topBar = { GlasmioTopBar(
+    Scaffold(topBar = { MochiTitleBar(
         title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_multi_model_comparison),
-        navigation = { BackButton() },
+        navigationIcon = { BackButton() },
+        backdrop = LocalMochiBackdrop.current,
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -59,7 +65,7 @@ fun ModelComparePage() {
             choices.forEach { (provider, model) ->
                 val id = model.id.toString()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Checkbox(checked = id in selected, enabled = !running && (id in selected || selected.size < 4),
+                    MochiCheckbox(checked = id in selected, enabled = !running && (id in selected || selected.size < 4),
                         onCheckedChange = { checked -> selected = if (checked) selected + id else selected - id })
                     Column(Modifier.weight(1f).padding(top = 8.dp)) {
                         Text(model.displayName.ifBlank { model.modelId }, style = MaterialTheme.typography.titleMedium)
@@ -67,10 +73,13 @@ fun ModelComparePage() {
                     }
                 }
             }
-            OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_question)) },
+            PreferenceField(value = prompt, onValueChange = { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_shared_question)) },
                 enabled = !running, minLines = 3, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !running && availableSelected.map { it.second.id }.distinct().size in 2..4 && prompt.isNotBlank(), onClick = {
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
+                    enabled = !running && availableSelected.map { it.second.id }.distinct().size in 2..4 && prompt.isNotBlank(),
+                    onClick = {
                     val snapshot = availableSelected.associateBy { it.second.id.toString() }
                     val question = prompt.trim()
                     answers.clear(); errors.clear(); running = true
@@ -98,14 +107,20 @@ fun ModelComparePage() {
                             }
                         } finally { running = false }
                     }
-                }) { Text(if (running) "比較中…" else "開始比較") }
-                if (running) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { job?.cancel() }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_all)) }
+                },
+                ) { Text(if (running) "比較中…" else "開始比較") }
+                if (running) MochiButton(
+                    onClick = { job?.cancel() },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_cancel_all)) }
             }
             // Horizontal scrolling preserves readable columns on narrow devices and large fonts.
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 choices.filter { it.second.id.toString() in selected }.forEach { (provider, model) ->
                     val id = model.id.toString()
-                    ZeroAgentCard(Modifier.width(320.dp)) {
+                    ContentCard(Modifier.width(320.dp)) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(model.displayName.ifBlank { model.modelId }, style = MaterialTheme.typography.titleLarge)
                             Text(provider.name, style = MaterialTheme.typography.labelMedium)
@@ -117,7 +132,7 @@ fun ModelComparePage() {
                                     SelectionContainer { Text(answer.text.ifBlank { "模型沒有傳回文字內容。" }) }
                                 }
                                 errors[id] != null -> Text(errors.getValue(id), color = MaterialTheme.colorScheme.error)
-                                running -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_waiting_for_a_reply)) }
+                                running -> { MochiProgressBar(Modifier.fillMaxWidth()); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_waiting_for_a_reply)) }
                                 else -> Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_selecting_the_model_and_the_problem))
                             }
                         }

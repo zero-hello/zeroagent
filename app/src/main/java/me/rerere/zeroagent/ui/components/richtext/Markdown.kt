@@ -1,5 +1,10 @@
 package me.rerere.zeroagent.ui.components.richtext
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.runtime.CompositionLocalProvider
 import me.rerere.zeroagent.ui.motion.LocalReplyMotion
 import me.rerere.zeroagent.ui.motion.ReplyStructuredBlock
@@ -23,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
@@ -34,10 +38,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -88,7 +90,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.ui.context.LocalSettings
@@ -449,8 +451,8 @@ private fun MarkdownNode(
         // Checkbox
         GFMTokenTypes.CHECK_BOX -> {
             val isChecked = node.getTextInNode(content).trim() == "[x]"
-            Surface(
-                shape = RoundedCornerShape(2.dp),
+            MochiSurface(
+                shape = mochiRoundedShape(2.dp),
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                 modifier = modifier,
             ) {
@@ -548,7 +550,7 @@ private fun MarkdownNode(
         }
 
         MarkdownTokenTypes.HORIZONTAL_RULE -> {
-            HorizontalDivider(
+            MochiHorizontalDivider(
                 modifier = Modifier.padding(vertical = 16.dp),
             )
         }
@@ -946,8 +948,8 @@ private fun TableNode(node: ASTNode, content: String, modifier: Modifier = Modif
     Column(
         modifier = modifier
             .padding(vertical = 8.dp)
-            .clip(MaterialTheme.shapes.large)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), MaterialTheme.shapes.large)
+            .clip(MochiTheme.shapes.large)
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), MochiTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Row(
@@ -977,7 +979,7 @@ private fun TableNode(node: ASTNode, content: String, modifier: Modifier = Modif
                     contentDescription = stringResource(R.string.accessibility_copy_table),
                     tint = iconTint,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(mochiRoundedShape(4.dp))
                         .onClick {
                             scope.launch {
                                 clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("table", tableMarkdown)))
@@ -992,7 +994,7 @@ private fun TableNode(node: ASTNode, content: String, modifier: Modifier = Modif
                     contentDescription = stringResource(R.string.accessibility_download_table),
                     tint = iconTint,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(mochiRoundedShape(4.dp))
                         .onClick {
                             createDocumentLauncher.launch(
                                 "table_${

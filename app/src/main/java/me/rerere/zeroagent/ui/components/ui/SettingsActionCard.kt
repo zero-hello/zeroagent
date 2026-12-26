@@ -1,5 +1,8 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,10 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,7 +45,7 @@ fun SettingsActionCard(
     active: Boolean? = null,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard(
+        me.rerere.zeroagent.ui.mochi.ContentCard(
             modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
                 if (announceChanges) liveRegion = LiveRegionMode.Polite
             },
@@ -53,10 +54,10 @@ fun SettingsActionCard(
                 val stacked = stackSettingsDescription(maxWidth.value, LocalDensity.current.fontScale)
                 val illustration: @Composable () -> Unit = {
                 if (icon != null) {
-                    Surface(
+                    MochiSurface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = MochiTheme.shapes.medium,
                     ) {
                         Icon(icon, contentDescription = null, Modifier.padding(12.dp).size(24.dp))
                     }
@@ -66,7 +67,7 @@ fun SettingsActionCard(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (active != null) {
-                            val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
+                            val colors = me.rerere.zeroagent.ui.mochi.AppPalette.colors
                             androidx.compose.foundation.Canvas(Modifier.size(7.dp)) {
                                 drawCircle(if (active) colors.accentOlive else colors.destructive)
                             }
@@ -95,11 +96,7 @@ fun SettingsActionCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 actions.forEach { action ->
-                    me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
-                        onClick = action.onClick,
-                        enabled = action.enabled,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(action.label) }
+                    ui.feice.mochi.basic.MochiButton(onClick = action.onClick, enabled = action.enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(action.label) }
                 }
             }
         }

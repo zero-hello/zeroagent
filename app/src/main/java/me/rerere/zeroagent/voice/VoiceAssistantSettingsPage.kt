@@ -1,11 +1,12 @@
 package me.rerere.zeroagent.voice
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import me.rerere.zeroagent.ui.designsystem.ZeroSlider
+import ui.feice.mochi.basic.MochiSlider
 
 import android.Manifest
 import android.content.Intent
@@ -71,10 +72,25 @@ internal fun VoiceAssistantSettingsPage() {
     SettingsDetail(stringResource(R.string.hey_zero_title)) {
         Section(stringResource(R.string.chrome_role)) {
             Text(if (role) stringResource(R.string.chrome_chosen) else stringResource(R.string.chrome_unchosen))
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = { AssistantRole.open(c) }) { Text(stringResource(R.string.ui_choose_default_assistant)) }
+            MochiButton(
+                onClick = { AssistantRole.open(c) },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(stringResource(R.string.ui_choose_default_assistant)) }
             if (!permission) Row {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { ask.launch(Manifest.permission.RECORD_AUDIO) }) { Text(stringResource(R.string.ui_allow_microphone_access)) }
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = { c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text(stringResource(R.string.ui_permission_settings)) }
+                MochiButton(
+                    onClick = { ask.launch(Manifest.permission.RECORD_AUDIO) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.ui_allow_microphone_access)) }
+                MochiButton(
+                    onClick = { c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.ui_permission_settings)) }
             }
         }
         Section(stringResource(R.string.chrome_standby)) {
@@ -93,54 +109,83 @@ internal fun VoiceAssistantSettingsPage() {
             Text(stringResource(R.string.ui_the_wake_word_is_detected_on_your), style = MaterialTheme.typography.bodySmall)
             var threshold by remember(o.threshold) { mutableFloatStateOf(o.threshold.toFloat()) }
             Text(stringResource(R.string.ui_wake_threshold_acoustic_score, threshold.roundToInt(), wakeAcousticThreshold(threshold.roundToInt())))
-            ZeroSlider(threshold, { threshold = it }, valueRange = 65f..75f, steps = 9,
+            MochiSlider(threshold, { threshold = it }, valueRange = 65f..75f, steps = 9,
                 onValueChangeFinished = { prefs.change { copy(threshold = threshold.roundToInt()) } })
             Toggle(stringResource(R.string.chrome_vibrate), o.vibrate) { value -> prefs.change { copy(vibrate = value) } }
         }
         Section(stringResource(R.string.chrome_pause)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                VoiceOptions.pauses.forEach { ms -> GlasmioButton(
+                VoiceOptions.pauses.forEach { ms -> MochiButton(
                     onClick = { prefs.change { copy(silenceMs = ms) } },
                     modifier = Modifier.semantics { this.selected = o.silenceMs == ms },
-                    emphasis = if (o.silenceMs == ms) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                    size = GlasmioButtonSize.Small,
+                    style = if (o.silenceMs == ms) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) { Text((ms / 1000f).toString() + " " + stringResource(R.string.chrome_seconds)) } }
             }
         }
         Section(stringResource(R.string.chrome_read_aloud)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false, true).forEach { male -> GlasmioButton(
+                listOf(false, true).forEach { male -> MochiButton(
                     onClick = { prefs.change { copy(male = male) } },
                     modifier = Modifier.semantics { this.selected = o.male == male },
-                    emphasis = if (o.male == male) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                    size = GlasmioButtonSize.Small,
+                    style = if (o.male == male) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
                 ) { Text(if (male) stringResource(R.string.chrome_male) else stringResource(R.string.chrome_female)) } }
             }
             Text(stringResource(R.string.chrome_speed) + "  " + (o.rate * 100).roundToInt() + "%")
-            ZeroSlider(o.rate, { rate -> prefs.change { copy(rate = rate) } }, valueRange = .75f..1.35f, steps = 11)
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+            MochiSlider(o.rate, { rate -> prefs.change { copy(rate = rate) } }, valueRange = .75f..1.35f, steps = 11)
+            MochiButton(
+                onClick = {
                 if (preview) speech.stop() else scope.launch {
                     VoiceGate.preview.value = true
                     VoiceGate.released.first { it }
                     speech.speak(if (c.resources.configuration.locales[0].language == "zh") "你好，我是 Zero。今天需要我做什麼？" else "Hey Zero", o)
                 }
-            }) { Text(if (preview) stringResource(R.string.chrome_stop_sample) else stringResource(R.string.chrome_sample)) }
+            },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(if (preview) stringResource(R.string.chrome_stop_sample) else stringResource(R.string.chrome_sample)) }
             if (notice.isNotEmpty()) Text(notice)
         }
         Section(stringResource(R.string.chrome_offline)) {
             Text(model.message)
             Text(remember(c) { WakeModelStore.directory(c).absolutePath }, style = MaterialTheme.typography.bodySmall)
             if (model.phase == WakeModelStore.Phase.Downloading || model.phase == WakeModelStore.Phase.Importing) {
-                LinearProgressIndicator(progress = { model.progress }, modifier = Modifier.fillMaxWidth())
-            } else if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                MochiProgressBar(progress = model.progress, modifier = Modifier.fillMaxWidth())
+            } else if (model.busy) MochiProgressBar(Modifier.fillMaxWidth())
             FlowRow {
                 if (model.busy) {
-                    if (model.phase in listOf(WakeModelStore.Phase.Downloading, WakeModelStore.Phase.Importing, WakeModelStore.Phase.Installing)) GlasmioButton(size = GlasmioButtonSize.Small, onClick = WakeModelStore::cancel) { Text(stringResource(R.string.cancel)) }
-                } else GlasmioButton(size = GlasmioButtonSize.Small, onClick = { WakeModelStore.request(appScope, c, null) }) {
+                    if (model.phase in listOf(WakeModelStore.Phase.Downloading, WakeModelStore.Phase.Importing, WakeModelStore.Phase.Installing)) MochiButton(
+                        onClick = WakeModelStore::cancel,
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(stringResource(R.string.cancel)) }
+                } else MochiButton(
+                    onClick = { WakeModelStore.request(appScope, c, null) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(if (model.ready) "重新下載（17 MB）" else stringResource(R.string.ui_download_17_mb))
                 }
-                GlasmioButton(size = GlasmioButtonSize.Small, enabled = !model.busy, onClick = { importer.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ui_import_tar_bz2)) }
-                GlasmioButton(size = GlasmioButtonSize.Small, enabled = !model.busy, onClick = { appScope.launch { WakeModelStore.reload(c.applicationContext, true) } }) { Text(stringResource(R.string.ui_reload)) }
+                MochiButton(
+                    enabled = !model.busy,
+                    onClick = { importer.launch(arrayOf("*/*")) },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.ui_import_tar_bz2)) }
+                MochiButton(
+                    enabled = !model.busy,
+                    onClick = { appScope.launch { WakeModelStore.reload(c.applicationContext, true) } },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.ui_reload)) }
             }
         }
     }

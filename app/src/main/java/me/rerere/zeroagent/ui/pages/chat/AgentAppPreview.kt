@@ -1,13 +1,14 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton
-import me.rerere.zeroagent.ui.designsystem.ZeroGlassIconAction
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassDialogContent
-import me.rerere.zeroagent.ui.designsystem.glass.GlassRole
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+
+import ui.feice.mochi.basic.MochiIconButton
+import me.rerere.zeroagent.ui.mochi.WindowContent
+import me.rerere.zeroagent.ui.mochi.PanelKind
+import me.rerere.zeroagent.ui.mochi.RoutePanel
 import android.accessibilityservice.GestureDescription
 import android.graphics.Bitmap
 import android.graphics.Path
@@ -20,7 +21,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,15 +39,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.service.AgentAppDisplay
 import me.rerere.zeroagent.service.ZeroAgentAccessibilityService
 import me.rerere.zeroagent.ui.components.ai.HoldToDictate
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
-import me.rerere.zeroagent.ui.designsystem.ZeroHairlineCard
-import me.rerere.zeroagent.ui.designsystem.ZeroStatusDot
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.basic.MochiButton
+import me.rerere.zeroagent.ui.mochi.ContentCard
+import me.rerere.zeroagent.ui.mochi.ZeroStatusDot
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
 @Composable
 internal fun AgentAppPreviewCard(
@@ -59,27 +59,27 @@ internal fun AgentAppPreviewCard(
     modifier: Modifier = Modifier,
     maxFrameHeight: Dp = 225.dp,
 ) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val aspect = frame.width.toFloat() / frame.height
-    ZeroHairlineCard(modifier.width(168.dp)) {
+    ContentCard(modifier.width(168.dp)) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ZeroStatusDot(animated = active && !manual)
                 Text(label, color = colors.textPrimary, style = MaterialTheme.typography.labelLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (manual) Text(stringResource(R.string.zeroflow_browser_paused), color = colors.textSecondary,
+            if (manual) Text(stringResource(R.string.mochiui_browser_paused), color = colors.textSecondary,
                 style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Image(frame.asImageBitmap(), contentDescription = null,
                     modifier = Modifier.width(minOf(maxWidth, maxFrameHeight * aspect)).aspectRatio(aspect)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(mochiRoundedShape(8.dp)),
                     contentScale = ContentScale.Fit)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                ZeroCapsuleButton(onClick = onExpand, modifier = Modifier.testTag("agent_app_preview_expand")) {
+                MochiButton(onClick = onExpand, modifier = Modifier.testTag("agent_app_preview_expand")) {
                     Icon(ZeroIcons.Expand, null, Modifier.size(13.dp), tint = colors.textPrimary)
-                    Text(stringResource(R.string.zeroflow_browser_expand), color = colors.textPrimary,
+                    Text(stringResource(R.string.mochiui_browser_expand), color = colors.textPrimary,
                         style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 }
             }
@@ -94,18 +94,18 @@ internal fun AgentAppAccessibilityGuide(
     onBrowser: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = ZeroTheme.colors
-    ZeroHairlineCard(modifier.fillMaxWidth()) {
+    val colors = AppPalette.colors
+    ContentCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.setting_page_accessibility), style = MaterialTheme.typography.titleSmall,
                 color = colors.textPrimary)
             Text(stringResource(R.string.agent_app_accessibility_guide), style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ZeroCapsuleButton(onClick = onSettings, selected = true) {
+                MochiButton(onClick = onSettings) {
                     Text(stringResource(R.string.setting_page_accessibility_open_settings))
                 }
-                if (onBrowser != null) ZeroCapsuleButton(onClick = onBrowser) {
+                if (onBrowser != null) MochiButton(onClick = onBrowser) {
                     Text(stringResource(R.string.shopping_platform_browser))
                 }
             }
@@ -119,35 +119,38 @@ internal fun AgentAppViewer(
     onDismiss: () -> Unit,
     onInstruction: ((String) -> Unit)?,
 ) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     val scope = rememberCoroutineScope()
     val owner = preview.owner
     val viewWidth = preview.frame.width
     val viewHeight = preview.frame.height
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ZeroGlassDialogContent(
+        WindowContent(
             background = colors.background,
             modifier = Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().imePadding(),
             topBar = {
                 Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ZeroIconButton(onClick = onDismiss) {
-                        Icon(ZeroIcons.Close, stringResource(R.string.zeroflow_browser_collapse_view))
+                    MochiIconButton(onClick = onDismiss) {
+                        Icon(ZeroIcons.Close, stringResource(R.string.mochiui_browser_collapse_view))
                     }
                     Column(Modifier.weight(1f)) {
                         Text(preview.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(if (preview.manual) R.string.zeroflow_browser_manual_control else R.string.zeroflow_browser_ai_control),
+                        Text(stringResource(if (preview.manual) R.string.mochiui_browser_manual_control else R.string.mochiui_browser_ai_control),
                             style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
                     }
                 }
             },
             bottomBar = {
                 Column {
-                    me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                    me.rerere.zeroagent.ui.mochi.ActionDock {
+                        MochiButton(
                             onClick = { AgentAppDisplay.manual(owner, !preview.manual) },
                             modifier = Modifier.fillMaxWidth(),
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
-                            Text(stringResource(if (preview.manual) R.string.zeroflow_browser_return_control else R.string.zeroflow_browser_take_control))
+                            Text(stringResource(if (preview.manual) R.string.mochiui_browser_return_control else R.string.mochiui_browser_take_control))
                         }
                     }
                     if (onInstruction != null) AgentAppViewerInput(onInstruction) { HoldToDictate(onInstruction) }
@@ -158,7 +161,7 @@ internal fun AgentAppViewer(
                 val width = minOf(maxWidth, maxHeight * (viewWidth.toFloat() / viewHeight))
                 Image(preview.frame.asImageBitmap(), null, contentScale = ContentScale.FillBounds,
                     modifier = Modifier.width(width).aspectRatio(viewWidth.toFloat() / viewHeight)
-                        .clip(RoundedCornerShape(10.dp)).then(if (preview.manual) Modifier.pointerInput(owner, viewWidth, viewHeight) {
+                        .clip(mochiRoundedShape(10.dp)).then(if (preview.manual) Modifier.pointerInput(owner, viewWidth, viewHeight) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
                                 val points = Path()
@@ -191,7 +194,7 @@ internal fun AgentAppViewer(
 
 @Composable
 internal fun AgentAppViewerInput(onSend: (String) -> Unit, microphone: @Composable () -> Unit) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     var text by remember { mutableStateOf("") }
     val style = MaterialTheme.typography.bodyMedium
     Row(
@@ -199,7 +202,7 @@ internal fun AgentAppViewerInput(onSend: (String) -> Unit, microphone: @Composab
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ZeroGlassSurface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), role = GlassRole.Composer) {
+        RoutePanel(Modifier.weight(1f), shape = mochiRoundedShape(16.dp), role = PanelKind.Composer) {
             BasicTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -232,5 +235,5 @@ internal fun AgentAppViewerInput(onSend: (String) -> Unit, microphone: @Composab
 
 @Composable
 private fun AgentAppViewerIconAction(label: String, onClick: () -> Unit, enabled: Boolean = true, icon: @Composable () -> Unit) {
-    ZeroGlassIconAction(onClick, Modifier.semantics { contentDescription = label }, enabled, content = icon)
+    MochiIconButton(onClick, Modifier.semantics { contentDescription = label }, enabled, content = icon)
 }

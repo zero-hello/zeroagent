@@ -1,7 +1,11 @@
 package me.rerere.zeroagent.ui.pages.share.handler
 
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import me.rerere.zeroagent.ui.mochi.RichListRow
+
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,10 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,8 +47,9 @@ fun ShareHandlerPage(text: String, image: String?) {
     val navController = LocalNavController.current
     Scaffold(
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = stringResource(R.string.share_handler_page_title),
+                backdrop = LocalMochiBackdrop.current,
             )
         }
     ) {
@@ -80,7 +84,7 @@ fun ShareHandlerPage(text: String, image: String?) {
             }
 
             items(settings.assistants, key = { it.id }) { assistant ->
-                Surface(
+                MochiSurface(
                     onClick = {
                         scope.launch {
                             vm.updateAssistant(assistant.id)
@@ -91,10 +95,9 @@ fun ShareHandlerPage(text: String, image: String?) {
                             )
                         }
                     },
-                    tonalElevation = 0.dp,
-                    shape = MaterialTheme.shapes.medium
+                    shape = MochiTheme.shapes.medium
                 ) {
-                    GlasmioListRow(showTopSeparator = false, showDisclosure = false,
+                    RichListRow(
                         titleContent = {
                             Text(
                                 text = assistant.name.ifEmpty {

@@ -1,17 +1,21 @@
 package me.rerere.zeroagent.ui.pages.chat
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 import me.rerere.zeroagent.service.readUserId
 import me.rerere.zeroagent.service.replyItemKey
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
+import ui.feice.mochi.basic.MochiButton
 import me.rerere.zeroagent.ui.motion.MotionContent as AnimatedContent
 
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.data.usage.TurnFooter
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.fadeIn
@@ -47,13 +51,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -69,7 +70,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.runtime.DisposableEffect
@@ -96,8 +96,7 @@ import kotlinx.datetime.toJavaLocalDateTime
 import java.time.Duration
 import java.time.format.DateTimeFormatter
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.glass.LocalZeroMenuHost
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroForeground
+import me.rerere.zeroagent.ui.mochi.LocalMenuHost
 import me.rerere.zeroagent.data.datastore.Settings
 import me.rerere.zeroagent.data.ai.AssistantResolver
 import me.rerere.zeroagent.data.model.Conversation
@@ -111,7 +110,7 @@ import me.rerere.zeroagent.ui.components.ui.ListSelectableItem
 import me.rerere.zeroagent.ui.motion.ReplyWaitingDots
 import me.rerere.zeroagent.ui.components.ui.rememberMotionEnabled
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.zeroagent.ui.components.ui.Tooltip
+import ui.feice.mochi.basic.MochiTooltip
 import me.rerere.zeroagent.utils.plus
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
@@ -425,7 +424,7 @@ private fun ChatListNormal(
                     val highlighted = searchHighlight != null && group.nodes.any { it.id == searchHighlight }
                     val highlightModifier = if (highlighted) Modifier.background(
                         MaterialTheme.colorScheme.secondaryContainer,
-                        MaterialTheme.shapes.medium,
+                        MochiTheme.shapes.medium,
                     ) else Modifier
                     Column(Modifier.widthIn(max = AppLayout.chatWidth).fillMaxWidth()
                         .padding(top = if (joinsPrevious) 3.dp else 14.dp).then(highlightModifier)) {
@@ -544,9 +543,7 @@ private fun ChatListNormal(
                 }
                 if (phoneOperationActive && conversationGroup == null) {
                     item(key = "agent-phone-operation") {
-                        me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(
-                            onClick = onStopPhoneOperation, selected = true, pulse = true,
-                        ) { Text(stringResource(R.string.zeroflow_phone_stop)) }
+                        ui.feice.mochi.basic.MochiButton(onClick = onStopPhoneOperation) { Text(stringResource(R.string.mochiui_phone_stop)) }
                     }
                 }
 
@@ -561,14 +558,15 @@ private fun ChatListNormal(
             }
 
         }
-        ZeroForeground {
-            if (showJump && LocalZeroMenuHost.current?.isMenuVisible != true) {
+        Box(Modifier.matchParentSize()) {
+            if (showJump && LocalMenuHost.current?.isMenuVisible != true) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val colors = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors
-                    ZeroCapsuleButton(onClick = {
+                    val colors = me.rerere.zeroagent.ui.mochi.AppPalette.colors
+                    MochiButton(
+                        onClick = {
                         scope.launch {
                             val lastItem = state.layoutInfo.totalItemsCount - 1
                             if (lastItem >= 0) {
@@ -576,7 +574,8 @@ private fun ChatListNormal(
                                 followLatest = true
                             }
                         }
-                    }) {
+                    },
+                    ) {
                         Icon(ZeroIcons.Down, contentDescription = null, tint = colors.textPrimary)
                         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_jump_to_latest_reply), color = colors.textPrimary)
                     }
@@ -614,11 +613,7 @@ private fun ChatListNormal(
                     ),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Tooltip(
-                            tooltip = {
-                                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_clear_selection))
-                            }
-                        ) {
+                        MochiTooltip(text = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_clear_selection)) {
                             IconButton(
                                 onClick = {
                                     selecting = false
@@ -628,11 +623,7 @@ private fun ChatListNormal(
                                 Icon(ZeroIcons.Close, null)
                             }
                         }
-                        Tooltip(
-                            tooltip = {
-                                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_select_all))
-                            }
-                        ) {
+                        MochiTooltip(text = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_select_all)) {
                             IconButton(
                                 onClick = {
                                     if (selectedItems.isNotEmpty()) {
@@ -645,11 +636,7 @@ private fun ChatListNormal(
                                 Icon(ZeroIcons.Pointer, null)
                             }
                         }
-                        Tooltip(
-                            tooltip = {
-                                Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_confirm))
-                            }
-                        ) {
+                        MochiTooltip(text = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_confirm)) {
                             IconButton(
                                 onClick = {
                                     selecting = false
@@ -810,20 +797,31 @@ private fun ChatListPreview(
                 }
             },
             singleLine = true,
-            shape = CircleShape,
+            shape = MochiCapsule,
             maxLines = 1,
         )
 
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+        MochiButton(
+            onClick = {
             val date = selectedDate?.let { java.time.LocalDate.parse(it) } ?: java.time.LocalDate.now()
             android.app.DatePickerDialog(context, { _, year, month, day ->
                 selectedDate = java.time.LocalDate.of(year, month + 1, day).toString()
             }, date.year, date.monthValue - 1, date.dayOfMonth).show()
-        }, modifier = Modifier.padding(horizontal = 16.dp)) {
+        },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) {
             Text(selectedDate ?: stringResource(R.string.chat_filter_date))
         }
-        if (selectedDate != null) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selectedDate = null },
-            modifier = Modifier.padding(horizontal = 16.dp)) {
+        if (selectedDate != null) MochiButton(
+            onClick = { selectedDate = null },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) {
             Text(stringResource(R.string.chat_clear_date_filter))
         }
         // 消息Preview
@@ -848,8 +846,8 @@ private fun ChatListPreview(
                         ),
                     horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
                 ) {
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
+                    MochiSurface(
+                        shape = MochiTheme.shapes.medium,
                         color = if (isUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Row(
@@ -861,8 +859,8 @@ private fun ChatListPreview(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val highlightColor = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.accentOliveSubtle
-                            val highlightInk = me.rerere.zeroagent.ui.designsystem.ZeroTheme.colors.textPrimary
+                            val highlightColor = me.rerere.zeroagent.ui.mochi.AppPalette.colors.accentOliveSubtle
+                            val highlightInk = me.rerere.zeroagent.ui.mochi.AppPalette.colors.textPrimary
                             val highlightedText = remember(searchQuery, message, highlightColor, highlightInk) {
                                 val fullText = message.toText().trim().ifBlank { "[...]" }
                                 val messageText = extractMatchingSnippet(
@@ -904,7 +902,7 @@ private fun ChatSuggestionsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(conversation.chatSuggestions.filterNot { me.rerere.zeroagent.data.ai.isResumeMetadata(it) }) { suggestion ->
-            ZeroCapsuleButton(onClick = { onClickSuggestion(suggestion) }) {
+            MochiButton(onClick = { onClickSuggestion(suggestion) }) {
                 Text(
                     text = suggestion,
                     style = MaterialTheme.typography.bodySmall

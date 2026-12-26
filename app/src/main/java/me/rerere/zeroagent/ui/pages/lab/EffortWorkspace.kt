@@ -1,10 +1,11 @@
 package me.rerere.zeroagent.ui.pages.lab
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,8 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.Checkbox
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,16 +79,26 @@ internal fun ConversationNotesWorkspace(
     Text(if (captureTodo) "挑一個聊天室找出明確提到的事情和日期。確認後只會加入待辦清單，沒有建立提醒或行程。"
         else "整理聊天背景、進度與下一步。確認摘要後，可放進新聊天室的輸入框。")
     if (currentConversationId == null) conversations.filterNot { ChatPrivacy.chatLocked(context, it.id) }.take(30).forEach { conversation ->
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { selected = conversation.id.toString(); source = ""; savedSummary = ""; result = ""; notice = "" }) {
+        MochiButton(
+            onClick = { selected = conversation.id.toString(); source = ""; savedSummary = ""; result = ""; notice = "" },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) {
             Text((if (conversation.id.toString() == selected) "● " else "○ ") + conversation.title.ifBlank { "未命名對話" })
         }
     }
     if (selected != null && source.isBlank()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_is_currently_no_dialogue_language_available))
     if (savedSummary.isNotBlank()) {
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+        MochiButton(
+            onClick = {
             result = savedSummary.take(12_000)
             notice = "已載入裝置保存的長對話摘要。請確認是否還有新的進度需要補上。"
-        }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_a_summary_that_has_been_automatically)) }
+        },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_a_summary_that_has_been_automatically)) }
     }
     ConfirmModelAction("${if (captureTodo) "找出待辦" else "整理接力摘要"}", "只會送出所選對話的部分文字。", tool != null && source.isNotBlank()) {
         val request = if (captureTodo) "從所附對話抽取使用者提過的待辦。每件一行，只輸出行動與有明講的日期，不假設未知日期。如果沒有，精確輸出 NO_TODOS。"
@@ -103,7 +113,9 @@ internal fun ConversationNotesWorkspace(
     }
     if (result.isNotBlank()) {
         WorkspaceField(result, { result = it }, if (captureTodo) "逐行確認待辦" else "接力摘要", minLines = 5, cap = 12_000)
-        GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = {
+        MochiButton(
+            style = MochiButtonStyle.Filled,
+            onClick = {
             if (captureTodo) {
                 val added = result.lineSequence().map { it.trim().removePrefix("- ") }.filter { it.isNotBlank() }.take(24)
                     .map { LocalTodo(Uuid.random().toString(), it.take(500)) }.toList()
@@ -115,7 +127,8 @@ internal fun ConversationNotesWorkspace(
                 onHandoff()
                 nav.navigate(Screen.Chat(Uuid.random().toString(), text = "以下是前一段對話的接力背景，請先閱讀。\n\n$result"))
             }
-        }) { Text(if (captureTodo) "確認加入待辦" else "帶到新對話") }
+        },
+        ) { Text(if (captureTodo) "確認加入待辦" else "帶到新對話") }
     }
     if (notice.isNotBlank()) Text(notice)
     if (captureTodo) LocalTodoList()
@@ -129,9 +142,14 @@ internal fun LocalTodoList() {
     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_confirmed_to_do), style = MaterialTheme.typography.titleMedium)
     if (todos.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_currently_no_confirmed_to_do))
     for (item in todos) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Checkbox(item.checked, { checked -> saveTodos(context, localTodos(context).map { if (it.id == item.id) it.copy(checked = checked) else it }) })
+        MochiCheckbox(item.checked, { checked -> saveTodos(context, localTodos(context).map { if (it.id == item.id) it.copy(checked = checked) else it }) })
         Text(item.title, Modifier.weight(1f))
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { saveTodos(context, localTodos(context).filterNot { it.id == item.id }) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) }
+        MochiButton(
+            onClick = { saveTodos(context, localTodos(context).filterNot { it.id == item.id }) },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_removed)) }
     }
 }
 
@@ -166,7 +184,12 @@ internal fun FocusWorkspace() {
     if (running) {
         val remaining = (end - clock) / 1_000
         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_min_sec, LabPreferences.get(context, FOCUS_TITLE), remaining / 60, remaining % 60))
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { stopFocus(context); end = 0L }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_this_timekeeping)) }
+        MochiButton(
+            onClick = { stopFocus(context); end = 0L },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_stop_this_timekeeping)) }
     } else {
         if (end > 0L) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_this_time_of_focus_is_over_you))
         Button(enabled = title.isNotBlank() && (minutes.toIntOrNull()?.let { it in 1..180 } == true), onClick = {
@@ -236,11 +259,12 @@ internal fun VoiceDraftWorkspace() {
     WorkspaceField(raw, { raw = it }, "辨識原文", minLines = 4, cap = 8_000)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("訊息", "待辦草稿", "順稿").forEach { item ->
-            GlasmioButton(
+            MochiButton(
                 onClick = { kind = item },
                 modifier = Modifier.semantics { this.selected = kind == item },
-                emphasis = if (kind == item) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                size = GlasmioButtonSize.Small,
+                style = if (kind == item) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) { Text(item) }
         }
     }
@@ -249,7 +273,18 @@ internal fun VoiceDraftWorkspace() {
     }
     if (revised.isNotBlank()) {
         WorkspaceField(revised, { revised = it }, "整理後的草稿", minLines = 4, cap = 8000)
-        GlasmioButton(size = GlasmioButtonSize.Small, onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = revised)) }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
+        MochiButton(
+            onClick = { nav.navigate(Screen.Chat(Uuid.random().toString(), text = revised)) },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_enter_boxes_to_new_conversations)) }
     }
-    GlasmioButton(size = GlasmioButtonSize.Small, enabled = raw.isNotBlank() || revised.isNotBlank(), onClick = { raw = ""; revised = ""; notice = "" }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_draft)) }
+    MochiButton(
+        enabled = raw.isNotBlank() || revised.isNotBlank(),
+        onClick = { raw = ""; revised = ""; notice = "" },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_clear_this_draft)) }
 }

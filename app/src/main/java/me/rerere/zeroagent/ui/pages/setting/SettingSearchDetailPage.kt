@@ -1,14 +1,18 @@
 package me.rerere.zeroagent.ui.pages.setting
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
+
 
 import me.rerere.zeroagent.ui.motion.contentReveal
 
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,19 +23,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
-import me.rerere.zeroagent.ui.designsystem.ZeroProgressIndicator as CircularProgressIndicator
+import me.rerere.zeroagent.ui.mochi.ProgressIndicator as CircularProgressIndicator
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +42,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,7 @@ fun SettingSearchDetailPage(
     vm: SettingVM = koinViewModel()
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     val nav = LocalNavController.current
 
     val service = settings.searchServices.find { it.id == serviceId } ?: return
@@ -93,10 +94,9 @@ fun SettingSearchDetailPage(
 
     Scaffold(
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(options.displayName)
-                },
+            MochiTitleBar(
+                title = options.displayName,
+                backdrop = LocalMochiBackdrop.current,
                 navigationIcon = {
                     BackButton()
                 },
@@ -117,11 +117,9 @@ fun SettingSearchDetailPage(
                         }
                     }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = CustomColors.topBarColors
             )
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+
         containerColor = CustomColors.topBarColors.containerColor
     ) { padding ->
         LazyColumn(
@@ -324,7 +322,12 @@ private fun SearchTestSection(
                 }
             }
 
-            if (testing) GlasmioButton(size = GlasmioButtonSize.Small, onClick = { testJob?.cancel() }) {
+            if (testing) MochiButton(
+                onClick = { testJob?.cancel() },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.zeroagent_search_cancel))
             }
 
@@ -404,7 +407,7 @@ internal fun TavilyOptions(
         }
     ) {
         val depthOptions = listOf("basic", "advanced")
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = depthOptions.map { depth -> depth to depth.replaceFirstChar { it.uppercase() } },
             selected = options.depth,
             onSelected = { depth ->
@@ -470,7 +473,7 @@ internal fun DoubaoOptions(
 
     FormItem(label = { Text(stringResource(R.string.zeroagent6_mode)) }) {
         val modes = DoubaoSearchMode.entries
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = modes.map { mode -> mode to mode.name.lowercase().replaceFirstChar(Char::uppercase) },
             selected = options.mode,
             onSelected = { mode -> onUpdateOptions(options.copy(mode = mode)) },
@@ -580,7 +583,7 @@ internal fun SearchLinkUpOptions(
         }
     ) {
         val depthOptions = listOf("standard", "deep")
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = depthOptions.map { depth -> depth to depth.replaceFirstChar { it.uppercase() } },
             selected = options.depth,
             onSelected = { depth ->
@@ -857,7 +860,7 @@ internal fun LegacySearchOptions(
         }
     ) {
         val depthOptions = listOf("standard", "deep")
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = depthOptions.map { depth -> depth to depth.replaceFirstChar { it.uppercase() } },
             selected = options.depth,
             onSelected = { depth ->

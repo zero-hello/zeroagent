@@ -1,6 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalView
-import me.rerere.zeroagent.ui.designsystem.ZeroMotion
+import me.rerere.zeroagent.ui.mochi.AppMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -28,9 +28,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
-import me.rerere.zeroagent.ui.designsystem.rememberZeroPredictiveDismiss
+import me.rerere.zeroagent.ui.mochi.AppPalette
+import me.rerere.zeroagent.ui.mochi.RouteLayers
+import me.rerere.zeroagent.ui.mochi.rememberZeroPredictiveDismiss
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.res.stringResource
@@ -65,11 +65,11 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import coil3.compose.rememberAsyncImagePainter
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import com.jvziyaoyao.scale.image.pager.ImagePager
 import com.jvziyaoyao.scale.zoomable.pager.rememberZoomablePagerState
 import kotlinx.coroutines.launch
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.files.FilesManager
 import me.rerere.zeroagent.ui.context.LocalToaster
@@ -98,12 +98,12 @@ fun ImagePreviewDialog(
         if (!closing) {
             closing = true
             scope.launch {
-                if (anchor != null) spring.animateTo(0f, ZeroMotion.snappy())
+                if (anchor != null) spring.animateTo(0f, AppMotion.snappy())
                 dismiss()
             }
         }
     }
-    LaunchedEffect(anchor) { if (anchor != null) spring.animateTo(1f, ZeroMotion.fluid()) }
+    LaunchedEffect(anchor) { if (anchor != null) spring.animateTo(1f, AppMotion.fluid()) }
     var controlsVisible by remember { mutableStateOf(true) }
     var sharing by remember { mutableStateOf(false) }
     val gestures = remember { PagerGestureScope(onTap = { controlsVisible = !controlsVisible }) }
@@ -122,10 +122,10 @@ fun ImagePreviewDialog(
             val window = IntArray(2).also(view::getLocationInWindow)
             windowOffset = coordinates.boundsInWindow().topLeft + Offset((screen[0] - window[0]).toFloat(), (screen[1] - window[1]).toFloat())
         }) {
-            ZeroGlassHost(
+            RouteLayers(
                 modifier = Modifier.fillMaxSize(),
                 sampledContent = {
-                    val paper = ZeroTheme.colors.background
+                    val paper = AppPalette.colors.background
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = spring.value.coerceIn(0f, 1f) * (1f - .4f * back.value) }.background(paper))
                     ImagePager(
                         modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -184,9 +184,9 @@ fun ImagePreviewDialog(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        me.rerere.zeroagent.ui.designsystem.glass.ActionDock {
+                        me.rerere.zeroagent.ui.mochi.ActionDock {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                                androidx.compose.material3.IconButton(onClick = {
+                                IconButton(onClick = {
                                     val image = images.getOrNull(state.currentPage) ?: return@IconButton
                                     lifecycleOwner.lifecycleScope.launch {
                                         try {
@@ -205,7 +205,7 @@ fun ImagePreviewDialog(
                                 }) {
                                     Icon(ZeroIcons.Download, stringResource(R.string.image_preview_saving))
                                 }
-                                androidx.compose.material3.IconButton(enabled = !sharing, onClick = {
+                                IconButton(enabled = !sharing, onClick = {
                                     val image = images.getOrNull(state.currentPage) ?: return@IconButton
                                     sharing = true
                                     lifecycleOwner.lifecycleScope.launch {

@@ -1,10 +1,10 @@
 package me.rerere.zeroagent.ui.components.ui
 
+import ui.feice.mochi.basic.MochiCheckbox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,7 +23,7 @@ fun ListSelectableItem(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (enabled) {
-            Checkbox(
+            MochiCheckbox(
                 checked = key in selectedKeys,
                 onCheckedChange = {
                     onSelectChange(key)

@@ -1,6 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
 
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,7 +74,7 @@ fun ExtensionSelector(
     Column(
         modifier = modifier
     ) {
-        GlasmioSegmentedControl(
+        ChoiceSegments(
             items = listOf(
                 0 to stringResource(R.string.extension_selector_tab_quick_messages),
                 1 to stringResource(R.string.extension_selector_tab_mode_injections),

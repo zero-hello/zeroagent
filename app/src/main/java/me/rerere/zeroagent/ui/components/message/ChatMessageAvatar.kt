@@ -7,11 +7,11 @@ import androidx.compose.ui.Modifier
 import me.rerere.ai.ui.UIMessage
 import me.rerere.zeroagent.data.model.Assistant
 import me.rerere.zeroagent.data.model.Avatar
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarContent
 
 @Composable
 internal fun ConversationParticipantAvatar(name: String, avatar: Avatar, modifier: Modifier = Modifier) {
-    ZeroFlowAvatar(name, avatar, modifier.semantics { if (name.isNotBlank()) contentDescription = name })
+    AgentAvatarContent(name, avatar, modifier.semantics { if (name.isNotBlank()) contentDescription = name })
 }
 
 internal fun UIMessage.conversationParticipant(assistants: List<Assistant>, roomAgent: Assistant?): Assistant? =

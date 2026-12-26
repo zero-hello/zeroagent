@@ -35,9 +35,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import me.rerere.zeroagent.BuildConfig
 import me.rerere.zeroagent.R
-import me.rerere.zeroagent.ui.designsystem.ZeroAgentMark
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassHost
-import me.rerere.zeroagent.ui.designsystem.glass.ZeroGlassSurface
+import me.rerere.zeroagent.ui.mochi.ZeroAgentMark
+import me.rerere.zeroagent.ui.mochi.RouteLayers
+import me.rerere.zeroagent.ui.mochi.RoutePanel
 import me.rerere.zeroagent.ui.display.ZeroHaptic
 import me.rerere.zeroagent.ui.display.zeroHaptic
 import kotlin.math.*
@@ -129,7 +129,7 @@ internal fun BadgeBurst(onExit: () -> Unit) {
             } finally { cycle.release(android.os.SystemClock.uptimeMillis()) }
         }
     }
-    ZeroGlassHost(Modifier.fillMaxSize().background(Color(0xFF050B17)), sampledContent = {
+    RouteLayers(Modifier.fillMaxSize().background(Color(0xFF050B17)), sampledContent = {
         Box(Modifier.fillMaxSize().graphicsLayer {
             val time = tick
             val age = cycle.elapsed
@@ -214,7 +214,7 @@ internal fun BadgeBurst(onExit: () -> Unit) {
                 } finally { cycle.release(android.os.SystemClock.uptimeMillis()) }
             }
         }, contentAlignment = Alignment.Center) {
-            ZeroGlassSurface(Modifier.size(132.dp).graphicsLayer {
+            RoutePanel(Modifier.size(132.dp).graphicsLayer {
                 val q = cycle.energy
                 val phase = (tick % 60000L).toFloat() * .001f
                 val jitter = q * q * 4.4.dp.toPx()
@@ -229,7 +229,7 @@ internal fun BadgeBurst(onExit: () -> Unit) {
                 ZeroAgentMark(Modifier.size(98.dp).drawWithCache {
                     val glow = Brush.radialGradient(listOf(Ice, Color.Transparent), androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .5f), size.width * .65f)
                     onDrawWithContent { drawContent(); if (tick > 0) drawRect(glow, alpha = cycle.energy.pow(3) * .94f) }
-                }, "ZeroFlow")
+                }, "ZeroAgent")
             }
         }
         Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp)) {

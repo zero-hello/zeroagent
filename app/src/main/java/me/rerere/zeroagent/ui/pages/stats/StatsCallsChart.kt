@@ -1,9 +1,10 @@
 package me.rerere.zeroagent.ui.pages.stats
 
-import me.rerere.zeroagent.ui.designsystem.normalizeColorSpace
+import ui.feice.mochi.shape.MochiCapsule
+
+import me.rerere.zeroagent.ui.mochi.normalizeColorSpace
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +34,6 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.Insets
-import com.patrykandpatrick.vico.compose.common.MarkerCornerBasedShape
 import com.patrykandpatrick.vico.compose.common.component.TextComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
@@ -112,7 +112,7 @@ fun StatsCallsChart(
 private fun rememberCallsMarker(): CartesianMarker {
     val labelBackground = rememberShapeComponent(
         fill = Fill(MaterialTheme.colorScheme.surface),
-        shape = MarkerCornerBasedShape(CircleShape),
+        shape = MochiCapsule,
         strokeFill = Fill(MaterialTheme.colorScheme.outline),
         strokeThickness = 1.dp,
     )

@@ -1,5 +1,7 @@
 package me.rerere.zeroagent.ui.components.message.tools
 
+import ui.feice.mochi.theme.MochiTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +33,7 @@ import me.rerere.ai.ui.metadataAs
 import me.rerere.common.http.jsonObjectOrNull
 import me.rerere.highlight.CodeHighlightText
 import androidx.compose.ui.res.stringResource
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.richtext.DiffAddedColor
 import me.rerere.zeroagent.ui.components.richtext.DiffRemovedColor
@@ -237,7 +239,7 @@ private fun FileContentSummary(text: String, path: String?, loading: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
+            .clip(MochiTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(horizontal = 8.dp, vertical = 6.dp)
             .shimmer(isLoading = loading),
@@ -315,7 +317,7 @@ object ShellToolUI : ToolUIRenderer {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(MochiTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                         .shimmer(isLoading = context.loading),

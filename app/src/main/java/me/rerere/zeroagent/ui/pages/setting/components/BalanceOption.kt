@@ -1,19 +1,18 @@
 package me.rerere.zeroagent.ui.pages.setting.components
 
+import ui.feice.mochi.basic.MochiCheckbox
 import me.rerere.zeroagent.ui.motion.MotionVisibility as AnimatedVisibility
 
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.Checkbox
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,7 +71,7 @@ fun SettingProviderBalanceOption(
                     )
                 }
             }
-            Checkbox(
+            MochiCheckbox(
                 checked = balanceOption.enabled,
                 onCheckedChange = { onEdit(balanceOption.copy(enabled = it)) }
             )

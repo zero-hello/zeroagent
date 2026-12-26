@@ -18,7 +18,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import me.rerere.zeroagent.ui.designsystem.ZeroToast
+import me.rerere.zeroagent.ui.mochi.Notice
 
 internal object TopNotice {
     // Lifecycle callbacks and tool notifications both run on the main thread.
@@ -73,7 +73,7 @@ internal fun TopSnackbar(host: SnackbarHostState) {
     } }) {
         Box(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), contentAlignment = Alignment.TopCenter) {
             AnimatedVisibility(motion, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
-                data?.let { entry -> ZeroToast(entry, Modifier.dismissUp { entry.dismiss() }) }
+                data?.let { entry -> Notice(entry, Modifier.dismissUp { entry.dismiss() }) }
             }
         }
     }

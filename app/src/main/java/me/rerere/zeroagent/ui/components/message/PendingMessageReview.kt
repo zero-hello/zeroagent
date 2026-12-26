@@ -1,9 +1,9 @@
 package me.rerere.zeroagent.ui.components.message
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton
+import ui.feice.mochi.basic.MochiButton
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.rerere.zeroagent.data.model.MessageNode
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 import kotlin.uuid.Uuid
 
 internal class PendingMessageReview(context: Context, private val conversation: Uuid) {
@@ -44,21 +44,31 @@ internal fun PendingMessageReviewButton(nodes: List<MessageNode>, onJump: (Uuid)
     val store = LocalPendingMessageReview.current ?: return
     val marked = nodes.filter { store.has(it.id) }
     var show by remember { mutableStateOf(false) }
-    if (marked.isNotEmpty()) ZeroCapsuleButton(onClick = { show = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_pending, marked.size)) }
-    if (show) ZeroAgentAlertDialog(
+    if (marked.isNotEmpty()) MochiButton(onClick = { show = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_pending, marked.size)) }
+    if (show) ActionDialog(
         onDismissRequest = { show = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_pending_messages)) },
         text = {
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
                 if (marked.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_pending_messages))
                 marked.forEach { node ->
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { show = false; onJump(node.id) }) {
+                    MochiButton(
+                        onClick = { show = false; onJump(node.id) },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         Text(node.currentMessage.toText().trim().take(150).ifBlank { "附件或工具訊息" },
                             maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         },
-        confirmButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { show = false }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        confirmButton = { MochiButton(
+            onClick = { show = false },
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

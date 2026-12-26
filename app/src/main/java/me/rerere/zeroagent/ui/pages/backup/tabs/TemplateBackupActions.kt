@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,7 +26,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import io.github.g00fy2.quickie.QRResult
 import io.github.g00fy2.quickie.ScanQRCode
 import kotlinx.coroutines.CancellationException
@@ -40,7 +41,7 @@ import me.rerere.zeroagent.data.sync.toPortableTemplate
 import me.rerere.zeroagent.data.sync.toPortableTemplateOrNull
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.components.ui.QRCode
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 import me.rerere.zeroagent.ui.context.LocalToaster
 import me.rerere.zeroagent.ui.pages.backup.BackupVM
 
@@ -146,7 +147,7 @@ internal fun TemplateBackupActions(vm: BackupVM) {
                         PortableTemplate(PortableTemplate.Kind.PROMPT, it.name, prompt = it.systemPrompt)
                     }
             }
-            ZeroAgentAlertDialog(
+            ActionDialog(
                 onDismissRequest = ::close,
                 title = { Text(stringResource(R.string.template_export)) },
                 text = {
@@ -165,7 +166,7 @@ internal fun TemplateBackupActions(vm: BackupVM) {
         }
         TemplatePanel.Export, TemplatePanel.Import -> if (current != null) {
             val importingTemplate = panel == TemplatePanel.Import
-            ZeroAgentAlertDialog(
+            ActionDialog(
                 onDismissRequest = ::close,
                 title = { Text(stringResource(if (importingTemplate) R.string.template_preview_import else R.string.template_preview_export)) },
                 text = {
@@ -222,15 +223,15 @@ internal fun TemplateBackupActions(vm: BackupVM) {
             )
         }
         TemplatePanel.Code -> code?.let { payload ->
-            ZeroAgentAlertDialog(
+            ActionDialog(
                 onDismissRequest = ::close,
                 title = { Text(stringResource(R.string.template_qr_title)) },
                 text = {
                     QRCode(
                         value = payload,
                         modifier = Modifier.size(250.dp),
-                        color = me.rerere.zeroagent.ui.designsystem.ZeroTheme.qrInk,
-                        backgroundColor = me.rerere.zeroagent.ui.designsystem.ZeroTheme.qrPaper,
+                        color = me.rerere.zeroagent.ui.mochi.AppPalette.qrInk,
+                        backgroundColor = me.rerere.zeroagent.ui.mochi.AppPalette.qrPaper,
                         description = stringResource(R.string.template_qr_title),
                     )
                 },
@@ -244,7 +245,13 @@ internal fun TemplateBackupActions(vm: BackupVM) {
 
 @Composable
 private fun TemplateTextButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = onClick, enabled = enabled) { Text(label) }
+    MochiButton(
+        onClick = onClick,
+        enabled = enabled,
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(label) }
 }
 
 private fun PortableTemplate.Kind.label(): Int = when (this) {

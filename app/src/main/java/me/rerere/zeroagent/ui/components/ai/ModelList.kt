@@ -1,7 +1,14 @@
 package me.rerere.zeroagent.ui.components.ai
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+
 
 
 import androidx.compose.foundation.LocalIndication
@@ -25,17 +32,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import androidx.compose.material3.Surface
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -70,7 +74,7 @@ import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.withCatalogCapabilities
 import me.rerere.ai.provider.supportsImageGeneration
 import me.rerere.ai.provider.ProviderSetting
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.datastore.SettingsStore
@@ -208,11 +212,14 @@ internal fun ModelSelectorButton(
         Row(
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = {
                     state.open()
                 },
-                modifier = if (field) modifier.weight(1f) else modifier
+                modifier = if (field) modifier.weight(1f) else modifier,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 model?.modelId?.let {
                     AutoAIIcon(
@@ -273,7 +280,7 @@ fun ModelListSheet(
     if (!state.visible) return
 
     val coroutineScope = rememberCoroutineScope()
-    val sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true)
+    val sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large))
 
     fun dismiss() {
         coroutineScope.launch {
@@ -440,8 +447,8 @@ private fun ColumnScope.ModelList(
         }.toMap()
     }
 
-    Surface(
-        shape = RoundedCornerShape(50),
+    MochiSurface(
+        shape = MochiCapsule,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
@@ -455,7 +462,7 @@ private fun ColumnScope.ModelList(
                     text = stringResource(R.string.model_list_search_placeholder),
                 )
             },
-            shape = RoundedCornerShape(50),
+            shape = MochiCapsule,
             colors = TextFieldDefaults.colors(
                 unfocusedIndicatorColor = Color.Transparent,
                 focusedIndicatorColor = Color.Transparent,
@@ -486,10 +493,15 @@ private fun ColumnScope.ModelList(
                     color = MaterialTheme.extendColors.gray6,
                     modifier = Modifier.padding(8.dp)
                 )
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                MochiButton(
+                    onClick = {
                     onDismiss()
                     navigation.navigate(Screen.SettingProvider)
-                }) { Text(stringResource(R.string.agent_hub_providers)) }
+                },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.agent_hub_providers)) }
             }
         }
 
@@ -672,16 +684,15 @@ private fun ColumnScope.ModelList(
             state = providerBadgeListState
         ) {
             items(providers, key = { it.id }) { provider ->
-                AssistChip(
+                MochiChip(
                     onClick = {
                         val position = providerPositions[provider.id] ?: 0
                         coroutineScope.launch {
                             lazyListState.animateScrollToItem(position)
                         }
                     },
-                    label = {
-                        Text(provider.name)
-                    },
+                    label = provider.name,
+                    selected = false,
                     leadingIcon = {
                         AutoAIIcon(name = provider.name, modifier = Modifier.size(16.dp))
                     },
@@ -738,9 +749,9 @@ private fun ModelItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(
+                MochiSurface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = MaterialTheme.shapes.small,
+                    shape = MochiTheme.shapes.small,
                 ) {
                     AutoAIIcon(
                         name = model.modelId,
@@ -882,12 +893,11 @@ fun ModelPickerCard(
 ) {
     val model = state.currentModel
 
-    Surface(
+    MochiSurface(
         onClick = { state.open() },
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = mochiRoundedShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

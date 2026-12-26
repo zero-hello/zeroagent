@@ -1,11 +1,14 @@
 package me.rerere.zeroagent.ui.pages.backup.tabs
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,14 +27,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import androidx.compose.material3.CircularWavyProgressIndicator
+import ui.feice.mochi.basic.MochiButton as Button
 import me.rerere.zeroagent.ui.components.ui.ExpressiveDivider as HorizontalDivider
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentModalBottomSheet as ModalBottomSheet
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.ContentSheet as ModalBottomSheet
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +49,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dokar.sonner.ToastType
+import me.rerere.zeroagent.ui.components.ui.ToastType
 import kotlinx.coroutines.launch
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.data.datastore.WebDavConfig
@@ -199,14 +201,14 @@ fun WebDavTab(
             }
         }
 
-        HorizontalDivider()
+        MochiHorizontalDivider()
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
         ) {
-            GlasmioButton(
+            MochiButton(
                 onClick = {
                     scope.launch {
                         try {
@@ -226,15 +228,17 @@ fun WebDavTab(
                             )
                         }
                     }
-                }
+                },
+                style = MochiButtonStyle.Tonal,
             ) {
                 Text(stringResource(R.string.backup_page_test_connection))
             }
-            GlasmioButton(
+            MochiButton(
                 onClick = {
                     vm.loadBackupFileItems()
                     showBackupFiles = true
-                }
+                },
+                style = MochiButtonStyle.Tonal,
             ) {
                 Text(stringResource(R.string.backup_page_restore))
             }
@@ -262,7 +266,7 @@ fun WebDavTab(
                 enabled = !isBackingUp
             ) {
                 if (isBackingUp) {
-                    CircularWavyProgressIndicator(
+                    MochiActivityIndicator(
                         modifier = Modifier.size(18.dp)
                     )
                 } else {
@@ -285,7 +289,7 @@ fun WebDavTab(
             onDismissRequest = {
                 showBackupFiles = false
             },
-            sheetState = io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState(dragEnabled = true),
+            sheetState = ui.feice.mochi.basic.rememberMochiSheetState(detents = listOf(ui.feice.mochi.basic.MochiSheetDetent.Large)),
         ) {
             Column(
                 modifier = Modifier
@@ -372,7 +376,7 @@ fun WebDavTab(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularWavyProgressIndicator()
+                        MochiActivityIndicator()
                     }
                 }
             }
@@ -453,11 +457,14 @@ private fun WebDavBackupItemCard(
                         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GlasmioButton(size = GlasmioButtonSize.Small,
+                        MochiButton(
                             onClick = {
                                 onDelete(item)
                             },
-                            enabled = !isRestoring
+                            enabled = !isRestoring,
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = MochiButtonDefaults.IconSizeSmall,
+                            contentPadding = MochiButtonDefaults.BarContentPadding,
                         ) {
                             Text(stringResource(R.string.backup_page_delete))
                         }
@@ -468,7 +475,7 @@ private fun WebDavBackupItemCard(
                             enabled = !isRestoring
                         ) {
                             if (isRestoring) {
-                                CircularWavyProgressIndicator(
+                                MochiActivityIndicator(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))

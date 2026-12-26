@@ -1,7 +1,8 @@
 package me.rerere.zeroagent.ui.pages.setting
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,7 @@ import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.data.repository.ScheduledJobRepository
 import me.rerere.zeroagent.service.ChatService
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog
+import me.rerere.zeroagent.ui.mochi.ActionDialog
 import org.koin.compose.koinInject
 import kotlin.uuid.Uuid
 
@@ -47,7 +48,12 @@ private fun compatible(previous: Model?, replacement: Model): Boolean = replacem
 @Composable
 internal fun ModelReplacementControl(settings: Settings) {
     var open by remember { mutableStateOf(false) }
-    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = true }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_the_unusable_model)) }
+    MochiButton(
+        onClick = { open = true },
+        style = MochiButtonStyle.Tonal,
+        minHeight = MochiButtonDefaults.IconSizeSmall,
+        contentPadding = MochiButtonDefaults.BarContentPadding,
+    ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_the_unusable_model)) }
     if (!open) return
     val repo = koinInject<ConversationRepository>()
     val schedules = koinInject<ScheduledJobRepository>()
@@ -86,7 +92,7 @@ internal fun ModelReplacementControl(settings: Settings) {
         }
     }
     val impact = impacts?.firstOrNull { it.id == sourceId }
-    ZeroAgentAlertDialog(
+    ActionDialog(
         onDismissRequest = { if (!applying) open = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_replace_the_unusable_model)) },
         text = {
@@ -96,7 +102,12 @@ internal fun ModelReplacementControl(settings: Settings) {
                 if (rows == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_we_re_checking_the_conversation_and_scheduling))
                 else if (rows.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_disabled_or_removed_models_need_replacing))
                 if (impact == null) rows.orEmpty().forEach { item ->
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = { sourceId = item.id; choice = null; notice = null }) {
+                    MochiButton(
+                        onClick = { sourceId = item.id; choice = null; notice = null },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         val label = item.model?.let { it.displayName.ifBlank { it.modelId } } ?: "已移除模型 ${item.id.toString().take(8)}"
                         Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_chats_scheduled_tasks, label, item.conversations.size, item.schedules.size))
                     }
@@ -107,7 +118,13 @@ internal fun ModelReplacementControl(settings: Settings) {
                     val choices = available.filter { compatible(impact.model, it.model) }
                     if (choices.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_there_are_no_options_that_match_the))
                     Text(if (impact.model == null) "原模型的能力資料已移除，請先確認替代模型能處理你用的附件和工具。" else "可選模型符合原模型已知的輸入、工具與上下文能力。")
-                    choices.forEach { item -> GlasmioButton(size = GlasmioButtonSize.Small, onClick = { choice = item }, enabled = !applying) {
+                    choices.forEach { item -> MochiButton(
+                        onClick = { choice = item },
+                        enabled = !applying,
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) {
                         val label = item.model.displayName.ifBlank { item.model.modelId }
                         Text("${if (choice?.model?.id == item.model.id) "已選取 · " else ""}$label · ${item.providerName}")
                     } }
@@ -116,9 +133,11 @@ internal fun ModelReplacementControl(settings: Settings) {
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, enabled = !applying && choice != null && impact != null, onClick = {
-                val selected = choice ?: return@GlasmioButton
-                val affected = impact ?: return@GlasmioButton
+            MochiButton(
+                enabled = !applying && choice != null && impact != null,
+                onClick = {
+                val selected = choice ?: return@MochiButton
+                val affected = impact ?: return@MochiButton
                 applying = true
                 scope.launch {
                     try {
@@ -146,8 +165,18 @@ internal fun ModelReplacementControl(settings: Settings) {
                         applying = false
                     }
                 }
-            }) { Text(if (applying) "正在套用…" else "確認接替") }
+            },
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) { Text(if (applying) "正在套用…" else "確認接替") }
         },
-        dismissButton = { GlasmioButton(size = GlasmioButtonSize.Small, onClick = { open = false }, enabled = !applying) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
+        dismissButton = { MochiButton(
+            onClick = { open = false },
+            enabled = !applying,
+            style = MochiButtonStyle.Tonal,
+            minHeight = MochiButtonDefaults.IconSizeSmall,
+            contentPadding = MochiButtonDefaults.BarContentPadding,
+        ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_close)) } },
     )
 }

@@ -1,8 +1,12 @@
 package me.rerere.zeroagent.ui.pages.productivity
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import ui.feice.mochi.basic.MochiCheckbox
+import me.rerere.zeroagent.ui.mochi.PreferenceField
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,7 +22,7 @@ import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.model.Conversation
 import me.rerere.zeroagent.data.repository.ConversationRepository
 import me.rerere.zeroagent.ui.components.nav.BackButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.context.LocalNavController
 import me.rerere.zeroagent.ui.context.LocalSettings
 import me.rerere.zeroagent.utils.base64Encode
@@ -49,23 +53,27 @@ fun AutoModelPage() {
         if (localOnly) 0.0 else (model.pricePromptPerToken?.plus(model.priceCompletionPerToken ?: Double.POSITIVE_INFINITY)
             ?: Double.POSITIVE_INFINITY)
     }
-    Scaffold(topBar = { GlasmioTopBar(
+    Scaffold(topBar = { MochiTitleBar(
         title = androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_a_model_by_task),
-        navigation = { BackButton() },
+        navigationIcon = { BackButton() },
+        backdrop = LocalMochiBackdrop.current,
     ) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_choose_based_on_your_specified_abilities_and))
-            Row { Checkbox(vision, { vision = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_requires_image_understanding), Modifier.padding(top = 12.dp)) }
-            Row { Checkbox(localOnly, { localOnly = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_local_models_only), Modifier.padding(top = 12.dp)) }
-            Row { Checkbox(longContext, { longContext = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_at_least_32k_context_has_been_confirmed), Modifier.padding(top = 12.dp)) }
-            OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_task)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            Row { MochiCheckbox(vision, { vision = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_requires_image_understanding), Modifier.padding(top = 12.dp)) }
+            Row { MochiCheckbox(localOnly, { localOnly = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_use_local_models_only), Modifier.padding(top = 12.dp)) }
+            Row { MochiCheckbox(longContext, { longContext = it }); Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_at_least_32k_context_has_been_confirmed), Modifier.padding(top = 12.dp)) }
+            PreferenceField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_task)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
             if (recommended == null) Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_no_models_meet_all_requirements))
             else {
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_recommended, recommended.first.name, recommended.second.displayName.ifBlank { recommended.second.modelId }),
                     style = MaterialTheme.typography.titleLarge)
                 Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_after_opening_you_can_still_manually_change))
-                GlasmioButton(emphasis = GlassEmphasis.Prominent, enabled = !busy, onClick = {
+                MochiButton(
+                    style = MochiButtonStyle.Filled,
+                    enabled = !busy,
+                    onClick = {
                     busy = true
                     scope.launch {
                         try {
@@ -77,7 +85,8 @@ fun AutoModelPage() {
                         catch (_: Exception) { error = "無法建立對話，請重試。" }
                         finally { busy = false }
                     }
-                }) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_a_chat_with_this_model)) }
+                },
+                ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_start_a_chat_with_this_model)) }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }

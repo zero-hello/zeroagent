@@ -1,17 +1,22 @@
 package me.rerere.zeroagent.ui.pages.extensions.workspace
 
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiProgressBar
+import app.zeroagent.mochi.mochiRoundedShape
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import me.rerere.zeroagent.ui.mochi.ChoiceSegments
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
 
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
 
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+
 
 
 import me.rerere.zeroagent.utils.localizedErrorMessage
@@ -43,17 +48,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog as AlertDialog
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentCard as Card
-import androidx.compose.material3.Checkbox
+import me.rerere.zeroagent.ui.mochi.ActionDialog as AlertDialog
+import ui.feice.mochi.basic.MochiButton as Button
+import me.rerere.zeroagent.ui.mochi.ContentCard as Card
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import ui.feice.mochi.basic.MochiIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold as Scaffold
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
+import me.rerere.zeroagent.ui.mochi.RouteScaffold as Scaffold
 import me.rerere.zeroagent.ui.components.ui.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,7 +81,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.Screen
 import me.rerere.zeroagent.data.ai.tools.resolveWorkspaceToolApproval
 import me.rerere.zeroagent.data.db.entity.WorkspaceEntity
@@ -177,10 +179,11 @@ fun WorkspaceDetailPage(id: String) {
     }
 
     Scaffold(
+        hasDock = true,
         topBar = {
-            GlasmioTopBar(
+            MochiTitleBar(
                 title = state.workspace?.name ?: stringResource(R.string.workspace_detail_title),
-                navigation = { BackButton() },
+                navigationIcon = { BackButton() },
                 actions = {
                     if (pagerState.currentPage == 1) {
                         IconButton(onClick = { filePicker.launch(arrayOf("*/*")) }) {
@@ -199,10 +202,11 @@ fun WorkspaceDetailPage(id: String) {
                         }
                     }
                 },
+                backdrop = LocalMochiBackdrop.current,
             )
         },
         bottomBar = {
-            me.rerere.zeroagent.ui.designsystem.glass.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+            me.rerere.zeroagent.ui.mochi.PageDock(pagerState.currentPage, { index -> scope.launch { pagerState.animateScrollToPage(index) } },
                 stringResource(R.string.workspace_detail_tab_basic) to io.github.neoruaa.glasmio.icons.SfSymbol.Gearshape,
                 stringResource(R.string.workspace_detail_tab_files) to io.github.neoruaa.glasmio.icons.SfSymbol.SquareStack,
             )
@@ -318,7 +322,12 @@ fun WorkspaceDetailPage(id: String) {
                 }
             }, modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::dismissExportResult) { Text(stringResource(R.string.common_confirm)) }
+                MochiButton(
+                    onClick = vm::dismissExportResult,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) { Text(stringResource(R.string.common_confirm)) }
             },
         )
     }
@@ -342,7 +351,12 @@ fun WorkspaceDetailPage(id: String) {
             title = { Text(stringResource(R.string.workspace_detail_rootfs_install_failed)) },
             text = { Text(context.localizedErrorMessage(raw = message)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::dismissInstallError) {
+                MochiButton(
+                    onClick = vm::dismissInstallError,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.common_confirm))
                 }
             },
@@ -355,8 +369,8 @@ fun WorkspaceDetailPage(id: String) {
             title = { Text(stringResource(R.string.workspace_detail_folder_export_progress_title, progress.folderName)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LinearProgressIndicator(
-                        progress = { (progress.done.toFloat() / progress.total).coerceIn(0f, 1f) },
+                    MochiProgressBar(
+                        progress = (progress.done.toFloat() / progress.total).coerceIn(0f, 1f),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
@@ -380,7 +394,12 @@ fun WorkspaceDetailPage(id: String) {
             title = { Text(stringResource(R.string.workspace_detail_settings_save_failed)) },
             text = { Text(context.localizedErrorMessage(raw = message)) },
             confirmButton = {
-                GlasmioButton(size = GlasmioButtonSize.Small, onClick = vm::dismissSettingsError) {
+                MochiButton(
+                    onClick = vm::dismissSettingsError,
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = MochiButtonDefaults.IconSizeSmall,
+                    contentPadding = MochiButtonDefaults.BarContentPadding,
+                ) {
                     Text(stringResource(R.string.common_confirm))
                 }
             },
@@ -582,12 +601,12 @@ private fun RootfsProgress(progress: RootfsInstallProgress) {
             (progress.bytesRead.toFloat() / it).coerceIn(0f, 1f)
         }
         if (fraction != null && progress.stage == RootfsInstallStage.DOWNLOADING) {
-            LinearProgressIndicator(
-                progress = { fraction },
+            MochiProgressBar(
+                progress = fraction,
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            MochiProgressBar(modifier = Modifier.fillMaxWidth())
         }
         Text(
             text = when (progress.stage) {
@@ -643,15 +662,23 @@ private fun InstallRootfsDialog(
             }
         },
         confirmButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small,
+            MochiButton(
                 onClick = { onConfirm(url.trim()) },
                 enabled = url.isNotBlank(),
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
             ) {
                 Text(stringResource(R.string.common_install))
             }
         },
         dismissButton = {
-            GlasmioButton(size = GlasmioButtonSize.Small, onClick = onDismiss) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                minHeight = MochiButtonDefaults.IconSizeSmall,
+                contentPadding = MochiButtonDefaults.BarContentPadding,
+            ) {
                 Text(stringResource(R.string.common_cancel))
             }
         },
@@ -715,22 +742,33 @@ private fun WorkspaceFilesPage(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    MochiButton(
                         onClick = {
                             selecting = false
                             selectedPaths = emptySet()
                         },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_done_selecting)) }
-                    GlasmioButton(size = GlasmioButtonSize.Small, onClick = {
+                    MochiButton(
+                        onClick = {
                         selectedPaths = if (selectedFiles.size == files.size) emptySet() else files.map { it.path }.toSet()
-                    }) { Text(if (files.isNotEmpty() && selectedFiles.size == files.size) "Clear selection" else "Select all") }
-                    GlasmioButton(size = GlasmioButtonSize.Small,
+                    },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
+                    ) { Text(if (files.isNotEmpty() && selectedFiles.size == files.size) "Clear selection" else "Select all") }
+                    MochiButton(
                         onClick = { onBatchExport(selectedFiles) },
                         enabled = selectedFiles.isNotEmpty() && !state.exporting,
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = MochiButtonDefaults.IconSizeSmall,
+                        contentPadding = MochiButtonDefaults.BarContentPadding,
                     ) { Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_export_count, selectedFiles.size)) }
                 }
                 if (state.exporting) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    MochiProgressBar(modifier = Modifier.fillMaxWidth())
                     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.zeroagent6s_export_progress, state.exportCompleted, state.exportTotal))
                 }
             }
@@ -783,7 +821,7 @@ private fun WorkspaceAreaSelector(
         WorkspaceStorageArea.FILES to stringResource(R.string.workspace_detail_area_files),
         WorkspaceStorageArea.LINUX to stringResource(R.string.workspace_detail_area_rootfs),
     )
-    GlasmioSegmentedControl(
+    ChoiceSegments(
         items = areas,
         selected = selected,
         onSelected = { area -> onSelected(area) },
@@ -872,7 +910,7 @@ private fun WorkspaceFileCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (selecting && !entry.isDirectory) {
-                Checkbox(checked = selected, onCheckedChange = { onToggleSelection() })
+                MochiCheckbox(checked = selected, onCheckedChange = { onToggleSelection() })
             }
             if (entry.isDirectory) {
                 IconButton(
@@ -904,7 +942,7 @@ private fun WorkspaceFileCard(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(mochiRoundedShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -961,24 +999,22 @@ private fun WorkspaceFileCard(
                 )
             }
             if (!selecting) Box {
-                GlasmioMenu(
-                    expanded = menuExpanded, onExpandedChange = { menuExpanded = it },
-                    itemCount = if (entry.isDirectory) 2 else 3,
-                    backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-                    keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+                AnchoredActions(
+                    expanded = menuExpanded,
+                    onExpandedChange = { menuExpanded = it },
                     anchor = { toggle ->
                         IconButton(onClick = { toggle() }) {
                             Icon(ZeroIcons.More, contentDescription = stringResource(R.string.accessibility_more_options))
                         }
                     },
                 ) { _, _ ->
-                    GlasmioMenuItem(
+                    MochiListRow(
                         title = stringResource(R.string.common_export),
                         onClick = {
                             menuExpanded = false
                             onExport()
                         },
-                        icon = {
+                        leading = {
                             Icon(
                                 imageVector = ZeroIcons.Download,
                                 contentDescription = null,
@@ -986,13 +1022,13 @@ private fun WorkspaceFileCard(
                         },
                     )
                     if (!entry.isDirectory) {
-                        GlasmioMenuItem(
+                        MochiListRow(
                             title = stringResource(R.string.common_share),
                             onClick = {
                                 menuExpanded = false
                                 onShare()
                             },
-                            icon = {
+                            leading = {
                                 Icon(
                                     imageVector = ZeroIcons.Share,
                                     contentDescription = null,
@@ -1000,13 +1036,13 @@ private fun WorkspaceFileCard(
                             },
                         )
                     }
-                    GlasmioMenuItem(
+                    MochiListRow(
                         title = stringResource(R.string.common_delete),
                         onClick = {
                             menuExpanded = false
                             onDelete()
                         },
-                        icon = {
+                        leading = {
                             Icon(
                                 imageVector = ZeroIcons.Trash,
                                 contentDescription = null,

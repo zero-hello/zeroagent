@@ -1,7 +1,6 @@
 package me.rerere.zeroagent.ui.components.ui.permission
+import ui.feice.mochi.basic.MochiButton
 
-import io.github.neoruaa.glasmio.glass.GlassEmphasis
-import io.github.neoruaa.glasmio.ui.GlasmioButton
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,7 +38,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * )
  *
  * // 请求权限
- * GlasmioButton(emphasis = GlassEmphasis.Prominent, onClick = { permissionState.requestPermissions() }) {
+ * MochiButton(style = MochiButtonStyle.Filled, onClick = { permissionState.requestPermissions() }) {
  *     Text(androidx.compose.ui.res.stringResource(me.rerere.zeroagent.R.string.ui_request_permissions))
  * }
  *

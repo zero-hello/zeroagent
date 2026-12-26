@@ -1,12 +1,16 @@
 package me.rerere.zeroagent.ui.components.ui
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.list.MochiListRow
+import me.rerere.zeroagent.ui.mochi.AnchoredActions
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
-import me.rerere.zeroagent.ui.designsystem.ZeroIconButton as IconButton
-import me.rerere.zeroagent.ui.designsystem.ZeroTextField as OutlinedTextField
+import ui.feice.mochi.basic.MochiIconButton as IconButton
+import me.rerere.zeroagent.ui.mochi.PreferenceField as OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,13 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
 import me.rerere.zeroagent.R
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioMenu
-import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
-import io.github.neoruaa.glasmio.glass.render.backdrops.rememberCanvasBackdrop
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.AppPalette
 
 @Composable
 fun <T> Select(
@@ -36,13 +36,18 @@ fun <T> Select(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    GlasmioMenu(
-        expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier,
-        itemCount = options.size, anchorEnabled = options.isNotEmpty(),
-        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-        keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+    AnchoredActions(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier,
+        anchorEnabled = options.isNotEmpty(),
         anchor = { toggle ->
-            GlasmioButton(onClick = toggle, enabled = options.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            MochiButton(
+                onClick = toggle,
+                enabled = options.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+                style = MochiButtonStyle.Tonal,
+            ) {
                 leading()
                 Text(optionToString(selectedOption), modifier = Modifier.weight(1f))
                 trailing()
@@ -51,9 +56,10 @@ fun <T> Select(
         },
     ) { _, _ ->
         options.forEach { option ->
-            GlasmioMenuItem(
-                title = optionToString(option), checked = option == selectedOption,
-                icon = optionLeading?.let { leadingIcon -> { leadingIcon(option) } },
+            MochiListRow(
+                title = optionToString(option),
+                checked = option == selectedOption,
+                leading = optionLeading?.let { leadingIcon -> { leadingIcon(option) } },
                 onClick = { expanded = false; onOptionSelected(option) },
             )
         }
@@ -73,11 +79,11 @@ fun <T> SelectTextField(
     optionToString: @Composable (T) -> String = { it.toString() },
 ) {
     var expanded by remember { mutableStateOf(false) }
-    GlasmioMenu(
-        expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier,
-        itemCount = options.size, anchorEnabled = options.isNotEmpty(),
-        backdrop = rememberCanvasBackdrop(ZeroTheme.colors.surfaceElevated),
-        keepAnchorVisible = true, morphFromAnchor = false, exportChildBackdrop = false,
+    AnchoredActions(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier,
+        anchorEnabled = options.isNotEmpty(),
         anchor = { toggle ->
             Box {
                 OutlinedTextField(
@@ -114,8 +120,9 @@ fun <T> SelectTextField(
     ) { _, _ ->
         options.forEach { option ->
             val optionLabel = optionToString(option)
-            GlasmioMenuItem(
-                title = optionLabel, checked = optionLabel == value,
+            MochiListRow(
+                title = optionLabel,
+                checked = optionLabel == value,
                 onClick = { expanded = false; onOptionSelected(option) },
             )
         }

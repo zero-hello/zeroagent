@@ -1,6 +1,7 @@
 package me.rerere.zeroagent.ui.pages.setting
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 
-import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton as Button
+import ui.feice.mochi.basic.MochiButton as Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,16 +29,17 @@ import me.rerere.zeroagent.data.lab.LabPreferences
 import me.rerere.zeroagent.ui.components.nav.BackButton
 import me.rerere.zeroagent.ui.components.ui.CardGroup
 import me.rerere.zeroagent.ui.components.ui.Switch
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold
+import me.rerere.zeroagent.ui.mochi.RouteScaffold
 
 @Composable
 internal fun SettingFunPage() {
     val context = LocalContext.current
     val pawsFlow = remember(context) { LabPreferences.flow(context, "cat_paws", "false") }
     val paws by pawsFlow.collectAsStateWithLifecycle(initialValue = LabPreferences.get(context, "cat_paws", "false"))
-    ZeroAgentScaffold(topBar = { GlasmioTopBar(
+    RouteScaffold(topBar = { MochiTitleBar(
         title = stringResource(R.string.fun_features),
-        navigation = { BackButton() },
+        navigationIcon = { BackButton() },
+        backdrop = LocalMochiBackdrop.current,
     ) }) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),

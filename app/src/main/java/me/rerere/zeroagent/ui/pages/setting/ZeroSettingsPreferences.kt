@@ -1,5 +1,13 @@
 package me.rerere.zeroagent.ui.pages.setting
 
+import ui.feice.mochi.basic.MochiHorizontalDivider
+import ui.feice.mochi.basic.MochiRadioButton
+import ui.feice.mochi.shape.MochiCapsule
+import app.zeroagent.mochi.mochiRoundedShape
+
+import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -8,8 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,7 +46,7 @@ import java.util.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.zeroagent.data.datastore.SettingsStore
 import me.rerere.zeroagent.data.model.Assistant
-import me.rerere.zeroagent.ui.components.ui.ZeroFlowAvatar
+import me.rerere.zeroagent.ui.components.ui.AgentAvatarContent
 import org.koin.compose.koinInject
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
@@ -48,9 +54,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.rerere.zeroagent.R
 import me.rerere.zeroagent.ui.components.nav.BackButton
-import me.rerere.zeroagent.ui.components.ui.ZeroAgentScaffold
-import me.rerere.zeroagent.ui.designsystem.ZeroIcons
-import me.rerere.zeroagent.ui.designsystem.ZeroTheme
+import me.rerere.zeroagent.ui.mochi.RouteScaffold
+import me.rerere.zeroagent.ui.mochi.ZeroIcons
+import me.rerere.zeroagent.ui.mochi.AppPalette
 import me.rerere.zeroagent.ui.hooks.rememberSharedPreferenceBoolean
 import me.rerere.zeroagent.ui.theme.JetbrainsMono
 import me.rerere.zeroagent.utils.ZeroAgentLanguagePolicy
@@ -91,7 +97,7 @@ internal fun SettingHomeContent(
             listOf(true, false).forEach { last ->
                 val selected = last == useLastAgent
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).clip(mochiRoundedShape(12.dp))
                         .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(last) })
                         .padding(vertical = 12.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -103,11 +109,11 @@ internal fun SettingHomeContent(
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                     )
-                    val colors = ZeroTheme.colors
+                    val colors = AppPalette.colors
                     Box(
-                        Modifier.size(20.dp).clip(CircleShape)
+                        Modifier.size(20.dp).clip(MochiCapsule)
                             .background(if (selected) colors.textPrimary else Color.Transparent)
-                            .border(1.dp, if (selected) colors.textPrimary else colors.textMuted, CircleShape),
+                            .border(1.dp, if (selected) colors.textPrimary else colors.textMuted, MochiCapsule),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (selected) Icon(ZeroIcons.Check, null, Modifier.size(13.dp), tint = colors.background)
@@ -121,13 +127,13 @@ internal fun SettingHomeContent(
                 agents.forEach { agent ->
                     val selected = agent.id == primary
                     val name = agent.name.ifBlank { stringResource(R.string.app_name) }
-                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(mochiRoundedShape(12.dp))
                         .selectable(selected, role = Role.RadioButton, onClick = { onPrimary(agent.id) })
                         .padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        ZeroFlowAvatar(name, agent.avatar, Modifier.size(32.dp))
+                        AgentAvatarContent(name, agent.avatar, Modifier.size(32.dp))
                         Text(name, Modifier.weight(1f))
-                        RadioButton(selected, onClick = null)
+                        MochiRadioButton(selected, onClick = null)
                     }
                 }
             }
@@ -137,7 +143,7 @@ internal fun SettingHomeContent(
 
 @Composable
 private fun HomePreview(last: Boolean, selected: Boolean) {
-    val colors = ZeroTheme.colors
+    val colors = AppPalette.colors
     Canvas(Modifier.widthIn(max = 96.dp).fillMaxWidth().aspectRatio(0.61f)) {
         val w = size.width
         val h = size.height
@@ -206,7 +212,7 @@ internal fun LanguageList(selected: String, onSelect: (String) -> Unit) {
             val translation = if (tag.isEmpty()) stringResource(R.string.zeroagent_language_hint)
                 else locale.getDisplayName(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
             PreferenceChoice(name, tag == selected, onClick = { onSelect(tag) }, subtitle = translation)
-            if (index != options.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = ZeroTheme.colors.borderSubtle)
+            if (index != options.lastIndex) MochiHorizontalDivider(Modifier.padding(horizontal = 16.dp), color = AppPalette.colors.borderSubtle)
         }
     }
 }
@@ -229,17 +235,21 @@ private fun PreferenceChoice(
         leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp)
-            if (subtitle != null) Text(subtitle, color = ZeroTheme.colors.textSecondary, fontSize = 13.sp)
+            if (subtitle != null) Text(subtitle, color = AppPalette.colors.textSecondary, fontSize = 13.sp)
         }
-        if (selected) Icon(ZeroIcons.Check, null, Modifier.size(19.dp), tint = ZeroTheme.colors.textPrimary)
+        if (selected) Icon(ZeroIcons.Check, null, Modifier.size(19.dp), tint = AppPalette.colors.textPrimary)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsDetail(title: String, content: @Composable ColumnScope.() -> Unit) {
-    ZeroAgentScaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text(title) }, navigationIcon = { BackButton() }) },
+    RouteScaffold(
+        topBar = { MochiTitleBar(
+            title = title,
+            backdrop = LocalMochiBackdrop.current,
+            navigationIcon = { BackButton() },
+        ) },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -254,9 +264,9 @@ internal fun SettingsDetail(title: String, content: @Composable ColumnScope.() -
 
 @Composable
 internal fun SettingsGroup(): Modifier {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = mochiRoundedShape(22.dp)
     return Modifier.fillMaxWidth().clip(shape)
-        .background(ZeroTheme.colors.surface).border(1.dp, ZeroTheme.colors.borderSubtle, shape)
+        .background(AppPalette.colors.surface).border(1.dp, AppPalette.colors.borderSubtle, shape)
 }
 
 internal class CachePreferenceState(
@@ -301,15 +311,15 @@ internal fun CacheSize(size: Long?) {
     Text(
         if (size != null) Formatter.formatShortFileSize(context, size) else stringResource(R.string.calculating),
         fontFamily = JetbrainsMono,
-        color = ZeroTheme.colors.textSecondary,
+        color = AppPalette.colors.textSecondary,
         style = MaterialTheme.typography.labelMedium,
     )
 }
 
 @Composable
 internal fun ClearCacheDialog(clearing: Boolean, error: Boolean, onClose: () -> Unit, onConfirm: () -> Unit) {
-    me.rerere.zeroagent.ui.components.ui.ZeroAgentAlertDialog(onDismissRequest = { if (!clearing) onClose() }) {
-        val colors = ZeroTheme.colors
+    me.rerere.zeroagent.ui.mochi.ActionDialog(onDismissRequest = { if (!clearing) onClose() }) {
+        val colors = AppPalette.colors
         Column(
             Modifier.fillMaxWidth()
                 .padding(20.dp),
@@ -322,10 +332,8 @@ internal fun ClearCacheDialog(clearing: Boolean, error: Boolean, onClose: () -> 
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = onClose,
-                    enabled = !clearing, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-                me.rerere.zeroagent.ui.designsystem.ZeroCapsuleButton(onClick = onConfirm,
-                    enabled = !clearing, modifier = Modifier.weight(1f)) {
+                ui.feice.mochi.basic.MochiButton(onClick = onClose, enabled = !clearing, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
+                ui.feice.mochi.basic.MochiButton(onClick = onConfirm, enabled = !clearing, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.zero_settings_cache_confirm), color = MaterialTheme.colorScheme.error)
                 }
             }
